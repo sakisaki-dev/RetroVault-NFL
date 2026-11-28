@@ -178,9 +178,11 @@ export const ArticleReader = ({ item, order, onOpen, onClose, players }: Props) 
     e.preventDefault();
     e.stopPropagation();
     if (a.dataset.playerKey) return openPlayerPeek(a.dataset.playerKey, e.clientX, e.clientY);
+    // a club opens its sheet over the article, which stays open underneath (closing the sheet comes back to it); a
+    // division goes to the Season page, so the article closes first
+    if (a.dataset.club) return openClubSeason(a.dataset.club);
     close();
-    if (a.dataset.club) openClubSeason(a.dataset.club);
-    else if (a.dataset.div) openSeasonDivision(a.dataset.div);
+    if (a.dataset.div) openSeasonDivision(a.dataset.div);
   };
 
   if (!item) return <FeatureSheet piece={null} onClose={close} players={players} onPlayer={openDeepDive} />;
