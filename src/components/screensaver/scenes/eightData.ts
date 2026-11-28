@@ -80,7 +80,9 @@ export const useSaverExtras = (on: boolean): SaverExtras | undefined => {
 
 /* ---------------------------------------------------------------- scene data ---------------------------------------------------------------- */
 
-export interface DraftNightData { year: number; pick: PickRow; school: SchoolInfo | null; player: Player | null; roll: number }
+export interface DraftBoardRow { row: PickRow; school: SchoolInfo | null; me: boolean }
+/** before: picks made ahead of him; rank: his career OVR's place among the round's rated picks (tied: others share it) */
+export interface DraftNightData { year: number; pick: PickRow; school: SchoolInfo | null; player: Player | null; board: DraftBoardRow[]; before: number; rank: number | null; tied: boolean; roll: number }
 export interface TwoMinData { game: GameDetail; roll: number }
 export interface LongOneData { name: string; yards: number; game: GameDetail; kicker: Player | null; roll: number }
 export interface MilestoneData { player: Player; label: string; unit: string; have: number; mark: number; perGame: number; games: number; roll: number }
@@ -100,7 +102,17 @@ export const draftScenes = (drafts: DraftYear[], players: Player[]): DraftNightD
     const pick = sample(cands, 6).find((p) => !usedClubs.has(p[2])) ?? cands[0];
     if (!pick) continue;
     usedClubs.add(pick[2]);
-    out.push({ year: d.y, pick, school: (pick[5] && d.schools[pick[5]]) || null, player: keyed.get(pick[6]!) ?? null, roll: Math.random() });
+    const sch = (r: PickRow) => (r[5] && d.schools[r[5]]) || null;
+    // the board: five picks of his round around his, clamped at the round's ends
+    const round = d.picks.filter((r) => r[0] === pick[0]);
+    const at = round.indexOf(pick);
+    const from = Math.max(0, Math.min(at - 2, round.length - 5));
+    const board = round.slice(from, from + 5).map((row) => ({ row, school: sch(row), me: row === pick }));
+    const ovr = pick[7]!;
+    const rated = round.filter((r) => r[7] != null);
+    const rank = rated.filter((r) => r[7]! > ovr).length + 1;
+    const tied = rated.some((r) => r !== pick && r[7] === ovr);
+    out.push({ year: d.y, pick, school: sch(pick), player: keyed.get(pick[6]!) ?? null, board, before: d.picks.filter((r) => r[1] < pick[1]).length, rank, tied, roll: Math.random() });
   }
   return out;
 };

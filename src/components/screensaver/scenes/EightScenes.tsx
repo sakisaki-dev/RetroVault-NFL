@@ -7,6 +7,7 @@ import { cardVars, schoolColors } from '@/components/college/shared';
 import { careerLine } from '@/components/hof/hofUtils';
 import { lineOf, podiumOf, fmtDate, roofLabel, roundLabel } from '@/components/game/gameModel';
 import { markInfo } from '@/utils/collegeData';
+import { realNumberOf } from '@/utils/gameSprites';
 import type { GameDetail, GamePlayer } from '@/utils/nflGames';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { bannerTeamOf } from '@/utils/playerExtras';
@@ -109,58 +110,156 @@ const Flashes = ({ n, xs, y = [36, 66] }: { n: number; xs: [number, number][]; y
 /** Lit LED letters: a dot-matrix mask over pixel type */
 const Led = ({ children, className = '' }: { children: ReactNode; className?: string }) => <span className={`e8-led ${className}`}>{children}</span>;
 
-/* ================================ 1. Draft night ================================ */
+/* ================================ 1. Draft night: the board ================================ */
+/** A 3x5 pixel font for the jersey's name and number */
+const PIX: Record<string, string> = {
+  A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101110011', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111',
+  '0': '111101101101111', '1': '010110010010111', '2': '110001010100111', '3': '110001010001110', '4': '101101111001001', '5': '111100110001110', '6': '011100110101010', '7': '111001010010010', '8': '010101010101010', '9': '010101011001110',
+};
+/** "216 100% 32%" (the club table's HSL) to [r, g, b] */
+const hslRgb = (hsl: string): [number, number, number] => {
+  const [h, s, l] = hsl.split(/\s+/).map((v) => parseFloat(v));
+  const S = s / 100, L = l / 100, k = (n: number) => (n + h / 30) % 12, A = S * Math.min(L, 1 - L);
+  const f = (n: number) => Math.round(255 * (L - A * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+  return [f(0), f(8), f(4)];
+};
+const rgbStr = ([r, g, b]: [number, number, number], m = 1) => `rgb(${Math.min(255, Math.round(r * m))} ${Math.min(255, Math.round(g * m))} ${Math.min(255, Math.round(b * m))})`;
+
+/** The jersey on a 52px grid: club colour body, striped sleeves, the surname across the shoulders, a two-digit number */
+const PixJersey = ({ club, name, num }: { club: string; name: string; num: string }) => {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current, x = c?.getContext('2d');
+    const t = findNFLTeam(club);
+    if (!c || !x || !t) return;
+    const N = 52;
+    x.clearRect(0, 0, N, N);
+    const c1 = hslRgb(t.primaryColor), c2 = rgbStr(hslRgb(t.secondaryColor)), body = rgbStr(c1);
+    const P = (a: number, b: number, w: number, h: number, col: string) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+    for (let y = 6; y < 22; y++) { const o = Math.floor((y - 6) / 2); P(3 + o, y, 10 - o, 1, body); P(39, y, 10 - o, 1, body); }
+    P(12, 5, 28, 44, body);
+    for (let y = 15; y < 19; y++) { const o = Math.floor((y - 6) / 2); if (y !== 17) { P(3 + o, y, 10 - o, 1, c2); P(39, y, 10 - o, 1, c2); } }
+    P(19, 5, 14, 2, c2); P(20, 7, 12, 1, rgbStr(c1, 0.7));
+    P(12, 5, 3, 44, rgbStr(c1, 0.78)); P(37, 5, 3, 44, rgbStr(c1, 0.85));
+    for (let y = 28; y < 48; y += 5) P(15 + (y % 3), y, 1, 3, rgbStr(c1, 0.85));
+    P(12, 46, 28, 3, rgbStr(c1, 0.7)); P(12, 43, 28, 1, c2);
+    // the surname runs across the shoulders and onto the sleeves: 10 letters fit the 52 px jersey, a longer one is cut
+    const nm = name.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 10);
+    let sx = 26 - Math.floor((nm.length * 4 - 1) / 2);
+    for (const ch of nm) { const g = PIX[ch]; for (let i = 0; i < 15; i++) if (g[i] === '1') P(sx + (i % 3), 10 + Math.floor(i / 3), 1, 1, '#fff'); sx += 4; }
+    const s3 = 3, nw = num.length * (3 * s3 + 4) - 4;
+    for (const [col, grow] of [[c2, 1], ['#fff', 0]] as const) {
+      let nx = 26 - Math.floor(nw / 2);
+      for (const ch of num) { const g = PIX[ch]; for (let i = 0; i < 15; i++) if (g[i] === '1') P(nx + (i % 3) * s3 - grow, 19 + Math.floor(i / 3) * s3 - grow, s3 + grow * 2, s3 + grow * 2, col); nx += 3 * s3 + 4; }
+    }
+    const d = x.getImageData(0, 0, N, N).data, at = (i: number, j: number) => i >= 0 && j >= 0 && i < N && j < N && d[(j * N + i) * 4 + 3] > 0;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (!at(i, j) && (at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1))) P(i, j, 1, 1, '#0a0c10');
+  }, [club, name, num]);
+  return <canvas ref={ref} width={52} height={52} className="e8-db__jcv" aria-hidden="true" />;
+};
+
+/** The pixel football that flies from the school to the club */
+const PixBall = () => {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const x = ref.current?.getContext('2d');
+    if (!x) return;
+    const A = 8, B = 5;
+    for (let j = -B; j <= B; j++) for (let i = -A; i <= A; i++) {
+      const e = (i * i) / (A * A) + (j * j) / (B * B);
+      if (e > 1) continue;
+      let col = e > 0.75 ? '#2a1408' : (-i - j * 1.6) / (A + B) > 0.3 ? '#b8693a' : '#8a4a26';
+      if ((Math.abs(Math.abs(i) - 5) < 1 && e < 0.6) || (j === 0 && Math.abs(i) <= 2)) col = '#f2ead8';
+      x.fillStyle = col;
+      x.fillRect(i + 8, j + 5, 1, 1);
+    }
+  }, []);
+  return <canvas ref={ref} width={17} height={11} className="e8-db__ball" aria-hidden="true" />;
+};
+
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+
 export const DraftNightScene = ({ data, sprites }: { data: DraftNightData; sprites: boolean }) => {
-  const { pick, school, player, year } = data;
-  const [round, no, club, name, pos, , , ovr, pb, ap, , games] = pick;
+  const { pick, school, player, year, board, before, rank, tied } = data;
+  const [round, no, club, name, pos, , key, ovr, pb, , , games] = pick;
   const full = findNFLTeam(club)?.name ?? club;
-  const arrived = useAfter(4300);
-  const nums = [
-    { k: 'OVR', v: ovr },
-    { k: 'Pro Bowls', v: pb },
-    { k: 'All-Pro', v: ap },
-    { k: 'games', v: games },
-  ]
-    .filter((s) => s.v != null && !(s.v === 0 && (s.k === 'Pro Bowls' || s.k === 'All-Pro')))
-    .map((s) => ({ k: s.k, v: fmt(s.v as number) }));
-  const sur = surnameOf(name);
+  const mark = markInfo(school);
+  const tall = window.innerHeight > window.innerWidth * 1.25;
+  const big = Math.round(tall ? Math.min(window.innerWidth * 0.2, 90) : Math.min(window.innerWidth * 0.075, window.innerHeight * 0.13, 120));
+  const small = Math.round(tall ? Math.min(window.innerWidth * 0.075, 34) : Math.min(window.innerWidth * 0.034, window.innerHeight * 0.06, 54));
+  // the jersey carries his real number (the one his sprite wears); without one, the draft year
+  const real = key ? realNumberOf(key) : undefined;
+  const num = real != null ? String(real) : String(year).slice(-2);
+  const rankNote = rank == null ? null : rank === 1 ? `${tied ? 'tied best' : 'best'} in round ${round}` : rank <= 5 ? `${ordinal(rank)} in round ${round}` : null;
+  const tiles = [
+    before === 0 ? { v: '1st', k: 'overall pick' } : { v: fmt(before), k: 'taken before him' },
+    ovr != null ? { v: fmt(ovr), k: rankNote ? `career OVR · ${rankNote}` : 'career OVR' } : null,
+    pb > 0 ? { v: fmt(pb), k: pb === 1 ? 'Pro Bowl' : 'Pro Bowls' } : games != null ? { v: fmt(games), k: 'games' } : null,
+  ].filter((t): t is { v: string; k: string } => !!t);
+  const letters = displayName(name).toUpperCase().split('');
   return (
     <Stadium club={full} roll={0.9}>
-      <div className="e8-dr" style={{ ...cardVars(full), ...clubVars(full) }}>
-        <span className="e8-dr__cone" aria-hidden="true" />
-        <div className="e8-dr__wall" aria-hidden="true">
-          <span className="e8-dr__tiles">
-            {Array.from({ length: 18 }, (_, i) => (
-              <span key={i}>
-                <TeamLogo team={full} size={44} decorative />
-              </span>
-            ))}
-          </span>
-          <span className="e8-seal e8-seal--xl">
-            <TeamLogo team={full} size={150} decorative />
-          </span>
-          <span className="e8-dr__led">
-            <i>Round {round}</i>
-            <Led>Pick {no}</Led>
-          </span>
+      <div className="e8-dr e8-db" style={{ ...cardVars(full), ...clubVars(full) }} role="img" aria-label={`${displayName(name)}, ${pos}${school ? `, ${school.name}` : ''}: pick ${no} of the ${year} draft, ${full}`}>
+        <span className="e8-db__dim" aria-hidden="true" />
+        <div className="e8-db__board">
+          <p className="e8-db__head">
+            <b>{year} NFL Draft</b>
+            <span>Round {round}</span>
+          </p>
+          {board.map((b, i) => {
+            const [, n, c, nm, ps] = b.row;
+            const cm = markInfo(b.school);
+            return (
+              <div key={n} className={b.me ? 'e8-db__row is-me' : 'e8-db__row'} style={{ '--d': `${0.2 + i * 0.22}s` } as CSSProperties}>
+                <span className="e8-db__no">{n}</span>
+                <span className="e8-db__club">{findNFLTeam(c) ? <TeamLogo team={findNFLTeam(c)!.name} size={small} decorative /> : null}</span>
+                {b.me ? (
+                  <>
+                    <span className="e8-db__clock">On the clock</span>
+                    <span className="e8-db__nm e8-db__flap" aria-label={displayName(nm)}>
+                      {letters.map((ch, k) => (
+                        <span key={k} style={{ '--i': k } as CSSProperties} aria-hidden="true">
+                          {ch === ' ' ? ' ' : ch}
+                        </span>
+                      ))}
+                    </span>
+                  </>
+                ) : (
+                  <span className="e8-db__nm">{displayName(nm)}</span>
+                )}
+                <span className="e8-db__ps">{ps}</span>
+                <span className="e8-db__sch">{cm ? <CollegeMark info={cm} size={small} /> : null}</span>
+              </div>
+            );
+          })}
         </div>
-        <span className="e8-dr__stage" aria-hidden="true" />
-        <div className="e8-dr__lect" aria-hidden="true">
-          <span className="e8-seal">
-            <TeamLogo team={full} size={46} decorative />
-          </span>
-          <i>{year}</i>
-        </div>
-        <span className="e8-dr__walker">
-          {player ? <Stand p={player} sprites={sprites} action={arrived ? 'celebrate' : 'run'} scale={1.5} team={full} /> : <TeamLogo team={full} size={150} decorative />}
-          {arrived && (
-            <span className="e8-dr__jersey" aria-hidden="true">
-              <b>{sur}</b>
+        <div className="e8-db__side">
+          <div className={mark ? 'e8-db__pipe' : 'e8-db__pipe is-solo'}>
+            {mark && <span className="e8-db__end">{<CollegeMark info={mark} size={big} />}</span>}
+            {mark && <span className="e8-db__path" aria-hidden="true" />}
+            {mark && <PixBall />}
+            <span className="e8-db__end">
+              <TeamLogo team={full} size={big} decorative />
             </span>
-          )}
-        </span>
-        <Flashes n={22} xs={[[2, 22], [78, 98]]} />
-        <Lower kick={`Draft night · ${year}`} head={`${displayName(name)}`} sub={`${pos} · ${full}${school ? ` · ${school.name}` : ''}`} nums={nums} club={full} />
+          </div>
+          <p className="e8-db__cap">
+            {school && <b>{school.name}</b>}
+            <b>{findNFLTeam(club)?.fullName ?? full}</b>
+          </p>
+          <span className="e8-db__plinth" aria-hidden="true" />
+          <span className="e8-db__guy">{player ? <Stand p={player} sprites={sprites} action="idle" scale={tall ? 1 : 1.5} team={full} /> : <TeamLogo team={full} size={150} decorative />}</span>
+          <span className="e8-db__jersey">
+            <PixJersey club={club} name={surnameOf(name)} num={num} />
+          </span>
+          <div className="e8-db__tiles">
+            {tiles.map((t) => (
+              <p key={t.k}>
+                <b>{t.v}</b>
+                <span>{t.k}</span>
+              </p>
+            ))}
+          </div>
+        </div>
       </div>
     </Stadium>
   );
