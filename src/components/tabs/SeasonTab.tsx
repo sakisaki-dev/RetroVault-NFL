@@ -31,6 +31,7 @@ import { IS_NFL, seasonLabel } from '@/config/edition';
 import { displayName } from '@/utils/displayName';
 import { clearSeasonJump, peekSeasonJump } from '@/utils/seasonLink';
 import { reducedMotion } from '@/utils/motion';
+import { seasonLead } from '@/utils/seasonLive';
 
 /**
  * The Season page. Its backbone is the design that lived on the Timeline as "Season games" (scoreboard, club splits,
@@ -145,7 +146,7 @@ const SeasonTab = () => {
     <div className="season rv-load-in container mx-auto space-y-4 px-4 py-4 sm:py-6">
       <section aria-labelledby="season-heading" className="sx-sec">
         <SectionHeader
-          club={season?.superBowl?.winner ?? season?.table?.[0]?.team}
+          club={seasonLead(season)}
           kicker={isLive ? 'Live from the save' : 'Season'}
           title={<span id="season-heading">Season {shown ?? ''}</span>}
           right={

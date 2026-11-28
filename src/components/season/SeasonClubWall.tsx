@@ -21,6 +21,7 @@ import { signed } from './seasonGamesUi';
 import '@/components/teams/nfl/clubWall.css';
 import './seasonWall.css';
 import { reducedMotion } from '@/utils/motion';
+import { seasonLead } from '@/utils/seasonLive';
 
 type Row = SeasonView['table'][number];
 type Sort = 'division' | 'power' | 'record' | 'name';
@@ -223,7 +224,7 @@ const SeasonClubWall = ({ season, upcoming, live }: { season: SeasonView; upcomi
     <div className="sx-block cw" id="season-standings" style={{ scrollMarginTop: 80 }}>
       <SectionTitle
         kicker={`${season.season} standings`}
-        club={season.table[0]?.team}
+        club={seasonLead(season)}
         right={
           <div className="sw-controls">
             {div && (

@@ -654,3 +654,8 @@ export const withUpcoming = (weeks: { week: number; games: RoundGame[] }[], up: 
   up.games.forEach((g) => m.set(g.week, [...(m.get(g.week) ?? []), { away: g.away, home: g.home, kickoff: kickoffText(g) }]));
   return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([week, games]) => ({ week, games }));
 };
+
+/** The club a season is about: its champion, else the best record (point difference breaks ties). Every header on the
+ *  Season page uses this, so the logos match the jumbotron. */
+export const seasonLead = (season: Pick<SeasonView, 'superBowl' | 'table'> | null | undefined): string | undefined =>
+  season?.superBowl?.winner ?? [...(season?.table ?? [])].sort((a, b) => b.pct - a.pct || b.diff - a.diff)[0]?.team;

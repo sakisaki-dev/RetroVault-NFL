@@ -8,7 +8,7 @@ import { openGame, playoffGameId, useGameIds } from '@/utils/nflGames';
 import { PlayerHit, StarSprite, playoffSeeds } from './NflSeasonExtras';
 import TeamLogo from '@/components/timeline/TeamLogo';
 import { findNFLTeam } from '@/utils/nflTeams';
-import type { SeasonView } from '@/utils/seasonLive';
+import { seasonLead, type SeasonView } from '@/utils/seasonLive';
 import { signed } from './seasonGamesUi';
 import { LeagueTable, SectionTitle } from './SeasonGames';
 import { useLeague } from '@/context/LeagueContext';
@@ -41,7 +41,7 @@ export const SeasonJumbo = ({ season, live }: { season: SeasonView; live: boolea
   const sb = season.superBowl;
   const [w, l] = (sb?.score ?? '').split('-');
   const top = [...season.table].sort((a, b) => b.pct - a.pct || b.diff - a.diff)[0];
-  const lead = sb?.winner ?? top?.team;
+  const lead = seasonLead(season);
   const { getAllPlayers, dataVersion } = useLeague();
   const { seasonOvr } = useGamePool();
   const id = findNFLTeam(lead ?? '')?.name;
