@@ -2235,6 +2235,19 @@
   animation: sv-rise-in 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 /* two lamp strips on top of the board */
+/* lowered out of sight while the scene has a name or a figure under it (NowPlayingCard); `translate`, so it doesn't fight
+   the rise-in animation's transform */
+.sv-tower {
+  transition: translate 0.8s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.6s ease;
+}
+.sv-tower--down {
+  translate: 0 calc(100% + 30px);
+  opacity: 0 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sv-tower { transition: opacity 0.3s ease; }
+  .sv-tower--down { translate: none; }
+}
 .sv-tower__lamps {
   display: flex;
   justify-content: space-between;

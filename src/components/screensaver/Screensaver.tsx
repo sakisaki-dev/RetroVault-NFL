@@ -1939,8 +1939,69 @@ const PaScene = ({ np, club }: { np: NowPlaying; club: string }) => {
  * scoreboard, standing on two steel legs at the bottom edge and cut off by the right edge: the cover on the replay
  * panel, HOME the song, AWAY the artist, the time into the track on the game clock, in muted stadium colours
  */
-const NowPlayingCard = ({ np }: { np: NowPlaying }) => {
+/**
+ * Whether the scene on screen has a name, a number or a figure under the tower: text, sprites and logos in the live
+ * slide that are really visible (the stadium backdrop, faint decor and full-screen layers like snow don't count)
+ */
+const sceneUnder = (box: DOMRect): boolean => {
+  const slide = document.querySelector<HTMLElement>('.sv-slide--in');
+  if (!slide) return false;
+  const pad = 10;
+  const hit = (r: DOMRect) => r.width > 0 && r.height > 0 && r.right > box.left - pad && r.left < box.right + pad && r.bottom > box.top - pad && r.top < box.bottom + pad;
+  const big = window.innerWidth * window.innerHeight * 0.4;
+  const seen = (el: Element | null): boolean => {
+    let op = 1;
+    for (let e = el; e && e !== slide; e = e.parentElement) {
+      if (typeof e.className === 'string' && /(^|\s)sv-stadium__/.test(e.className)) return false;
+      const cs = getComputedStyle(e);
+      if (cs.visibility === 'hidden' || cs.display === 'none') return false;
+      op *= Number(cs.opacity);
+      if (op < 0.3) return false;
+    }
+    return true;
+  };
+  const walk = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.textContent?.trim()) continue;
+    range.selectNodeContents(n);
+    if ([...range.getClientRects()].some(hit) && seen(n.parentElement)) return true;
+  }
+  for (const el of slide.querySelectorAll('img, canvas, svg, .sv-fig__sprite')) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 16 || r.height < 16 || r.width * r.height > big || !hit(r)) continue;
+    if (seen(el)) return true;
+  }
+  return false;
+};
+
+const NowPlayingCard = ({ np, scene }: { np: NowPlaying; scene: number }) => {
   const [, tick] = useState(0);
+  // the tower lowers out of sight in a scene that has something under it, and rises again in the next one that's clear
+  const ref = useRef<HTMLDivElement>(null);
+  const [down, setDown] = useState(false);
+  useEffect(() => {
+    let lowered = false;
+    const check = () => {
+      const el = ref.current;
+      if (!el) return;
+      // the tower's own box, wherever its lowering transition has got to
+      const cs = getComputedStyle(el);
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const left = window.innerWidth - parseFloat(cs.right) - w;
+      const top = window.innerHeight - parseFloat(cs.bottom) - h;
+      const under = sceneUnder(new DOMRect(left, top, w, h));
+      if (under) lowered = true;
+      setDown(lowered);
+    };
+    const first = window.setTimeout(check, 1400);
+    const iv = window.setInterval(check, 1000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(iv);
+    };
+  }, [scene]);
   useEffect(() => {
     if (!np.playing) return;
     const t = window.setInterval(() => tick((n) => n + 1), 1000);
@@ -1951,7 +2012,7 @@ const NowPlayingCard = ({ np }: { np: NowPlaying }) => {
   const from = np.duration ? Math.min(1, np.progress / np.duration) : 0;
   const rest = Math.max(0, np.duration - np.progress);
   return (
-    <div className={np.playing ? 'sv-tower' : 'sv-tower sv-tower--paused'}>
+    <div ref={ref} className={`sv-tower${np.playing ? '' : ' sv-tower--paused'}${down ? ' sv-tower--down' : ''}`}>
       <span className="sv-tower__lamps" aria-hidden="true">
         <i />
         <i />
@@ -2392,7 +2453,10 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
   const sleepMin = useSaverSleep();
   const night = useSaverNight();
   const [resting, setResting] = useState(() => night && isNightRest());
-  const nowPlaying = useNowPlaying(!resting);
+  const liveNp = useNowPlaying(!resting);
+  // dev only: ?saverNp shows a made-up song on the tower, to check what it covers in each scene
+  const [fakeNp] = useState<NowPlaying | null>(() => (saverDebug() && new URLSearchParams(location.search).has('saverNp') ? { title: 'Paper Planes', artist: 'M.I.A.', album: 'Kala', art: null, url: null, playing: true, progress: 60000, duration: 204000, at: Date.now() } : null));
+  const nowPlaying = liveNp ?? fakeNp;
   const onPa = scenes[idx]?.kind === 'pa';
   const paIdle = onPa && !nowPlaying;
   // a 3 s fade to black, then nothing is drawn at all
@@ -2675,7 +2739,7 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
           Retro <b>Vault</b>
         </span>
         <Corner onWeather={setWeather} />
-        {nowPlaying && !onPa && <NowPlayingCard np={nowPlaying} />}
+        {nowPlaying && !onPa && <NowPlayingCard np={nowPlaying} scene={idx} />}
         <span key={idx} className="sv-progress" style={{ '--sv-dur': `${SCENE_MS}ms` } as CSSProperties} />
       </div>
       <p className={hint ? 'sv-hint' : 'sv-hint sv-hint--gone'}>Move the mouse or press any key to return</p>
