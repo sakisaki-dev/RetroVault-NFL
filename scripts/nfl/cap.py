@@ -52,7 +52,15 @@ def num(x):
 
 def main():
     if not CACHE.exists():
-        urllib.request.urlretrieve(URL, CACHE)
+        try:
+            urllib.request.urlretrieve(URL, CACHE)
+        except OSError as e:
+            # nflverse dropped the .csv.gz (the release now has only .parquet/.rds); the file stops at deals signed in
+            # 2022 and never changes, so the committed public/data/nfl/cap/ stays as it is (the automatic refresh on
+            # GitHub has no cached copy)
+            CACHE.unlink(missing_ok=True)
+            print(f"cap: {URL.rsplit('/', 1)[-1]} not available ({e}); kept the committed cap files")
+            return
     rows = []
     for r in csv.DictReader(gzip.open(CACHE, "rt")):
         y, n, apy = num(r["year_signed"]), num(r["years"]), num(r["apy"])
