@@ -1,5 +1,5 @@
 """Parse cached Pro Football Reference year pages (data/nfl/league_cache/pfr_<year>.html, git-ignored, fetched once from
-web.archive.org copies) into the league totals per season: data/nfl/league_cache/league_totals.json (also git-ignored)."""
+web.archive.org copies) into the league totals per season: data/nfl/league_cache/league_totals.json (also git-ignored) and the committed copy data/nfl/league_totals.json."""
 import json
 import re
 from pathlib import Path
@@ -44,5 +44,7 @@ for f in sorted(D.glob("pfr_*.html")):
     r["team_games"] = tg
     out[y] = r
 (D / "league_totals.json").write_text(json.dumps(out, indent=1, sort_keys=True))
+# the committed copy career_rating.py reads first (the automatic refresh has no page cache)
+(D.parent / "league_totals.json").write_text(json.dumps(out, indent=1, sort_keys=True))
 for y in sorted(out):
     r = out[y]; print(y, r.get("team_games"), r.get("pass_att"), r.get("pass_cmp"), r.get("pass_sacked"), r.get("rush_att"), r.get("pass_td"), r.get("pass_int"))

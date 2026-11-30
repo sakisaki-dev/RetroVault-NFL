@@ -1,0 +1,86 @@
+name: NFL finished games refresh
+
+# Finished games reach the site on their own (owner, 2026-11-29: "finished NFL games updating on their own").
+# The whole data rebuild (`npm run nfl:rebuild`: career lines, game logs, box scores, standings, leaders, Season page,
+# market, ratings) runs here on the newest nflverse files after each night's games, with nothing running on a Mac.
+#
+# Where its output goes: never to main. The site's source of truth is the local nfl-demo branch, pushed by hand
+# (`git push nfl HEAD:main`); a bot committing to main would make that push fail. The rebuild's changed files are packed
+# into one tarball (scripts/nfl/refresh_pack.py) and attached to the release `nfl-data-refresh` (replaced each time, so
+# no history piles up). The Pages deploy downloads it and lays it over public/data before building
+# (scripts/nfl/refresh_apply.py --mode deploy), only while main's data and scripts are still the ones it was built from:
+# a newer hand rebuild or a script change pushed to main wins until the next refresh rebuilds on top of it.
+# Each run starts from the previous refresh (--mode build), so the market's in-season snapshots carry on (RV_KEEP_MARKET).
+# A hand rebuild on the Mac should start with `npm run nfl:take-refresh` for the same reason.
+# A run that changes nothing uploads nothing and starts no deploy. A push made with GITHUB_TOKEN starts no workflows, so
+# this job starts the deploy itself (workflow_dispatch is the one event a GITHUB_TOKEN may trigger).
+on:
+  schedule:
+    - cron: "30 11 * * *"      # 3:30 am Pacific in winter, 4:30 in summer: the night's games are in nflverse's files by then
+    - cron: "30 17 * * 1,2,5"  # a second look on the mornings after Sunday, Monday and Thursday games
+  workflow_dispatch:
+
+permissions:
+  contents: write   # the release asset
+  actions: write    # start the Pages deploy
+
+concurrency:
+  group: nfl-games-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'sakisaki-dev/RetroVault-NFL'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TZ: America/Los_Angeles
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy scipy pillow   # career_rating.py's fit, the college logo backings and the widget's sprites; the rest is the standard library
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Week key for the nflverse cache
+        id: wk
+        run: echo "key=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      # ~230 MB of nflverse files: past seasons never change, so they come from the cache; fetch.py re-downloads the
+      # season in progress and anything missing
+      - uses: actions/cache@v4
+        with:
+          path: data/nfl-cache
+          key: nfl-cache-${{ steps.wk.outputs.key }}
+          restore-keys: nfl-cache-
+      - name: Start from the previous refresh
+        run: |
+          mkdir -p /tmp/prev
+          gh release download nfl-data-refresh -p refresh.tar.gz -D /tmp/prev -R "${{ github.repository }}" || echo "no previous refresh"
+          python3 scripts/nfl/refresh_apply.py /tmp/prev/refresh.tar.gz --mode build
+      - name: Download the newest nflverse files
+        run: python3 scripts/nfl/fetch.py
+      - name: Rebuild the data
+        env:
+          RV_KEEP_MARKET: "1"
+        run: npm run nfl:rebuild
+      - name: Pack what changed
+        id: pack
+        run: python3 scripts/nfl/refresh_pack.py /tmp/out/refresh.tar.gz --since /tmp/prev/refresh.tar.gz | tee -a "$GITHUB_OUTPUT"
+      - name: Publish the refresh
+        if: steps.pack.outputs.changed != '0'
+        run: |
+          R="${{ github.repository }}"
+          gh release view nfl-data-refresh -R "$R" >/dev/null 2>&1 || gh release create nfl-data-refresh -R "$R" --prerelease \
+            --title "Automatic data refresh" --notes "Not a release: the NFL site's newest rebuilt data (.github/workflows/nfl-games-refresh.yml). Replaced after each night's games."
+          gh release upload nfl-data-refresh /tmp/out/refresh.tar.gz --clobber -R "$R"
+          echo "Refresh published: ${{ steps.pack.outputs.season }} week ${{ steps.pack.outputs.week }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Redeploy the site
+        if: steps.pack.outputs.changed != '0'
+        run: gh workflow run deploy-nfl-pages.yml --ref main -R "${{ github.repository }}"

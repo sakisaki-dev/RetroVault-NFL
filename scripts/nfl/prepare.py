@@ -10,6 +10,7 @@ players.json and stints.json. Deterministic.
 import csv
 import gzip
 import json
+import os
 from collections import defaultdict
 from pathlib import Path
 
@@ -80,7 +81,10 @@ def main():
     put("screenshot_extras.json", {"player_cards": {}, "name_changes": {}, "family": {}, "real_nfl_splits": {}})
     put("schedules_note.json", {})
     (Y80 / "schedules_note.json").unlink()
-    (Y80 / "market_history.json").unlink(missing_ok=True)  # one snapshot: now
+    # one snapshot: now; RV_KEEP_MARKET=1 (the automatic refresh, nfl-games-refresh.yml) keeps the history and its in-season
+    # snapshots, so the market step only adds today's (when anyone's numbers moved)
+    if not os.environ.get("RV_KEEP_MARKET"):
+        (Y80 / "market_history.json").unlink(missing_ok=True)
 
     # ---- Super Bowls: the real winners by season (the year is the season) ----
     sbs = []

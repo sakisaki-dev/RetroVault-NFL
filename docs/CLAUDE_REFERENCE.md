@@ -1117,6 +1117,17 @@ github.com/sakisaki-dev/RetroVault-NFL (owner approved, 2026-11-24: "deployed li
   (`data/saves/`) and upload images stay git-ignored. The daily widget job commits only to the `widget-data` branch,
   so it never conflicts with this push (see the NFL widget section). The widget's tap (`SITE` in `public/widgets/rv-nfl-widget.js`)
   opens the public site.
+- **Finished games update on their own** (owner, 2026-11-29: "finished NFL games updating on their own" → "yes!"):
+  `.github/workflows/nfl-games-refresh.yml` runs the whole `npm run nfl:rebuild` on GitHub (daily 11:30 UTC, again 17:30
+  UTC Mon/Tue/Fri; or by hand from the Actions tab) with `RV_KEEP_MARKET=1` (prepare.py keeps the market history, so
+  in-season snapshots carry on). It never commits: what changed is packed (`scripts/nfl/refresh_pack.py`) into
+  `refresh.tar.gz` on the release `nfl-data-refresh` (replaced each run), and the deploy lays it over public/data before
+  the build (`scripts/nfl/refresh_apply.py --mode deploy`) only while main's `data/`, `public/data/` and `scripts/` are
+  still those of the commit it was built from; otherwise main's own data is served until the next run rebuilds on top.
+  Each run starts from the previous pack, and a run that changes nothing uploads nothing and starts no deploy.
+  **Before a hand rebuild on the Mac, run `npm run nfl:take-refresh`** (lays the latest pack on, so its market snapshots
+  are kept), then `RV_KEEP_MARKET=1 npm run nfl:rebuild`. The rebuild needs numpy, scipy and Pillow; the pre-1999 league
+  totals are committed (`data/nfl/league_totals.json`, from scripts/nfl/league_totals.py), the rest comes from nflverse.
 
 ## NFL widget (the iPhone widget for the NFL edition)
 

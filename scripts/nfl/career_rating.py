@@ -399,7 +399,12 @@ for k, p in byk.items():
 # catch sits at the WR level, not the all-receiver level): Y/C, Y/R, TD per catch, catches, yards and rush yards per team-game,
 # sacks (from 1982) and INT per team-game. Tackles and forced fumbles have no pre-1999 league data: the 1999-2003 constant.
 # Seasons before 1970 use 1970. His baseline is the mean over debut..last (equal weight per season).
-LT = {int(y): v for y, v in json.loads((ROOT / "data/nfl/league_cache/league_totals.json").read_text()).items()}
+# league totals 1970-1998 (scripts/nfl/league_totals.py from cached Pro Football Reference pages): the committed copy in
+# data/nfl/ (so the automatic refresh can run without the page cache), else the local cache
+_LT = ROOT / "data/nfl/league_totals.json"
+if not _LT.exists():
+    _LT = ROOT / "data/nfl/league_cache/league_totals.json"
+LT = {int(y): v for y, v in json.loads(_LT.read_text()).items()}
 REF = range(1999, 2004)
 LI = {}   # league index series per name per season
 for y in range(1970, NOW + 1):

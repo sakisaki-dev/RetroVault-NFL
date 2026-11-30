@@ -28,6 +28,18 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # Finished games: the newest automatic data rebuild (nfl-games-refresh.yml, release nfl-data-refresh) goes over
+      # public/data before the build, only while main's data and scripts are the ones it was built from (refresh_apply.py)
+      - name: Add the finished-games refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/refresh
+          if gh release download nfl-data-refresh -p refresh.tar.gz -D /tmp/refresh -R "${{ github.repository }}"; then
+            python3 scripts/nfl/refresh_apply.py /tmp/refresh/refresh.tar.gz --mode deploy
+          else
+            echo "no finished-games refresh yet: main's data is served"
+          fi
       - run: npm run build
         env:
           VITE_EDITION: nfl
