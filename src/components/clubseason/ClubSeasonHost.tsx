@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import PixelLoader from '@/components/ui/PixelLoader';
 import { OPEN_CLUB_SEASON_EVENT, parseClubHash, parseLegacyTeamHash, takePendingClub, type ClubRequest } from '@/utils/openClub';
+import { overlayHistoryOn, overlayOnTop } from '@/utils/overlayHistory';
 import { releaseClubHash, rememberBase } from './clubRoute';
 
 // The sheet (and its CSS) loads only when a club is first opened
@@ -32,11 +33,20 @@ const ClubSeasonHost = () => {
       show({ club, tab: 'franchise' });
       return true;
     };
+    const underSheet = () => {
+      if (overlayHistoryOn() && !overlayOnTop()) window.history.replaceState(window.history.state, '', '#season');
+    };
     const first = takePendingClub();
     if (first) show(first);
     else if (!legacy()) {
       const r = parseClubHash(window.location.hash);
-      if (r) show(r);
+      if (r) {
+        // A shared link or a reload lands on the club's own entry: put the page's hash under it first, so the sheet's
+        // history entry (pushed on open) has a page to return to (otherwise closing pops back onto the club's URL and
+        // the sync below reopens it: the sheet could not be swiped away)
+        underSheet();
+        show(r);
+      }
     }
     const on = (e: Event) => {
       takePendingClub();
