@@ -149,43 +149,44 @@
 .e8-tm__los, .e8-tm__fd { position: absolute; top: 0; bottom: 0; width: 5px; margin-left: -2px; }
 .e8-tm__los { left: var(--x0); background: #4ea8ff; box-shadow: 0 0 14px #4ea8ff; }
 .e8-tm__fd { left: var(--fd); background: #ffd23a; box-shadow: 0 0 14px #ffd23a; }
-.e8-tm__ball { position: absolute; left: var(--x0); top: 50%; width: 3.6vw; height: 2.1vw; margin: -2.1vw 0 0 -1.8vw; border-radius: 50%; background: #8a4b1f; box-shadow: inset 0 0 0 3px #5c3010, 0 0 0 2px rgb(0 0 0 / 0.25); transform-origin: 50% 100%; transform: rotateX(-58deg); }
-.e8-tm__ball::after { content: ''; position: absolute; left: 24%; right: 24%; top: 46%; height: 3px; background: #fff; }
+.e8-tm__ball { position: absolute; left: var(--x0); top: 50%; width: 3.6vw; margin: -2.4vw 0 0 -1.8vw; transform-origin: 50% 100%; transform: rotateX(-58deg); }
+.e8-tm__ball .pl-ball { display: block; width: 100%; height: auto; filter: drop-shadow(0 0.5vw 0 rgb(0 0 0 / 0.3)); }
 .e8-tm__qb { position: absolute; bottom: 6vh; z-index: 5; display: grid; justify-items: center; gap: 2px; }
 .e8-tm__qb--0 { left: 2.5vw; } .e8-tm__qb--1 { right: 2.5vw; }
 .e8-tm__plate { padding: 2px 12px; border-radius: 8px; background: rgb(4 6 15 / 0.9); box-shadow: inset 4px 0 0 var(--k1); font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase; font-size: clamp(13px, 1.2vw, 20px); color: #fff; }
 .e8-tm__qb.is-win .e8-tm__plate { background: #ffc63e; color: #0b1020; }
 
-/* ---------- 3. The long one: the kick, in perspective ---------- */
-.e8-lg__ground { position: absolute; left: 0; right: 0; bottom: 0; height: 34vh; perspective: 520px; perspective-origin: 50% -20%; overflow: hidden; z-index: 2; }
-.e8-lg__lines {
-  position: absolute; left: -35%; right: -35%; top: 0; bottom: -70%; transform: rotateX(64deg); transform-origin: 50% 0;
-  background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.55) 0 4px, transparent 4px 9%), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.22) 0 3px, transparent 3px 7%);
-}
-.e8-lg__posts { position: absolute; left: 61vw; top: 35vh; width: 9vw; height: 31vh; z-index: 3; }
-.e8-lg__posts i { position: absolute; background: #ffc63e; box-shadow: 0 0 14px rgb(255 198 62 / 0.6); }
-.e8-lg__stem { left: 50%; bottom: 0; width: 7px; height: 12vh; margin-left: -3px; }
-.e8-lg__bar { left: 8%; right: 8%; bottom: 12vh; height: 7px; }
-.e8-lg__up { bottom: 12vh; width: 7px; height: 19vh; } .e8-lg__up--l { left: 8%; } .e8-lg__up--r { right: 8%; }
-.e8-lg__flag { position: absolute; left: 118%; bottom: 0; padding: 4px 10px; border-radius: 4px; border: 2px solid var(--k1); background: rgb(4 6 14 / 0.92); }
-.e8-lg__flag .e8-led { font-size: clamp(16px, 1.7vw, 30px); }
-.e8-lg__flag::after { content: ''; position: absolute; left: 50%; top: 100%; width: 3px; height: 4vh; margin-left: -1px; background: #ddd; }
+/* ---------- 3. The long one: the kick sails from his foot through pixel uprights on the stadium's own turf ---------- */
+.e8-lg__posts { position: absolute; left: 60vw; width: 10vw; bottom: 31vh; z-index: 3; }
+.e8-lg__gp { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 0 6px rgb(255 198 62 / 0.35)) drop-shadow(0.25vw 0.4vh 0 rgb(0 0 0 / 0.35)); }
+.e8-lg__ribbon { transform-box: fill-box; transform-origin: 50% 0; }
+.sv-slide--in .e8-lg__ribbon { animation: e8-ribbon 0.9s steps(2, jump-none) infinite alternate; }
+.e8-lg__ribbon--r { animation-delay: -0.45s !important; }
+@keyframes e8-ribbon { from { transform: skewX(-18deg); } to { transform: skewX(18deg); } }
+.e8-lg__posts.is-good .e8-lg__gp { animation: e8-posts-lit 0.5s steps(2, jump-none) 4; }
+@keyframes e8-posts-lit { from { filter: drop-shadow(0 0 6px rgb(255 198 62 / 0.35)) brightness(1); } to { filter: drop-shadow(0 0 22px #ffd85a) brightness(1.35); } }
 .e8-lg__flight { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
-.e8-lg__ball { position: absolute; left: 0; top: 0; width: 3.6vw; height: 2.1vw; border-radius: 50%; background: #8a4b1f; box-shadow: inset 0 0 0 2px #5c3010; opacity: calc(1 - var(--g) * 0.24); transform: translate(36vw, 87vh); }
-.e8-lg__ball::after { content: ''; position: absolute; left: 24%; right: 24%; top: 46%; height: 2px; background: #fff; }
-.sv-slide--in .e8-lg__ball { animation: e8-kick 2.1s linear calc(3.3s + var(--g) * 0.1s) both; }
+.e8-lg__ball { position: absolute; left: 0; top: 0; width: 3.6vw; opacity: 0; transform: translate(36vw, 84vh); }
+.e8-lg__ball .pl-ball { display: block; width: 100%; height: auto; filter: drop-shadow(0 0.4vh 0 rgb(0 0 0 / 0.35)); }
+.e8-lg__ball:not(:last-child) { --ghost: calc(0.55 - var(--g) * 0.14); }
+.sv-slide--in .e8-lg__ball { animation: e8-kick 2.1s linear calc(3.3s + var(--g) * 0.09s) both; }
 @keyframes e8-kick {
-  0% { transform: translate(36vw, 87vh) scale(1) rotate(0); animation-timing-function: steps(11, jump-end); }
-  60% { transform: translate(58vw, 24vh) scale(0.5) rotate(-480deg); animation-timing-function: steps(4, jump-end); }
-  90% { transform: translate(67.5vw, 41vh) scale(0.3) rotate(-700deg); animation-timing-function: steps(2, jump-end); opacity: 1; }
-  100% { transform: translate(69vw, 49vh) scale(0.26) rotate(-760deg); opacity: 0; }
+  0% { opacity: var(--ghost, 1); transform: translate(36vw, 84vh) scale(1) rotate(0); animation-timing-function: steps(11, jump-end); }
+  58% { transform: translate(55vw, 13vh) scale(0.55) rotate(-420deg); animation-timing-function: steps(5, jump-end); }
+  88% { opacity: var(--ghost, 1); transform: translate(63vw, 41vh) scale(0.3) rotate(-660deg); animation-timing-function: steps(2, jump-end); }
+  100% { opacity: 0; transform: translate(63.4vw, 47vh) scale(0.24) rotate(-720deg); }
 }
 .e8-lg__kicker { position: absolute; left: 25vw; bottom: 3vh; z-index: 6; }
-.e8-lg__led { position: absolute; right: 4vw; top: 15vh; z-index: 8; display: grid; justify-items: end; gap: 1.4vh; padding: 1.4vh 1.6vw; }
-.e8-lg__led > .e8-led:first-child { font-size: clamp(46px, 6vw, 110px); }
+.e8-lg__led {
+  position: absolute; right: 4vw; top: 14vh; z-index: 8; display: grid; justify-items: center; gap: 1vh; padding: 1.6vh 2vw 1.8vh; border-radius: 10px;
+  border: 2px solid rgb(255 198 62 / 0.55); box-shadow: 0 0 0 5px rgb(5 8 18 / 0.9), 0 18px 40px rgb(0 0 0 / 0.55);
+  background: radial-gradient(circle, rgb(255 255 255 / 0.06) 1px, transparent 1.5px) 0 0 / 6px 6px, linear-gradient(180deg, #0b0f1c, #05070f);
+}
+.e8-lg__led > .e8-led:first-child { font-size: clamp(46px, 5.6vw, 100px); }
 .e8-lg__led > .e8-led:first-child small { color: #fff; }
-.e8-lg__good { font-size: clamp(20px, 2.4vw, 44px); opacity: 0; }
+.e8-lg__good { font-size: clamp(18px, 2.1vw, 38px); opacity: 0.12; }
 .e8-lg__good.is-on { opacity: 1; animation: e8-pop 0.5s steps(5) both; }
+@keyframes e8-pop { from { transform: scale(0) rotate(-20deg); } 70% { transform: scale(1.2) rotate(6deg); } }
 
 /* ---------- 5. Milestone watch: the painted line fills toward the mark ---------- */
 .e8-ms__board { position: absolute; left: 50%; top: 0; translate: -50% 0; width: min(36vw, 560px); z-index: 6; }
@@ -300,5 +301,6 @@
   .sv .e8-db__clock, .sv .e8-db__ball { animation: none !important; opacity: 0; }
   .sv .e8-tm__trail { transform: scaleX(1); }
   .sv .e8-tm__drive { transform: translateX(var(--dx)); }
-  .sv .e8-lg__ball { transform: translate(68vw, 48vh) scale(0.26); opacity: 0; }
+  .sv .e8-lg__ball { opacity: 0; }
+  .sv .e8-lg__ribbon, .sv .e8-lg__posts.is-good .e8-lg__gp { animation: none !important; }
 }

@@ -14,6 +14,7 @@ import { bannerTeamOf } from '@/utils/playerExtras';
 import { getReadableTextOn, liftForDarkBg } from '@/utils/teamColors';
 import { displayName, surnameOf } from '@/utils/displayName';
 import { reducedMotion } from '@/utils/motion';
+import { PixelBall } from '@/components/ui/PixelLoader';
 import { usePerfMode } from '@/hooks/usePerfMode';
 import { Stadium } from '../Screensaver';
 import type { DraftNightData, HometownData, LongOneData, MilestoneData, OldNewData, TwoMinData, WxGameData } from './eightData';
@@ -331,7 +332,9 @@ export const TwoMinuteScene = ({ data, lookup, sprites }: { data: TwoMinData; lo
               <span className="e8-tm__trail" />
               <span className="e8-tm__fd" />
               <span className="e8-tm__los" />
-              <span className="e8-tm__ball" />
+              <span className="e8-tm__ball">
+                <PixelBall />
+              </span>
             </span>
           </div>
         </div>
@@ -351,6 +354,34 @@ export const TwoMinuteScene = ({ data, lookup, sprites }: { data: TwoMinData; lo
   );
 };
 
+/** A pixel goalpost on a 40 x 64 grid: padded base, gooseneck stem, crossbar, uprights shaded on one side, a ribbon on each */
+const GP_GOLD = '#ffc63e', GP_SHADE = '#c98a14', GP_LIGHT = '#fff0b8';
+const PixelPosts = () => {
+  const r: [number, number, number, number, string][] = [
+    [17, 56, 6, 8, '#1d2a52'], [17, 56, 6, 1, '#34488a'], // the padded base
+    [19, 40, 2, 16, GP_GOLD], [21, 40, 1, 16, GP_SHADE], // the stem
+    [19, 37, 3, 3, GP_GOLD], [20, 34, 2, 3, GP_GOLD], [21, 34, 1, 6, GP_SHADE], // the gooseneck, leaning back to the bar
+    [2, 32, 36, 2, GP_GOLD], [2, 33, 36, 1, GP_SHADE], [2, 32, 36, 1, GP_LIGHT], // the crossbar
+    [2, 2, 2, 32, GP_GOLD], [3, 2, 1, 32, GP_SHADE], [2, 2, 1, 32, GP_LIGHT], // left upright
+    [36, 2, 2, 32, GP_GOLD], [37, 2, 1, 32, GP_SHADE], [36, 2, 1, 32, GP_LIGHT], // right upright
+  ];
+  return (
+    <svg className="e8-lg__gp" viewBox="0 0 40 64" shapeRendering="crispEdges" aria-hidden="true">
+      {r.map(([x, y, w, h, c], i) => (
+        <rect key={i} x={x} y={y} width={w} height={h} fill={c} />
+      ))}
+      <g className="e8-lg__ribbon">
+        <rect x={0} y={0} width={1} height={4} fill="#ff5a3c" />
+        <rect x={-1} y={1} width={1} height={3} fill="#e23a1e" />
+      </g>
+      <g className="e8-lg__ribbon e8-lg__ribbon--r">
+        <rect x={39} y={0} width={1} height={4} fill="#ff5a3c" />
+        <rect x={40} y={1} width={1} height={3} fill="#e23a1e" />
+      </g>
+    </svg>
+  );
+};
+
 /* ================================ 3. The long one ================================ */
 export const LongOneScene = ({ data, sprites }: { data: LongOneData; sprites: boolean }) => {
   const { game: g, name, yards, kicker } = data;
@@ -362,22 +393,14 @@ export const LongOneScene = ({ data, sprites }: { data: LongOneData; sprites: bo
   return (
     <Stadium club={club} roll={0.9}>
       <div className="e8-lg" style={clubVars(club)}>
-        <div className="e8-lg__ground" aria-hidden="true">
-          <span className="e8-lg__lines" />
-          <span className="e8-lg__tee" />
-        </div>
-        <div className="e8-lg__posts" aria-hidden="true">
-          <span className="e8-lg__flag">
-            <Led>{yards}</Led>
-          </span>
-          <i className="e8-lg__stem" />
-          <i className="e8-lg__bar" />
-          <i className="e8-lg__up e8-lg__up--l" />
-          <i className="e8-lg__up e8-lg__up--r" />
+        <div className={`e8-lg__posts${good ? ' is-good' : ''}`} aria-hidden="true">
+          <PixelPosts />
         </div>
         <div className="e8-lg__flight" aria-hidden="true">
           {[3, 2, 1, 0].map((gh) => (
-            <span key={gh} className="e8-lg__ball" style={{ '--g': gh } as CSSProperties} />
+            <span key={gh} className="e8-lg__ball" style={{ '--g': gh } as CSSProperties}>
+              <PixelBall />
+            </span>
           ))}
         </div>
         <div className="e8-lg__kicker">
