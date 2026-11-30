@@ -367,6 +367,10 @@ export const attachSwipe = (root: Document | HTMLElement, o: DragOptions) => {
   let wctx: SwipeCtx | null = null;
   let acc = 0;
   let wtimer = 0;
+  // the momentum after a switch: its sideways speed only falls; a jump back up is a NEW swipe started before the
+  // momentum died (owner: a second swipe needed a click first: the stream never paused WHEEL_GAP_MS, so it stayed spent)
+  let lastAbs = 0;
+  let floor = Infinity;
   const wheelEnd = () => {
     const was = wst, c = wctx;
     wst = 'idle';
@@ -383,6 +387,18 @@ export const attachSwipe = (root: Document | HTMLElement, o: DragOptions) => {
     const k = we.deltaMode === 1 ? 16 : we.deltaMode === 2 ? window.innerWidth : 1;
     const dX = we.deltaX * k;
     const dY = we.deltaY * k;
+    if (wst === 'spent') {
+      const a = Math.abs(dX);
+      floor = Math.min(floor, a);
+      const fresh = a >= 8 && a > lastAbs * 1.8 && a > floor * 3 && Math.abs(dX) > 2 * Math.abs(dY);
+      lastAbs = a;
+      if (fresh) {
+        clearTimeout(wtimer);
+        wst = 'idle';
+        wctx = null;
+        acc = 0;
+      }
+    }
     if (wst === 'idle') {
       if (Math.abs(dX) <= 2 * Math.abs(dY) || Math.abs(dX) < 4 || we.rvClaimed) return; // clearly sideways only; vertical wheel is never touched
       if (o.claim) we.rvClaimed = true;
@@ -411,6 +427,8 @@ export const attachSwipe = (root: Document | HTMLElement, o: DragOptions) => {
     if (Math.abs(acc) >= WHEEL_PX && wctx.has(dir)) {
       const c = wctx;
       wst = 'spent';
+      lastAbs = Math.abs(dX);
+      floor = Infinity;
       vel = 0;
       settle(c, -acc, false, true);
     }
