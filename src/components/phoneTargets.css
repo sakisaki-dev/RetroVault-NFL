@@ -89,3 +89,16 @@
     min-height: 40px;
   }
 }
+
+/* Season page: the year stepper's arrows, the live-game lamp and "All scores" grow to a 40 px touch height (looks and widths stay) */
+@media (pointer: coarse) {
+  html .ax-stepper__btn {
+    min-height: 40px;
+  }
+  html .nu-lamp {
+    height: 40px;
+  }
+  html .nu-all {
+    padding: 12px 4px;
+  }
+}
