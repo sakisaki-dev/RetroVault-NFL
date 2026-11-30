@@ -64,6 +64,18 @@
 .lv-dd { font: 800 21px/1 var(--font-display); color: hsl(var(--gold)); text-transform: uppercase; }
 .lv-muted { color: hsl(var(--muted-foreground)); font-size: 13px; }
 .lv-field { position: relative; height: clamp(200px, 32vw, 380px); border-radius: 18px; overflow: hidden; background: repeating-linear-gradient(90deg, var(--lv-turf) 0 calc(100% / 12), var(--lv-turf2) calc(100% / 12) calc(100% / 6)); border: 4px solid #1b3d22; box-shadow: inset 0 0 50px rgb(0 0 0 / .35); }
+/* zoom (useFieldZoom.ts): the frame clips, the field inside scales as one picture from its top-left corner */
+.lv-zoom { position: relative; overflow: hidden; border-radius: 18px; touch-action: pan-y; transition: height .25s var(--lv-ease, ease); -webkit-user-select: none; user-select: none; }
+.lv-zoom.is-zoomed { touch-action: none; cursor: grab; }
+.lv-zoom.is-busy { transition: none; cursor: grabbing; }
+.lv-zoom > .lv-field { transform-origin: 0 0; transition: transform .25s var(--lv-ease, ease); }
+.lv-zoom.is-busy > .lv-field { transition: none; }
+.lv-zoomctl { position: absolute; right: 8px; top: 8px; z-index: 5; display: flex; gap: 6px; }
+.lv-zoomctl button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgb(255 255 255 / .22); background: rgb(6 10 18 / .78); color: #fff; font: 800 22px/1 var(--font-display); touch-action: manipulation; }
+.lv-zoomctl button:disabled { opacity: .35; }
+.lv-zoomctl button.is-ball svg, .lv-zoomctl button.is-ball img { width: 22px; height: auto; }
+@media (hover: hover) { .lv-zoomctl button:not(:disabled):hover { background: rgb(6 10 18 / .95); border-color: rgb(255 255 255 / .5); } }
+@media (prefers-reduced-motion: reduce) { .lv-zoom, .lv-zoom > .lv-field { transition: none; } }
 .lv-ez { position: absolute; top: 0; bottom: 0; width: calc(100% / 12); display: grid; place-items: center; font: 800 clamp(13px, 2.4vw, 30px)/1 var(--font-display); letter-spacing: .3em; text-transform: uppercase; writing-mode: vertical-rl; background: color-mix(in srgb, var(--ez) 82%, #000); }
 .lv-ez.is-l { left: 0; transform: rotate(180deg); } .lv-ez.is-r { right: 0; }
 .lv-ez span { overflow: hidden; max-height: 100%; white-space: nowrap; }
@@ -184,6 +196,7 @@
 .lv-art { display: none; }
 @media (min-width: 640px) {
   .lv-field.has-art { height: auto; aspect-ratio: 1200 / 233.33; background: #2b5d14; border-radius: 12px; }
+  .lv-zoom.has-art { border-radius: 12px; }
   .lv-field.has-art .lv-art { display: block; position: absolute; left: 0; width: 100%; top: 5.857%; height: 101.57%; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated; pointer-events: none; }
   .lv-field.has-art :is(.lv-ez, .lv-midmark, .lv-hash, .lv-yl) { display: none; }
   .lv-field.has-art .lv-redzone span { top: 22%; }

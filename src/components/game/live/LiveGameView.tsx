@@ -22,6 +22,7 @@ import type { LiveForGame } from './useLiveForGame';
 import { DriveTracker, PlayFeed, Quarters, ScoreBug, Scoring, TeamStats, WinChart } from './LivePanels';
 import { currentDrivePlays, gainOf, playTone } from './liveModel';
 import { turfFor, useLiveFieldArt } from './fieldArtFull';
+import { MAX_ZOOM, useFieldZoom } from './useFieldZoom';
 import './liveView.css';
 
 /**
@@ -313,6 +314,7 @@ const Field = ({ g, d, season }: { g: LiveGame; d: LiveDetail | undefined; seaso
   const marks = [10, 20, 30, 40, 50, 60, 70, 80, 90];
   const dd = s?.dd ? `${s.dd}${spotLabel(g) ? ` · ${spotLabel(g)}` : ''}` : '';
   const style = { ['--lv-a' as string]: lampOf(g.away.abbr), ['--lv-h' as string]: lampOf(g.home.abbr) } as CSSProperties;
+  const z = useFieldZoom(sit ? `${sit.ball}|${key}` : null);
   return (
     <section className="lv-fieldsec" aria-labelledby="lv-fh" style={style}>
       <div className="lv-fieldhead">
@@ -321,7 +323,8 @@ const Field = ({ g, d, season }: { g: LiveGame; d: LiveDetail | undefined; seaso
         {s?.redZone && <span className="lv-tag is-red">Red zone</span>}
         {sit ? <span className="lv-muted">{nick(sit.poss)} {chain.length ? `drive: ${chain.length} play${chain.length === 1 ? '' : 's'}` : 'ball'} · {g.clock} left</span> : <span className="lv-muted">{/half/i.test(g.desc) ? 'Halftime' : 'Between plays'}</span>}
       </div>
-      <div className={cn('lv-field', art && 'has-art')} aria-label={sit ? `Ball on ${spotLabel(g)}` : 'The field'}>
+      <div ref={z.frame} data-no-swipe className={cn('lv-zoom', z.zoomed && 'is-zoomed', z.busy && 'is-busy', art && 'has-art')} style={z.frameStyle}>
+      <div ref={z.field} className={cn('lv-field', art && 'has-art')} style={z.fieldStyle} aria-label={sit ? `Ball on ${spotLabel(g)}` : 'The field'}>
         {/* the game's own field (both end zones painted in the clubs' colours); the CSS field below when there's no art */}
         {art && <div className="lv-art" style={{ backgroundImage: `url(${art})` }} aria-hidden />}
         <div className="lv-ez is-l" style={{ ['--ez' as string]: a.fill, color: a.ink }}><span>{g.away.name}</span></div>
@@ -358,6 +361,12 @@ const Field = ({ g, d, season }: { g: LiveGame; d: LiveDetail | undefined; seaso
         {sit?.first != null && <div className="lv-fd" data-l="1ST" style={{ left: fx(sit.first) }} />}
         {sit && <Men g={g} sit={sit} season={season} />}
         <PlayLayer fxs={fxs} rest={sit ? [sit.ball, 0.5] : null} first={firstRef.current} k={key} />
+      </div>
+      <div className="lv-zoomctl" role="group" aria-label="Zoom the field">
+        <button type="button" onClick={z.zoomOut} disabled={!z.zoomed} aria-label="Zoom out">−</button>
+        <button type="button" onClick={z.zoomIn} disabled={z.scale >= MAX_ZOOM - 0.01} aria-label="Zoom in">+</button>
+        {sit && <button type="button" className="is-ball" onClick={z.toBall} aria-label="Zoom to the ball"><PixelBall /></button>}
+      </div>
       </div>
       <p className="lv-lp"><b>Last play</b> {d?.lastPlay?.text || s?.last || 'Waiting for the next snap.'}</p>
     </section>
