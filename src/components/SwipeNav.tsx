@@ -21,7 +21,12 @@ const SwipeNav = () => {
     const off = attachSwipe(document, {
       ignore: `${IGNORE}, ${NAV_ONLY}`,
       resolve: (t) => {
-        const nav = t.closest('[data-swipe-nav]') ?? governing(t);
+        const own = t.closest('[data-swipe-nav]');
+        const nav = own ?? governing(t);
+        // A page that owns swipe right = back (the Deep Dive, a game) is not a sibling of the hub's pills: the hub bar
+        // must not also take the swipe (it pushed the neighbouring sub-tab and the page's own Back then undid it, so the
+        // page never left)
+        if (nav && !own && nav.matches('[data-swipe-nav]') && t.closest('[data-swipe-root="x"]')) return null;
         return nav ? ctxForNav(nav) : null;
       },
     });
