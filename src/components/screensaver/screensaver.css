@@ -636,6 +636,12 @@
   font-size: 22px;
   text-transform: uppercase;
 }
+.sv-brand {
+  transition: opacity 0.6s ease;
+}
+.sv-brand--off {
+  opacity: 0;
+}
 .sv-brand b {
   color: #ffc63e;
 }
@@ -655,11 +661,28 @@
   pointer-events: none;
   animation: sv-drift 530s ease-in-out infinite alternate-reverse;
 }
+/* keeping out of the scene's way (useCornerFit): only a small time, or nothing */
+.sv-corner {
+  transition: top 0.6s ease, opacity 0.6s ease;
+}
+.sv-corner--small {
+  top: 30px;
+}
+.sv-corner--small > :not(.sv-corner__time) {
+  display: none;
+}
+.sv-corner--small .sv-corner__time {
+  font-size: 26px;
+}
+.sv-corner--off {
+  opacity: 0;
+}
 .sv-corner__time {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: clamp(44px, 4vw, 72px);
   line-height: 0.95;
+  transition: font-size 0.6s ease;
   font-variant-numeric: tabular-nums;
   color: #f5f2e8;
 }

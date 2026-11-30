@@ -245,6 +245,45 @@ const nflSaverB = (
 };
 
 const SCENE_MS = 14_000;
+
+/* The playlist dealer (owner, 2026-11-30: "it often just repeats … over the course of time … it should be random").
+ * Each deck (one kind of scene, or one board of a kind) plays through its own shuffled order and is reshuffled when it
+ * runs out. The next scene comes from a deck picked at random, weighted by the square root of its size (big pools like
+ * the cards or the 32 stadiums come round a little more often without crowding out the rest), never a deck played in
+ * the last `gap` scenes and never the kind just shown. Endless: there is no fixed list to loop. */
+type Deal = { decks: Scene[][]; fixed: Scene[] | null };
+type Dealer = { decks: Scene[][]; order: Scene[][]; pos: number[]; pass: number[]; recent: number[]; lastKind: string | null };
+const makeDealer = (decks: Scene[][]): Dealer => ({ decks, order: decks.map(shuffle), pos: decks.map(() => 0), pass: decks.map(() => 0), recent: [], lastKind: null });
+const reroll = (s: Scene): Scene => ('roll' in s ? ({ ...s, roll: Math.random() } as Scene) : s);
+const dealMore = (d: Dealer, n: number): Scene[] => {
+  const out: Scene[] = [];
+  if (!d.decks.length) return out;
+  const gap = Math.min(12, Math.floor(d.decks.length * 0.6));
+  for (let k = 0; k < n; k++) {
+    let free = d.decks.map((_, i) => i).filter((i) => !d.recent.includes(i) && d.decks[i][0].kind !== d.lastKind);
+    if (!free.length) free = d.decks.map((_, i) => i).filter((i) => d.decks[i][0].kind !== d.lastKind);
+    if (!free.length) free = d.decks.map((_, i) => i);
+    const w = free.map((i) => Math.sqrt(d.decks[i].length));
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    const i = free[Math.max(0, w.findIndex((x) => (r -= x) < 0))] ?? free[free.length - 1];
+    if (d.pos[i] >= d.order[i].length) {
+      // a new pass through the deck: reshuffled (its first scene is not the one just played) and with fresh looks
+      const last = d.order[i][d.order[i].length - 1];
+      let o = shuffle(d.decks[i]);
+      if (o.length > 1 && o[0] === last) o = [...o.slice(1), o[0]];
+      d.order[i] = o;
+      d.pos[i] = 0;
+      d.pass[i]++;
+    }
+    const src = d.order[i][d.pos[i]++];
+    const s = d.pass[i] ? reroll(src) : src;
+    out.push(s);
+    d.lastKind = s.kind;
+    d.recent.push(i);
+    if (d.recent.length > gap) d.recent.shift();
+  }
+  return out;
+};
 const FADE_MS = 1_400;
 const MOVE_EXIT_PX = 24;
 
@@ -1518,7 +1557,80 @@ const BusLine = ({ now }: { now: Date }) => {
   );
 };
 
-const Corner = ({ onWeather, children }: { onWeather: (w: Weather) => void; children?: ReactNode }) => {
+/**
+ * The corner keeps out of the scene's way (owner, 2026-11-30: "the time and weather in the right corner often interacts
+ * oddly with the screensaver"): in each scene it is checked every second against what is really under it (sceneUnder:
+ * text, logos, figures). Clear: the full corner. Something under it: only a small time. Something
+ * under that too: no corner for this scene. It only steps down within a scene (no flicker as boards slide in) and
+ * starts again from the full corner in the next one. The box checked takes in the corner's slow drift.
+ */
+const CORNER_RIGHT = 46;
+const CORNER_TOP = [34, 30];
+const useCornerFit = (ref: React.RefObject<HTMLDivElement | null>, scene: number): 0 | 1 | 2 => {
+  const [level, setLevel] = useState<0 | 1 | 2>(0);
+  const size = useRef<[number, number][]>([
+    [430, 130],
+    [140, 40],
+  ]);
+  const shown = useRef<0 | 1 | 2>(0);
+  shown.current = level;
+  useEffect(() => {
+    let lv: 0 | 1 | 2 = 0;
+    const box = (l: 0 | 1) => {
+      const [w, h] = size.current[l];
+      const right = window.innerWidth - CORNER_RIGHT;
+      return new DOMRect(right - w - 12, CORNER_TOP[l] - 26, w + 34, h + 26);
+    };
+    const check = () => {
+      const el = ref.current;
+      if (el && shown.current < 2) size.current[shown.current] = [el.offsetWidth, el.offsetHeight];
+      const fit: 0 | 1 | 2 = !sceneUnder(box(0), true) ? 0 : !sceneUnder(box(1), true) ? 1 : 2;
+      lv = Math.max(lv, fit) as 0 | 1 | 2;
+      setLevel(lv);
+    };
+    const first = window.setTimeout(check, 900);
+    const iv = window.setInterval(check, 1000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(iv);
+    };
+  }, [scene, ref]);
+  return level;
+};
+
+/** The brand mark, bottom left, steps aside the same way: hidden for a scene that has something under it (a ticker, a board) */
+const Brand = ({ scene }: { scene: number }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [off, setOff] = useState(false);
+  useEffect(() => {
+    let hide = false;
+    const check = () => {
+      const el = ref.current;
+      if (!el) return;
+      // its place without the drift's transform, widened by the drift's reach
+      const pr = (el.offsetParent ?? document.body).getBoundingClientRect();
+      const r = new DOMRect(pr.left + el.offsetLeft - 12, pr.top + el.offsetTop - 26, el.offsetWidth + 34, el.offsetHeight + 26);
+      hide ||= sceneUnder(r, true);
+      setOff(hide);
+    };
+    const first = window.setTimeout(check, 900);
+    const iv = window.setInterval(check, 1000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(iv);
+    };
+  }, [scene]);
+  return (
+    <span ref={ref} className={off ? 'sv-brand sv-brand--off' : 'sv-brand'}>
+      <BrandGlyph size={28} />
+      Retro <b>Vault</b>
+    </span>
+  );
+};
+
+const Corner = ({ onWeather, scene, children }: { onWeather: (w: Weather) => void; scene: number; children?: ReactNode }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const fit = useCornerFit(ref, scene);
   const [now, setNow] = useState(() => new Date());
   const place = useSaverPlace();
   const [wx, setWx] = useState<SaverWeather | null>(null);
@@ -1545,7 +1657,7 @@ const Corner = ({ onWeather, children }: { onWeather: (w: Weather) => void; chil
   const Icon = kind ? WX_ICON[kind.fx][kind.fx === 'clear' && wx && !wx.day ? 1 : 0] : null;
   const deg = place?.unit === 'fahrenheit' ? '°F' : '°C';
   return (
-    <div className="sv-corner">
+    <div ref={ref} className={`sv-corner${fit === 1 ? ' sv-corner--small' : fit === 2 ? ' sv-corner--off' : ''}`}>
       <span className="sv-corner__time">{now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
       <span className="sv-corner__date">{now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</span>
       {place && (
@@ -1943,7 +2055,7 @@ const PaScene = ({ np, club }: { np: NowPlaying; club: string }) => {
  * Whether the scene on screen has a name, a number or a figure under the tower: text, sprites and logos in the live
  * slide that are really visible (the stadium backdrop, faint decor and full-screen layers like snow don't count)
  */
-const sceneUnder = (box: DOMRect): boolean => {
+const sceneUnder = (box: DOMRect, edges = false): boolean => {
   const slide = document.querySelector<HTMLElement>('.sv-slide--in');
   if (!slide) return false;
   const pad = 10;
@@ -1971,6 +2083,22 @@ const sceneUnder = (box: DOMRect): boolean => {
     const r = el.getBoundingClientRect();
     if (r.width < 16 || r.height < 16 || r.width * r.height > big || !hit(r)) continue;
     if (seen(el)) return true;
+  }
+  // (the corner) a panel's frame running under it: a border or a filled box whose edge crosses the box
+  if (edges) {
+    const solid = (c: string) => c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c);
+    for (const el of slide.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 40 || r.height < 24) continue;
+      const across = r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top;
+      if (!across) continue;
+      const inside = r.left > box.left && r.right < box.right && r.top > box.top && r.bottom < box.bottom;
+      const crosses = (r.top > box.top && r.top < box.bottom) || (r.bottom > box.top && r.bottom < box.bottom) || (r.left > box.left && r.left < box.right) || (r.right > box.left && r.right < box.right);
+      if (inside || !crosses) continue;
+      const cs = getComputedStyle(el);
+      const framed = (parseFloat(cs.borderTopWidth) > 0 && solid(cs.borderTopColor)) || (parseFloat(cs.borderRightWidth) > 0 && solid(cs.borderRightColor)) || solid(cs.backgroundColor) || cs.backgroundImage !== 'none';
+      if (framed && seen(el)) return true;
+    }
   }
   return false;
 };
@@ -2182,8 +2310,8 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
     return () => window.clearTimeout(t);
   }, []);
   const ready = players.length > 0 && (!IS_NFL || (leaders !== undefined && schedule !== null && !news.loading && (saverGames !== undefined || !saverSeason) && extras !== undefined && !!bannerData && !!allTime && careerFile !== undefined && stintFile !== undefined)) && ((feed !== undefined && !contentLoading && hof !== undefined && !!records && poolLoaded && !!marketHist && live !== undefined) || waited);
-  const scenes = useMemo<Scene[]>(() => {
-    if (!ready) return [];
+  const deal = useMemo<Deal | null>(() => {
+    if (!ready) return null;
     const spot = shuffle(players.slice(0, 80)).map((p): Scene => ({ kind: 'spotlight', player: p, roll: Math.random() }));
     const ownedCards = pool
       .filter((c) => owned[c.key])
@@ -2424,7 +2552,7 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
     const only = saverDebug() ? new URLSearchParams(window.location.search).get('saverScene') : null;
     if (only) {
       const mine = nflDecks.flat().filter((s) => s.kind === only);
-      if (mine.length) return [...mine, ...mine, ...mine];
+      if (mine.length) return { decks: [], fixed: [...mine, ...mine, ...mine] };
     }
     const nflB: Scene[][] = IS_NFL ? nflSaverB(players, careerFile ?? null, stintFile ?? null, records, schedule, (k) => ovrMap.get(k) ?? null) : [];
     const pas: Scene[] = spotifyOn ? [{ kind: 'pa' }, { kind: 'pa' }, { kind: 'pa' }] : [];
@@ -2435,18 +2563,26 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
     if (forced) {
       const only = nflB.flat().filter((x) => x.kind === forced);
       for (let i = 0; only.length && i < 12; i++) out.push(only[i % only.length]);
-      return out;
+      return { decks: [], fixed: out };
     }
-    // the kinds are dealt in a fresh shuffled order each run (owner: it always opened on a player spotlight)
-    const dealt = shuffle(decks);
-    for (let i = 0; out.length < 60 && dealt.some((d) => i < d.length); i++) dealt.forEach((d) => d[i] && out.push(d[i]));
-    return out;
-    // the playlist is dealt once a run; later collection or rafters changes wait for the next run
+    return { decks, fixed: null };
+    // the decks are built once a run; later collection or rafters changes wait for the next run
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
+  // the playlist: endless, dealt 40 scenes at a time from the decks at random (dealMore), so nothing comes round on a loop
+  const dealer = useRef<Dealer | null>(null);
+  const [scenes, setScenes] = useState<Scene[]>([]);
+  useEffect(() => {
+    if (!deal) return;
+    dealer.current = deal.fixed ? null : makeDealer(deal.decks);
+    setScenes(deal.fixed ?? dealMore(dealer.current!, 40));
+  }, [deal]);
   const [idx, setIdx] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
+  useEffect(() => {
+    if (dealer.current && idx >= scenes.length - 3) setScenes((s) => [...s, ...dealMore(dealer.current!, 40)]);
+  }, [idx, scenes.length]);
   const [hint, setHint] = useState(true);
   const [weather, setWeather] = useState<Weather>({ fx: null, wind: 0 });
   // Resting: after the sleep time (or overnight) the show fades to black and lets the display sleep
@@ -2488,7 +2624,7 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
     // the PA with nothing playing passes straight on to the next scene
     const t = window.setTimeout(() => {
       setPrev(idx);
-      setIdx((i) => (i + 1) % scenes.length);
+      setIdx((i) => (dealer.current ? i + 1 : (i + 1) % scenes.length));
     }, paIdle ? 0 : SCENE_MS);
     return () => window.clearTimeout(t);
   }, [idx, scenes.length, resting, paIdle]);
@@ -2734,11 +2870,8 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
         </div>
       )}
       <div className="sv-chrome" aria-hidden="true" hidden={asleep}>
-        <span className="sv-brand">
-          <BrandGlyph size={28} />
-          Retro <b>Vault</b>
-        </span>
-        <Corner onWeather={setWeather} />
+        <Brand scene={idx} />
+        <Corner onWeather={setWeather} scene={idx} />
         {nowPlaying && !onPa && <NowPlayingCard np={nowPlaying} scene={idx} />}
         <span key={idx} className="sv-progress" style={{ '--sv-dur': `${SCENE_MS}ms` } as CSSProperties} />
       </div>
