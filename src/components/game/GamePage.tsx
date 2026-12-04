@@ -613,7 +613,9 @@ const GameView = ({ g }: { g: GameDetail }) => {
   const [side, setSide] = useState<Side>(winnerOf(g) === 0 ? 0 : 1);
   const done = played(g);
   // in progress right now (ESPN's feed): the live view stands in for the stadium header, the pre-game sections stay below it
-  const live = useLiveForGame(g, done);
+  const { live, ended } = useLiveForGame(g, done);
+  // over on ESPN, not yet in the data: the header shows the final score until the refresh brings the box score
+  const head = useMemo(() => (ended ? { ...g, awayScore: ended.away, homeScore: ended.home, ot: ended.ot } : g), [g, ended?.away, ended?.home, ended?.ot]);
   const sb = g.type === 'SB' && done;
   const advOk = hasPfr(g) || hasNgs(g);
   const snapOk = hasSnaps(g);
@@ -658,7 +660,10 @@ const GameView = ({ g }: { g: GameDetail }) => {
       {live ? (
         <Suspense fallback={null}><LiveGameView g={g} live={live} kicker={g.type === 'REG' ? `Week ${g.week}` : roundLabel(g).replace(/^\d{4} /, '')} /></Suspense>
       ) : (
-        <Stadium g={g} link={link} />
+        <>
+          <Stadium g={head} link={link} />
+          {ended && <p className="gm-pending">Box score and player stats arrive within about two hours of the final whistle.</p>}
+        </>
       )}
 
       {done ? (

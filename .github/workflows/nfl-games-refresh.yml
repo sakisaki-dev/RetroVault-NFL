@@ -14,6 +14,9 @@ name: NFL finished games refresh
 # A hand rebuild on the Mac should start with `npm run nfl:take-refresh` for the same reason.
 # A run that changes nothing uploads nothing and starts no deploy. A push made with GITHUB_TOKEN starts no workflows, so
 # this job starts the deploy itself (workflow_dispatch is the one event a GITHUB_TOKEN may trigger).
+# Besides the schedule below (a fallback), nfl-games-watch.yml starts this job within about 10 minutes of nflverse
+# publishing new weekly player stats; upstream.txt on the release records the nflverse stamp each run was built from
+# (written even when a run fails, so a failure waits for nflverse's next publish instead of repeating).
 on:
   schedule:
     - cron: "30 11 * * *"      # 3:30 am Pacific in winter, 4:30 in summer: the night's games are in nflverse's files by then
@@ -64,6 +67,12 @@ jobs:
           mkdir -p /tmp/prev
           gh release download nfl-data-refresh -p refresh.tar.gz -D /tmp/prev -R "${{ github.repository }}" || echo "no previous refresh"
           python3 scripts/nfl/refresh_apply.py /tmp/prev/refresh.tar.gz --mode build
+      - name: Note which nflverse publish this run builds from
+        id: up
+        run: |
+          Y=$(date -u +%Y); M=$((10#$(date -u +%m)))
+          S=$(( M >= 8 ? Y : Y - 1 ))
+          echo "stamp=$(gh api repos/nflverse/nflverse-data/releases/tags/stats_player --jq ".assets[] | select(.name == \"stats_player_week_$S.csv.gz\") | .updated_at")" >> "$GITHUB_OUTPUT"
       - name: Download the newest nflverse files
         run: python3 scripts/nfl/fetch.py
       - name: Rebuild the data
@@ -84,3 +93,8 @@ jobs:
       - name: Redeploy the site
         if: steps.pack.outputs.changed != '0'
         run: gh workflow run deploy-nfl-pages.yml --ref main -R "${{ github.repository }}"
+      - name: Record the nflverse stamp for the watch
+        if: always() && steps.up.outputs.stamp != ''
+        run: |
+          printf '%s' "${{ steps.up.outputs.stamp }}" > /tmp/upstream.txt
+          gh release upload nfl-data-refresh /tmp/upstream.txt --clobber -R "${{ github.repository }}" || echo "::warning::upstream.txt not recorded"

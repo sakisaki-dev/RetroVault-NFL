@@ -1,0 +1,46 @@
+name: NFL new games watch
+
+# Finished games reach the site soon after nflverse has them (owner, 2026-12-04: "create a webhook for new stats etc etc as
+# soon as the games are done"). Neither ESPN nor nflverse sends webhooks, so this is the trigger instead: every 10 minutes a
+# few-second job asks GitHub when nflverse last published the season's weekly player stats (stats_player_week_<season>,
+# usually about an hour after a game ends) and, when that is newer than what the last refresh was built from
+# (upstream.txt on the release nfl-data-refresh, written by nfl-games-refresh.yml), starts the refresh: rebuild, pack,
+# redeploy. A refresh already running or queued is left alone. A refresh that fails still writes upstream.txt, so it is
+# tried again only when nflverse publishes again, never in a loop. GitHub can run a scheduled job late; the next one
+# catches up.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # start the refresh
+
+concurrency:
+  group: nfl-games-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: github.repository == 'sakisaki-dev/RetroVault-NFL'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - name: Start the refresh when nflverse has new stats
+        run: |
+          Y=$(date -u +%Y); M=$((10#$(date -u +%m)))
+          S=$(( M >= 8 ? Y : Y - 1 ))
+          UP=$(gh api repos/nflverse/nflverse-data/releases/tags/stats_player \
+                 --jq ".assets[] | select(.name == \"stats_player_week_$S.csv.gz\") | .updated_at")
+          SEEN=$(gh release download nfl-data-refresh -p upstream.txt -O - -R "$R" 2>/dev/null || true)
+          echo "nflverse stats_player_week_$S: ${UP:-none}; last refresh built from: ${SEEN:-none}"
+          if [ -z "$UP" ] || [ "$UP" = "$SEEN" ]; then echo "nothing new"; exit 0; fi
+          BUSY=$(gh run list -R "$R" --workflow nfl-games-refresh.yml -L 5 --json status \
+                   --jq '[.[] | select(.status != "completed")] | length')
+          if [ "$BUSY" != "0" ]; then echo "a refresh is already running or queued"; exit 0; fi
+          gh workflow run nfl-games-refresh.yml --ref main -R "$R"
+          echo "New nflverse stats ($UP): refresh started" >> "$GITHUB_STEP_SUMMARY"

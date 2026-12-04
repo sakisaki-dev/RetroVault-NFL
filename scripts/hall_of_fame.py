@@ -222,13 +222,15 @@ def compute() -> dict:
         return round(a * span), round(b * span)
 
     def debut(k: str) -> int:
-        n = (key[k].get("nfl") or {})
+        n = ((key.get(k) or {}).get("nfl") or {})
         return int(n.get("debut") or n.get("rookie") or 0)
 
     def stretch(k: str, legacy: float, seen: int) -> float:
         """A pre-1999 career (nfl.partial) is scored on its 1999-on line only; the seasons before it are credited at
-        PARTIAL_RATE of his per-season legacy (at most PARTIAL_CAP times), so a 1989 debut is not ranked as a rookie."""
-        n = (key[k].get("nfl") or {})
+        PARTIAL_RATE of his per-season legacy (at most PARTIAL_CAP times), so a 1989 debut is not ranked as a rookie.
+        A snapshot can hold a key the sheet no longer has (the in-season snapshots carried over by the automatic refresh,
+        TE:Justin Shorter on 2026-12-03): he is ranked on his legacy as it stands."""
+        n = ((key.get(k) or {}).get("nfl") or {})
         d = int(n.get("debut") or 0)
         if not n.get("partial") or not d or d >= 1999:
             return legacy
