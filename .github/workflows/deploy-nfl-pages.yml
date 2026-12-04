@@ -40,6 +40,8 @@ jobs:
           else
             echo "no finished-games refresh yet: main's data is served"
           fi
+      # A signed player never wears a free agent's kit because they share a name (the Bills' Connor McGovern drawn as a Jet)
+      - run: npm run -s test:fakits
       - run: npm run build
         env:
           VITE_EDITION: nfl

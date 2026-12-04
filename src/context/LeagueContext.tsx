@@ -7,7 +7,7 @@ import { dataText } from '@/utils/dataStore';
 import { loadPlayerExtras, signatureTeamOf } from '@/utils/playerExtras';
 import { IS_NFL } from '@/config/edition';
 import { registerFreeAgents, registerRealNumbers } from '@/utils/gameSprites';
-import { displayName } from '@/utils/displayName';
+import { freeAgentEntries } from '@/utils/freeAgentClubs';
 
 interface LeagueContextType {
   /** League players with position-normalized metrics. Excludes real-life legends. */
@@ -194,13 +194,7 @@ export const LeagueProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     if (IS_NFL) {
       registerRealNumbers(extras?.realNumbers);
-      const fa: Array<[string, string]> = [];
-      POSITION_KEYS.forEach((k) =>
-        (result.careerData[k] as Player[]).forEach((p) => {
-          if ((!p.team || p.team === 'FA') && p.status !== 'Retired') fa.push([`${p.position}:${displayName(p.name)}`, p.bannerTeam ?? '']);
-        }),
-      );
-      registerFreeAgents(fa);
+      registerFreeAgents(freeAgentEntries(POSITION_KEYS.flatMap((k) => result.careerData[k] as Player[])));
     }
     setCareerData(result.careerData);
     setLegends(result.legends);

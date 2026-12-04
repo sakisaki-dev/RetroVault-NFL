@@ -147,7 +147,7 @@ const normalizeStints = (rec: unknown): Record<string, PlayerStints> => {
   return out;
 };
 
-const toIndexed = (raw: Partial<PlayerExtras>): IndexedExtras => ({
+export const toIndexed = (raw: Partial<PlayerExtras>): IndexedExtras => ({
   realNflCareer: reindex<RealNflCareer>(raw.realNflCareer),
   cards: reindex<PlayerCardExtras>(raw.cards),
   formerNames: reindex<string>(raw.formerNames),

@@ -150,7 +150,7 @@ const GameSprite = (props: GameSpriteProps) => {
   const size: SpriteSize = props.size ?? (kind === 'bust' ? sizeOf(props.scale) : sizeOf(props.nflScale ?? props.scale)) ?? 'm';
   const action: SpriteAction = props.action ?? (props.pose ? LEGACY_ACTION[props.pose] ?? 'idle' : 'idle');
   const sprites = useGameSprites();
-  const faClub = !legend ? freeAgentClub(`${player.position ?? ''}:${displayName(player.name)}`) : undefined;
+  const faClub = !legend ? freeAgentClub(`${player.position ?? ''}:${player.name}`) ?? freeAgentClub(`${player.position ?? ''}:${displayName(player.name)}`) : undefined;
   const club = faClub ?? team ?? bannerTeamOf(player);
   const { name, position, spriteSkin, gameFace } = player;
   const current = player.team;

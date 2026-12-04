@@ -15,6 +15,7 @@
     "market": "esbuild scripts/market_snapshot.ts --bundle --platform=node --alias:@=./src --outfile=node_modules/.tmp/market.cjs --log-level=error && node node_modules/.tmp/market.cjs",
     "test:surname": "esbuild scripts/test_surname.ts --bundle --platform=node --alias:@=./src --outfile=node_modules/.tmp/surname.cjs --log-level=error && node node_modules/.tmp/surname.cjs",
     "test:clubpair": "esbuild scripts/test_club_pair.ts --bundle --platform=node --alias:@=./src --outfile=node_modules/.tmp/clubpair.cjs --log-level=error && node node_modules/.tmp/clubpair.cjs",
+    "test:fakits": "esbuild scripts/test_free_agent_kits.ts --bundle --platform=node --alias:@=./src --define:import.meta.env='{\"BASE_URL\":\"/\",\"VITE_EDITION\":\"nfl\",\"DEV\":false}' --outfile=node_modules/.tmp/fakits.cjs --log-level=error && node node_modules/.tmp/fakits.cjs",
     "test:trade": "node scripts/run_test_trade.mjs",
     "audit": "esbuild scripts/audit.ts --bundle --platform=node --alias:@=./src --outfile=node_modules/.tmp/audit.cjs --log-level=error && node node_modules/.tmp/audit.cjs",
     "sim:packs": "esbuild scripts/simulate_packs.ts --bundle --platform=node --alias:@=./src --outfile=node_modules/.tmp/sim_packs.cjs --log-level=error && node node_modules/.tmp/sim_packs.cjs",
