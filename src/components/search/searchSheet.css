@@ -47,15 +47,15 @@
   background: hsl(var(--night));
   transform-origin: 0 0;
   pointer-events: none;
-  animation: ssheet-morph-in 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: ssheet-morph-in 500ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 .ss-top,
 .ss-scroll {
   position: relative;
-  animation: ssheet-content-in 260ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  animation: ssheet-content-in 320ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
 }
 .ss-root[data-state='closed'] .ss-morph {
-  animation: ssheet-morph-out 360ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: ssheet-morph-out 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 .ss-root[data-state='closed'] :is(.ss-top, .ss-scroll) {
   animation: ssheet-content-out 100ms ease-in both;

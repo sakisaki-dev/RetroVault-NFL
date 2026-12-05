@@ -251,14 +251,14 @@ const usePlaces = (box: { current: HTMLElement | null }) => {
         const i = fresh++;
         if (i < 14)
           li.animate([{ opacity: 0, transform: 'translate3d(0, -12px, 0)' }, { opacity: 1, transform: 'none' }], {
-            duration: 280,
-            delay: (opening ? 180 : 0) + i * 32,
+            duration: 340,
+            delay: (opening ? 240 : 0) + i * 40,
             easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
             fill: 'backwards',
           });
       } else if (was !== top) {
         li.getAnimations().forEach((a) => a.cancel());
-        li.animate([{ transform: `translate3d(0, ${was - top}px, 0)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        li.animate([{ transform: `translate3d(0, ${was - top}px, 0)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
       }
     });
     prev.current = now;
@@ -654,7 +654,7 @@ const Sheet = ({
       onGone();
       return;
     }
-    const t = window.setTimeout(onGone, 480);
+    const t = window.setTimeout(onGone, 540);
     const end = (e: AnimationEvent) => {
       if (e.animationName === 'ssheet-morph-out') onGone();
     };

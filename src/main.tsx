@@ -7,6 +7,7 @@ import { installPressFeedback } from "./utils/motion";
 import { initPinScroll } from "./utils/pinScroll";
 import { installNflStorage, IS_NFL } from "./config/edition";
 import { prewarmData } from "./utils/dataStore";
+import { installFreshBuild } from "./utils/freshBuild";
 
 // The NFL edition keeps its browser storage under its own prefix (before anything reads it)
 installNflStorage();
@@ -55,6 +56,9 @@ const BootDone = () => {
 };
 
 // A render error shows what broke (and a reload button) instead of a blank page
+// An open copy (a Home Screen app kept in memory) moves to the newest build on its next return
+installFreshBuild();
+
 createRoot(document.getElementById("root")!).render(
   <CrashScreen>
     <App />
