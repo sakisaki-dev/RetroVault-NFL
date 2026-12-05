@@ -20,7 +20,7 @@
   animation: ssheet-fade var(--dur-sheet-open) var(--ease-out) both;
 }
 .ss-root[data-state='closed'] .ss-backdrop {
-  animation: ssheet-fade-out var(--dur-sheet-close) var(--ease-close) both;
+  animation: ssheet-fade-out 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
 .ss-panel {
@@ -34,7 +34,8 @@
   animation: ssheet-up var(--dur-sheet-open) var(--ease-spring) both;
 }
 .ss-root[data-state='closed'] .ss-panel {
-  animation: ssheet-down var(--dur-sheet-close) var(--ease-close) both;
+  /* Leaves at full speed from the first frame and eases out of sight (an ease-in looked like a pause, then a drop) */
+  animation: ssheet-down 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 /* Swiped away: it already left with the finger (useSwipeToDismiss), so no second slide from the top */
 .ss-root[data-state='closed'] .ss-panel[data-swiped] {
@@ -176,12 +177,10 @@
   padding: 0;
   list-style: none;
 }
-/* Rows off screen skip layout and paint until scrolled to; a row that arrives (typing, the sheet settling) fades in
-   rather than popping */
+/* Rows off screen skip layout and paint until scrolled to. Rows never fade in: the list is simply there, as typed */
 .ss-list > li {
   content-visibility: auto;
   contain-intrinsic-size: auto 68px;
-  animation: rv-fade-in 140ms ease-out backwards;
 }
 .ss-row {
   position: relative;

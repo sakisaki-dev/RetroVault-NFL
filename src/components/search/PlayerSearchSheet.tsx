@@ -3,7 +3,7 @@ import { CollegeMark } from '@/components/player/DraftTiles';
 import { markInfo } from '@/utils/collegeData';
 import { displayName, firstAndLast } from '@/utils/displayName';
 import { ovrLabelOf } from '@/utils/useOfficialOvr';
-import { createContext, Fragment, memo, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent as RTouchEvent } from 'react';
+import { Fragment, memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent as RTouchEvent } from 'react';
 import { Clock, CornerDownLeft, Radio, Search, Shield, Star, X, GraduationCap } from 'lucide-react';
 import type { Player, Position } from '@/types/player';
 import { cn } from '@/lib/utils';
@@ -110,21 +110,18 @@ const teamVars = (team?: string): CSSProperties => {
 
 const splitName = (rawName: string) => firstAndLast(rawName);
 
-/** True once the sheet has finished sliding in: sprites (each paints a kit on a canvas) wait for it */
-const SheetReady = createContext(true);
-
 /**
- * The row's sprite, mounted only when the sheet is in place and the row has stayed for a moment (~90 ms), so the slide
- * and fast typing never wait on kit painting; it fades in when it lands (GameSprite).
+ * The row's sprite, mounted a moment after its row (~60 ms): the tap that opens the sheet renders text and colours only,
+ * so the slide starts at once, and a row replaced while typing never paints a kit at all. The figures arrive while the
+ * sheet is still sliding (the slide runs on the compositor), fading in (GameSprite).
  */
 const RowSprite = ({ p }: { p: Player }) => {
-  const ready = useContext(SheetReady);
   const [on, setOn] = useState(false);
   useEffect(() => {
-    if (!ready || on) return;
-    const t = window.setTimeout(() => setOn(true), 90);
+    if (on) return;
+    const t = window.setTimeout(() => setOn(true), 60);
     return () => window.clearTimeout(t);
-  }, [ready, on]);
+  }, [on]);
   return on ? <GameSprite player={p} kind="figure" size="s" legend={p.isRealLegend} /> : null;
 };
 
@@ -471,7 +468,7 @@ const Sheet = ({
 }: PlayerSearchSheetProps & { onGone: () => void }) => {
   const [query, setQuery] = useState('');
   const [pos, setPos] = useState<Position | 'ALL'>('ALL');
-  // The slide in runs on a light sheet (a few rows, no sprites, no viewport refits); the rest lands when it is in place
+  // No viewport refits while the sheet slides in (the keyboard rises on the same frames); it refits once it is in place
   const [ready, setReady] = useState(() => reducedMotion());
   useEffect(() => {
     setQuery('');
@@ -486,12 +483,20 @@ const Sheet = ({
   const firstRef = useRef<Player | null>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  // Closing starts in the tap itself: the slide down begins on this frame, not after React's render (~70 ms later,
+  // which read as the sheet ignoring the tap); the keyboard drops with it
+  const close = useRef(() => {
+    const r = rootRef.current;
+    if (r) r.dataset.state = 'closed';
+    inputRef.current?.blur();
+    closeRef.current();
+  }).current;
   const swipeRef = useSwipeToDismiss<HTMLDivElement>({ onDismiss: () => closeRef.current(), enabled: open, backdrop: () => backdropRef.current });
 
   // Phones: the system Back (the edge swipe) closes the sheet like Cancel, as every other sheet does
   useEffect(() => {
     if (!open) return;
-    return pushOverlay(() => closeRef.current());
+    return pushOverlay(close);
   }, [open]);
 
   const pickRef = useRef(onPick);
@@ -537,6 +542,8 @@ const Sheet = ({
     let raf = 0;
     const apply = () => {
       raf = 0;
+      // Closing: keep the size it has. Refitting while the keyboard drops grew the sheet under its own slide down
+      if (el.dataset.state === 'closed') return;
       el.style.height = `${Math.round(vv.height)}px`;
       el.style.transform = vv.offsetTop ? `translate3d(0, ${Math.round(vv.offsetTop)}px, 0)` : '';
     };
@@ -636,7 +643,7 @@ const Sheet = ({
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             e.stopPropagation();
-            onClose();
+            close();
           }
         }}
       >
@@ -688,7 +695,7 @@ const Sheet = ({
               </button>
             )}
           </form>
-          <button type="button" className="ss-cancel" onClick={onClose}>
+          <button type="button" className="ss-cancel" onClick={close}>
             Cancel
           </button>
           </div>
@@ -709,9 +716,7 @@ const Sheet = ({
           {subheader && <div className="ss-sub" data-no-swipe>{subheader}</div>}
         </div>
         <div ref={scrollRef} className={cn('ss-scroll', stale && 'is-stale')} onTouchStart={onListTouchStart} onTouchMove={onListTouchMove} onTouchEnd={onListTouchEnd}>
-          <SheetReady.Provider value={ready}>
           <Results
-            cap={ready ? undefined : 6}
             query={deferredQuery}
             pos={deferredPos}
             players={players}
@@ -729,7 +734,6 @@ const Sheet = ({
             defence={defence}
             firstRef={firstRef}
           />
-          </SheetReady.Provider>
           {footer && <p className="ss-foot">{footer}</p>}
         </div>
       </div>
