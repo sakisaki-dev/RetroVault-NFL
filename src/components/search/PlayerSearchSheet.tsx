@@ -143,7 +143,7 @@ export const Row = memo(({ player: p, number, ovr, grade, showActive, peek, firs
   const club = bannerTeamOf(p);
   const team = findNFLTeam(club);
   return (
-    <li>
+    <li data-k={keyOfPlayer(p)}>
       <button
         type="button"
         className="ss-row"
@@ -226,6 +226,45 @@ interface ListProps {
   cap?: number;
 }
 
+/**
+ * Rows find their places (owner: results should "fall in one at a time", not reorder "snappily"): after each render,
+ * a row that was already there and moved glides from its old spot to the new one, and rows that are new drop in one
+ * after another (the first ones after the window has grown, on open). Transform and opacity animations only (WAAPI),
+ * keyed by data-k; offsetTop ignores transforms, so an animation in flight never skews the next measure.
+ */
+const usePlaces = (box: { current: HTMLElement | null }) => {
+  const prev = useRef<Map<string, number> | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const now = new Map<string, number>();
+    const calm = reducedMotion();
+    const opening = prev.current == null;
+    let fresh = 0;
+    el.querySelectorAll<HTMLElement>('li[data-k]').forEach((li) => {
+      const k = li.dataset.k!;
+      const top = li.offsetTop;
+      now.set(k, top);
+      if (calm || typeof li.animate !== 'function') return;
+      const was = prev.current?.get(k);
+      if (was == null) {
+        const i = fresh++;
+        if (i < 14)
+          li.animate([{ opacity: 0, transform: 'translate3d(0, -12px, 0)' }, { opacity: 1, transform: 'none' }], {
+            duration: 280,
+            delay: (opening ? 180 : 0) + i * 32,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'backwards',
+          });
+      } else if (was !== top) {
+        li.getAnimations().forEach((a) => a.cancel());
+        li.animate([{ transform: `translate3d(0, ${was - top}px, 0)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      }
+    });
+    prev.current = now;
+  });
+};
+
 /** Results for the deferred query: re-renders only when the deferred query, filter or pool change */
 const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, suggestions, selectedKey, onPick, onPickTeam, onPickCollege, onPickGame, extra, defence, firstRef, cap }: ListProps) => {
   const extras = usePlayerExtras();
@@ -291,7 +330,7 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
       </h3>
       <ul className="ss-list">
         {clubs.map((t) => (
-          <li key={t.id}>
+          <li key={t.id} data-k={`t:${t.id}`}>
             <button type="button" className="ss-team" style={teamVars(t.name)} onClick={() => onPickTeam?.(t)}>
               <TeamLogo team={t.name} size={34} decorative />
               <span className="ss-team__text">
@@ -320,7 +359,7 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
         {schools.map((c) => {
           const info = markInfo(c);
           return (
-            <li key={c.slug}>
+            <li key={c.slug} data-k={`c:${c.slug}`}>
               <button type="button" className="ss-team" onClick={() => onPickCollege?.(c.slug)}>
                 <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center">{info && <CollegeMark info={info} size={32} />}</span>
                 <span className="ss-team__text">
@@ -348,7 +387,7 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
       </h3>
       <ul className="ss-list">
         {meetings.map((m) => (
-          <li key={m.id}>
+          <li key={m.id} data-k={`g:${m.id}`}>
             <MeetingButton m={m} onOpen={() => onPickGame?.(m)} />
           </li>
         ))}
@@ -362,7 +401,7 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
     return (
       <ul className="ss-list">
         {ts.map((t) => (
-          <li key={t.id}>
+          <li key={t.id} data-k={`t:${t.id}`}>
             <button type="button" className="ss-team" style={teamVars(t.name)} onClick={() => defence.onPick(t)}>
               <TeamLogo team={t.name} size={34} decorative />
               <span className="ss-team__text">
@@ -474,7 +513,25 @@ const Sheet = ({
   // (the layout viewport resizes), so a 100lvh slide stopped ~60% down the screen and then vanished in one frame
   // (owner's recording, 2026-12-05). The screen's own height never changes.
   useLayoutEffect(() => {
-    rootRef.current?.style.setProperty('--ss-travel', `${Math.round(Math.max(window.screen?.height ?? 0, window.innerHeight) + 40)}px`);
+    const root = rootRef.current;
+    if (!root) return;
+    const H = Math.round(Math.max(window.screen?.height ?? 0, window.innerHeight));
+    const W = window.innerWidth;
+    root.style.setProperty('--ss-travel', `${H + 40}px`);
+    // Where the window grows from (and shrinks back to): the search pill when it is on screen, else a pill-sized
+    // strip at the foot of the screen
+    const pill = document.querySelector<HTMLElement>('.bnav__search')?.getBoundingClientRect();
+    const r = pill && pill.height > 0 && pill.top < window.innerHeight ? pill : { left: 16, top: window.innerHeight - 76, width: W - 32, height: 44 };
+    root.style.setProperty('--m-h', `${H}px`);
+    root.style.setProperty('--m-x', `${Math.round(r.left)}px`);
+    root.style.setProperty('--m-y', `${Math.round(r.top)}px`);
+    root.style.setProperty('--m-sx', `${(r.width / W).toFixed(4)}`);
+    root.style.setProperty('--m-sy', `${(r.height / H).toFixed(4)}`);
+    const html = document.documentElement;
+    html.dataset.searchOpen = '';
+    return () => {
+      delete html.dataset.searchOpen;
+    };
   }, []);
   useEffect(() => {
     setQuery('');
@@ -528,7 +585,7 @@ const Sheet = ({
     const done = () => setReady(true);
     const t = window.setTimeout(done, 520);
     const end = (e: AnimationEvent) => {
-      if (e.target === panel) done();
+      if (e.animationName === 'ssheet-morph-in') done();
     };
     panel?.addEventListener('animationend', end);
     return () => {
@@ -597,9 +654,9 @@ const Sheet = ({
       onGone();
       return;
     }
-    const t = window.setTimeout(onGone, 420);
+    const t = window.setTimeout(onGone, 480);
     const end = (e: AnimationEvent) => {
-      if (e.target === panel) onGone();
+      if (e.animationName === 'ssheet-morph-out') onGone();
     };
     panel.addEventListener('animationend', end);
     return () => {
@@ -629,6 +686,8 @@ const Sheet = ({
 
   // Typing never scrolls the list: it stays at the top while the groups (Teams, Games, Players) change
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const resultsRef = useRef<HTMLDivElement | null>(null);
+  usePlaces(resultsRef);
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [query, deferredQuery, pos]);
@@ -653,6 +712,7 @@ const Sheet = ({
           }
         }}
       >
+        <div className="ss-morph" aria-hidden="true" />
         <div className="ss-top" data-swipe-handle>
           <span className="ss-grab" aria-hidden="true" />
           <div className="ss-bar">
@@ -722,6 +782,7 @@ const Sheet = ({
           {subheader && <div className="ss-sub" data-no-swipe>{subheader}</div>}
         </div>
         <div ref={scrollRef} className={cn('ss-scroll', stale && 'is-stale')} onTouchStart={onListTouchStart} onTouchMove={onListTouchMove} onTouchEnd={onListTouchEnd}>
+          <div ref={resultsRef} className="ss-results">
           <Results
             query={deferredQuery}
             pos={deferredPos}
@@ -740,6 +801,7 @@ const Sheet = ({
             defence={defence}
             firstRef={firstRef}
           />
+          </div>
           {footer && <p className="ss-foot">{footer}</p>}
         </div>
       </div>

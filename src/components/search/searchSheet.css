@@ -28,21 +28,65 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
   padding-top: env(safe-area-inset-top, 0px);
+}
+/*
+ * The window grows out of the search pill it was opened from (owner, 2026-12-05: "clicking the search abruptly puts
+ * the whole window from the bottom without sense of fluidity"): .ss-morph is the window's surface, a plain night panel
+ * the height of the whole screen (so it also sits behind the see-through keyboard), started scaled down onto the
+ * pill's rectangle (--m-x/--m-y/--m-sx/--m-sy, measured on open) and grown to full size; the field and the list fade
+ * in on it. Closing reverses it: the content fades and the surface shrinks back into the pill, which reappears in its
+ * place. Transform and opacity only, so it all runs on the compositor.
+ */
+.ss-morph {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: var(--m-h, 100vh);
   background: hsl(var(--night));
-  /* The sheet's colour carries on below its bottom edge, behind the see-through keyboard: when the sheet refits above
-     the keyboard the page never shows through it (a cheap unblurred offset shadow) */
-  box-shadow: 0 420px 0 0 hsl(var(--night));
-  animation: ssheet-up var(--dur-sheet-open) var(--ease-spring) both;
+  transform-origin: 0 0;
+  pointer-events: none;
+  animation: ssheet-morph-in 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
-.ss-root[data-state='closed'] .ss-panel {
-  /* Leaves at full speed from the first frame and eases out of sight (an ease-in looked like a pause, then a drop) */
-  animation: ssheet-down 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
+.ss-top,
+.ss-scroll {
+  position: relative;
+  animation: ssheet-content-in 260ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
 }
-/* Swiped away: it already left with the finger (useSwipeToDismiss), so no second slide from the top */
-.ss-root[data-state='closed'] .ss-panel[data-swiped] {
+.ss-root[data-state='closed'] .ss-morph {
+  animation: ssheet-morph-out 360ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.ss-root[data-state='closed'] :is(.ss-top, .ss-scroll) {
+  animation: ssheet-content-out 100ms ease-in both;
+}
+/* Swiped away: it already left with the finger (useSwipeToDismiss), so nothing more plays */
+.ss-root[data-state='closed'] .ss-panel[data-swiped] :is(.ss-morph, .ss-top, .ss-scroll) {
   animation: none;
+}
+/* The pill hides while its window is open: the window is the pill, grown */
+html[data-search-open] .bnav__search {
+  opacity: 0;
+}
+@keyframes ssheet-morph-in {
+  from { transform: translate3d(var(--m-x, 0px), var(--m-y, 100vh), 0) scale(var(--m-sx, 1), var(--m-sy, 0.06)); }
+  to { transform: none; }
+}
+@keyframes ssheet-morph-out {
+  from { transform: none; }
+  to { transform: translate3d(var(--m-x, 0px), var(--m-y, 100vh), 0) scale(var(--m-sx, 1), var(--m-sy, 0.06)); }
+}
+@keyframes ssheet-content-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ssheet-content-out {
+  to { opacity: 0; }
+}
+/* Results find their places: rows that stay glide to their new spot, new ones drop in one after another
+   (PlayerSearchSheet.tsx usePlaces); offsetTop is measured against this box */
+.ss-results {
+  position: relative;
 }
 
 /* ---- Top: grab bar, field + Cancel, position chips (plain: no marquee, no glow) ---- */
@@ -392,8 +436,11 @@
   to { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ss-panel { animation-name: ssheet-fade; }
-  .ss-root[data-state='closed'] .ss-panel { animation-name: ssheet-fade-out; }
+  .ss-morph,
+  .ss-root[data-state='closed'] .ss-morph { animation: none; }
+  .ss-top,
+  .ss-scroll { animation: ssheet-fade 120ms ease-out both; }
+  .ss-root[data-state='closed'] :is(.ss-top, .ss-scroll) { animation: ssheet-fade-out 120ms ease-out both; }
 }
 
 /* A club in the results (the header search): logo, name in its colours, the way to its team page */
