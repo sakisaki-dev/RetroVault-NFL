@@ -24,13 +24,13 @@ const shared = () =>
     (entries) =>
       entries.forEach((e) => {
         if (!e.isIntersecting) return;
-        // the root reaches 25% of a screen below the fold, so a block starts rising just before it scrolls in and the
+        // the root reaches 60% of a screen below the fold (25% left blank bands on a fast phone flick), so a block starts rising just before it scrolls in and the
         // page never shows a blank band where a section waits (owner: "remove that whitespace in the deep dive")
         const t = e.target as HTMLElement;
         t.dataset.mo = 'go';
         io?.unobserve(t);
       }),
-    { threshold: 0, rootMargin: '0px 0px 25% 0px' },
+    { threshold: 0, rootMargin: '0px 0px 60% 0px' },
   ));
 
 /** A callback ref: the element waits, then goes once when it is on screen. */

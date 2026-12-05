@@ -196,7 +196,8 @@ const GameSprite = (props: GameSpriteProps) => {
     return action === 'idle' ? frames.slice(0, 1) : frames;
   }, [sprites, nfl, legend, shardWaiting, kind, club, action, name, position, spriteSkin, gameFace]);
 
-  const tick = useTicker(regular.length > 1, action === 'run' ? 10 : 6);
+  // off screen (a long list, a scrolled-away scene) the frames stop: no re-render per tick for figures nobody sees
+  const tick = useTicker(regular.length > 1 && near, action === 'run' ? 10 : 6);
   const peekKey = peek && !legend && position && name ? `${position}:${name}` : undefined;
   const cls = cn('game-sprite pointer-events-none relative inline-block shrink-0 select-none', className);
   const hoverOn = (props.hoverName ?? size !== 's') && kind !== 'helmet' && !!name;
@@ -251,9 +252,9 @@ const GameSprite = (props: GameSpriteProps) => {
             loading="lazy"
             decoding="async"
             draggable={false}
-            className="absolute max-w-none"
+            className="absolute max-w-none transition-opacity duration-150 ease-out"
             // centred on his legs and stood on the baseline, not on the canvas
-            style={px({ width: 64 * u, height: 64 * u, left: Math.round((32 - cxs) * u), top: (BASELINE - 1 - nfl.foot) * u })}
+            style={px({ width: 64 * u, height: 64 * u, left: Math.round((32 - cxs) * u), top: (BASELINE - 1 - nfl.foot) * u, opacity: loadedSrc === src ? 1 : 0 })}
           />
         )}
         {tag}

@@ -4,6 +4,7 @@ import SectionIntro from '../stats/SectionIntro';
 import { liftForDarkBg } from '@/utils/teamColors';
 import TeamLogo from '../brand/TeamLogo';
 import { POWER_WEIGHTS, type FranchiseRecord, type TeamSummary } from './teamStats';
+import { barFill } from '@/utils/barFill';
 
 export type PowerMetric = 'power' | 'titles' | 'hof' | 'legacy' | 'ovr';
 
@@ -133,9 +134,9 @@ const PowerRanking = ({ teams, records, onOpen, highlight, onHighlight, lastSeas
                   </span>
                   <span className="mt-1 block h-2.5 rounded-sm bg-secondary/60" aria-hidden="true">
                     <span
-                      className="block h-full rounded-sm transition-[width] duration-500"
+                      className="block h-full rounded-sm transition-transform duration-500"
                       style={{
-                        width: `${pct}%`,
+                        ...barFill(pct),
                         background: `linear-gradient(90deg, hsl(${primary}), ${liftForDarkBg(primary, 50)})`,
                         boxShadow: i === 0 ? '0 0 10px hsl(var(--gold) / 0.45)' : undefined,
                       }}

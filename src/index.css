@@ -677,6 +677,7 @@
     --dur-sheet-open: 120ms;
     --dur-sheet-close: 120ms;
     --rise-view: 0px;
+    --tab-slide: 0px;
     --ease-close: var(--ease-out);
   }
 }
@@ -695,7 +696,7 @@
 @keyframes rv-rise-view {
   from {
     opacity: 0;
-    translate: 0 var(--rise-view);
+    transform: translate3d(calc(var(--view-dir, 0) * var(--view-slide, 0px)), var(--rise-view), 0);
   }
 }
 @keyframes rv-fade-out {
@@ -711,6 +712,14 @@
 /* a page whose blocks cascade in themselves (useAutoReveal) only fades, so nothing rises twice */
 .rv-view-in.rv-view-fade {
   animation-name: rv-fade-in;
+}
+/* A tab change from the bottom bar slides in from the side of the tab it came from (Index.tsx sets --view-dir), never
+   rising: the page reads as moving along the bar (owner, 2026-12-05: "items should be clear on where they're going") */
+.rv-view-in[data-view-dir],
+.rv-view-in.rv-view-fade[data-view-dir] {
+  --rise-view: 0px;
+  --view-slide: var(--tab-slide, 28px);
+  animation-name: rv-rise-view;
 }
 /* Suspense fallbacks wait ~150 ms before showing, so a fast chunk never flashes a skeleton */
 .rv-fallback {
@@ -816,6 +825,12 @@ details[open] > :not(summary) {
 }
 [data-pressed].fut__card {
   filter: none;
+}
+/* Touch: the press is the scale alone (a brightness filter repaints the whole card on every tap) */
+@media (pointer: coarse) {
+  [data-pressed] {
+    filter: none;
+  }
 }
 
 /* Dialogs (ui/dialog.tsx, alert-dialog.tsx): spring-feel rise on open, a quicker fade-and-drop on close */
@@ -1049,6 +1064,43 @@ html[data-chrome] .bnav:not([data-gesture]) {
 html[data-chrome] .bnav-reveal {
   display: block;
 }
+/* The search bar over the dock (owner, 2026-12-05, concept A: "the drag down … doesn't work that well"): always in
+   thumb reach, it tucks away and returns with the bar. A tap opens the search sheet with the keyboard up. */
+.bnav__search {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  margin: 0 0 8px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(17, 22, 40, 0.9), rgba(6, 9, 18, 0.94));
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 8px 22px rgba(0, 0, 0, 0.4);
+  color: hsl(var(--muted-foreground));
+  font-size: 15px;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-1) var(--ease-out);
+}
+.bnav__search:active {
+  transform: scale(0.98);
+}
+.bnav__search svg {
+  flex-shrink: 0;
+  color: hsl(var(--gold));
+}
+[data-perf='lite'] .bnav__search {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: linear-gradient(180deg, #1a213a, #0b0f1d);
+}
 /* The dock: a floating capsule with a quiet hairline rim (owner: taller, no gold rim) */
 .bnav__dock {
   position: relative;
@@ -1089,7 +1141,7 @@ html[data-chrome] .bnav-reveal {
     inset 0 0 0 1px rgba(241, 195, 92, 0.5);
   transform: translate3d(calc(var(--ai, 0) * 100%), 0, 0);
   transition:
-    transform 360ms cubic-bezier(0.3, 1.25, 0.5, 1),
+    transform var(--dur-3) var(--ease-spring),
     background-color 200ms linear;
   pointer-events: none;
 }
@@ -1122,9 +1174,16 @@ html[data-chrome] .bnav-reveal {
 .bnav__bubble[data-on] {
   opacity: 1;
 }
-/* Fixed things docked on the bar follow it down (the body keeps its padding: no layout shift while it moves) */
+/* Fixed things docked on the bar follow it down (the body keeps its padding: no layout shift while it moves). A
+   registered length, so it glides with the bar instead of jumping */
+@property --bnav-dock {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
 :root {
   --bnav-dock: var(--bottom-nav-h, 0px);
+  transition: --bnav-dock var(--dur-3) var(--ease-out);
 }
 html[data-chrome] {
   --bnav-dock: 0px;
@@ -1166,8 +1225,8 @@ html[data-chrome] {
   place-items: center;
   /* A crisp pop on every change of the tab under the finger (iOS has no vibration to give) */
   transition:
-    translate 170ms cubic-bezier(0.3, 1.7, 0.5, 1),
-    scale 170ms cubic-bezier(0.3, 1.7, 0.5, 1),
+    translate 170ms var(--ease-spring),
+    scale 170ms var(--ease-spring),
     background-color 120ms linear,
     box-shadow 120ms linear,
     color 120ms linear;
@@ -1240,7 +1299,7 @@ html[data-chrome] {
     0 18px 40px #000c,
     0 0 30px color-mix(in srgb, var(--mc) 8%, transparent);
   transform-origin: var(--bn-caret) calc(100% + 12px);
-  animation: rv-bnav-pop 220ms cubic-bezier(0.3, 1.45, 0.5, 1) both;
+  animation: rv-bnav-pop var(--dur-2) var(--ease-spring) both;
   pointer-events: none;
   -webkit-user-select: none;
   user-select: none;
@@ -1310,11 +1369,11 @@ html[data-chrome] {
   background: hsl(228 45% 5% / 0.55);
   box-shadow: inset 0 0 0 1px hsl(var(--line) / 0.7);
   color: hsl(var(--chalk, 0 0% 96%));
-  animation: rv-bnav-item 240ms cubic-bezier(0.3, 1.35, 0.5, 1) both;
+  animation: rv-bnav-item var(--dur-2) var(--ease-out) both;
   animation-delay: calc(var(--i) * 22ms);
   transition:
-    translate 160ms cubic-bezier(0.3, 1.7, 0.5, 1),
-    scale 160ms cubic-bezier(0.3, 1.7, 0.5, 1),
+    translate 160ms var(--ease-spring),
+    scale 160ms var(--ease-spring),
     background-color 100ms linear,
     color 100ms linear,
     box-shadow 100ms linear;
@@ -1403,69 +1462,6 @@ html[data-chrome] {
   box-shadow:
     0 0 0 2px #000,
     0 0 24px hsl(var(--gold) / 0.45);
-}
-
-/* Pull down to search (PullToSearch.tsx): the pill slides out from under the header with the finger */
-.pts-pill {
-  position: fixed;
-  top: var(--site-header-h, 56px);
-  left: 50%;
-  z-index: 45;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid hsl(var(--line));
-  background: hsl(var(--popover));
-  box-shadow: 0 8px 24px hsl(228 60% 2% / 0.5);
-  color: hsl(var(--secondary-foreground));
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  pointer-events: none;
-  translate: -50% -52px;
-  scale: 0.7;
-  opacity: 0;
-}
-.pts-pill[data-ready='true'] {
-  border-color: hsl(var(--gold));
-  color: hsl(var(--gold));
-}
-.pts-pill__ready,
-.pts-pill[data-ready='true'] .pts-pill__idle {
-  display: none;
-}
-.pts-pill[data-ready='true'] .pts-pill__ready {
-  display: inline;
-}
-.pts-hint {
-  position: fixed;
-  /* Above the bottom bar, so it never covers a sticky sub-nav */
-  bottom: calc(var(--bnav-dock, 0px) + 12px);
-  left: 50%;
-  z-index: 44;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid hsl(var(--gold) / 0.6);
-  background: hsl(var(--popover));
-  box-shadow: 0 8px 24px hsl(228 60% 2% / 0.5);
-  color: hsl(var(--gold));
-  font-size: 13px;
-  font-weight: 600;
-  translate: -50% 0;
-  animation: rv-pts-hint var(--dur-open) var(--ease-spring) backwards;
-}
-@keyframes rv-pts-hint {
-  from {
-    opacity: 0;
-    translate: -50% 16px;
-  }
 }
 
 /* Phones: readable type. Body copy at least 15px, small labels at least 12px (the pixel font stays decorative). */
@@ -1699,3 +1695,22 @@ body::before {
 .rbk-list > li { content-visibility: auto; contain-intrinsic-size: auto 32px; }
 /* the player's own row rides the bottom of the list until the scroll reaches his place, then the top once past it */
 .rbk-list > li.rbk-pin { content-visibility: visible; position: sticky; top: 0; bottom: 0; z-index: 1; background: hsl(var(--night, var(--background))); box-shadow: 0 0 12px 2px hsl(0 0% 0% / 0.55); border-radius: 6px; }
+
+/* Phones and touch screens: no backdrop blur on the bar, its search pill, its menus or the dialog close button. Each
+   blur re-renders the page behind it on every scroll and animation frame, the main source of choppy motion on iOS
+   (owner, 2026-12-05: "animations across the board on the phone version are really choppy"). The fills were already
+   ~90% navy, so the look barely changes. */
+@media (pointer: coarse), (max-width: 640px) {
+  .bnav__dock,
+  .bnav__search,
+  .bnav-pop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: linear-gradient(180deg, #161c33, #080b16);
+  }
+  .dlg-x {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: hsl(var(--background) / 0.92) !important;
+  }
+}

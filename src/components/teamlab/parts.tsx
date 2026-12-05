@@ -5,6 +5,7 @@ import type { PlayerProfile } from '@/utils/teamLab';
 import { getTeamColors } from '@/utils/teamColors';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { displayName } from '@/utils/displayName';
+import { barFill } from '@/utils/barFill';
 
 /** Letter grade chip: the letter is always printed, the colour only reinforces it. */
 export const GradeChip = ({ grade, size = 'md', label }: { grade: GradeStep | null; size?: 'sm' | 'md' | 'lg'; label?: string }) => (
@@ -29,8 +30,8 @@ export const ScoreBar = ({ label, score, grade, hint }: { label: ReactNode; scor
     <span className="truncate font-display text-[15px] font-bold uppercase tracking-wide text-chalk">{label}</span>
     <span className="relative h-3 overflow-hidden rounded-sm bg-black/50 ring-1 ring-line/60" aria-hidden="true">
       <span
-        className="absolute inset-y-0 left-0 rounded-sm motion-safe:transition-[width] motion-safe:duration-500"
-        style={{ width: `${Math.max(2, Math.min(100, score))}%`, background: `linear-gradient(90deg, ${grade.color}99, ${grade.color})` }}
+        className="absolute inset-y-0 left-0 rounded-sm motion-safe:transition-transform motion-safe:duration-500"
+        style={{ ...barFill(Math.max(2, Math.min(100, score))), background: `linear-gradient(90deg, ${grade.color}99, ${grade.color})` }}
       />
       {[25, 50, 75].map((x) => (
         <span key={x} className="absolute inset-y-0 w-px bg-white/10" style={{ left: `${x}%` }} />

@@ -100,6 +100,10 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
     }
     let lastY = window.scrollY;
     let raf = 0;
+    // Hysteresis, so a slow or wavering scroll never flickers the bars (hide, show, hide): a clear move down hides them,
+    // a clearer move up brings them back, and a toggle holds for a moment before the next one
+    let lastToggle = 0;
+    const settled = () => performance.now() - lastToggle > 220;
     const check = () => {
       raf = 0;
       const y = window.scrollY;
@@ -107,15 +111,24 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
       // Cached height and an inline-style check: no style or layout read per scroll frame
       const h = headerH.current || 64;
       const locked = document.body.hasAttribute('data-scroll-locked') || document.body.style.overflow === 'hidden';
-      if (y <= h * 2 || locked) show();
-      else if (dy > 8) {
+      // An open dialog locks the page: leave the bars as they are (bringing them back under an opening sheet was a second
+      // animation fighting the sheet's)
+      if (locked) return;
+      if (y <= h * 2) show();
+      else if (dy > 12 && settled()) {
         // Keep the bars while keyboard focus is inside one of them
         // (The tab bar only for keyboard focus: Android focuses a tapped tab, which must not pin the bar)
         const a = document.activeElement;
         const focusIn = a?.closest('[data-site-header], [data-chrome-bar]') || (a?.closest('.bnav') && a.matches(':focus-visible'));
-        if (!focusIn && root.dataset.chrome !== hiddenAs) root.dataset.chrome = hiddenAs;
-      } else if (dy < -8) show();
-      if (Math.abs(dy) > 8 || y <= h * 2) lastY = y;
+        if (!focusIn && root.dataset.chrome !== hiddenAs) {
+          root.dataset.chrome = hiddenAs;
+          lastToggle = performance.now();
+        }
+      } else if (dy < -16 && settled()) {
+        if (root.dataset.chrome) lastToggle = performance.now();
+        show();
+      }
+      if (Math.abs(dy) > 16 || y <= h * 2) lastY = y;
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(check);
@@ -233,7 +246,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
               onClick={openQuickSearch}
               aria-label="Look up a player or club (Command K)"
               title="Search (⌘K)"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-night/60 max-sm:h-11 max-sm:w-11 text-muted-foreground transition-colors hover:border-gold/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-night/60 max-sm:hidden text-muted-foreground transition-colors hover:border-gold/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               <Search className="h-3.5 w-3.5 max-sm:h-4 max-sm:w-4" aria-hidden="true" />
             </button>

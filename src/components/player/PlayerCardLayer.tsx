@@ -6,9 +6,9 @@ import PlayerDetailCard from '../PlayerDetailCard';
  * The player card for a page that keeps its open player in a slot (utils/slot.ts): opening it re-renders this layer
  * only, not the page's tables and tiles.
  */
-const PlayerCardLayer = ({ slot }: { slot: Slot<Player | null> }) => {
+const PlayerCardLayer = ({ slot, career }: { slot: Slot<Player | null>; career?: boolean }) => {
   const player = useSlot(slot);
-  return <PlayerDetailCard player={player} onClose={() => slot.set(null)} />;
+  return <PlayerDetailCard player={player} career={career} onClose={() => slot.set(null)} />;
 };
 
 export default PlayerCardLayer;

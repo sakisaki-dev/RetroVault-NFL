@@ -274,7 +274,7 @@ const CareerTab = () => {
       </div>
       </Suspense>
 
-      <PlayerCardLayer slot={cardSlot} />
+      <PlayerCardLayer slot={cardSlot} career />
     </StatsHub>
   );
 };

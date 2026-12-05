@@ -31,6 +31,7 @@ import { playerSkillGrades } from '@/config/skillGrades';
 import { useThisSeason } from '@/utils/thisSeason';
 import { Choice } from '@/components/controls';
 import { useHubRoute } from './hub/hashRoute';
+import { barFill } from '@/utils/barFill';
 
 type Select = (p: Player) => void;
 
@@ -174,10 +175,10 @@ const SplitBar = ({ row, grow }: { row: Row; grow?: boolean }) => {
   return (
     <div aria-hidden="true" className="mx-auto mt-1.5 grid max-w-[14rem] grid-cols-2 gap-[2px]">
       <div className="flex h-1.5 justify-end overflow-hidden rounded-l-sm bg-night">
-        <div className="h-full rounded-l-[4px] motion-safe:transition-[width] motion-safe:duration-500" style={{ width: w(a), background: fill(a, row.leader === 1) }} />
+        <div className="h-full rounded-l-[4px] motion-safe:transition-transform motion-safe:duration-500" style={{ ...barFill(w(a), 'right'), background: fill(a, row.leader === 1) }} />
       </div>
       <div className="flex h-1.5 overflow-hidden rounded-r-sm bg-night">
-        <div className="h-full rounded-r-[4px] motion-safe:transition-[width] motion-safe:duration-500" style={{ width: w(b), background: fill(b, row.leader === 2) }} />
+        <div className="h-full rounded-r-[4px] motion-safe:transition-transform motion-safe:duration-500" style={{ ...barFill(w(b)), background: fill(b, row.leader === 2) }} />
       </div>
     </div>
   );
@@ -337,7 +338,7 @@ const SimilarityBlock = ({ p1, p2, m }: { p1: Player; p2: Player; m: Matchup }) 
             className="h-3 w-full overflow-hidden rounded-sm"
             style={{ background: VIZ.track }}
           >
-            <div className="h-full rounded-r-[4px] bg-gold motion-safe:transition-[width] motion-safe:duration-700" style={{ width: `${Math.max(headline, 1.5)}%` }} />
+            <div className="h-full rounded-r-[4px] bg-gold motion-safe:transition-transform motion-safe:duration-700" style={barFill(Math.max(headline, 1.5))} />
           </div>
           <p className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:justify-start">
             {style != null && (

@@ -9,6 +9,7 @@ import type { SavedTeam } from './useTeamLab';
 import { Card, GradeChip, PlayerChip } from './parts';
 import { NumberPlate, SituationIcon, WhyButton } from './CallSheet';
 import { displayName } from '@/utils/displayName';
+import { barFill } from '@/utils/barFill';
 
 interface HeadToHeadPanelProps {
   ctx: LabContext;
@@ -32,7 +33,7 @@ const MatchupRow = ({ m }: { m: Matchup }) => {
       <div className="mt-1 grid grid-cols-[2.6rem_minmax(0,1fr)_2rem] items-center gap-x-2 gap-y-0.5 text-[11px]" aria-hidden="true">
         <span className="font-pixel text-[8px] uppercase text-gold">You</span>
         <span className="h-2 overflow-hidden rounded-sm bg-black/50">
-          <span className="block h-full rounded-sm bg-gold motion-safe:transition-[width] motion-safe:duration-500" style={{ width: `${Math.max(2, m.ourScore)}%` }} />
+          <span className="block h-full rounded-sm bg-gold motion-safe:transition-transform motion-safe:duration-500" style={barFill(Math.max(2, m.ourScore))} />
         </span>
         <span className="text-right tabular-nums text-chalk">{Math.round(m.ourScore)}</span>
         <span className="font-pixel text-[8px] uppercase text-muted-foreground">Them</span>

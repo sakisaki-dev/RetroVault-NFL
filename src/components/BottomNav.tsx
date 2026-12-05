@@ -32,6 +32,7 @@ import {
   ClipboardList,
   type LucideIcon,
   Newspaper,
+  Search,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { setPerfSetting, suggestLite, usePerfMode, type PerfSetting } from '@/hooks/usePerfMode';
@@ -39,6 +40,8 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { isKnownTab, type Route, type StatsSub } from '@/components/stats/hub/hashRoute';
 import { IS_NFL, NFL_HIDDEN_TABS, NFL_ONLY_TABS } from '@/config/edition';
 import { reducedMotion } from '@/utils/motion';
+import { openQuickSearch } from '@/utils/quickSearchEvent';
+import { primeKeyboard } from '@/utils/primeKeyboard';
 
 /*
  * Phone navigation (below 640px; the top nav takes over from there): a fixed bottom tab bar with the four main
@@ -536,6 +539,18 @@ const BottomNav = ({ activeTab, onTabChange, onRoute }: { activeTab: string; onT
       <nav ref={ref} aria-label="Primary" className="bnav sm:hidden" data-gesture={hover ? 'true' : undefined}>
         {/* What is playing on Spotify rides above the dock and tucks away with it */}
         <NowPlayingStrip />
+        {/* Search, in thumb reach; the stand-in focus inside the tap lets iOS raise the keyboard for the sheet */}
+        <button
+          type="button"
+          className="bnav__search"
+          onClick={() => {
+            primeKeyboard();
+            openQuickSearch();
+          }}
+        >
+          <Search className="h-[18px] w-[18px]" aria-hidden="true" />
+          <span>{IS_NFL ? 'Players, clubs, games, colleges' : 'Players, clubs, nicknames'}</span>
+        </button>
         {/* The dock: a floating capsule in the widget's gold rim; the pill under the current tab slides between tabs */}
         <div ref={dockRef} className="bnav__dock" style={{ '--ai': activeIdx, '--nt': MAIN.length + 1, '--ac': activeColor } as CSSProperties}>
         <span className="bnav__pill" aria-hidden="true" />

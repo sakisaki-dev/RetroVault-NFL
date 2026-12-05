@@ -1,13 +1,12 @@
 import { useAutoReveal } from '@/components/motion/Reveal';
 import '@/styles/interact.css';
 import '@/components/phoneTargets.css';
-import { Suspense, useEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { lazyRetry } from '@/utils/lazyRetry';
 import TabBoundary from '@/components/TabBoundary';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
-import PullToSearch from '@/components/PullToSearch';
 import AddToHomeScreen from '@/components/homescreen/AddToHomeScreen';
 import TabFallback from '@/components/TabFallback';
 import LazyHost, { whenSettled } from '@/components/LazyHost';
@@ -57,6 +56,10 @@ const CollegeTab = lazyRetry(() => import('@/components/college/CollegeTab'));
 
 /** Every page cascades in (useAutoReveal); Stats runs its own per sub-tab. */
 const OWN_REVEAL_TABS = new Set(['career']);
+/** The bottom bar's left-to-right order: a tab change slides in from the side of the tab it came from */
+const VIEW_ORDER = IS_NFL
+  ? ['season', 'fantasy', 'career', 'games', 'news', 'college', 'lab', 'collection']
+  : ['games', 'career', 'collection', 'hof', 'season', 'timeline', 'office', 'lab'];
 
 /* Owner: a desktop reload opens on Season, not the Arcade. A reload (or a fresh open) of the bare Arcade page on a
    desktop swaps it for Season before the router reads the hash; deep links into a game stay where they point. */
@@ -76,6 +79,14 @@ const IndexContent = () => {
   // The visible page lives in the URL hash (#stats/teams, #stats/deepdive?p=…) so it is linkable and Back works.
   const { route, target, navigate } = useHashRoute(IS_NFL ? 'season' : 'games');
   const activeTab = route.tab;
+  // Direction of the last tab change (+1: to a tab further right, -1: further left, 0: unknown, a plain fade)
+  const viewRef = useRef({ tab: activeTab, dir: 0 });
+  if (viewRef.current.tab !== activeTab) {
+    const a = VIEW_ORDER.indexOf(viewRef.current.tab);
+    const b = VIEW_ORDER.indexOf(activeTab);
+    viewRef.current = { tab: activeTab, dir: a < 0 || b < 0 ? 0 : Math.sign(b - a) };
+  }
+  const viewStyle = { '--view-dir': viewRef.current.dir } as CSSProperties;
   const hub = useMemo(() => ({ route, target, navigate }), [route, target, navigate]);
   // "Deep Dive" requests (player card, Map, Stats search) open Stats › Deep Dive on that player; the view consumes the
   // pending request itself. Head-to-Head hand-offs open Stats › Head-to-Head.
@@ -106,6 +117,18 @@ const IndexContent = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The bottom bar's tabs are fetched once the page has settled, one after another, so a first tap never waits on a
+  // chunk (a blank, then a loader, then the page: the cold-switch snap)
+  useEffect(
+    () =>
+      whenSettled(() => {
+        const loads = IS_NFL
+          ? [() => import('@/components/tabs/SeasonTab'), () => import('@/components/fantasy/hub/FantasyHub'), () => import('@/components/tabs/CareerTab'), () => import('@/components/tabs/GamesTab'), () => import('@/components/espn/NewsTab')]
+          : [() => import('@/components/tabs/GamesTab'), () => import('@/components/tabs/CareerTab'), () => import('@/components/tabs/CollectionTab'), () => import('@/components/tabs/HallOfFameTab')];
+        loads.reduce<Promise<unknown>>((chain, load) => chain.then(() => load().catch(() => undefined)), Promise.resolve());
+      }),
+    [],
+  );
   // One-time pack gifts (collection.ts AUTO_GIFTS): granted once per device on the first load of a build that has them
   useEffect(() => {
     // the collection module (cards, packs, autographs) is not in the entry bundle: asked for once the page is up
@@ -166,9 +189,9 @@ const IndexContent = () => {
         <HubRouteContext.Provider value={hub}>
           <main id="main" tabIndex={-1} className="rv-ix min-h-[100svh] flex-1 focus:outline-none">
             {/* Tab changes are transitions (hashRoute), so the old tab stays until the new one is ready; it then
-                cross-fades in (.rv-view-in). The fallback only shows on a cold first load, after ~150 ms. */}
+                cross-fades in (.rv-view-in), sliding a little from the side of the tab it came from. The fallback only shows on a cold first load, after ~150 ms. */}
             <TabBoundary key={activeTab}><Suspense fallback={<TabFallback />}>
-              <div key={activeTab} ref={OWN_REVEAL_TABS.has(activeTab) ? undefined : scrollIn} className={OWN_REVEAL_TABS.has(activeTab) ? 'rv-view-in' : 'rv-view-in rv-view-fade'}>
+              <div key={activeTab} style={viewStyle} data-view-dir={viewRef.current.dir || undefined} ref={OWN_REVEAL_TABS.has(activeTab) ? undefined : scrollIn} className={OWN_REVEAL_TABS.has(activeTab) ? 'rv-view-in' : 'rv-view-in rv-view-fade'}>
                 {activeTab === 'career' && <CareerTab />}
                 {activeTab === 'lab' && <TeamLabTab />}
                 {IS_NFL && activeTab === 'fantasy' && <FantasyHub />}
@@ -187,7 +210,6 @@ const IndexContent = () => {
           </main>
         </HubRouteContext.Provider>
 
-        <PullToSearch />
         <BottomNav activeTab={target.tab} onTabChange={(tab) => navigate({ tab })} onRoute={(to) => navigate(to)} />
         <AddToHomeScreen />
         {!IS_NFL && <CeremonyHost />}

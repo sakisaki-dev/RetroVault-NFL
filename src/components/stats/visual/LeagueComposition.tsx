@@ -15,6 +15,7 @@ import { teamMark } from './chartKit';
 import { Legend } from './chartParts';
 import { useStagger } from '@/utils/motion';
 import { displayName } from '@/utils/displayName';
+import { barFill } from '@/utils/barFill';
 
 // ---------- Hall of Fame tiers by position ----------
 
@@ -192,8 +193,8 @@ const TeamBar = ({ row, metric, max }: { row: TeamRow; metric: TeamMetric; max: 
       <span className="truncate text-sm font-semibold">{displayName(row.name)}</span>
       <span className="block h-3 rounded-sm bg-night/70" aria-hidden="true">
         <span
-          className="block h-full rounded-r-[4px] motion-safe:transition-[width] motion-safe:duration-500"
-          style={{ width: `${Math.max((v / max) * 100, 2)}%`, background: teamMark(row.name) }}
+          className="block h-full rounded-r-[4px] motion-safe:transition-transform motion-safe:duration-500"
+          style={{ ...barFill(Math.max((v / max) * 100, 2)), background: teamMark(row.name) }}
         />
       </span>
       <span className="text-right font-mono text-sm font-bold tabular-nums text-chalk">{v}</span>

@@ -125,7 +125,7 @@
   html:not([data-reduce-motion]):not([data-perf='lite']) .rw-case__body[data-play] .rw-case__doors i { animation: rw-door 720ms cubic-bezier(0.65, 0, 0.35, 1) 160ms forwards; }
   html:not([data-reduce-motion]):not([data-perf='lite']) .rw-case__body[data-play] .rw-case__doors i:last-child { --d: 1; }
   html:not([data-reduce-motion]):not([data-perf='lite']) .rw-case__body[data-play] .rw-case__lamp { animation: rw-lamp 520ms steps(1, end) calc(560ms + var(--i) * 140ms) backwards; }
-  html:not([data-reduce-motion]):not([data-perf='lite']) .rw-case__body[data-play] .rw-case__card, html:not([data-reduce-motion]):not([data-perf='lite']) .rw-case__body[data-play] .rw-case__card--empty { animation: rw-rise 620ms cubic-bezier(0.34, 1.4, 0.64, 1) calc(720ms + var(--i) * 140ms) backwards; }
+  html:not([data-reduce-motion]):not([data-perf='lite']) .rw-case__body[data-play] .rw-case__card, html:not([data-reduce-motion]):not([data-perf='lite']) .rw-case__body[data-play] .rw-case__card--empty { animation: rw-case-rise 620ms cubic-bezier(0.34, 1.4, 0.64, 1) calc(720ms + var(--i) * 140ms) backwards; }
   html:not([data-reduce-motion]):not([data-perf='lite']) .rw-case__body[data-play] .rw-case__plinth { animation: rw-fade 300ms var(--ease-out) calc(600ms + var(--i) * 140ms) backwards; }
   html:not([data-reduce-motion]):not([data-perf='lite']) .rw-case__body[data-play] .rw-case__cup { animation: rw-drop 520ms cubic-bezier(0.3, 1.5, 0.6, 1) calc(1050ms + min(var(--i) * 70ms, 900ms)) backwards; }
   html:not([data-reduce-motion]):not([data-perf='lite']) .rw-case__body[data-play] .rw-case__glint { animation: rw-glint 900ms var(--ease-out) 1900ms forwards; }
@@ -133,7 +133,7 @@
 @keyframes rw-cab-in { from { opacity: 0; } }
 @keyframes rw-door { to { translate: calc((var(--d, 0) * 2 - 1) * 102%) 0; opacity: 0.4; } }
 @keyframes rw-lamp { 0% { opacity: 0; } 20% { opacity: 1; } 35% { opacity: 0.2; } 55% { opacity: 1; } 70% { opacity: 0.5; } 100% { opacity: 1; } }
-@keyframes rw-rise { from { opacity: 0; translate: 0 34px; scale: 0.86; } }
+@keyframes rw-case-rise { from { opacity: 0; translate: 0 34px; scale: 0.86; } }
 @keyframes rw-fade { from { opacity: 0; } }
 @keyframes rw-drop { 0% { opacity: 0; translate: 0 -46px; } 60% { opacity: 1; } }
 @keyframes rw-glint { to { translate: 100% 0; } }
