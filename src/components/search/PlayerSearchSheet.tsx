@@ -470,6 +470,12 @@ const Sheet = ({
   const [pos, setPos] = useState<Position | 'ALL'>('ALL');
   // No viewport refits while the sheet slides in (the keyboard rises on the same frames); it refits once it is in place
   const [ready, setReady] = useState(() => reducedMotion());
+  // How far the sheet travels to leave the screen, in pixels. Viewport units shrink while the iPhone keyboard is up
+  // (the layout viewport resizes), so a 100lvh slide stopped ~60% down the screen and then vanished in one frame
+  // (owner's recording, 2026-12-05). The screen's own height never changes.
+  useLayoutEffect(() => {
+    rootRef.current?.style.setProperty('--ss-travel', `${Math.round(Math.max(window.screen?.height ?? 0, window.innerHeight) + 40)}px`);
+  }, []);
   useEffect(() => {
     setQuery('');
     inputRef.current?.focus({ preventScroll: true });
@@ -591,7 +597,7 @@ const Sheet = ({
       onGone();
       return;
     }
-    const t = window.setTimeout(onGone, 600);
+    const t = window.setTimeout(onGone, 420);
     const end = (e: AnimationEvent) => {
       if (e.target === panel) onGone();
     };

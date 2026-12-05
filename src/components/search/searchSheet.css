@@ -31,6 +31,9 @@
   overflow: hidden;
   padding-top: env(safe-area-inset-top, 0px);
   background: hsl(var(--night));
+  /* The sheet's colour carries on below its bottom edge, behind the see-through keyboard: when the sheet refits above
+     the keyboard the page never shows through it (a cheap unblurred offset shadow) */
+  box-shadow: 0 420px 0 0 hsl(var(--night));
   animation: ssheet-up var(--dur-sheet-open) var(--ease-spring) both;
 }
 .ss-root[data-state='closed'] .ss-panel {
@@ -177,11 +180,8 @@
   padding: 0;
   list-style: none;
 }
-/* Rows off screen skip layout and paint until scrolled to. Rows never fade in: the list is simply there, as typed */
-.ss-list > li {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 68px;
-}
+/* Rows never fade in: the list is simply there, as typed. No content-visibility: on iOS it held the scroll while each
+   row was drawn as it came in (freezes mid-scroll in the owner's recording) */
 .ss-row {
   position: relative;
   display: flex;
@@ -376,12 +376,12 @@
 /* A fixed distance (the large viewport), not 100% of the panel: the keyboard rises while the sheet does and resizes the
    panel mid-slide, which made a percentage jump */
 @keyframes ssheet-up {
-  from { transform: translate3d(0, 100lvh, 0); }
+  from { transform: translate3d(0, var(--ss-travel, 110vh), 0); }
   to { transform: none; }
 }
 @keyframes ssheet-down {
   from { transform: none; }
-  to { transform: translate3d(0, 100lvh, 0); }
+  to { transform: translate3d(0, var(--ss-travel, 110vh), 0); }
 }
 @keyframes ssheet-fade {
   from { opacity: 0; }
