@@ -15,7 +15,7 @@ const INTERACTIONS = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
  * first, and then only in an idle slot (requestIdleCallback, 4 s at most). In a phone's first seconds the line and the
  * main thread belong to the tab's own data and render; nothing deferred here may compete with them. Returns a cancel.
  */
-export const whenSettled = (fn: () => void): (() => void) => {
+export const whenSettled = (fn: () => void, settleMs = SETTLE_MS): (() => void) => {
   let done = false;
   let idle = 0;
   let timer = 0;
@@ -29,7 +29,7 @@ export const whenSettled = (fn: () => void): (() => void) => {
   };
   const off = () => INTERACTIONS.forEach((e) => window.removeEventListener(e, run, true));
   INTERACTIONS.forEach((e) => window.addEventListener(e, run, { capture: true, passive: true, once: true }));
-  const first = window.setTimeout(run, Math.max(0, SETTLE_MS - performance.now()));
+  const first = window.setTimeout(run, Math.max(0, settleMs - performance.now()));
   return () => {
     done = true;
     off();
@@ -44,10 +44,13 @@ const LazyHost = ({
   load,
   wake = [],
   wakeKey,
+  settle,
 }: {
   load: () => Promise<{ default: ComponentType }>;
   wake?: string[];
   wakeKey?: (e: KeyboardEvent) => string | null;
+  /** load this many ms after start (still in an idle slot) instead of SETTLE_MS: for a host a first tap should find ready */
+  settle?: number;
 }) => {
   const [Host, setHost] = useState<ComponentType | null>(null);
   const replay = useRef<string | null>(null);
@@ -71,7 +74,7 @@ const LazyHost = ({
     };
     wake.forEach((w) => window.addEventListener(w, onWake));
     if (wakeKey) window.addEventListener('keydown', onKey);
-    const cancel = whenSettled(() => go());
+    const cancel = whenSettled(() => go(), settle);
     return () => {
       dead = true;
       wake.forEach((w) => window.removeEventListener(w, onWake));
