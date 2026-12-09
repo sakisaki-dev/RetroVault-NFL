@@ -609,6 +609,12 @@ const Sheet = ({
       raf = 0;
       // Closing: keep the size it has. Refitting while the keyboard drops grew the sheet under its own slide down
       if (el.dataset.state === 'closed') return;
+      // Keyboard up: the close fades in place instead of shrinking down under the keyboard as it drops
+      const kb = window.innerHeight - vv.height > 120;
+      if (kb !== ('kb' in el.dataset)) {
+        if (kb) el.dataset.kb = '';
+        else delete el.dataset.kb;
+      }
       el.style.height = `${Math.round(vv.height)}px`;
       el.style.transform = vv.offsetTop ? `translate3d(0, ${Math.round(vv.offsetTop)}px, 0)` : '';
     };
@@ -658,7 +664,7 @@ const Sheet = ({
     }
     const t = window.setTimeout(onGone, 540);
     const end = (e: AnimationEvent) => {
-      if (e.animationName === 'ssheet-morph-out') onGone();
+      if (e.animationName === 'ssheet-morph-out' || e.animationName === 'ssheet-lift-out') onGone();
     };
     panel.addEventListener('animationend', end);
     return () => {

@@ -170,7 +170,9 @@ const PullToSearch = () => {
         setHint(false);
         // Once per pull: no transition under the finger, and the layers promoted before the first frame
         window.clearTimeout(clearTimer);
-        mainEl = document.getElementById('main');
+        // The page stays put: moving #main (~17,000 px tall) made Safari paint it into a layer as the pull began and
+        // again as it ended, under the opening sheet. The pill carries the gesture
+        mainEl = null;
         pill.style.transition = 'none';
         pill.style.willChange = 'translate, scale, opacity';
         if (mainEl) {
