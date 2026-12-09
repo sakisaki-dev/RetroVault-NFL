@@ -450,6 +450,33 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
   const { ref: swipeRef, hint: swipeHint } = usePageSwipeBack<HTMLDivElement>({ tab: 'career', sub: 'players' }, canGoBackInApp() ? 'Back' : 'Players');
   const rootRef = useMemo(() => mergeRefs<HTMLDivElement>(topRef, swipeRef), [swipeRef]);
 
+  // Hooks stay above the early returns: the picker renders first, then the report, with the same hook count.
+  const showing = !!(player && model);
+  const navRef = useRef<HTMLUListElement | null>(null);
+  useEffect(() => {
+    const ul = navRef.current;
+    const a = ul?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!ul || !a || ul.scrollWidth <= ul.clientWidth) return;
+    ul.scrollTo({ left: a.offsetLeft - (ul.clientWidth - a.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' });
+  }, [active, reduced]);
+  // edge fades say the chip row scrolls: data-fade is l, r, both or none
+  useEffect(() => {
+    const ul = navRef.current;
+    if (!ul) return;
+    const set = () => {
+      const l = ul.scrollLeft > 4;
+      const r = ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 4;
+      ul.dataset.fade = l && r ? 'both' : l ? 'l' : r ? 'r' : 'none';
+    };
+    set();
+    ul.addEventListener('scroll', set, { passive: true });
+    const ro = new ResizeObserver(set);
+    ro.observe(ul);
+    return () => {
+      ul.removeEventListener('scroll', set);
+      ro.disconnect();
+    };
+  }, [showing]);
   if (!sorted.length) {
     return <p className="glass-card p-6 text-center text-muted-foreground">No league players to scout yet.</p>;
   }
@@ -500,31 +527,6 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
     { key: 'tpg', label: 'TPG', title: 'True Talent per game', value: player.tpg, decimals: 2, pct: pctIn(vals.tpg, player.tpg) },
   ];
 
-  const navRef = useRef<HTMLUListElement | null>(null);
-  useEffect(() => {
-    const ul = navRef.current;
-    const a = ul?.querySelector<HTMLElement>('[aria-current="location"]');
-    if (!ul || !a || ul.scrollWidth <= ul.clientWidth) return;
-    ul.scrollTo({ left: a.offsetLeft - (ul.clientWidth - a.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' });
-  }, [active, reduced]);
-  // edge fades say the chip row scrolls: data-fade is l, r, both or none
-  useEffect(() => {
-    const ul = navRef.current;
-    if (!ul) return;
-    const set = () => {
-      const l = ul.scrollLeft > 4;
-      const r = ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 4;
-      ul.dataset.fade = l && r ? 'both' : l ? 'l' : r ? 'r' : 'none';
-    };
-    set();
-    ul.addEventListener('scroll', set, { passive: true });
-    const ro = new ResizeObserver(set);
-    ro.observe(ul);
-    return () => {
-      ul.removeEventListener('scroll', set);
-      ro.disconnect();
-    };
-  }, []);
   const nav = (
     <nav aria-label="Deep Dive sections">
       <ul ref={navRef} className="dd-chiprow flex gap-1 overflow-x-auto scrollbar-none lg:flex-col lg:overflow-visible">
