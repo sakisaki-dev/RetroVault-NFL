@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, IdCard, Shuffle } from 'lucide-react';
 import type { Player } from '@/types/player';
 import InLeague from '@/components/InLeague';
+import { RookieBadge } from '@/components/rookie/Rookie';
 import { getLegacyTier, isHallOfFamer } from '@/config/stats';
 import { SIM_MIN_GAMES } from '@/config/advanced';
 import type { Family } from '@/config/families';
@@ -137,6 +138,7 @@ const DdHero = ({ player, ovr, ovrTitle, ovrLabel, ovrAlt, wide, onChoose, onRan
         {/* His Player Tribute, when one has been written */}
         <TributeButton playerKey={keyOf(player)} label="Read his tribute" className="h-8 border border-gold/60 bg-gold/10 px-2.5 text-sm text-gold hover:bg-gold/20" />
         <InLeague player={player} />
+        <RookieBadge player={player} />
         {tier ? (
           <span className="lamp">
             HOF <b>{tier.label}</b>

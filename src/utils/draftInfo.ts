@@ -24,7 +24,7 @@ export interface DraftInfo {
 
 let job: Promise<DraftFile | null> | null = null;
 let loaded: DraftFile | null | undefined;
-const load = () => (job ??= dataJson<DraftFile>('data/nfl/draft.json').catch(() => null).then((d) => (loaded = d)));
+export const loadDraftFile = (): Promise<DraftFile | null> => (job ??= dataJson<DraftFile>('data/nfl/draft.json').catch(() => null).then((d) => (loaded = d)));
 
 export const draftInfoFor = (file: DraftFile | null | undefined, key: string): DraftInfo | null => {
   const r = file?.p[key];
@@ -46,7 +46,7 @@ export const useDraftInfo = (key: string | null | undefined): DraftInfo | null =
   useEffect(() => {
     if (!IS_NFL || loaded !== undefined) return void setFile(loaded);
     let alive = true;
-    load().then((d) => alive && setFile(d));
+    loadDraftFile().then((d) => alive && setFile(d));
     return () => { alive = false; };
   }, []);
   return IS_NFL && key ? draftInfoFor(file, key) : null;

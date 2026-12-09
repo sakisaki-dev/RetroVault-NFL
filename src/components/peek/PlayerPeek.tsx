@@ -21,6 +21,7 @@ import PlayerDetailCard from '@/components/PlayerDetailCard';
 import { OPEN_PLAYER_CARD_EVENT, takePendingCard } from '@/utils/playerCardLink';
 import GameSprite from '@/components/GameSprite';
 import InLeague from '@/components/InLeague';
+import { RookieBadge } from '@/components/rookie/Rookie';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { PEEK_ACTION_EVENT } from './peekProps';
 import './playerPeek.css';
@@ -574,6 +575,7 @@ const PeekCard = ({
                 <span className="pk-last">{surnameOf(p.name)}</span>
                 <span className="pk-tags">
                   <InLeague player={p} />
+                  <RookieBadge player={p} />
                   {hof && (
                     <span className="pk-hof">
                       <Star className="h-2.5 w-2.5 fill-current" aria-hidden="true" />

@@ -10,6 +10,7 @@ import BottomNav from '@/components/BottomNav';
 import AddToHomeScreen from '@/components/homescreen/AddToHomeScreen';
 import TabFallback from '@/components/TabFallback';
 import LazyHost, { whenSettled } from '@/components/LazyHost';
+import PullToSearch from '@/components/PullToSearch';
 import SwipeNav from '@/components/SwipeNav';
 import { OPEN_PLAYER_CARD_EVENT } from '@/utils/playerCardLink';
 import { QUICK_SEARCH_EVENT } from '@/utils/quickSearchEvent';
@@ -218,6 +219,7 @@ const IndexContent = () => {
         {!IS_NFL && <RivalryHost onTimeline={() => navigate({ tab: 'timeline' })} />}
         <LazyHost load={loadQuickSearch} settle={2500} wake={QUICK_SEARCH_WAKE} wakeKey={quickSearchKey} />
         <LazyHost load={loadPeekLayer} wake={PEEK_WAKE} />
+        <PullToSearch />
         <SwipeNav />
         <SpriteNameToast />
         <ScreensaverHost />

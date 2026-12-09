@@ -1,0 +1,7 @@
+/* Rookie badge (Rookie.tsx): the game's pixel R mark, kept crisp at any size */
+.rk-badge {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  image-rendering: pixelated;
+}

@@ -22,6 +22,7 @@ import { warmPlayerCard } from '@/components/player/warmPlayerCard';
 import { PEEK_ACTION_EVENT, peekProps } from '@/components/peek/peekProps';
 import GameSprite from '@/components/GameSprite';
 import InLeague from '@/components/InLeague';
+import { RookieBadge } from '@/components/rookie/Rookie';
 import TeamLogo from '@/components/brand/TeamLogo';
 import './searchSheet.css';
 import { reducedMotion } from '@/utils/motion';
@@ -175,6 +176,7 @@ export const Row = memo(({ player: p, number, ovr, grade, showActive, peek, firs
             {team ? team.name : p.isRealLegend ? 'Real NFL' : 'Free agent'}
             {p.nickname ? <i> · "{p.nickname}"</i> : null}
             {showActive && <InLeague player={p} />}
+            <RookieBadge player={p} />
           </span>
         </span>
         <span className="ss-right">
