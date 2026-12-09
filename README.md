@@ -7,7 +7,7 @@
 </p>
 
 **Retro Vault NFL** is a fan-made NFL stats hub: every player's career since 1999, team and season pages, a live
-season view, a college draft section, ten arcade games, a card collection and an iPhone widget. It is the NFL
+season view, fantasy tools, a college draft section, ten arcade games, a card collection and an iPhone widget. It is the NFL
 edition of Retro Vault, drawn in the pixel art of *Retro Bowl*. Phone-first, installable to the home screen.
 
 There is no server. Python scripts turn public data into JSON files, a React app reads them, and GitHub Actions
@@ -17,17 +17,18 @@ publishes the site and refreshes the widget data every morning.
 
 ## Contents
 
-[What's in the site](#whats-in-the-site) · [Data](#data) · [Daily data job and deploy](#daily-data-job-and-deploy) ·
+[What's in the site](#whats-in-the-site) · [Screenshots](#screenshots) · [Data](#data) · [Daily data job and deploy](#daily-data-job-and-deploy) ·
 [iPhone widget](#iphone-widget) · [Run it locally](#run-it-locally) · [Tech stack](#tech-stack) ·
 [Project layout](#project-layout) · [Credits](#credits)
 
 ## What's in the site
 
-The dock has **Season**, **Stats**, **Arcade** and **News**; **More** holds College, Team Lab and Collection.
+The dock has **Season**, **Fantasy**, **Stats**, **Arcade** and **News**; **More** holds College, Team Lab and Collection.
 
 | Tab | What it does |
 |---|---|
 | **Season** | The season as it is played: standings, scores and games, league leaders, the playoff race with odds and a club wall |
+| **Fantasy** | Trade analyzer, lineup help, start/sit and head-to-head for fantasy leagues, built on the same player data |
 | **Stats** | **Players** (record book, leaderboards, analytics), **Teams** (a sheet per club), **Graphs** (scatter and comparison charts), **Head-to-Head** (two players side by side) and **Deep Dive** (one player's career graphs, comps and ratings) |
 | **Arcade** | Ten games on the same data: Can you go 18-0?, Blind Rank, Keep 3 / Cut 3, Guess the Legend, Higher or Lower, League Grid, Who's the Imposter?, Six Degrees of the NFL, Over/Under, Build-a-Legend |
 | **News** | Live NFL headlines and video from ESPN, read inside the site |
@@ -37,6 +38,36 @@ The dock has **Season**, **Stats**, **Arcade** and **News**; **More** holds Coll
 
 Also: quick search for players and clubs and a player card on every name. The Hall of Fame is shown as a plain fact on a player's card (the real Pro Football
 Hall of Fame inductees).
+
+## Screenshots
+
+**Season**: the live season with a club's form, top players, the week's slate with win chances and the club wall.
+
+<img src="docs/screenshots/season.jpg" alt="Season: the 49ers' 2026 season, week 14 slate with win chances and the club wall" width="100%">
+
+**Stats**: the record book over 7,569 players since 1999, a sheet for every franchise, and a graph builder that plots any stat against any other.
+
+<img src="docs/screenshots/stats.jpg" alt="Stats: record book with career leaders on the field" width="100%">
+
+<img src="docs/screenshots/teams.jpg" alt="Teams: all 32 franchises and the franchise wall ranked by all-time power" width="100%">
+
+<img src="docs/screenshots/graphs.jpg" alt="Graph Builder: touchdown rate against interception rate for quarterbacks" width="100%">
+
+**Deep Dive**: one player's scouting report with skill grades, career graphs and comparable players.
+
+<img src="docs/screenshots/deepdive.jpg" alt="Deep Dive: Jerry Rice's scouting report" width="100%">
+
+**Arcade**, **College** and **Team Lab**:
+
+<img src="docs/screenshots/arcade.jpg" alt="Arcade: game of the day and player spotlights" width="100%">
+
+<img src="docs/screenshots/college.jpg" alt="College: the 2026 draft board and war room" width="100%">
+
+<img src="docs/screenshots/lab.jpg" alt="Team Lab: a club's depth chart on the field with unit grades" width="100%">
+
+**On a phone** (Season, Stats, Arcade, Team Lab):
+
+<img src="docs/screenshots/phones.jpg" alt="The site on a phone: Season, Stats, Arcade and Team Lab" width="100%">
 
 ## Data
 
