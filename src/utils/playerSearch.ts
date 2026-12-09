@@ -72,14 +72,15 @@ export interface SearchIndex {
 
 export const keyOfPlayer = (p: Pick<Player, 'position' | 'name'>) => `${p.position}:${p.name}`;
 
-const cache = new WeakMap<readonly Player[], { ovr: unknown; index: SearchIndex }>();
+const cache = new WeakMap<readonly Player[], { ovr: unknown; former: unknown; index: SearchIndex }>();
 
 export const buildSearchIndex = (
   players: readonly Player[],
   opts: { ovr?: Map<string, number>; formerNames?: Record<string, string> } = {},
 ): SearchIndex => {
   const hit = cache.get(players);
-  if (hit && hit.ovr === opts.ovr) return hit.index;
+  // No formerNames asked for: any build of this array will do. Asked for: only a build that had them
+  if (hit && hit.ovr === opts.ovr && (opts.formerNames === undefined || hit.former === opts.formerNames)) return hit.index;
   const entries = players.map((p): SearchEntry => {
     const key = keyOfPlayer(p);
     const nameWords = words(p.name);
@@ -109,18 +110,21 @@ export const buildSearchIndex = (
     };
   });
   const index = { entries, byKey: new Map(entries.map((e) => [e.key, e])) };
-  cache.set(players, { ovr: opts.ovr, index });
+  cache.set(players, { ovr: opts.ovr, former: opts.formerNames, index });
   return index;
 };
 
-let pooled: { league: readonly Player[]; legends: readonly Player[]; ovr: unknown; index: SearchIndex } | null = null;
-/** The index over league + legends (the header search), kept for as long as its inputs are the same arrays. */
-export const pooledIndex = (league: readonly Player[], legends: readonly Player[], opts: { ovr?: Map<string, number>; formerNames?: Record<string, string> } = {}): SearchIndex => {
-  if (pooled && pooled.league === league && pooled.legends === legends && pooled.ovr === opts.ovr) return pooled.index;
-  const index = buildSearchIndex(legends.length ? [...league, ...legends] : league, opts);
-  pooled = { league, legends, ovr: opts.ovr, index };
-  return index;
+let poolSlot: { league: readonly Player[]; legends: readonly Player[]; pool: Player[] } | null = null;
+/** League + legends as one array, the same array for as long as its inputs are, so every index over it is one cache entry. */
+export const pooledPlayers = (league: readonly Player[], legends: readonly Player[]): Player[] => {
+  if (poolSlot && poolSlot.league === league && poolSlot.legends === legends) return poolSlot.pool;
+  poolSlot = { league, legends, pool: [...league, ...legends] };
+  return poolSlot.pool;
 };
+
+/** The index over league + legends (the header search and the phone sheet), built once per inputs. */
+export const pooledIndex = (league: readonly Player[], legends: readonly Player[], opts: { ovr?: Map<string, number>; formerNames?: Record<string, string> } = {}): SearchIndex =>
+  buildSearchIndex(pooledPlayers(league, legends), opts);
 
 /** Levenshtein distance with an early exit once every cell of a row is over `max`. */
 const within = (a: string, b: string, max: number): boolean => {

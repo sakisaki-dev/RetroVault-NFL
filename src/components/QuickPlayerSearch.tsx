@@ -32,7 +32,7 @@ import GameSprite from './GameSprite';
 import { openInCompFinder } from './stats/comps/compFinderLink';
 import { parseHash } from './stats/hub/hashRoute';
 import { isPhone, usePhone } from '@/hooks/usePhone';
-import { buildSearchIndex, pooledIndex, pushRecent, readRecent, searchPlayersScored } from '@/utils/playerSearch';
+import { buildSearchIndex, pooledIndex, pooledPlayers, pushRecent, readRecent, searchPlayersScored } from '@/utils/playerSearch';
 import { IS_NFL } from '@/config/edition';
 import { PEEK_ACTION_EVENT, peekProps } from '@/components/peek/peekProps';
 import PlayerSearchSheet, { type SheetGroup } from './search/PlayerSearchSheet';
@@ -202,7 +202,8 @@ const QuickSearchPhone = () => {
   const [selected, setSelected] = useState<Player | null>(null);
   const { league, legends, ovrMap } = useGamePool();
   useOpenTriggers(setOpen);
-  const pool = useMemo(() => [...league, ...legends], [league, legends]);
+  // The same array the header warms its index over (useWarmPlayerSearch), so the first open finds it built
+  const pool = useMemo(() => pooledPlayers(league, legends), [league, legends]);
   const suggestions = useMemo((): SheetGroup[] => {
     const ovrOf = (p: Player) => ovrMap.get(playerKey(p)) ?? 0;
     const clubId = findNFLTeam(currentClub)?.id;

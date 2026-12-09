@@ -735,14 +735,15 @@
 }
 
 /* A sprite's box while its file is on the way (SpritePlaceholder.tsx): a faint pixel figure that stays invisible for the
-   first 120 ms, so a cached or quick sprite never shows it, then fades in and breathes. Still under reduced motion and lite mode. */
+   first 120 ms, so a cached or quick sprite never shows it, then fades in and breathes. Still under reduced motion and lite mode.
+   The breath is opacity (compositor), not fill (a repaint per frame per figure), and stops after ~10 s. */
 .sprite-ph {
-  fill: rgb(255 255 255 / 0.1);
+  fill: rgb(255 255 255 / 0.15);
   opacity: 0;
-  animation: sprite-ph-in 160ms ease-out 120ms forwards, sprite-ph-breathe 1.4s ease-in-out 280ms infinite;
+  animation: sprite-ph-in 160ms ease-out 120ms forwards, sprite-ph-breathe 1.4s ease-in-out 280ms 7;
 }
-@keyframes sprite-ph-in { to { opacity: 1; } }
-@keyframes sprite-ph-breathe { 0%, 100% { fill: rgb(255 255 255 / 0.07); } 50% { fill: rgb(255 255 255 / 0.15); } }
+@keyframes sprite-ph-in { to { opacity: 0.67; } }
+@keyframes sprite-ph-breathe { 0%, 100% { opacity: 0.67; } 25% { opacity: 1; } 75% { opacity: 0.47; } }
 @media (prefers-reduced-motion: reduce) {
   .sprite-ph { animation: sprite-ph-in 0.01ms linear 120ms forwards; }
 }
