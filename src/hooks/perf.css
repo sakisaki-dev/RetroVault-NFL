@@ -109,7 +109,17 @@
   html .wc-ticker__track--dup {
     display: none;
   }
+  /* Marquee and section-header bulbs: a blink (opacity, composited) in place of the chase (background-position,
+     repainted every step) */
+  html .arcade .hall-marquee::before,
+  html .arcade .hall-marquee::after {
+    animation-name: hall-blink;
+  }
+  html .stats-arena .section-title::after {
+    animation: none;
+  }
 }
+@keyframes hall-blink { 50% { opacity: 0.35; } }
 
 /* A tap leaves :hover stuck on touch screens: grid cards must not light up, glare or sparkle because of it */
 @media (hover: none) {

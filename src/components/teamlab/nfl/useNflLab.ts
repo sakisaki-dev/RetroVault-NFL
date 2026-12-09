@@ -2,10 +2,32 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLeague } from '@/context/LeagueContext';
 import { useGamePool } from '@/utils/useOfficialOvr';
 import { useInjuryList, type InjuryCode } from '@/utils/injuries';
-import { useNflLabData } from '@/utils/nflLabData';
+import { useNflLabData, type DepthFile } from '@/utils/nflLabData';
 import { createNflCtx, withStarters, type NLineup, type NflCtx } from '@/utils/nflLab';
 import { buildSched, type FLineup, type Scoring, type ScoringId } from '@/utils/nflFantasy';
 import { NFL_TEAMS } from '@/utils/nflTeams';
+import type { Player } from '@/types/player';
+
+// One profile build for the whole visit: Fantasy, Team Lab and live games all read it, and rebuilding it on each tab
+// open was the stall in the tab's slide-in. Same inputs, same object (only its bench lookup cache fills in).
+let slot: { k: unknown[]; ctx: NflCtx } | null = null;
+const sharedCtx = (league: Player[], ovr: Map<string, number>, car: Map<string, number>, szn: Record<string, number> | undefined): NflCtx => {
+  const k = [league, ovr, car, szn];
+  if (slot && slot.k.every((x, i) => x === k[i])) return slot.ctx;
+  slot = { k, ctx: createNflCtx(league, ovr, { car, szn: szn ?? {} }) };
+  return slot.ctx;
+};
+
+// withStarters starts an empty bench cache, so it is shared too: the 500-lineup bench behind the report is built once
+let starters: { base: NflCtx; depth: DepthFile; ctx: NflCtx } | null = null;
+const sharedStarters = (base: NflCtx, depth: DepthFile): NflCtx => {
+  if (starters && starters.base === base && starters.depth === depth) return starters.ctx;
+  starters = { base, depth, ctx: withStarters(base, depth) };
+  return starters.ctx;
+};
+
+/** Warm-up entry (useWarmNflLab.ts loads this module lazily and calls it in an idle slot). */
+export const warmNflCtx = sharedCtx;
 
 /** Everything the NFL Team Lab reads: the profiles, the real data files, the injuries and the schedule. */
 export const useNflLab = () => {
@@ -13,9 +35,9 @@ export const useNflLab = () => {
   const { ovrMap, careerOvrMap, seasonOvr, loaded } = useGamePool();
   const league = useMemo(() => getAllPlayers(), [getAllPlayers]);
   const ready = !!careerData && loaded && league.length > 0;
-  const base = useMemo<NflCtx | null>(() => (ready ? createNflCtx(league, ovrMap, { car: careerOvrMap, szn: seasonOvr?.ovr ?? {} }) : null), [ready, league, ovrMap, careerOvrMap, seasonOvr]);
+  const base = useMemo<NflCtx | null>(() => (ready ? sharedCtx(league, ovrMap, careerOvrMap, seasonOvr?.ovr) : null), [ready, league, ovrMap, careerOvrMap, seasonOvr]);
   const data = useNflLabData();
-  const ctx = useMemo(() => (base && data?.depth ? withStarters(base, data.depth) : base), [base, data]);
+  const ctx = useMemo(() => (base && data?.depth ? sharedStarters(base, data.depth) : base), [base, data]);
   const list = useInjuryList();
   const injured = useMemo(() => new Map<string, InjuryCode>((list?.entries ?? []).map((e) => [e.key, e.code])), [list]);
   const sched = useMemo(() => (data ? buildSched(data.games, NFL_TEAMS.map((t) => t.abbreviation)) : null), [data]);

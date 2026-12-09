@@ -23,6 +23,7 @@ interface HeaderProps {
 
 import { isKnownTab } from '@/components/stats/hub/hashRoute';
 import { IS_NFL, NFL_HIDDEN_TABS, NFL_ONLY_TABS } from '@/config/edition';
+import { useWarmNflLab } from '@/components/teamlab/nfl/useWarmNflLab';
 
 const ALL_TABS = [
   ...(IS_NFL ? ([{ value: 'season', label: 'Season' }, { value: 'fantasy', label: 'Fantasy' }, { value: 'career', label: 'Stats' }, { value: 'games', label: 'Arcade' }] as const) : ([{ value: 'games', label: 'Arcade' }, { value: 'career', label: 'Stats' }, { value: 'season', label: 'Season' }] as const)),
@@ -62,6 +63,7 @@ const PerfToggle = () => {
 const Header = ({ activeTab, onTabChange }: HeaderProps) => {
   const { careerData, getAllPlayers, dataVersion } = useLeague();
   useWarmPlayerSearch();
+  useWarmNflLab();
   // the sprite index (core, then shards on demand) starts with the app, not with the first sprite that mounts
   useEffect(() => loadGameSprites(), []);
   const season = useLeagueContent().content?.season;
