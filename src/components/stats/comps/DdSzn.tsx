@@ -132,6 +132,9 @@ interface Props {
   /** Career OVR by player key: a retired player's card in this slot ranks by it instead of a season rating */
   careerOvr?: Map<string, number>;
   onOpenPlayer: (p: Player) => void;
+  /** Which score the tile shows, following the Season / Career switch above it (owner: "the season score and the career
+   * score still say season … they're often mislabeled"). Without it: season for an active player, career for a retiree. */
+  scope?: 'season' | 'career';
 }
 
 /** Whether the Season panel shows for him: an active player with a season rating (retirees and no-season actives get none). */
@@ -142,11 +145,14 @@ export const hasSznPanel = (player: Player, seasonOvr: SeasonOvrFile | null) => 
  * in the Skill tile's style (big letter from his SZN percentile at his position, the number, his rank), a one-line
  * SZN vs Skill chip, and the position's SZN list behind a tap.
  */
-const DdSzn = ({ player, players, seasonOvr, careerOvr, onOpenPlayer }: Props) => {
+const DdSzn = ({ player, players, seasonOvr, careerOvr, onOpenPlayer, scope }: Props) => {
   const skills = useSkillRatings();
   // A retired player gets the same card for his career OVR (owner, 2026-11-25: "replace that season score with ovr
   // same format same style"); an active one with a season rating keeps the season card.
-  const career = !hasSznPanel(player, seasonOvr) && player.status !== 'Active' && !player.isRealLegend && !!careerOvr;
+  const career =
+    scope === 'career'
+      ? !player.isRealLegend && !!careerOvr
+      : scope !== 'season' && !hasSznPanel(player, seasonOvr) && player.status !== 'Active' && !player.isRealLegend && !!careerOvr;
   const boards = useSznBoards(players, career ? careerOvr! : seasonOvr?.ovr ?? null, skills);
   if (!career && (!seasonOvr || !hasSznPanel(player, seasonOvr))) return null;
   const key = playerKey(player);
@@ -162,7 +168,7 @@ const DdSzn = ({ player, players, seasonOvr, careerOvr, onOpenPlayer }: Props) =
       player={player}
       onOpenPlayer={onOpenPlayer}
       getBoard={(): PeekBoard => ({
-        title: career ? `Career ${CAREER_LABEL}` : 'Season OVR',
+        title: career ? `Career score (${CAREER_LABEL})` : 'Season score (SZN)',
         sub: career ? `Every ${pos} · ${list.length} rated` : `${pos}s who played ${seasonLabel(seasonOvr!.season)} · ${list.length} rated`,
         rows: list.map((e) => ({ player: e.player, display: String(e.szn), grade: e.grade })),
       })}
@@ -171,7 +177,7 @@ const DdSzn = ({ player, players, seasonOvr, careerOvr, onOpenPlayer }: Props) =
       {/* the Skill card's exact layout and wording (owner: "mirror that card to the skill grade") */}
       <button
         type="button"
-        aria-label={`${career ? 'Career' : 'Season'} grade ${me.grade?.grade ?? 'none'}, ${career ? 'career' : 'season'} OVR ${me.szn}. Show the ${pos} leaderboard`}
+        aria-label={`${career ? 'Career' : 'Season'} score ${me.szn}, grade ${me.grade?.grade ?? 'none'}. Show the ${pos} leaderboard`}
         className={cn(
           'rbk-chip glass-card flex w-full flex-col items-start gap-2 p-2.5 max-lg:h-full text-left hover:border-gold/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold lg:gap-4 lg:p-4',
           me.grade?.grade === 'S' && 'dd-card--s',
@@ -179,9 +185,9 @@ const DdSzn = ({ player, players, seasonOvr, careerOvr, onOpenPlayer }: Props) =
       >
         <GradeChip grade={me.grade} size="xl" className="max-lg:h-11 max-lg:min-w-[2.9rem] max-lg:text-3xl" />
         <div className="min-w-0 space-y-1.5">
-          <p className="font-pixel text-[9px] uppercase text-gold">{career ? 'Career grade' : 'Season grade'}</p>
+          <p className="font-pixel text-[9px] uppercase text-gold">{career ? 'Career score' : 'Season score'}</p>
           <div className="flex flex-wrap gap-1.5">
-            <span className="lamp" title={career ? 'Career OVR: his whole career ranked within the position' : 'Season OVR: this season ranked within the position'}>
+            <span className="lamp" title={career ? 'Career score: his whole career ranked within the position' : 'Season score: this season alone ranked within the position'}>
               {career ? CAREER_LABEL : 'SZN'} <b>{me.szn}</b>
             </span>
             <span className="lamp" title={career ? 'His rank among every player at the position' : "His rank among this season's rated players at the position"}>

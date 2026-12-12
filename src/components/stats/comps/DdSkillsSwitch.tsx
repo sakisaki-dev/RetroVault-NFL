@@ -78,6 +78,7 @@ const DdSkillsSwitch = ({ player, car, players, seasonOvr, onOpenPlayer, careerO
     return { ...base, overall: { ...folded, pct, rating: ovrFromPercentile(pct), grade, tier: tierFor(grade) } };
   }, [base, adv, key, scope, foldedPool, useSeason, careerRatings]);
   const label = seasonOvr ? seasonLabel(seasonOvr.season) : 'This season';
+  const scoreTile = useSeason ? hasSznPanel(player, seasonOvr) : !player.isRealLegend && !!careerOvr?.has(key);
 
   // The tile's list, ranked by the same numbers the tile shows (owner: "Van Ginkel says A+ but it shows S": the tile
   // read the folded career rating while its list ranked the classic one)
@@ -134,13 +135,15 @@ const DdSkillsSwitch = ({ player, car, players, seasonOvr, onOpenPlayer, careerO
       )}
       <DdSkills
         player={useSeason ? seasonMe! : player}
-        ovr={useSeason ? seasonOvr?.ovr[key] : car}
+        // the score sits on its own tile beside this one (DdSzn); the skill tile keeps the skill rating alone, so a season
+        // and a career number never share a tile. A player with no score tile keeps his score here.
+        ovr={scoreTile ? undefined : useSeason ? seasonOvr?.ovr[key] : car}
         ovrLabel={useSeason ? 'SZN' : CAREER_LABEL}
         traits={grades.traits}
         overall={grades.overall}
         players={useSeason ? seasonPlayers : players}
         onOpenPlayer={(p) => onOpenPlayer(players.find((x) => playerKey(x) === playerKey(p)) ?? p)}
-        below={<DdSzn player={player} players={players} seasonOvr={seasonOvr} careerOvr={careerOvr} onOpenPlayer={onOpenPlayer} />}
+        below={<DdSzn player={player} players={players} seasonOvr={seasonOvr} careerOvr={careerOvr} onOpenPlayer={onOpenPlayer} scope={useSeason ? 'season' : 'career'} />}
         overallList={IS_NFL ? overallList : undefined}
       />
       {IS_NFL && useSeason && (grades as { smallSample?: boolean }).smallSample && seasonPoolLabel(seasonPlayers, player.position) && (

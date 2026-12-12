@@ -138,7 +138,7 @@ const DdHero = ({ player, ovr, ovrTitle, ovrLabel, ovrAlt, wide, onChoose, onRan
         {/* His Player Tribute, when one has been written */}
         <TributeButton playerKey={keyOf(player)} label="Read his tribute" className="h-8 border border-gold/60 bg-gold/10 px-2.5 text-sm text-gold hover:bg-gold/20" />
         <InLeague player={player} />
-        <RookieBadge player={player} />
+        <RookieBadge player={player} size={14} label />
         {tier ? (
           <span className="lamp">
             HOF <b>{tier.label}</b>

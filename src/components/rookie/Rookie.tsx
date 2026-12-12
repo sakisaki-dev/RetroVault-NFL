@@ -10,8 +10,7 @@ type Who = Pick<Player, 'position' | 'name' | 'status' | 'team'> & { isRealLegen
  * yellow-ringed black square with a white pixel R). Like the Active tag: search rows, pickers and player pages, never on a
  * collectible card's face and never in the games.
  */
-export const RookieBadge = ({ player, size = 16 }: { player: Who; size?: number }) =>
-  useIsRookie(player) ? (
+const Mark = ({ size }: { size: number }) => (
     <svg className="rk-badge" viewBox="0 0 11 11" width={size} height={size} shapeRendering="crispEdges" role="img" aria-label="Rookie">
       <title>Rookie: his first season</title>
       <rect x="2" y="0" width="7" height="11" fill="#000a00" />
@@ -22,6 +21,19 @@ export const RookieBadge = ({ player, size = 16 }: { player: Who; size?: number 
       <rect x="2" y="2" width="7" height="7" fill="#001100" />
       <path d="M3 3h5v1H3zM3 4h2v4H3zM6 4h2v1H6zM5 5h2v1H5zM6 6h2v2H6z" fill="#f9fff3" />
     </svg>
+);
+
+/** `label`: the mark and the word in one pill-ready span (the Deep Dive header's fact pills) */
+export const RookieBadge = ({ player, size = 16, label = false }: { player: Who; size?: number; label?: boolean }) =>
+  useIsRookie(player) ? (
+    label ? (
+      <span className="rk-pill">
+        <Mark size={size} />
+        Rookie
+      </span>
+    ) : (
+      <Mark size={size} />
+    )
   ) : null;
 
 export default RookieBadge;

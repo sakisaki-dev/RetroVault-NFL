@@ -5,3 +5,15 @@
   vertical-align: middle;
   image-rendering: pixelated;
 }
+.ppb__eyebrow .rk-badge {
+  margin-left: 6px;
+  vertical-align: -2px;
+}
+.dd-bio .rk-pill .rk-badge {
+  width: 14px;
+  height: 14px;
+  opacity: 1;
+}
+.rk-pill {
+  color: hsl(55 100% 70%);
+}

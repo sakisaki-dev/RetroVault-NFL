@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Activity, BarChart3, Gauge, Layers, LayoutDashboard, Milestone, Pencil, Radar, Trophy, Users } from 'lucide-react';
+import { RookieBadge } from '@/components/rookie/Rookie';
 import { openInCompFinder } from './stats/comps/compFinderLink';
 import type { Player } from '@/types/player';
 import { cn } from '@/lib/utils';
@@ -351,7 +352,12 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
             hallOfFamer={hof}
             // the hanging banner (RetiredHangers below) carries the retired number in the hero
             retiredBy={null}
-            eyebrow={`${posName}${team ? ` · ${team.conference} ${team.division}` : ''}`}
+            eyebrow={
+              <>
+                {`${posName}${team ? ` · ${team.conference} ${team.division}` : ''}`}
+                <RookieBadge player={player} size={13} />
+              </>
+            }
             nameAs={DialogTitle}
             photoUrl={photo?.url}
             photoCredit={photo ? [photo.author, photo.license].filter(Boolean).join(' · ') || 'Wikimedia Commons' : null}
