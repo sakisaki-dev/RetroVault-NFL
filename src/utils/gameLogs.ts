@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLiveLayer } from '@/utils/liveLayer';
+import { overlayLog } from '@/utils/liveOverlay';
 
 /**
  * NFL edition: a player's game log (public/data/nfl/games/<slug>.json, scripts/nfl/games_public.py), one small file per
@@ -39,5 +41,8 @@ export const useGameLog = (key: string | undefined, on = true): GameLog | null |
       live = false;
     };
   }, [key, on]);
-  return !on || !key ? null : log && log.key === key ? log.log : undefined;
+  const layer = useLiveLayer();
+  const base = !on || !key ? null : log && log.key === key ? log.log : undefined;
+  // a game ESPN reports that the log lacks becomes one more row until the site's own data has it
+  return useMemo(() => (base === undefined || !key ? base : overlayLog(base, key, layer)), [base, key, layer]);
 };

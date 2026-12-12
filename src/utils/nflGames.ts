@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dataResponse } from '@/utils/dataStore';
+import { useLiveLayer } from '@/utils/liveLayer';
+import { overlayGame } from '@/utils/liveOverlay';
 
 /**
  * NFL edition: the Game page's data. Everything is lazy and per season (public/data/nfl/game/<year>.json, built by
@@ -86,6 +88,8 @@ export interface GameDetail {
   /** team stat lines, [away, home] (null when the year has none) */
   team: [Stat, Stat] | null;
   players: GamePlayer[];
+  /** the score and box score come from ESPN (the live layer) until the site's own data has the game */
+  provisional?: boolean;
 }
 
 const decode = (raw: RawSeason, g: RawGame): GameDetail => {
@@ -145,6 +149,11 @@ export const yearOfGame = (id: string): number => Number(id.slice(0, 4));
 
 /** undefined while loading, null when the game isn't in the data. */
 export const useGameDetail = (id: string | undefined): GameDetail | null | undefined => {
+  const base = useStaticGameDetail(id);
+  const layer = useLiveLayer();
+  return useMemo(() => (base ? overlayGame(base, layer) : base), [base, layer]);
+};
+const useStaticGameDetail = (id: string | undefined): GameDetail | null | undefined => {
   const [v, setV] = useState<{ id: string; g: GameDetail | null } | null>(null);
   useEffect(() => {
     if (!id) return;
@@ -159,6 +168,11 @@ export const useGameDetail = (id: string | undefined): GameDetail | null | undef
 
 /** Every game of one season, in date order (undefined while loading). */
 export const useSeasonGames = (year: number | undefined): GameDetail[] | null | undefined => {
+  const base = useStaticSeasonGames(year);
+  const layer = useLiveLayer();
+  return useMemo(() => (base && layer.games.length ? base.map((g) => overlayGame(g, layer)) : base), [base, layer]);
+};
+const useStaticSeasonGames = (year: number | undefined): GameDetail[] | null | undefined => {
   const [v, setV] = useState<{ year: number; g: GameDetail[] | null } | null>(null);
   useEffect(() => {
     if (!year) return;

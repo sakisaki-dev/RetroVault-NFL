@@ -1,4 +1,5 @@
 import '@/components/stats/visual/recordShelves.css';
+import LiveDot from '@/components/LiveDot';
 import { InfoTip } from '@/components/ui/InfoTip';
 import './gameRecords.css';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -351,7 +352,7 @@ const StandingsTable = ({ season, cols, odds }: { season: ScheduleSeason; cols: 
               <tr key={r.abbr} className={rowClass(coach)} aria-current={coach ? 'true' : undefined}>
                 <td className={cn(num, 'text-muted-foreground')}>{r.divisionRank ?? '—'}</td>
                 <TeamCell row={r} coach={coach} year={season.season} />
-                <td className={cn(num, 'font-semibold')}>{`${r.w}-${r.l}-${r.t}`}</td>
+                <td className={cn(num, 'font-semibold')}>{`${r.w}-${r.l}-${r.t}`}{r.live && <LiveDot />}</td>
                 {odds && <OddsCell club={odds.clubs[r.abbr]} />}
                 {points ? (
                   <>

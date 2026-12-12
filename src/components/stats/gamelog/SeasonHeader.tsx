@@ -5,6 +5,7 @@ import TeamLogo from '@/components/brand/TeamLogo';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { useThisSeason, type NextGame } from '@/utils/thisSeason';
 import { cn } from '@/lib/utils';
+import LiveDot from '@/components/LiveDot';
 import { keyOf } from '../records';
 
 const ABBR: Record<string, string> = { LA: 'LAR' };
@@ -43,7 +44,7 @@ const SeasonHeader = ({ player, hidePpr }: { player: Player; /** the Deep Dive's
       <div className="ts__head mo-rise" style={stag(0)}>
         {club && <TeamLogo team={club} size={30} decorative backed />}
         <div className="min-w-0">
-          <div className="ts__k">This season · {d.season}</div>
+          <div className="ts__k">This season · {d.season}{line.live && <LiveDot />}</div>
           <div className="ts__s">
             {club?.name} · {line.games} {line.games === 1 ? 'game' : 'games'} through week {d.week}
           </div>
