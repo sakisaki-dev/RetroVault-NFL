@@ -3,7 +3,7 @@ import { CollegeMark } from '@/components/player/DraftTiles';
 import { markInfo } from '@/utils/collegeData';
 import { displayName, firstAndLast } from '@/utils/displayName';
 import { ovrLabelOf } from '@/utils/useOfficialOvr';
-import { Fragment, memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent as RTouchEvent } from 'react';
+import { Fragment, memo, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent as RTouchEvent } from 'react';
 import { Clock, CornerDownLeft, Radio, Search, Shield, Star, X, GraduationCap } from 'lucide-react';
 import type { Player, Position } from '@/types/player';
 import { cn } from '@/lib/utils';
@@ -29,6 +29,36 @@ import { reducedMotion } from '@/utils/motion';
 
 /** Open sheets holding the page's scroll lock */
 let sheetLocks = 0;
+
+/*
+ * The window's grow and shrink run as Web Animations whose keyframes carry the pill's rectangle as plain numbers.
+ * They were CSS @keyframes built from var(--m-*): iOS ran those on the main thread, where the keyboard dropping and
+ * React's close render froze the shrink partway ("the search bar stutters stopping halfway", owner, 2026-12-12, on the
+ * Home Screen app). A transform/opacity animation with literal keyframes runs on the GPU and keeps going through both.
+ */
+const MORPH_EASE = 'cubic-bezier(0.3, 0.1, 0.1, 1)';
+const pillTransform = (root: HTMLElement) => {
+  const v = (k: string, d: string) => root.style.getPropertyValue(k).trim() || d;
+  return `translate3d(${v('--m-x', '0px')}, ${v('--m-y', '100vh')}, 0) scale(${v('--m-sx', '1')}, ${v('--m-sy', '0.06')})`;
+};
+const outAnims = new WeakMap<HTMLElement, Animation>();
+/** Start the close on the GPU (once): shrink into the pill, or, with the keyboard up, fade where it is. */
+const playOut = (root: HTMLElement | null): Animation | null => {
+  const m = root?.querySelector<HTMLElement>('.ss-morph');
+  if (!root || !m || typeof m.animate !== 'function' || reducedMotion()) return null;
+  const had = outAnims.get(m);
+  if (had) return had;
+  const kb = root.dataset.kb !== undefined;
+  // pill rectangle is in layout-viewport coordinates: drop the keyboard-up offset first (not the height: changing it
+  // re-laid out every result row mid-shrink)
+  root.style.transform = '';
+  document.documentElement.dataset.searchClosing = kb ? 'kb' : '';
+  const a = kb
+    ? m.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.97)' }], { duration: 260, easing: MORPH_EASE, fill: 'forwards' })
+    : m.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: pillTransform(root), opacity: 0 }], { duration: 440, easing: MORPH_EASE, fill: 'forwards' });
+  outAnims.set(m, a);
+  return a;
+};
 
 /*
  * The phone player search: a full-screen sheet, like a native app's search.
@@ -538,10 +568,16 @@ const Sheet = ({
     root.style.setProperty('--m-y', `${Math.round(r.top)}px`);
     root.style.setProperty('--m-sx', `${(r.width / W).toFixed(4)}`);
     root.style.setProperty('--m-sy', `${(r.height / H).toFixed(4)}`);
+    const m = root.querySelector<HTMLElement>('.ss-morph');
+    if (m && typeof m.animate === 'function' && !reducedMotion()) {
+      const a = m.animate([{ transform: pillTransform(root) }, { transform: 'none' }], { duration: 560, easing: MORPH_EASE, fill: 'backwards' });
+      a.finished.then(() => setReady(true), () => {});
+    }
     const html = document.documentElement;
     html.dataset.searchOpen = '';
     return () => {
       delete html.dataset.searchOpen;
+      delete html.dataset.searchClosing;
     };
   }, []);
   useEffect(() => {
@@ -562,8 +598,14 @@ const Sheet = ({
   const close = useRef(() => {
     const r = rootRef.current;
     if (r) r.dataset.state = 'closed';
+    // The shrink starts in this frame on the GPU, and the pill fades back in under its last part (searchSheet.css),
+    // not after the unmount: on an iPhone the unmount lands well after the shrink ends, and the gap read as the close
+    // buffering (owner, 2026-12-12)
+    playOut(r);
     inputRef.current?.blur();
-    closeRef.current();
+    // React's close render (75-100 ms on a fast Mac, far more on a phone) waits a frame and runs in yielding chunks,
+    // so it never holds the first frames of the shrink
+    requestAnimationFrame(() => startTransition(() => closeRef.current()));
   }).current;
   const swipeRef = useSwipeToDismiss<HTMLDivElement>({ onDismiss: () => closeRef.current(), enabled: open, backdrop: () => backdropRef.current });
 
@@ -671,23 +713,18 @@ const Sheet = ({
       onGone();
       return;
     }
-    // Back to layout-viewport coordinates (the pill's rectangle was measured in them): the keyboard is about to drop,
-    // and Safari kept the keyboard-up height and offset, so the window shrank toward the wrong spot
-    const root = rootRef.current;
-    if (root) {
-      root.style.height = '';
-      root.style.transform = '';
-    }
-    // A long fallback: Safari can start the shrink late while the keyboard drops, and a timer close to its length
-    // unmounted the window halfway through it
-    const t = window.setTimeout(onGone, 1100);
-    const end = (e: AnimationEvent) => {
-      if (e.animationName === 'ssheet-morph-out' || e.animationName === 'ssheet-lift-out') onGone();
+    // Same animation the tap started (or start it now: Back, a quick-look action), then unmount when it ends.
+    // A long fallback: Safari can start an animation late while the keyboard drops
+    const a = playOut(rootRef.current);
+    let live = true;
+    const gone = () => {
+      if (live) onGone();
     };
-    panel.addEventListener('animationend', end);
+    const t = window.setTimeout(gone, 1100);
+    a?.finished.then(gone, () => {});
     return () => {
+      live = false;
       window.clearTimeout(t);
-      panel.removeEventListener('animationend', end);
     };
   }, [open, onGone]);
 

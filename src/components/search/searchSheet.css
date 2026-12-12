@@ -12,10 +12,16 @@
   height: var(--dvh, 100vh);
   /* Sized to the visual viewport by the sheet (so the keyboard never covers results); the box never overflows it */
   max-height: 100dvh;
+  /* Its own layout world: the page re-laying out under it (the keyboard dropping) never touches the window, and back.
+     Layout only: paint containment would clip the surface to the keyboard-up height and hide the shrink into the pill */
+  contain: layout style;
 }
 .ss-backdrop {
   position: absolute;
   inset: 0;
+  /* the whole screen even while the window keeps its keyboard-up height during the close */
+  bottom: auto;
+  height: var(--m-h, 100vh);
   background: rgb(4 7 18 / 0.7);
   animation: ssheet-fade var(--dur-sheet-open) var(--ease-out) both;
 }
@@ -47,15 +53,12 @@
   background: hsl(var(--night));
   transform-origin: 0 0;
   pointer-events: none;
-  animation: ssheet-morph-in 560ms cubic-bezier(0.3, 0.1, 0.1, 1) both;
+  /* grow and shrink: Web Animations with literal keyframes (PlayerSearchSheet.tsx, playOut), so iOS runs them on the GPU */
 }
 .ss-top,
 .ss-scroll {
   position: relative;
   animation: ssheet-content-in 360ms cubic-bezier(0.25, 0.1, 0.25, 1) 200ms both;
-}
-.ss-root[data-state='closed'] .ss-morph {
-  animation: ssheet-morph-out 440ms cubic-bezier(0.3, 0.1, 0.1, 1) both;
 }
 .ss-root[data-state='closed'] :is(.ss-top, .ss-scroll) {
   animation: ssheet-content-out 100ms ease-in both;
@@ -64,11 +67,6 @@
    down behind the keyboard, which read as stopping halfway and then going on */
 .ss-root[data-state='closed'][data-kb] .ss-morph {
   transform-origin: 50% 40%;
-  animation: ssheet-lift-out 260ms cubic-bezier(0.3, 0.1, 0.1, 1) both;
-}
-@keyframes ssheet-lift-out {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: scale(0.97); }
 }
 /* Swiped away: it already left with the finger (useSwipeToDismiss), so nothing more plays */
 .ss-root[data-state='closed'] .ss-panel[data-swiped] :is(.ss-morph, .ss-top, .ss-scroll) {
@@ -78,14 +76,15 @@
 html[data-search-open] .bnav__search {
   opacity: 0;
 }
-@keyframes ssheet-morph-in {
-  from { transform: translate3d(var(--m-x, 0px), var(--m-y, 100vh), 0) scale(var(--m-sx, 1), var(--m-sy, 0.06)); }
-  to { transform: none; }
+/* Closing: the pill fades back in as the surface fades into it (the last ~40% of the 440 ms shrink), so the hand-off
+   happens on the compositor instead of waiting for React to unmount the window */
+html[data-search-open][data-search-closing] .bnav__search {
+  opacity: 1;
+  transition: opacity 180ms ease-out 260ms;
 }
-@keyframes ssheet-morph-out {
-  from { transform: none; opacity: 1; }
-  70% { opacity: 1; }
-  to { transform: translate3d(var(--m-x, 0px), var(--m-y, 100vh), 0) scale(var(--m-sx, 1), var(--m-sy, 0.06)); opacity: 0; }
+/* the keyboard-up close is a 260 ms fade in place: the pill comes back alongside it */
+html[data-search-open][data-search-closing='kb'] .bnav__search {
+  transition-delay: 80ms;
 }
 @keyframes ssheet-content-in {
   from { opacity: 0; transform: translate3d(0, 14px, 0); }
