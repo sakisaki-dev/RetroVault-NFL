@@ -6,7 +6,8 @@ shapes.
     python3 scripts/nfl/widget_fixtures/fetch_fixtures.py 20261122 401873077     # a game day (YYYYMMDD), a game's event id
 
 Writes scoreboard.json (every game that day), summary.json (the one game, with its box score by player) and
-scoreboard_upcoming.json (ESPN's current week) next to this file. The harness turns the
+scoreboard_upcoming.json (ESPN's current week) next to this file; `fetch_fixtures.py --news` records ESPN's NFL news feed
+(news.json, recorded 2026-12-12 21:38Z) for the large widget's news screens. The harness turns the
 finished game into a live one (status, situation, the win probability so far) for the live views; every other number
 is ESPN's own. Public endpoints, no key.
 """
@@ -71,6 +72,16 @@ def box_players(ps):
                                                       for st in p.get("statistics", [])]} for p in ps]
 
 
+def trim_news(d):
+    """ESPN's NFL news feed (the large widget's `news` screens), the fields it reads."""
+    keep = ("type", "teamId", "athleteId", "description")
+    return {"articles": [{"type": a.get("type"), "headline": a.get("headline"), "description": a.get("description"), "published": a.get("published"),
+                          "lastModified": a.get("lastModified"), "images": [{k: i.get(k) for k in ("url", "width", "height")} for i in (a.get("images") or [])[:1]],
+                          "links": {"web": {"href": ((a.get("links") or {}).get("web") or {}).get("href")}},
+                          "categories": [{k: c.get(k) for k in keep if c.get(k) is not None} for c in a.get("categories", []) if c.get("type") in ("team", "athlete")]}
+                         for a in d.get("articles", [])]}
+
+
 def trim_summary(s):
     comp = s["header"]["competitions"][0]
     return {
@@ -92,6 +103,9 @@ def trim_summary(s):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--news"]:  # the news feed only (news.json)
+        (HERE / "news.json").write_text(json.dumps(trim_news(get(API + "news?limit=25")), separators=(",", ":")))
+        sys.exit(0)
     day, event = sys.argv[1], sys.argv[2]
     (HERE / "scoreboard.json").write_text(json.dumps(trim_scoreboard(get(f"{API}scoreboard?dates={day}")), separators=(",", ":")))
     (HERE / "summary.json").write_text(json.dumps(trim_summary(get(f"{API}summary?event={event}")), separators=(",", ":")))

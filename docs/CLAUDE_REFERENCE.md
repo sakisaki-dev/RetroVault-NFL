@@ -1163,7 +1163,12 @@ between games, lock screen). It never touches the Retro Bowl widget (`retro-vaul
   scoreboard view (`liveLargeBoard`) alternates with classic every 15 min (`board` / `classic` / `bug` pin one). Both
   builders (`scripts/nfl/widget_data.py`, `widget/scripts/widget_data.py`) write the new fields with the same `boards()`
   rules. Text sits only on its own surface (header bar, plate, scoreboard cell, step, ticket), 8 pt from every edge.
-- **Layout check**: `node scripts/nfl/widget_harness.mjs <out>` writes `<id>.boxes.json` for the `rot-*`
+- **News** (Parameter `news`, large only; owner approved the four "NFL Wire" screens): ESPN's public `news?limit=25`
+  (cached 10 min), breaking (HeadlineNews) newest first, then stories; the video board, the wire list, the front page
+  (Georgia-Bold for the paper) and the players in the story (only when it names players with sprites in widget.json,
+  matched by ESPN athlete id). One screen per 15 minutes, the tap opens the article; headlines shrink to fit, never cut.
+  Not in the club rotation.
+- **Layout check**: `node scripts/nfl/widget_harness.mjs <out>` writes `<id>.boxes.json` for the `rot-*` and `news-*`
   views; `RV_PLAYWRIGHT=<folder with playwright-core> node scripts/nfl/widget_layout.mjs <out> [pngDir]` measures them in
   WebKit (text inside a surface with padding, never over a sprite, 8 pt from the edges) and writes PNGs + contact.png.
 - **Refresh** (`refreshAfterDate`): +5 min while the club plays, +10 min while other games are live, otherwise at the next

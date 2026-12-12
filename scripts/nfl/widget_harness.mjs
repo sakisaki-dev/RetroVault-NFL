@@ -46,6 +46,15 @@ for (const [name, path] of [['nfl', 'leagues/500/nfl.png'], ['nfc', 'nfl/500/nfc
     try { execFileSync('curl', ['-s', '-m', '15', '-o', f, `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${path}&h=120&w=120`]); } catch (e) { /* offline: no marks */ }
   }
 }
+// the news fixture's photos (ESPN's CDN, fetched once into node_modules/.tmp/nfl-news; offline: dark boards)
+const PHOTOS = join(ROOT, 'node_modules/.tmp/nfl-news');
+mkdirSync(PHOTOS, { recursive: true });
+const NEWS = JSON.parse(readFileSync(join(FIX, 'news.json'), 'utf8'));
+for (const a of NEWS.articles) {
+  const u = ((a.images || [])[0] || {}).url;
+  const f = u && join(PHOTOS, u.replace(/^.*\//, ''));
+  if (f && !existsSync(f)) { try { execFileSync('curl', ['-s', '-m', '20', '-o', f, u]); } catch (e) { /* offline */ } }
+}
 const fix = (n) => JSON.parse(readFileSync(join(FIX, n), 'utf8'));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -78,6 +87,8 @@ class Font {
       const fam = this.mono ? 'ui-monospace, Menlo, monospace' : this.rounded ? 'ui-rounded, -apple-system, sans-serif' : '-apple-system, sans-serif';
       return `font-family:${fam};font-weight:${this.weight};font-size:${this.size}px`;
     }
+    if (/Georgia|Times/.test(this.name)) return `font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:${this.size}px`;
+    if (/DemiBold/.test(this.name)) return `font-family:Avenir Next Condensed,sans-serif;font-weight:600;font-size:${this.size}px`;
     const italic = /Italic/.test(this.name);
     const weight = /Heavy/.test(this.name) ? 800 : /Bold/.test(this.name) ? 700 : 500;
     return `font-family:Avenir Next Condensed,sans-serif;font-weight:${weight};font-style:${italic ? 'italic' : 'normal'};font-size:${this.size}px`;
@@ -104,7 +115,17 @@ class Path {
 class Image {
   constructor(size, kind, payload) { this.size = size; this.kind = kind; this.payload = payload; }
 }
-const pngSize = (buf) => new Size(buf.readUInt32BE(16), buf.readUInt32BE(20));
+const pngSize = (buf) => {
+  if (buf[0] === 0xff && buf[1] === 0xd8) { // JPEG: the first frame header
+    for (let i = 2; i < buf.length - 9;) {
+      if (buf[i] !== 0xff) { i++; continue; }
+      const mk = buf[i + 1], len = buf.readUInt16BE(i + 2);
+      if (mk >= 0xc0 && mk <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(mk)) return new Size(buf.readUInt16BE(i + 7), buf.readUInt16BE(i + 5));
+      i += 2 + len;
+    }
+  }
+  return new Size(buf.readUInt32BE(16), buf.readUInt32BE(20));
+};
 class DrawContext {
   constructor() { this.ops = []; this.size = new Size(0, 0); this.fill = null; this.stroke = null; this.lw = 1; this.path = null; this.font = Font.systemFont(12); this.tc = Color.black(); this.align = 'left'; }
   setFillColor(c) { this.fill = c; }
@@ -185,6 +206,15 @@ function makeEnv(family, opts) {
         if (!existsSync(p)) { this.response.statusCode = 404; throw new Error('404 ' + m[1]); }
         return { path: p, data: m[1] === 'widget.json' && opts.data ? JSON.stringify(opts.data) : null };
       }
+      if (/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/news/.test(this.url)) {
+        if (!opts.news) { this.response.statusCode = 503; throw new Error('news off'); }
+        return { data: JSON.stringify(opts.news) };
+      }
+      if ((m = /espncdn\.com\/(?:combiner\/i\?img=)?\/?photo\/[^&]*\/([^/&]+\.(?:jpg|jpeg|png))/i.exec(this.url))) {
+        const p = join(PHOTOS, m[1]);
+        if (!existsSync(p)) throw new Error('photo missing');
+        return { path: p };
+      }
       if ((m = /site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/(scoreboard|summary\?event=(\d+))/.exec(this.url))) {
         const o = opts.espn;
         if (!o) { this.response.statusCode = 503; throw new Error('espn off'); }
@@ -253,7 +283,7 @@ function dump(n, d = 0) {
 // ---------------- HTML ----------------
 const dataUris = new Map();
 const fileUri = (p) => {
-  if (!dataUris.has(p)) dataUris.set(p, 'data:image/png;base64,' + readFileSync(p).toString('base64'));
+  if (!dataUris.has(p)) dataUris.set(p, `data:image/${/\.jpe?g$/i.test(p) ? 'jpeg' : 'png'};base64,` + readFileSync(p).toString('base64'));
   return dataUris.get(p);
 };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -458,6 +488,12 @@ add('rot-live', 'large', { now: T0, espn: liveBoard(), force: { mode: 'live', st
 add('rot-auto-final', 'large', { now: '2026-11-22T21:40', espn: finalBoard(), data: prevData(), rot: true });
 add('rot-auto-preview', 'large', { now: '2026-11-28T15:00', espn: upcomingBoard(), rot: true });
 add('rot-auto-between', 'large', { now: '2026-11-24T09:20', rot: true });
+const NEWS_NOW = '2026-12-12T13:38';   // the feed was recorded at 21:38Z
+for (const s of ['jumbo', 'wire', 'paper', 'player']) add(`news-${s}`, 'large', { now: NEWS_NOW, news: clone(NEWS), param: 'news', force: { newsScreen: s }, rot: true });
+add('news-auto', 'large', { now: NEWS_NOW, news: clone(NEWS), param: 'news', rot: true });
+add('news-live', 'large', { now: T0, espn: liveBoard(), news: clone(NEWS), param: 'news', rot: true });
+add('news-no-players', 'large', { now: NEWS_NOW, news: { articles: NEWS.articles.map((a) => ({ ...a, categories: (a.categories || []).filter((c) => c.athleteId == null) })) }, param: 'news', force: { newsScreen: 'player' }, rot: true });
+add('news-offline-fallback', 'large', { now: '2026-11-24T09:00', param: 'news', rot: true });
 add('rot-old-data', 'large', { now: '2026-11-24T09:00', data: (() => { const c = clone(DATA); for (const k of ['teams', 'division', 'leaders', 'sackRace', 'milestones']) delete c[k]; return c; })(), rot: true });
 
 const kicker = (t) => `<div style="font:8px Menlo,monospace;letter-spacing:1px;color:rgba(255,255,255,.6);margin:6px 0 4px">${t}</div>`;

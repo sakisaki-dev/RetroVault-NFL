@@ -116,7 +116,7 @@ function widgetSize(family) {
   return family === 'small' ? { w: sm, h: sm } : family === 'medium' ? { w: wide, h: sm } : { w: wide, h: tall };
 }
 const tap = (url) => {
-  const p = PARAM.replace(/\bscreen:[a-z]+/gi, '').replace(/\b(bug|classic|board)\b/gi, '').trim();
+  const p = PARAM.replace(/\bscreen:[a-z]+/gi, '').replace(/\b(bug|classic|board|news)\b/gi, '').trim();
   if (!p) return url;
   if (/^http/i.test(p) || p.includes('://')) return p;
   return 'shortcuts://run-shortcut?name=' + encodeURIComponent(p);
@@ -284,7 +284,7 @@ const GLYPHS = {
   '%': ['#..#', '...#', '..#.', '.#..', '#..#'], '/': ['...#', '..#.', '.#..', '#...', '....'], '.': ['.', '.', '.', '.', '#'],
   '!': ['#', '#', '#', '.', '#'], '&': ['.#..', '#.#.', '.#.#', '#.#.', '.#.#'], '@': ['.###.', '#.#.#', '#.###', '#....', '.###.'],
   '#': ['#.#', '###', '#.#', '###', '#.#'], '$': ['.###', '##..', '.##.', '..##', '###.'], '?': ['###.', '...#', '.##.', '....', '.#..'],
-  ',': ['..', '..', '..', '.#', '#.'], '’': ['#', '#', '.', '.', '.'], '↓': ['..#..', '..#..', '#.#.#', '.###.', '..#..'],
+  ',': ['..', '..', '..', '.#', '#.'], '’': ['#', '#', '.', '.', '.'], '↓': ['..#..', '..#..', '#.#.#', '.###.', '..#..'], '≡': ['###', '...', '###', '...', '###'],
 };
 const glyphW = (ch) => (GLYPHS[ch] || GLYPHS[' '])[0].length;
 const pixW = (s) => [...String(s).toUpperCase()].reduce((n, ch) => n + glyphW(ch) + 1, 0) - 1;
@@ -2877,6 +2877,326 @@ function liveLargeStyle() {
   return ['classic', 'board'][Math.floor(NOWMS / (15 * MIN)) % 2];
 }
 
+// ---------- the news widget (large; widget Parameter `news`) ----------
+// League-wide breaking news from ESPN's public NFL news feed (owner, 2026-12-12: "all of them are amazing only focusing
+// on the largest one"): a stadium video board, the wire list, the front page, and the players in the story (only when
+// the story names players the feed has sprites for). One screen per refresh, every 15 minutes; the tap opens the
+// article. Headlines are never cut: the type shrinks until the whole headline fits its plate.
+const NEWS_URL = ESPN + 'news?limit=25';
+// ESPN's NFL team ids -> nflverse abbreviations (a category naming any other team, a college, is not an NFL club)
+const ESPN_TEAM = { 1: 'ATL', 2: 'BUF', 3: 'CHI', 4: 'CIN', 5: 'CLE', 6: 'DAL', 7: 'DEN', 8: 'DET', 9: 'GB', 10: 'TEN', 11: 'IND', 12: 'KC', 13: 'LV',
+  14: 'LAR', 15: 'MIA', 16: 'MIN', 17: 'NE', 18: 'NO', 19: 'NYG', 20: 'NYJ', 21: 'PHI', 22: 'ARI', 23: 'PIT', 24: 'LAC', 25: 'SF', 26: 'SEA', 27: 'TB',
+  28: 'WAS', 29: 'CAR', 30: 'JAX', 33: 'BAL', 34: 'HOU' };
+// Character widths (em) of the fonts the news draws with, measured from the fonts themselves, for word wrapping
+const CW_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz .,;:\'"!?-$%&()/—–’';
+const CW = Object.fromEntries(Object.entries({
+  cond: '55,55,55,55,55,55,55,55,55,55,59,57,52,61,46,45,60,63,32,48,62,46,80,63,63,56,64,58,49,46,60,60,84,59,53,49,48,55,36,55,49,33,55,56,30,30,54,30,83,57,52,55,56,38,43,34,57,51,75,51,51,43,20,29,29,31,31,25,42,34,45,25,55,76,65,29,29,31,45,35,24',
+  demi: '50,50,50,50,50,50,50,50,50,50,51,52,50,57,44,42,55,59,26,42,53,39,75,59,59,50,60,51,45,38,57,51,77,50,46,43,44,50,35,50,45,27,49,50,25,25,45,25,76,51,47,50,50,31,37,28,51,43,64,42,43,37,20,25,25,28,28,23,37,31,40,24,50,67,57,27,27,26,46,36,21',
+  serif: '70,49,63,62,65,60,65,55,68,65,76,76,72,83,72,67,81,91,45,60,82,69,102,84,82,70,82,80,65,68,83,76,113,81,73,69,60,65,53,66,57,39,58,68,35,35,63,34,102,69,64,66,65,52,51,40,68,57,86,59,56,53,25,33,33,37,37,27,51,38,55,38,64,88,80,45,45,47,93,70,27',
+}).map(([k, v]) => { const w = v.split(',').map(Number); return [k, Object.fromEntries([...CW_CHARS].map((c, i) => [c, w[i] / 100]))]; }));
+const NF = { cond: (s) => dispI(s), demi: (s) => new Font('AvenirNextCondensed-DemiBold', s), serif: (s) => new Font('Georgia-Bold', s) };
+const textW = (s, size, kind) => [...String(s)].reduce((n, c) => n + (CW[kind][c] != null ? CW[kind][c] : kind === 'serif' ? 0.8 : 0.6), 0) * size * 1.05;
+function wrapLines(s, size, kind, maxW) {
+  const words = String(s).split(/\s+/).filter(Boolean), lines = [];
+  let cur = '';
+  for (const w of words) {
+    const t = cur ? cur + ' ' + w : w;
+    if (!cur || textW(t, size, kind) <= maxW) cur = t; else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+// The largest size (down to 6 pt) at which the whole text fits w x h in at most maxLines lines: never cut
+function fitBlock(s, kind, w, h, maxSize, maxLines = 9, lh = 1.08) {
+  for (let z = maxSize; z >= 6; z -= 0.5) {
+    const ls = wrapLines(s, z, kind, w);
+    if (ls.length <= maxLines && ls.length * z * lh <= h && ls.every((l) => textW(l, z, kind) <= w)) return { size: z, lines: ls, h: ls.length * z * lh };
+  }
+  const z = 6, ls = wrapLines(s, z, kind, w);
+  return { size: z, lines: ls, h: ls.length * z * lh };
+}
+function drawBlock(dc, b, kind, x, y, w, hex, lh = 1.08, align = 'left') {
+  b.lines.forEach((l, i) => T(dc, l, x, y + i * b.size * lh, w, b.size, { font: NF[kind](b.size), color: new Color(hex), align, h: Math.ceil(b.size * 1.3) }));
+}
+const ageText = (iso) => {
+  const m = Math.max(0, Math.round((NOWMS - Date.parse(iso)) / MIN));
+  return m < 60 ? `${m}M` : m < 1440 ? `${Math.floor(m / 60)}H` : `${Math.floor(m / 1440)}D`;
+};
+// The feed in order: breaking (HeadlineNews) newest first, then the stories, newest first; no headline, no item
+function newsItems(feed) {
+  const items = arr((feed || {}).articles).filter((a) => a && a.headline && (a.type === 'HeadlineNews' || a.type === 'Story')).map((a) => {
+    const cats = arr(a.categories);
+    const teams = [...new Set(cats.filter((c) => c.type === 'team').map((c) => ESPN_TEAM[c.teamId || (c.team || {}).id]).filter(Boolean))];
+    return { breaking: a.type === 'HeadlineNews', headline: String(a.headline).trim(), desc: String(a.description || '').trim(), published: a.published || a.lastModified,
+      img: ((arr(a.images)[0]) || {}).url || null, url: ((a.links || {}).web || {}).href || SITE, teams, athletes: cats.filter((c) => c.type === 'athlete').map((c) => String(c.athleteId || (c.athlete || {}).id)) };
+  });
+  const t = (x) => Date.parse(x.published) || 0;
+  return items.filter((x) => x.breaking).sort((a, b) => t(b) - t(a)).concat(items.filter((x) => !x.breaking).sort((a, b) => t(b) - t(a)));
+}
+// A photo through ESPN's resizer when it is ESPN's (smaller to fetch and to hold in memory)
+function newsPhoto(url) {
+  if (!url) return Promise.resolve(null);
+  const m = /^https:\/\/a\.espncdn\.com(\/photo\/.+?\.(?:jpg|jpeg|png))/i.exec(url);
+  const src = m ? `https://a.espncdn.com/combiner/i?img=${m[1]}&w=640&h=360` : url;
+  return getImage(src, 'news-' + url.replace(/^.*\//, ''), 3 * 864e5);
+}
+// Cover-fit a photo into a box (clipped), with the video board's scanlines when asked
+function photoBox(dc, img, x, y, w, h, scan) {
+  const b = newCtx(w, h);
+  R(b, 0, 0, w, h, new Color('#05070d'));
+  if (img && img.size) {
+    const s = Math.max(w / img.size.width, h / img.size.height);
+    b.drawImageInRect(img, new Rect((w - img.size.width * s) / 2, (h - img.size.height * s) / 2, img.size.width * s, img.size.height * s));
+  }
+  if (scan) for (let yy = 2; yy < h; yy += 3) R(b, 0, yy, w, 1, rgba('#000000', 0.2));
+  dc.drawImageInRect(b.getImage(), new Rect(x, y, w, h));
+  MARK('photo', x, y, w, h);
+}
+// The video board: a dark bezel with a gold ring, the photo, the LED strip (its own text surface)
+function videoBoard(dc, img, x, y, w, h, strip) {
+  fillRounded(dc, x - 2, y - 2, w + 4, h + 4 + 4, 8, rgba('#000000', 0.5));
+  fillRounded(dc, x - 2, y - 2, w + 4, h + 4, 8, new Color(RX.gold));
+  fillRounded(dc, x, y, w, h, 6, new Color('#232a44'));
+  fillRounded(dc, x + 3, y + 3, w - 6, h - 6, 4, new Color('#05070d'));
+  const sh = strip ? 18 : 0;
+  photoBox(dc, img, x + 5, y + 5, w - 10, h - 10 - (strip ? sh + 2 : 0), true);
+  if (strip) {
+    const sy = y + h - 5 - sh;
+    R(dc, x + 5, sy, w - 10, sh, new Color(RX.board));
+    MARK('surface', x + 5, sy, w - 10, sh, 'cell');
+    R(dc, snap3(x + 13), snap3(sy + sh / 2 - 2), 4, 4, new Color('#ff4b4b'));
+    ptext(dc, strip[0], x + 22, sy + sh / 2, P1, RX.led, { mid: true, maxW: w - 90 });
+    ptext(dc, strip[1], x + w - 13, sy + sh / 2, P1, RX.led, { mid: true, align: 'right' });
+  }
+}
+const accentOf = (a) => { const p = primary(a), s = secondary(a); const c = lumOf(s) > lumOf(p) ? s : p; return lumOf(c) < 0.1 ? '#ffffff' : c; };
+const firstTeam = (it) => it.teams[0] || null;
+async function newsAssets(data, stands, abbrs, keys, wantPhotos) {
+  const A = await rotAssets(data, { abbrs: abbrs.filter(Boolean), stands: [stands], keys, kinds: ['fig', 'left'] });
+  A.photos = await Promise.all(wantPhotos.map((it) => (it ? newsPhoto(it.img) : null)));
+  return A;
+}
+const newsLogo = (dc, A, abbr, x, y, s) => { const img = abbr ? A.logos[abbr] : A.shield; if (img) dc.drawImageInRect(img, new Rect(x, y, s, s)); };
+
+// 1 Breaking: the video board
+async function newsJumbo(data, items) {
+  const sz = widgetSize('large');
+  const it = items.find((x) => x.img), nx = items.find((x) => x !== it);
+  const team = firstTeam(it) || data.club.abbr;
+  const A = await newsAssets(data, team, [team, nx && firstTeam(nx)], [], [it]);
+  const kind = it.breaking ? 'BREAKING' : 'TOP STORY';
+  const { dc, W, H, head } = rotStart(sz, A, kind, `${ageText(it.published)} AGO`, { color: '#ffffff', rule: '#ffffff', stops: [[0, '#a3131f'], [1, '#3a0b14']], dot: true, logos: [firstTeam(it) ? A.logos[team] : null] });
+  rBand(dc, A.standsOf[team], HB, 33, W); rBand(dc, A.crowdOf[team], HB + 33, 26, W);
+  const top = HB + 59;
+  rFill(dc, top, H - top, W);
+  fillVertical(dc, 0, top, W, 150, '#141a33', RX.fill, 30);
+  const nh = nx ? 46 : 0, hh = 76;
+  const bh = H - 10 - nh - (nx ? 6 : 0) - hh - 8 - (top + 8);
+  videoBoard(dc, A.photos[0], 22, top + 8, W - 44, bh, [`ESPN · ${kind}`, `${ageText(it.published)} AGO`]);
+  const hy = top + 8 + bh + 8;
+  rPlate(dc, 10, hy, W - 20, hh);
+  const b = fitBlock(it.headline.toUpperCase(), 'cond', W - 20 - 28, hh - 16, 22, 3, 1.05);
+  drawBlock(dc, b, 'cond', 24, hy + (hh - b.h) / 2 - 1, W - 48, '#ffffff', 1.05);
+  if (nx) {
+    const ny = hy + hh + 6;
+    rPlate(dc, 10, ny, W - 20, nh);
+    const kw = ptext(dc, 'NEXT', 22, ny + nh / 2, P1, RX.gold, { mid: true }).w;
+    newsLogo(dc, A, firstTeam(nx), 22 + kw + 9, ny + nh / 2 - 11, 22);
+    const tx = 22 + kw + 9 + 22 + 9, tw = W - 10 - 12 - tx;
+    const nb = fitBlock(nx.headline, 'cond', tw, nh - 10, 14, 2);
+    drawBlock(dc, nb, 'cond', tx, ny + (nh - nb.h) / 2 - 1, tw, '#ffffff');
+  }
+  head();
+  return rotEnd(dc, sz, it.url);
+}
+
+// 2 The wire: the top item with its photo, four rows
+async function newsWire(data, items) {
+  const sz = widgetSize('large');
+  const lead = items.find((x) => x.img);
+  const top = items.filter((x) => x !== lead).find((x) => x.img) || lead;
+  const rows = items.filter((x) => x !== top && x !== lead).slice(0, 4);
+  const st = firstTeam(top) || data.club.abbr;
+  const A = await newsAssets(data, st, [firstTeam(top), ...rows.map(firstTeam)], [], [top]);
+  const today = items.filter((x) => x.breaking && dayNum(new Date(Date.parse(x.published))) === TODAY).length;
+  const { dc, W, H, head } = rotStart(sz, A, 'NFL WIRE', today ? `${today} BREAKING TODAY` : 'ESPN');
+  rBand(dc, A.standsOf[st], HB, 24, W);
+  const y0 = HB + 24;
+  rFill(dc, y0, H - y0, W);
+  const ty = y0 + 6, th = 94;
+  videoBoard(dc, A.photos[0], 12, ty + 2, 146, th - 4, null);
+  const px = 166, pw = W - 10 - px;
+  rPlate(dc, px, ty, pw, th);
+  ptext(dc, `${top.breaking ? 'BREAKING' : 'STORY'} · ${ageText(top.published)} AGO`, px + 12, ty + 12, P1, '#ff8a8a', { maxW: pw - 24 });
+  const tb = fitBlock(top.headline, 'cond', pw - 22, th - 30, 15, 4);
+  drawBlock(dc, tb, 'cond', px + 11, ty + 24, pw - 22, '#ffffff');
+  const ry0 = ty + th + 6, gap = 6, rh = Math.floor((H - 10 - ry0 - gap * (rows.length - 1)) / Math.max(1, rows.length));
+  rows.forEach((n, i) => {
+    const y = ry0 + i * (rh + gap);
+    rPlate(dc, 10, y, W - 20, rh);
+    const bg = n.breaking ? RX.out : '#2a3666';
+    fillRounded(dc, 22, y + rh / 2 - 12, 24, 24, 4, new Color(bg));
+    MARK('surface', 22, y + rh / 2 - 12, 24, 24, 'chip');
+    ptext(dc, n.breaking ? '!' : '≡', 34, y + rh / 2, P43, '#ffffff', { align: 'center', mid: true });
+    const age = ageText(n.published);
+    newsLogo(dc, A, firstTeam(n), W - 22 - 18, y + rh / 2 - 14, 18);
+    ptext(dc, age, W - 22, y + rh / 2 + 10, P1, RX.led, { align: 'right', mid: true });
+    const tx = 55, tw = W - 22 - 28 - tx;
+    const b = fitBlock(n.headline, 'cond', tw, rh - 10, 15, 2);
+    drawBlock(dc, b, 'cond', tx, y + (rh - b.h) / 2 - 1, tw, '#ffffff');
+  });
+  head();
+  return rotEnd(dc, sz, top.url);
+}
+
+// 3 The front page
+async function newsPaper(data, items) {
+  const sz = widgetSize('large');
+  const lead = items.find((x) => x.img) || items[0];
+  const rest = items.filter((x) => x !== lead);
+  const [c1, c2, also] = rest;
+  const st = firstTeam(lead) || data.club.abbr;
+  const A = await newsAssets(data, st, [firstTeam(lead)], [], [lead]);
+  const date = dateText(NOW.toISOString());
+  const { dc, W, H, head } = rotStart(sz, A, 'FRONT PAGE', date);
+  rBand(dc, A.standsOf[st], HB, 22, W);
+  const px = 8, py = HB + 22, pw = W - 16, ph = H - 8 - py;
+  rFill(dc, py, H - py, W);
+  rPlate(dc, px, py, pw, ph, { bg: RX.cream, edge: false, tag: 'paper' });
+  const ink = '#1a1424', x0 = px + 12, iw = pw - 24;
+  let y = py + 8;
+  // masthead
+  const mw = textW('NFL WIRE', 26, 'serif') + 8;
+  const mx = px + (pw - (28 + 8 + mw)) / 2;
+  if (A.shield) dc.drawImageInRect(A.shield, new Rect(mx, y, 28, 28));
+  T(dc, 'NFL WIRE', mx + 36, y + 1, mw, 26, { font: NF.serif(26), color: new Color(primary(data.club.abbr)) });
+  y += 34;
+  R(dc, x0, y, iw, 1, new Color(ink)); R(dc, x0, y + 3, iw, 1, new Color(ink));
+  y += 9;
+  ptext(dc, `WEEK ${data.week} EDITION`, x0, y + 4, P1, '#3a2f4a', { mid: true });
+  ptext(dc, `${date} ${NOW.getFullYear()}`, px + pw / 2, y + 4, P1, '#3a2f4a', { mid: true, align: 'center' });
+  ptext(dc, 'ESPN', x0 + iw, y + 4, P1, '#3a2f4a', { mid: true, align: 'right' });
+  y += 12;
+  R(dc, x0, y, iw, 1, new Color(ink));
+  y += 7;
+  // the lead
+  const phW = Math.round(iw * 0.44), phH = 96;
+  R(dc, x0, y, phW, phH, new Color(ink));
+  photoBox(dc, A.photos[0], x0 + 2, y + 2, phW - 4, phH - 4, false);
+  R(dc, x0 + 2, y + 2, phW - 4, phH - 4, rgba('#f3ead2', 0.12));
+  const lx = x0 + phW + 10, lw = iw - phW - 10;
+  const alsoH = also ? 36 : 0;
+  const colsH = c1 ? 64 : 0;
+  const leadH = Math.max(phH, ph - (y - py) - 8 - colsH - alsoH - 6);
+  const hb = fitBlock(lead.headline, 'serif', lw, Math.min(leadH * 0.55, 70), 15, 4, 1.1);
+  drawBlock(dc, hb, 'serif', lx, y - 2, lw, ink, 1.1);
+  if (lead.desc) {
+    const db = fitBlock(lead.desc, 'demi', lw, leadH - hb.h - 6, 11, 8, 1.18);
+    drawBlock(dc, db, 'demi', lx, y + hb.h + 2, lw, '#4a3f58', 1.18);
+  }
+  y += leadH + 6;
+  if (c1) {
+    R(dc, x0, y, iw, 1, new Color(ink));
+    const cw = (iw - 25) / 2;
+    [c1, c2].filter(Boolean).forEach((c, i) => {
+      const cx = x0 + i * (cw + 25);
+      if (i) R(dc, cx - 13, y + 8, 1, colsH - 14, rgba(ink, 0.35));
+      const cb = fitBlock(c.headline, 'serif', cw, colsH - 26, 12.5, 3, 1.1);
+      drawBlock(dc, cb, 'serif', cx, y + 6, cw, ink, 1.1);
+      const where = firstTeam(c) ? teamName(firstTeam(c)) : 'NFL';
+      ptext(dc, `${ageText(c.published)} AGO · ${where}`, cx, y + 6 + cb.h + 4, P1, '#4a3f58', { maxW: cw });
+    });
+    y += colsH;
+  }
+  if (also) {
+    const ay = py + ph - 8 - alsoH + 4;
+    R(dc, x0, ay - 4, iw, 1, new Color(ink)); R(dc, x0, ay - 1, iw, 1, new Color(ink));
+    const kw = ptext(dc, 'ALSO', x0, ay + 9, P1, '#a3131f', { mid: true }).w;
+    const ag = `${ageText(also.published)} AGO`, agw = pixW(ag) * P1;
+    ptext(dc, ag, x0 + iw, ay + 9, P1, '#3a2f4a', { mid: true, align: 'right' });
+    const tw = iw - kw - agw - 20;
+    const ab = fitBlock(also.headline, 'serif', tw, alsoH - 6, 12.5, 2, 1.08);
+    drawBlock(dc, ab, 'serif', x0 + kw + 10, ay + 2 + (alsoH - 8 - ab.h) / 2 - 3, tw, ink, 1.08);
+  }
+  head();
+  return rotEnd(dc, sz, lead.url);
+}
+
+// 4 The players in the story (only when it names players the feed has sprites for)
+function storyPlayers(data, items) {
+  const espnMap = byEspnId(data);
+  const lead = items.find((x) => x.img);
+  const pick = (pool) => {
+    for (const it of pool) {
+      const pl = it.athletes.map((id) => espnMap[id]).filter((p) => p && p.sprites && p.sprites.fig);
+      if (pl.length) return { it, pl: pl.slice(0, 2) };
+    }
+    return null;
+  };
+  const few = items.filter((x) => x !== lead && x.athletes.length > 0 && x.athletes.length <= 3);
+  return pick(few) || pick(items.filter((x) => x.athletes.length <= 3));
+}
+async function newsPlayer(data, items) {
+  const sz = widgetSize('large');
+  const { it, pl } = storyPlayers(data, items);
+  const team = firstTeam(it) || pl[0].team;
+  const A = await newsAssets(data, team, [team, ...pl.map((p) => p.team)], pl.map((p) => p.key), []);
+  const acc = accentOf(team);
+  const { dc, W, H, head } = rotStart(sz, A, 'IN THE NEWS', `${ageText(it.published)} AGO`, { color: acc, stops: [[0, primary(team)], [1, mixHex(primary(team), '#ffffff', 0.12)]], logos: [A.logos[team]] });
+  rBand(dc, A.standsOf[team], HB, 33, W); rBand(dc, A.crowdOf[team], HB + 33, 26, W);
+  const top = HB + 59;
+  rFill(dc, top, H - top, W);
+  const descH = it.desc ? 70 : 0, rowH = 44;
+  const boxY = top + 8, boxH = H - 10 - descH - (it.desc ? 8 : 0) - rowH - 8 - boxY;
+  const bw = Math.round(W * 0.45);
+  const t = newCtx(bw, boxH);
+  rTurf(t, A, 0, 0, bw, boxH);
+  drawRounded(dc, t.getImage(), 10, boxY, bw, boxH, 6);
+  pl.forEach((p, i) => rSprite(dc, sprOf(A, p.key, i === 1 ? 'left' : 'fig'), 10 + bw * (pl.length === 1 ? 0.5 : 0.3 + 0.4 * i), boxY + boxH - 8, boxH >= 112 ? 6 : 3));
+  const sx = 10 + bw + 8, sw = W - 10 - sx;
+  rPlate(dc, sx, boxY, sw, boxH, { edge: acc });
+  ptext(dc, `${it.breaking ? 'BREAKING' : 'STORY'} · ESPN`, sx + 12, boxY + 14, P1, acc, { maxW: sw - 24 });
+  const hb = fitBlock(it.headline, 'cond', sw - 24, boxH - 36, 18, 6);
+  drawBlock(dc, hb, 'cond', sx + 12, boxY + 28, sw - 24, '#ffffff');
+  const ry = boxY + boxH + 8;
+  const nw = (bw - 8) / 2;
+  pl.forEach((p, i) => {
+    const x = 10 + i * (nw + 8), w = pl.length === 1 ? bw : nw;
+    rPlate(dc, x, ry, w, rowH, { edge: acc });
+    ptext(dc, p.last, x + w / 2, ry + 15, P1, RX.mut, { align: 'center', mid: true, maxW: w - 14 });
+    ptext(dc, p.pos, x + w / 2, ry + 30, P43, RX.led, { align: 'center', mid: true });
+  });
+  rPlate(dc, sx, ry, sw, rowH, { edge: acc });
+  rLogo(dc, A, team, sx + 12, ry + 9, 26);
+  const rec = recOf(data, team), rw = rec ? pixW(rec) * P43 : 0;
+  if (rec) ptext(dc, rec, sx + sw - 12, ry + rowH / 2, P43, RX.mut, { align: 'right', mid: true });
+  const nm = teamName(team).toUpperCase(), nmax = sw - 12 - 26 - 8 - rw - 22;
+  rBig(dc, nm, sx + 46, ry + rowH / 2 - fitSize(nm, nmax, 20, 'cond', 11) * 0.62, fitSize(nm, nmax, 20, 'cond', 11), '#ffffff', 'left', nmax);
+  if (it.desc) {
+    const dy = ry + rowH + 8;
+    rPlate(dc, 10, dy, W - 20, descH, { edge: acc });
+    const db = fitBlock(it.desc, 'demi', W - 20 - 28, descH - 14, 13, 3, 1.2);
+    drawBlock(dc, db, 'demi', 24, dy + (descH - db.h) / 2 - 1, W - 48, '#dfe3f2', 1.2);
+  }
+  head();
+  return rotEnd(dc, sz, it.url);
+}
+const NEWS_FN = { jumbo: newsJumbo, wire: newsWire, paper: newsPaper, player: newsPlayer };
+const wantsNews = () => FAMILY === 'large' && (FORCE.news || /\bnews\b/i.test(PARAM));
+async function newsLarge(data, ctx) {
+  const feed = FORCE.newsFeed || (await getJson(NEWS_URL, 'espn-news', 10 * MIN));
+  const items = newsItems(feed);
+  if (!items.length) return null;
+  const has = { jumbo: items.some((x) => x.img), wire: items.length >= 3 && items.some((x) => x.img), paper: items.length >= 3, player: !!storyPlayers(data, items) };
+  const list = ['jumbo', 'wire', 'paper', 'player'].filter((k) => has[k]);
+  if (!list.length) return null;
+  const m = /\bscreen:([a-z]+)/i.exec(PARAM);
+  const pin = FORCE.newsScreen || (m && m[1].toLowerCase());
+  const name = pin && list.includes(pin) ? pin : list[mod(Math.floor(NOWMS / ROT_STEP), list.length)];
+  ctx.screen = 'news-' + name; ctx.rotAnchor = 0;
+  return NEWS_FN[name](data, items);
+}
+
 // ---------- main ----------
 async function build() {
   const data = await getJson({ path: 'data/nfl/widget.json' }, 'widget.json', 15 * MIN);
@@ -2972,6 +3292,7 @@ function offlineWidget() {
 async function render(data, ctx) {
   const lock = String(FAMILY).startsWith('accessory');
   if (lock && typeof renderLock === 'function') return renderLock(data, ctx);
+  if (wantsNews()) { const w = await newsLarge(data, ctx); if (w) return w; }
   if (ctx.mode === 'live') {
     if (FAMILY === 'large') { const st = liveLargeStyle(); return st === 'bug' ? liveLargeBug(data, ctx) : st === 'board' ? liveLargeBoard(data, ctx) : liveLarge(data, ctx); }
     return FAMILY === 'medium' ? liveMedium(data, ctx) : liveSmall(data, ctx);
