@@ -33,7 +33,6 @@
 .pn-feed { min-width: 0; }
 .pn-feed.en-sections { display: flex; flex-direction: column; gap: 32px; }
 .pn-feed.en-sections > .en-dd__sub { margin-bottom: -18px; }
-.pn-deep { margin-top: 8px; }
 /* the game-line card rides inside its recap card; its button sits above the card's cover link */
 .pn-attach { position: relative; z-index: 2; pointer-events: auto; }
 .pn-attach .pn-card { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--tc) 14%, #0b1122); border-color: color-mix(in srgb, var(--tc) 40%, var(--ss-line)); }
@@ -102,31 +101,13 @@
 
 @media (max-width: 640px) { .pn-note__s { -webkit-line-clamp: 4; } }
 
-/* Deeper analysis, small (PlayerNews.tsx MiniCard): number, label, one line, a few chips */
-.pn-mini { --pn-k: var(--ss-sky); display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px 10px 9px; border: 1px solid color-mix(in srgb, var(--tc) 28%, var(--ss-line)); border-left: 3px solid var(--pn-k); border-radius: 10px; background: color-mix(in srgb, var(--tc) 8%, var(--ss-panel)); }
-.pn-mini.pn-card--up { --pn-k: var(--ss-turf); }
-.pn-mini.pn-card--down { --pn-k: var(--ss-flag); }
-.pn-mini__big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin: 0; }
-.pn-mini__big b { font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 800; font-style: italic; line-height: 1; color: var(--pn-ink); text-transform: uppercase; }
-.pn-mini.pn-card--up .pn-mini__big b { color: var(--ss-turf); }
-.pn-mini.pn-card--down .pn-mini__big b { color: var(--ss-flag); }
-.pn-mini__big span { font-size: 11.5px; color: var(--ss-muted); }
-.pn-mini__t { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--ss-chalk); }
-.pn-mini__chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0 0; }
-.pn-mini__chips span { padding: 2px 6px; border-radius: 5px; background: rgb(255 255 255 / 0.06); font-size: 11px; color: var(--ss-muted); white-space: nowrap; }
-.pn-mini__chips b { color: var(--ss-chalk); font-variant-numeric: tabular-nums; }
-.pn-mini__chips .is-up b { color: var(--ss-turf); }
-.pn-mini__chips .is-down b { color: var(--ss-flag); }
-.pn-mini__go { align-self: flex-start; margin-top: 2px; font-size: 10.5px; }
-/* Two across on phones (an odd last card takes the row), one row of up to five on wide screens */
-.pn-minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.pn-minis[data-odd] > :last-child { grid-column: 1 / -1; }
-@media (min-width: 900px) {
-  .pn-minis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
-  .pn-minis[data-odd] > :last-child { grid-column: auto; }
-}
-@media (max-width: 899px) {
-  .pn-mini__big b { font-size: 22px; }
-  .pn-mini__big span, .pn-mini__t { font-size: 11px; }
-  .pn-mini__chips span { font-size: 10px; white-space: normal; }
-}
+/* Deeper analysis as one strip (owner: "needs to be tiny it serves minor purpose"): a value and its label per rule,
+   the full sentence on hover */
+.pn-deep { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 10px; }
+.pn-deep__k { font-family: var(--font-pixel); font-size: 8px; text-transform: uppercase; color: var(--ss-muted); margin-right: 2px; }
+.pn-tick { display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 8px; border-radius: 5px; background: rgb(255 255 255 / 0.05); box-shadow: inset 2px 0 0 var(--ss-sky); font-size: 11px; color: var(--ss-muted); white-space: nowrap; }
+.pn-tick b { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 800; font-style: italic; color: var(--ss-chalk); }
+.pn-tick.is-up { box-shadow: inset 2px 0 0 var(--ss-turf); }
+.pn-tick.is-up b { color: var(--ss-turf); }
+.pn-tick.is-down { box-shadow: inset 2px 0 0 var(--ss-flag); }
+.pn-tick.is-down b { color: var(--ss-flag); }

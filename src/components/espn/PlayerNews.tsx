@@ -109,42 +109,6 @@ const RuleCardView = ({ c, club, i, style }: { c: RuleCard; club: string; i: num
   </article>
 );
 
-/**
- * Deeper analysis, small (owner, 2026-12-12: "the deeper analysis needs to be so much smaller"): the kicker, the big
- * number with its label, the title only when it says something the number doesn't, and up to two of the rows as
- * chips (skipping one that repeats the number). The sentences and the per-card source are left out; the footer
- * names the sources once.
- */
-const MiniCard = ({ c, club, i, style }: { c: RuleCard; club: string; i: number; style?: CSSProperties }) => {
-  const same = (s: string) => !!c.big && s.replace(/\s/g, '').toLowerCase().includes(c.big.replace(/\s/g, '').toLowerCase());
-  const title = c.big && same(c.title) ? null : c.title;
-  const chips = (c.rows ?? []).filter((r) => !same(r.value)).slice(0, 2);
-  return (
-    <article className={cn('pn-mini', c.tone && `pn-card--${c.tone}`)} style={{ ...teamVars(club), ...ink(club), '--i': i, ...style } as CSSProperties} data-kind={c.kind}>
-      <p className="pn-card__k">{c.kicker}</p>
-      <p className="pn-mini__big">
-        <b>{c.big ?? c.title}</b>
-        {c.big && c.bigLabel && <span>{c.bigLabel}</span>}
-      </p>
-      {c.big && title && <p className="pn-mini__t">{title}</p>}
-      {chips.length > 0 && (
-        <p className="pn-mini__chips">
-          {chips.map((r) => (
-            <span key={r.label} className={cn(r.tone && `is-${r.tone}`)}>
-              {r.label} <b>{r.value}</b>
-            </span>
-          ))}
-        </p>
-      )}
-      {c.gameId && (
-        <button type="button" className="pn-link pn-mini__go" onClick={() => openGame(c.gameId!)}>
-          Game page <ArrowUpRight className="h-3 w-3" aria-hidden />
-        </button>
-      )}
-    </article>
-  );
-};
-
 const PlayerNewsBody = ({ player }: { player: Player }) => {
   const { getAllPlayers } = useLeague();
   const players = useMemo(() => getAllPlayers(), [getAllPlayers]);
@@ -403,13 +367,14 @@ const PlayerNewsBody = ({ player }: { player: Player }) => {
       )}
 
       {cards.length > 0 && (active || open) && (
-        <section className="pn-deep en-section" aria-labelledby="pn-deep-t" style={{ '--k': KIND_ACCENT.fantasy } as CSSProperties}>
-          <Rubric id="pn-deep-t" kicker="From our data" count={cards.length} big>{active ? 'Deeper analysis' : 'From the archive'}</Rubric>
-          <div className="pn-minis" data-odd={cards.length % 2 === 1 || undefined}>
-            {cards.map((c, i) => (
-              <MiniCard key={c.id} c={c} club={club} i={i} />
-            ))}
-          </div>
+        <section className="pn-deep" aria-label={active ? 'From our data' : 'From the archive'}>
+          <span className="pn-deep__k">{active ? 'From our data' : 'From the archive'}</span>
+          {cards.map((c) => (
+            <span key={c.id} className={cn('pn-tick', c.tone && `is-${c.tone}`)} title={[c.title, ...c.lines].join(' · ')}>
+              <b>{c.big ?? c.title}</b>
+              {c.big && <span>{c.bigLabel ?? c.kicker}</span>}
+            </span>
+          ))}
         </section>
       )}
 
