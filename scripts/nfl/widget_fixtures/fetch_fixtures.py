@@ -5,8 +5,8 @@ shapes.
 
     python3 scripts/nfl/widget_fixtures/fetch_fixtures.py 20261122 401873077     # a game day (YYYYMMDD), a game's event id
 
-Writes scoreboard.json (every game that day), summary.json (the one game) and scoreboard_upcoming.json (ESPN's current
-week) next to this file. The harness turns the
+Writes scoreboard.json (every game that day), summary.json (the one game, with its box score by player) and
+scoreboard_upcoming.json (ESPN's current week) next to this file. The harness turns the
 finished game into a live one (status, situation, the win probability so far) for the live views; every other number
 is ESPN's own. Public endpoints, no key.
 """
@@ -64,11 +64,19 @@ def trim_scoreboard(d):
     return {"week": d.get("week"), "events": events}
 
 
+def box_players(ps):
+    """The box score by club (the large widget's game balls): each category's keys and every athlete's line."""
+    return [{"team": team(p["team"]), "statistics": [{"name": st.get("name"), "keys": st.get("keys"),
+                                                       "athletes": [{"athlete": athlete(a.get("athlete") or {}), "stats": a.get("stats")} for a in st.get("athletes", [])]}
+                                                      for st in p.get("statistics", [])]} for p in ps]
+
+
 def trim_summary(s):
     comp = s["header"]["competitions"][0]
     return {
         "boxscore": {"teams": [{"team": team(t["team"]), "statistics": [{k: x.get(k) for k in ("name", "displayValue", "label")} for x in t.get("statistics", [])]}
-                               for t in s["boxscore"]["teams"]]},
+                               for t in s["boxscore"]["teams"]],
+                     "players": box_players(s["boxscore"].get("players", []))},
         "winprobability": [{"homeWinPercentage": w["homeWinPercentage"], "playId": w.get("playId")} for w in s.get("winprobability", [])],
         "drives": {"previous": [{"id": p["id"], "description": p.get("description"), "result": p.get("result"), "team": {"abbreviation": p["team"]["abbreviation"]},
                                  "plays": len(p.get("plays", []))} for p in s.get("drives", {}).get("previous", [])]},

@@ -1151,6 +1151,21 @@ between games, lock screen). It never touches the Retro Bowl widget (`retro-vaul
   stats, win probability); live styles alternate every 15 minutes (widget Parameter `bug` or `classic` pins one). All drawn
   into one DrawContext image (rim, club colours, crowd and turf, sprites, pixel text), so it looks the same on every size.
   Data and ESPN responses are cached: offline still draws.
+- **Large rotation** (owner, 2026-12-12: "perf put them live"; mockup: twelve screens): outside live games the large
+  widget shows one screen per refresh, index = floor((now - anchor) / 15 min) mod the screens that have data (anchor = the
+  final window's start, so Last game comes first there, or the preview window's, so Next game comes first; else 0):
+  next game, last game (ESPN `summary` box score: quarters, three game balls), team leaders (`leaders`, NFL rank at the
+  position), division (`division` + `teams`: record, streak, point differential), playoff seeds (`odds.seeds`), injury
+  report, MVP race, sack race (`sackRace`), road ahead, game of the week + slate (`slate`), milestone watch
+  (`milestones`). In the between, preview, final and offseason modes, and on a Sunday before kickoff when the club isn't
+  playing; refresh at the next 15-minute step. A screen with no data is skipped (an older widget.json without the new
+  fields still draws). Parameter `screen:<name>` pins one (`screen:classic` = the earlier single view). Live, the
+  scoreboard view (`liveLargeBoard`) alternates with classic every 15 min (`board` / `classic` / `bug` pin one). Both
+  builders (`scripts/nfl/widget_data.py`, `widget/scripts/widget_data.py`) write the new fields with the same `boards()`
+  rules. Text sits only on its own surface (header bar, plate, scoreboard cell, step, ticket), 8 pt from every edge.
+- **Layout check**: `node scripts/nfl/widget_harness.mjs <out>` writes `<id>.boxes.json` for the `rot-*`
+  views; `RV_PLAYWRIGHT=<folder with playwright-core> node scripts/nfl/widget_layout.mjs <out> [pngDir]` measures them in
+  WebKit (text inside a surface with padding, never over a sprite, 8 pt from the edges) and writes PNGs + contact.png.
 - **Refresh** (`refreshAfterDate`): +5 min while the club plays, +10 min while other games are live, otherwise at the next
   kickoff or 7 am, +60 min in the final window. iOS may run it later (Low Power Mode); 5 minutes is the best a widget gets.
 - **Hosting and the daily refresh** (owner, 2026-11-25: fold the widget into the site's repo so one public repo holds everything; earlier "nothing to run on the

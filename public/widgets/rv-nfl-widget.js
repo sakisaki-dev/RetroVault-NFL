@@ -116,7 +116,7 @@ function widgetSize(family) {
   return family === 'small' ? { w: sm, h: sm } : family === 'medium' ? { w: wide, h: sm } : { w: wide, h: tall };
 }
 const tap = (url) => {
-  const p = PARAM.replace(/\b(bug|classic)\b/gi, '').trim();
+  const p = PARAM.replace(/\bscreen:[a-z]+/gi, '').replace(/\b(bug|classic|board)\b/gi, '').trim();
   if (!p) return url;
   if (/^http/i.test(p) || p.includes('://')) return p;
   return 'shortcuts://run-shortcut?name=' + encodeURIComponent(p);
@@ -284,6 +284,7 @@ const GLYPHS = {
   '%': ['#..#', '...#', '..#.', '.#..', '#..#'], '/': ['...#', '..#.', '.#..', '#...', '....'], '.': ['.', '.', '.', '.', '#'],
   '!': ['#', '#', '#', '.', '#'], '&': ['.#..', '#.#.', '.#.#', '#.#.', '.#.#'], '@': ['.###.', '#.#.#', '#.###', '#....', '.###.'],
   '#': ['#.#', '###', '#.#', '###', '#.#'], '$': ['.###', '##..', '.##.', '..##', '###.'], '?': ['###.', '...#', '.##.', '....', '.#..'],
+  ',': ['..', '..', '..', '.#', '#.'], '’': ['#', '#', '.', '.', '.'], '↓': ['..#..', '..#..', '#.#.#', '.###.', '..#..'],
 };
 const glyphW = (ch) => (GLYPHS[ch] || GLYPHS[' '])[0].length;
 const pixW = (s) => [...String(s).toUpperCase()].reduce((n, ch) => n + glyphW(ch) + 1, 0) - 1;
@@ -535,6 +536,8 @@ function refreshDate(data, ctx) {
     if (kicks.length && kicks[0] < at) at = kicks[0]; // wake at kickoff
     if (ctx.mode === 'final') at = Math.min(at, NOWMS + 60 * MIN);
     if (ctx.mode === 'slate') at = Math.min(at, NOWMS + 10 * MIN);
+    // the large rotation: the next screen at the next 15-minute step
+    if (ctx.screen) { const a = ctx.rotAnchor || 0; at = Math.min(at, a + (Math.floor((NOWMS - a) / ROT_STEP) + 1) * ROT_STEP); }
   }
   return new Date(at);
 }
@@ -2055,6 +2058,825 @@ async function renderLock(data, ctx) {
   return w;
 }
 
+// ---------- the large rotation: one screen per refresh (owner, 2026-12-12: "perf put them live") ----------
+// Twelve screens after the approved mockup (large only): next game, last game, team leaders, division, playoff seeds,
+// injury report, MVP race, sack race, road ahead, game of the week + slate, milestone watch, and the live scoreboard (a
+// live style). Text sits only on its own surface (header bar, plate, scoreboard cell, podium step, ticket), never on a
+// sprite, the crowd or the turf; nothing comes within 8 pt of the edge. Every number and label comes from widget.json.
+const RX = {
+  purple: '#4F2683', deep: '#2a1650', plateTop: '#22184e', plateBot: '#140e32', plateEdge: '#46358a', led: '#ffd84a', grn: '#5be38a',
+  red: '#ff6b6b', dim: '#9aa3bf', cream: '#f3ead2', ink: '#1a0d33', mut: '#aab3cf', fill: '#070b18', gold: '#FFC62F', sky: '#7cc4ff',
+  seg: '#1d2645', amber: '#b8741a', out: '#c0392b', hdrR: '#e6dcff', win: '#1c7a52', board: '#0b1124',
+};
+// harness only: every surface, sprite and pixel-text box, for the measured layout check (scripts/nfl/widget_layout.mjs)
+const MARK = (kind, x, y, w, h, tag) => { if (typeof RV_BOX === 'function') RV_BOX({ kind, x, y, w, h, tag: tag == null ? '' : String(tag) }); };
+const P1 = 1, P43 = 4 / 3, P53 = 5 / 3, P2 = 2, P73 = 7 / 3; // pixel-font sizes: whole device pixels on a 3x phone
+const snap3 = (v) => Math.round(v * 3) / 3;
+const fmtN = (n) => { const s = String(Math.abs(Math.round(n * 10) / 10)); const [a, b] = s.split('.'); return (n < 0 ? '-' : '') + a.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (b ? '.' + b : ''); };
+// Pixel text at a size that fits maxW (shrinking a third of a point at a time, then cut), marked for the check
+function ptext(dc, s, x, y, px, hex, opts = {}) {
+  s = String(s).toUpperCase().replace(/'/g, '’');
+  let z = px;
+  const min = opts.min || 1;
+  if (opts.maxW) while (z > min && pixW(s) * z > opts.maxW) z = Math.round((z - 1 / 3) * 3) / 3;
+  if (opts.maxW) while (s.length > 1 && pixW(s) * z > opts.maxW) s = s.slice(0, -1).trimEnd();
+  const w = pixW(s) * z;
+  const bx = opts.align === 'right' ? x - w : opts.align === 'center' ? x - w / 2 : x;
+  const by = opts.mid ? y - (5 * z) / 2 : y;
+  pix(dc, s, snap3(bx), snap3(by), z, hex);
+  MARK('text', snap3(bx), snap3(by), w, 5 * z, s);
+  return { w, px: z, x: bx };
+}
+function hGrad(dc, x, y, w, h, stops, bands = 48) {
+  for (let i = 0; i < bands; i++) {
+    const t = i / (bands - 1);
+    let k = 0;
+    while (k < stops.length - 2 && t > stops[k + 1][0]) k++;
+    const [t0, c0] = stops[k], [t1, c1] = stops[k + 1];
+    dc.setFillColor(new Color(mixHex(c0, c1, (t - t0) / Math.max(1e-6, t1 - t0))));
+    dc.fillRect(new Rect(x + (w * i) / bands, y, w / bands + 0.6, h));
+  }
+}
+const HB = 28; // the header bar
+function rHeader(dc, A, W, title, right, o = {}) {
+  hGrad(dc, 0, 0, W, HB, o.stops || [[0, RX.purple], [1, RX.deep]]);
+  R(dc, 0, HB - 2, W, 2, new Color(o.rule || o.color || RX.gold));
+  let x = 18;
+  const sh = A.shield;
+  if (sh) { dc.drawImageInRect(sh, new Rect(x, 5, 18, 18)); x += 25; }
+  arr(o.logos).forEach((img) => { if (img) { dc.drawImageInRect(img, new Rect(x, 5, 18, 18)); x += 23; } });
+  if (o.dot) { R(dc, snap3(x), snap3(HB / 2 - 2), 4, 4, new Color(o.color || RX.gold)); x += 9; }
+  const rw = right ? Math.min(pixW(String(right).toUpperCase()) * P43, (W - 36) * 0.42) : 0;
+  ptext(dc, title, x, HB / 2 - 1, P43, o.color || RX.gold, { mid: true, maxW: W - 18 - x - rw - 12 });
+  if (right) ptext(dc, right, W - 18, HB / 2 - 1, P43, o.rightColor || RX.hdrR, { mid: true, align: 'right', maxW: rw });
+  MARK('surface', 0, 0, W, HB - 2, 'header');
+}
+// The game's art in a band, clipped to it (stands and crowd at 1 pt an art pixel, tiled, bottom-aligned)
+function rBand(dc, img, y, h, W) {
+  const b = newCtx(W, h);
+  if (img) for (let x = 0; x < W; x += 320) b.drawImageInRect(img, new Rect(x, h - 33, 320, 33));
+  else R(b, 0, 0, W, h, new Color('#1a1f3a'));
+  dc.drawImageInRect(b.getImage(), new Rect(0, y, W, h));
+}
+function rTurf(dc, A, x, y, w, h, night = true) {
+  const img = night ? A.turfNight : A.turfDay;
+  const b = newCtx(w, h);
+  if (img) { const s = Math.max(w / 440, h / 76); b.drawImageInRect(img, new Rect((w - 440 * s) / 2, h - 76 * s, 440 * s, 76 * s)); } else R(b, 0, 0, w, h, new Color('#2e6b2f'));
+  dc.drawImageInRect(b.getImage(), new Rect(x, y, w, h));
+}
+const rFill = (dc, y, h, W, hex = RX.fill) => R(dc, 0, y, W, h, new Color(hex));
+// A plate: the purple gradient with a lighter border (or a solid colour), a drop shadow, marked as a text surface
+function rPlate(dc, x, y, w, h, o = {}) {
+  const r = o.r == null ? 6 : o.r;
+  fillRounded(dc, x, y + 3, w, h, r, rgba('#000000', 0.4));
+  if (o.bg) fillRounded(dc, x, y, w, h, r, new Color(o.bg));
+  else {
+    const top = o.top || RX.plateTop, bot = o.bot || RX.plateBot;
+    fillRounded(dc, x, y, w, h * 0.5 + r, r, new Color(top));
+    fillRounded(dc, x, y + h - 2 * r, w, 2 * r, r, new Color(bot));
+    fillVertical(dc, x, y + r, w, h - 2 * r, mixHex(top, bot, r / h), mixHex(top, bot, 1 - r / h), 24);
+  }
+  if (o.edge !== false) strokeRounded(dc, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), 2, new Color(o.edge || RX.plateEdge));
+  MARK('surface', x, y, w, h, o.tag || 'plate');
+}
+// A sprite standing with its feet at (cx, feet): k device pixels per game pixel (6 = the file's own pixels), marked
+function rSprite(dc, img, cx, feet, k = 6) {
+  if (!img) return false;
+  drawSprite(dc, img, cx, feet, k);
+  const u = k / SCALE;
+  MARK('sprite', cx - 16 * u, feet - 48 * u, 32 * u, 50 * u);
+  return true;
+}
+const rLogo = (dc, A, abbr, x, y, s) => { const img = A.logos[abbr]; if (img) dc.drawImageInRect(img, new Rect(x, y, s, s)); return !!img; };
+// A wordmark at height h, no wider than maxW; returns its width (0 = none)
+function rWordmark(dc, A, abbr, x, y, h, maxW, draw = true) {
+  const img = A.wm && A.wm[abbr];
+  if (!img || !img.size) return 0;
+  let wh = h, ww = (h * img.size.width) / img.size.height;
+  if (ww > maxW) { wh = (h * maxW) / ww; ww = maxW; }
+  if (draw) dc.drawImageInRect(img, new Rect(x, y + (h - wh) / 2, ww, wh));
+  return ww;
+}
+// Big condensed numbers (Barlow Condensed italic in the mockup)
+function rBig(dc, s, x, y, size, hex, align = 'left', w) {
+  const tw = w || estW(s, size, 'cond') + 8;
+  T(dc, s, align === 'right' ? x - tw : align === 'center' ? x - tw / 2 : x, y, tw, size, { font: dispI(size), color: new Color(hex), align, h: Math.ceil(size * 1.25) });
+  return estW(s, size, 'cond');
+}
+function rSegs(dc, x, y, w, h, n, total, hex, off = RX.seg) {
+  const gap = 2, sw = (w - gap * (total - 1)) / total;
+  for (let i = 0; i < total; i++) fillRounded(dc, x + i * (sw + gap), y, sw, h, 1, new Color(i < n ? hex : off));
+}
+// The game's scoreboard frame (white bars) over a dark fill, LED text in its cells: rows [[cells x6]], strips
+const BXS = [[8, 256], [264, 356], [364, 456], [464, 556], [564, 656], [664, 824]], BYS = [[8, 100], [108, 166], [174, 272], [280, 344]];
+function rBoard(dc, A, x, y, w, h, rows, strips) {
+  fillRounded(dc, x, y + 3, w, h, 3, rgba('#000000', 0.5));
+  fillRounded(dc, x, y, w, h, 3, new Color(RX.board));
+  if (A.sb) dc.drawImageInRect(A.sb, new Rect(snap3(x), snap3(y), snap3(w), snap3(h)));
+  const sx = w / 832, sy = h / 352;
+  const cell = (c0, c1, r, t) => {
+    const L = x + BXS[c0][0] * sx, Rr = x + BXS[c1][1] * sx, Tt = y + BYS[r][0] * sy, B = y + BYS[r][1] * sy;
+    MARK('surface', L, Tt, Rr - L, B - Tt, 'cell');
+    if (!t || t.s == null || t.s === '') return;
+    ptext(dc, t.s, (L + Rr) / 2, (Tt + B) / 2, t.px || P53, t.c || RX.led, { align: 'center', mid: true, maxW: Rr - L - 4, min: P1 });
+  };
+  rows.forEach((row, i) => row.forEach((t, c) => cell(c, c, i * 2, t)));
+  strips.forEach((t, i) => cell(0, 5, i * 2 + 1, t));
+}
+// clubs whose wordmark is mostly dark ink (mean luminance under 0.2 in public/data/nfl/wordmarks/)
+const WM_DARK = new Set(['ATL', 'BAL', 'BUF', 'CIN', 'DAL', 'DEN', 'HOU', 'IND', 'JAX', 'LAR', 'LV', 'NE', 'NO', 'NYG', 'PIT', 'SEA', 'WAS', 'GB']);
+const formCell = (r) => (r ? { s: r, c: r === 'W' ? RX.grn : r === 'L' ? RX.red : RX.led } : { s: '' });
+const teamName = (a) => tm(a)[0] || a;
+// Contrast ink for a colour
+const inkFor = (hex) => (lumOf(hex) > 0.35 ? RX.ink : '#ffffff');
+const statusShort = (s) => ({ Questionable: 'Q', Doubtful: 'D', Out: 'OUT', IR: 'IR', 'Injured Reserve': 'IR', 'Physically Unable to Perform': 'PUP' })[s] || String(s || '').slice(0, 3).toUpperCase();
+const dateText = (iso) => { const d = new Date(iso); return `${DAYS[d.getDay()]} ${['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][d.getMonth()]} ${d.getDate()}`.toUpperCase(); };
+// The club's players with a figure, best first (top three, the best player, then everyone else the feed draws)
+function clubKeys(data, kind = 'fig') {
+  const club = data.club.abbr, P = data.players || {};
+  const keys = [...arr((data.top || {})[club]), data.best && data.best.key, ...arr(data.leaders).map((l) => l.key),
+    ...Object.values(P).filter((p) => p.team === club).sort((a, b) => (b.szn || 0) - (a.szn || 0)).map((p) => p.key)];
+  return [...new Set(keys.filter((k) => k && P[k] && P[k].team === club && P[k].sprites && (P[k].sprites[kind] || P[k].sprites.fig)))];
+}
+async function rotAssets(data, o) {
+  const keys = [...new Set(arr(o.keys).filter(Boolean))];
+  const A = await loadAssets(data, arr(o.abbrs), keys, o.kinds || ['fig', 'left', 'cheer']);
+  const sp = data.art || {};
+  A.standsOf = {}; A.crowdOf = {};
+  await Promise.all(arr(o.stands).map(async (t) => { A.standsOf[t] = await dataImage((sp.stands || {})[t]); A.crowdOf[t] = A.crowd[t] || (await dataImage((sp.crowd || {})[t])); }));
+  A.wm = {};
+  await Promise.all(arr(o.wm).map(async (t) => { A.wm[t] = await dataImage(`data/nfl/wordmarks/${t}.png`); }));
+  A.shield = await leagueMark('nfl');
+  if (o.conf) A.conf = await leagueMark(o.conf);
+  return A;
+}
+// The NFL shield and the NFC / AFC marks, hotlinked from ESPN like the club logos
+function leagueMark(which) {
+  const path = which === 'nfl' ? '/i/teamlogos/leagues/500/nfl.png' : `/i/teamlogos/nfl/500/${String(which).toLowerCase()}.png`;
+  return getImage(`https://a.espncdn.com/combiner/i?img=${path}&h=120&w=120`, `mark-${String(which).toLowerCase()}.png`, 30 * 864e5);
+}
+function rotStart(sz, A, title, right, o) {
+  const W = sz.w, H = sz.h;
+  const dc = newCtx(W, H);
+  R(dc, 0, 0, W, H, new Color(RX.fill));
+  BGFN = () => RX.fill;
+  return { dc, W, H, head: () => rHeader(dc, A, W, title, right, o) };
+}
+function rotEnd(dc, sz, url) {
+  finishShell(dc, sz.w, sz.h);
+  return newWidget(sz.w, sz.h, dc, tap(url || SITE));
+}
+const remaining = (data) => arr(data.schedule).filter((g) => !g.played);
+const recOf = (data, a) => { const t = (data.teams || {})[a]; return t ? wlText(t) : ''; };
+
+// 1 Next game
+async function scrNext(data) {
+  const sz = widgetSize('large'), club = data.club.abbr, n = data.next, opp = n.opp;
+  const mine = clubKeys(data).slice(0, 3), theirs = arr((data.top || {})[opp]).slice(0, 3);
+  const A = await rotAssets(data, { abbrs: [club, opp], stands: [club], keys: [...mine, ...theirs], wm: [club, opp] });
+  const { dc, W, H, head } = rotStart(sz, A, `NEXT GAME · WEEK ${n.week}`, `IN ${untilText(Date.parse(n.kickoff) - NOWMS)}`);
+  rBand(dc, A.standsOf[club], HB, 33, W); rBand(dc, A.crowdOf[club], HB + 33, 33, W);
+  const top = HB + 66;
+  const turfY = top + 6 + 46 + 8 + 88 + 6;
+  rFill(dc, top, turfY - top, W);
+  // the match-up plate: logo, wordmark, VS / AT, wordmark, logo
+  const py = top + 6, pw = W - 20;
+  rPlate(dc, 10, py, pw, 46, { bg: RX.cream, edge: RX.gold });
+  const vs = n.home ? 'VS' : 'AT';
+  let wmH = 22;
+  const widthAt = (h) => 34 + 30 + 4 * 10 + estW(vs, 18, 'cond') + rWordmark(dc, A, club, 0, 0, h, 999, false) + rWordmark(dc, A, opp, 0, 0, h, 999, false);
+  while (wmH > 10 && widthAt(wmH) > pw - 28) wmH -= 1;
+  let x = 10 + (pw - widthAt(wmH)) / 2;
+  rLogo(dc, A, club, x, py + 6, 34); x += 44;
+  x += rWordmark(dc, A, club, x, py + 23 - wmH / 2, wmH, 140) + 10;
+  rBig(dc, vs, x, py + 11, 18, RX.purple); x += estW(vs, 18, 'cond') + 10;
+  x += rWordmark(dc, A, opp, x, py + 23 - wmH / 2, wmH, 140) + 10;
+  rLogo(dc, A, opp, x, py + 8, 30);
+  // the scoreboard: each club's last four results and record, kickoff, the line and the roof
+  const by = py + 46 + 8, bw = Math.min(284, W - 40);
+  const form = (a) => String(((data.teams || {})[a] || {}).form || '').slice(-4).padStart(4, ' ').split('').map((r) => formCell(r.trim()));
+  const line = n.line == null ? '' : n.line === 0 ? 'PICK' : n.line > 0 ? `${data.club.name} -${fmtN(n.line)}` : `${teamName(opp)} -${fmtN(-n.line)}`;
+  const roof = n.roof === 'dome' || n.roof === 'closed' ? 'DOME' : n.roof === 'open' ? 'OPEN ROOF' : n.roof ? 'OUTDOORS' : '';
+  rBoard(dc, A, (W - bw) / 2, by, bw, 88, [
+    [{ s: club, c: '#ffffff' }, ...form(club), { s: wlText(data.club), px: P43 }],
+    [{ s: opp, c: '#ffffff' }, ...form(opp), { s: recOf(data, opp) || n.oppRec || '', px: P43 }],
+  ], [{ s: `${dateText(n.kickoff)} · ${clockAmPm(new Date(n.kickoff))}`, px: P43 }, { s: [line, roof].filter(Boolean).join(' · '), px: P43 }]);
+  rTurf(dc, A, 0, turfY, W, H - turfY);
+  const feet = H - 12;
+  const at = [0.121, 0.275, 0.429, 0.577, 0.731, 0.885];
+  mine.forEach((k, i) => rSprite(dc, sprOf(A, k, i === 2 && k === (data.best || {}).key ? 'cheer' : 'fig'), W * at[i], feet - (i % 2) * 6));
+  theirs.forEach((k, i) => rSprite(dc, sprOf(A, k, 'left'), W * at[3 + i], feet - ((i + 1) % 2) * 6));
+  head();
+  return rotEnd(dc, sz);
+}
+
+// 2 Last game: the final by quarter, three game balls from the box score
+function gameBalls(summary, club) {
+  const tp = arr(((summary || {}).boxscore || {}).players).find((t) => abbrOf((t.team || {}).abbreviation) === club);
+  if (!tp) return [];
+  const by = {};
+  const num = (v) => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+  arr(tp.statistics).forEach((st) => {
+    const keys = arr(st.keys);
+    arr(st.athletes).forEach((a) => {
+      const id = String((a.athlete || {}).id || '');
+      if (!id) return;
+      const s = {}; keys.forEach((k, i) => { s[k] = (a.stats || [])[i]; });
+      const p = by[id] = by[id] || { id, name: (a.athlete || {}).displayName || '', short: (a.athlete || {}).shortName || '', off: 0, def: 0, parts: [] };
+      if (st.name === 'passing') { const y = num(s.passingYards), td = num(s.passingTouchdowns), it = num(s.interceptions); p.off += y / 25 + 4 * td - 2 * it; p.parts.push([y / 25 + 4 * td, `${s['completions/passingAttempts'] || ''} ${y} YDS${td ? ' ' + td + ' TD' : ''}`.trim()]); }
+      if (st.name === 'rushing') { const y = num(s.rushingYards), td = num(s.rushingTouchdowns); p.off += y / 10 + 6 * td; p.parts.push([y / 10 + 6 * td, `${num(s.rushingAttempts)} CAR ${y} YDS${td ? ' ' + td + ' TD' : ''}`]); }
+      if (st.name === 'receiving') { const y = num(s.receivingYards), td = num(s.receivingTouchdowns), r = num(s.receptions); p.off += y / 10 + 6 * td + r / 2; p.parts.push([y / 10 + 6 * td + r / 2, `${r} REC ${y} YDS${td ? ' ' + td + ' TD' : ''}`]); }
+      if (st.name === 'defensive') { const t = num(s.totalTackles), sk = num(s.sacks); p.def += t + 4 * sk; p.dl = `${t} TKL${sk ? ' ' + fmtN(sk) + ' SACK' + (sk > 1 ? 'S' : '') : ''}`; }
+      if (st.name === 'interceptions') { const n = num(s.interceptions); if (n) { p.def += 6 * n; p.dl = `${p.dl ? p.dl + ' ' : ''}${n} INT`; } }
+    });
+  });
+  const all = Object.values(by);
+  const off = all.filter((p) => p.off > 0).sort((a, b) => b.off - a.off).slice(0, 2).map((p) => ({ ...p, line: p.parts.sort((a, b) => b[0] - a[0])[0][1] }));
+  const def = all.filter((p) => p.def > 0 && !off.includes(p)).sort((a, b) => b.def - a.def).slice(0, 1).map((p) => ({ ...p, line: p.dl }));
+  return [...off, ...def];
+}
+function quarterScores(summary, abbr) {
+  const c = arr(((((summary || {}).header || {}).competitions || [])[0] || {}).competitors).find((x) => abbrOf((x.team || {}).abbreviation) === abbr);
+  return c ? arr(c.linescores).map((l) => eNum(l.displayValue != null ? l.displayValue : l.value)) : [];
+}
+async function scrLast(data, ctx) {
+  const sz = widgetSize('large'), club = data.club.abbr, L = data.last, opp = L.opp, homeClub = L.home ? club : opp;
+  const summary = ctx.lastSummary;
+  const espnMap = byEspnId(data);
+  let balls = gameBalls(summary, club).map((b) => ({ ...b, pl: espnMap[b.id] || null }));
+  const boxed = balls.length > 0;
+  if (!boxed) balls = clubKeys(data).slice(0, 3).map((k) => ({ pl: data.players[k], line: `SZN ${data.players[k].szn || ''}`.trim() }));
+  const A = await rotAssets(data, { abbrs: [club, opp], stands: [homeClub], keys: balls.map((b) => b.pl && b.pl.key) });
+  const streak = ((data.teams || {})[club] || {}).streak || L.result;
+  const { dc, W, H, head } = rotStart(sz, A, `FINAL · WK ${L.week} · ${L.home ? 'VS' : 'AT'} ${opp}`, streak || '');
+  rBand(dc, A.standsOf[homeClub], HB, 33, W); rBand(dc, A.crowdOf[homeClub], HB + 33, 33, W);
+  const top = HB + 66, plH = 50, turfB = H - plH - 16;
+  const bh = 94, by = top + 6, turfY = by + bh + 6;
+  rFill(dc, top, turfY - top, W);
+  const bw = Math.min(260, W - 104);
+  const bx = (W - bw) / 2;
+  rLogo(dc, A, club, bx - 42, by + 6, 34);
+  rLogo(dc, A, opp, bx + bw + 8, by + bh - 40, 34);
+  const qs = (a, total) => { const q = quarterScores(summary, a); return [0, 1, 2, 3].map((i) => ({ s: q[i] == null ? (summary ? '' : '-') : (i === 3 && q.length > 4 ? q.slice(3).reduce((s, v) => s + (v || 0), 0) : q[i]) })); };
+  const win = L.result === 'W', lose = L.result === 'L';
+  rBoard(dc, A, bx, by, bw, bh, [
+    [{ s: club, c: '#ffffff' }, ...qs(club), { s: L.for, px: P73, c: lose ? RX.dim : RX.led }],
+    [{ s: opp, c: '#ffffff' }, ...qs(opp), { s: L.against, px: P73, c: win ? RX.dim : RX.led }],
+  ], [{ s: `${win ? 'WIN' : lose ? 'LOSS' : 'TIE'} · ${dateText(L.kickoff)}`, px: P43, c: win ? RX.grn : lose ? RX.red : RX.led }, { s: boxed ? 'GAME BALLS ↓' : 'TOP OF THE ROSTER ↓', px: P43 }]);
+  rTurf(dc, A, 0, turfY, W, turfB - turfY, false);
+  rFill(dc, turfB, H - turfB, W);
+  const cols = [0.176, 0.5, 0.824];
+  balls.slice(0, 3).forEach((b, i) => {
+    const cx = W * cols[i];
+    if (!(b.pl && rSprite(dc, sprOf(A, b.pl.key, 'fig'), cx, turfB - 8))) rLogo(dc, A, club, cx - 22, turfB - 60, 44);
+    const pw = Math.min(108, W / 3 - 10);
+    rPlate(dc, cx - pw / 2, turfB + 6, pw, plH);
+    const nm = b.pl ? b.pl.last : (b.short || b.name).split(' ').slice(-1)[0];
+    ptext(dc, nm, cx, turfB + 6 + 17, P43, RX.mut, { align: 'center', mid: true, maxW: pw - 14 });
+    ptext(dc, b.line || '', cx, turfB + 6 + 35, P43, RX.led, { align: 'center', mid: true, maxW: pw - 14 });
+  });
+  head();
+  return rotEnd(dc, sz);
+}
+
+// 3 Team leaders: five rows, tile + stat + NFL rank at the position
+const LEAD_ORDER = ['passYds', 'recYds', 'rushYds', 'sacks', 'tackles', 'fgMade'];
+function leaderRows(data) {
+  const ls = arr(data.leaders);
+  const out = [];
+  for (const st of LEAD_ORDER) ls.filter((l) => l.stat === st).forEach((l) => out.push(l));
+  return out.slice(0, 5);
+}
+async function scrLeaders(data) {
+  const sz = widgetSize('large'), club = data.club.abbr;
+  const rows = leaderRows(data);
+  const A = await rotAssets(data, { abbrs: [club], keys: rows.map((r) => r.key) });
+  const { dc, W, H, head } = rotStart(sz, A, `${data.club.name} LEADERS`, 'NFL RANK');
+  const gap = 6, y0 = HB + 8, rh = Math.floor((H - y0 - 10 - gap * (rows.length - 1)) / rows.length);
+  rows.forEach((r, i) => {
+    const y = y0 + i * (rh + gap);
+    // the tile: club purple over a strip of grass, the player (or the logo and the game's ball)
+    fillRounded(dc, 10, y, 58, rh, 6, new Color(RX.deep));
+    R(dc, 12, y + rh * 0.6, 54, rh * 0.4 - 2, new Color('#2b6b2b'));
+    fillRounded(dc, 12, y + rh - 8, 54, 6, 4, new Color('#2b6b2b'));
+    strokeRounded(dc, 11, y + 1, 56, rh - 2, 5, 2, new Color(RX.gold));
+    const img = r.key ? sprOf(A, r.key, 'fig') : null;
+    if (img) rSprite(dc, img, 39, y + rh - 5, 3);
+    else { rLogo(dc, A, club, 22, y + rh / 2 - 22, 34); if (A.ball) drawArt(dc, A.ball, 26, y + rh / 2 + 10, 40, 20, 2); }
+    const px = 76, pw = W - 10 - px;
+    rPlate(dc, px, y, pw, rh);
+    ptext(dc, `${r.label} · ${r.last}`, px + 14, y + 10, P1, RX.mut, { maxW: pw - 28 });
+    const chip = `${ordinalN(r.rank)} ${r.pos}`.toUpperCase();
+    const cw = pixW(chip) * P43 + 12;
+    const vs = rh >= 56 ? 30 : 26;
+    const vy = y + rh - vs * 1.25 - 5;
+    const vw = rBig(dc, fmtN(r.value), px + 14, vy, vs, '#ffffff');
+    ptext(dc, r.unit, px + 14 + vw + 8, vy + vs * 0.72, P43, RX.gold, { maxW: pw - 28 - vw - 8 - cw - 10 });
+    const cy = y + rh / 2 + 3;
+    fillRounded(dc, px + pw - 14 - cw, cy - 9, cw, 18, 3, new Color(RX.gold));
+    MARK('surface', px + pw - 14 - cw, cy - 9, cw, 18, 'chip');
+    ptext(dc, chip, px + pw - 14 - cw / 2, cy, P43, RX.ink, { align: 'center', mid: true });
+  });
+  head();
+  return rotEnd(dc, sz);
+}
+
+// 4 Division: standings strips, playoff and division odds
+function gamesBack(data) {
+  const T_ = data.teams || {}, d = arr(data.division), club = data.club.abbr;
+  const me = T_[club], lead = T_[d[0]];
+  if (!me || !lead) return '';
+  const gb = (a, b) => ((a.w - b.w) + (b.l - a.l)) / 2;
+  if (d[0] === club) { const s = T_[d[1]]; const g = s ? gb(me, s) : 0; return g <= 0 ? 'TIED FOR 1ST' : g === 0.5 ? 'UP HALF A GAME' : `UP ${fmtN(g)} GAMES`; }
+  const g = gb(lead, me);
+  return g <= 0 ? 'TIED FOR 1ST' : g === 0.5 ? 'HALF GAME BACK' : `${fmtN(g)} GAME${g === 1 ? '' : 'S'} BACK`;
+}
+async function scrDivision(data) {
+  const sz = widgetSize('large'), club = data.club.abbr, div = arr(data.division);
+  const keys = clubKeys(data).slice(0, 4);
+  const A = await rotAssets(data, { abbrs: div, stands: [club], keys, wm: div, conf: data.club.conf });
+  const { dc, W, H, head } = rotStart(sz, A, `${data.club.division} · ${data.club.left} LEFT`, gamesBack(data));
+  rBand(dc, A.standsOf[club], HB, 33, W);
+  const top = HB + 33;
+  const rowH = 31, rowG = 4, oddsY = top + 6 + 4 * (rowH + rowG) + 2, turfY = oddsY + 56 + 6;
+  rFill(dc, top, turfY - top, W);
+  div.forEach((a, i) => {
+    const y = top + 6 + i * (rowH + rowG), me = a === club;
+    const bg = me ? secondary(a) : mixHex(stripColor(a), RX.fill, 0.3), edge = me ? primary(a) : stripEdge(a), fg = me ? primary(a) : '#ffffff';
+    fillRounded(dc, 10, y, W - 20, rowH, 5, new Color(bg));
+    R(dc, 10, y + 2, 5, rowH - 4, new Color(edge));
+    if (me) strokeRounded(dc, 11, y + 1, W - 22, rowH - 2, 4, 2, new Color(edge));
+    MARK('surface', 10, y, W - 20, rowH, 'row');
+    rLogo(dc, A, a, 26, y + 4.5, 22);
+    const t = (data.teams || {})[a] || {};
+    const rec = wlText(t);
+    const rw = estW(rec, 20, 'cond');
+    const side = `${t.streak || ''}${t.diff != null ? ' · ' + (t.diff > 0 ? '+' : '') + t.diff : ''}`;
+    const sw = pixW(side) * P1;
+    const wmMax = W - 20 - 16 - 22 - 10 - rw - sw - 40;
+    // a dark wordmark (made for a light page) would vanish on a dark strip: the nickname in white instead
+    if (me || !WM_DARK.has(a)) rWordmark(dc, A, a, 58, y + 7.5, 16, wmMax);
+    else { const nm = teamName(a).toUpperCase(); rBig(dc, nm, 58, y + 5, fitSize(nm, wmMax, 18, 'cond', 11), '#ffffff', 'left', wmMax); }
+    rBig(dc, rec, W - 22, y + 3, 20, fg, 'right', rw + 10);
+    ptext(dc, side, W - 22 - rw - 12, y + rowH / 2, P1, me ? fg : RX.mut, { align: 'right', mid: true });
+  });
+  rPlate(dc, 10, oddsY, W - 20, 56);
+  if (A.conf) dc.drawImageInRect(A.conf, new Rect(20, oddsY + 11, 34, 34));
+  const gx = 64, gw = W - 20 - (gx - 10) - 12;
+  const row = (y, label, p, hex) => {
+    ptext(dc, label, gx, y, P1, hex, { mid: true });
+    const vx = 10 + (W - 20) - 12;
+    ptext(dc, pct(p), vx, y, P1, hex, { mid: true, align: 'right' });
+    rSegs(dc, gx + 70, y - 5, gw - 70 - 40, 10, Math.round((p || 0) * 20), 20, hex);
+  };
+  row(oddsY + 19, 'PLAYOFFS', data.odds.playoffs, RX.led);
+  row(oddsY + 37, 'DIVISION', data.odds.divWin, '#9fd3ff');
+  rTurf(dc, A, 0, turfY, W, H - turfY);
+  keys.forEach((k, i) => rSprite(dc, sprOf(A, k, k === (data.best || {}).key ? 'cheer' : 'fig'), W * (0.2 + 0.2 * i), H - 12));
+  head();
+  return rotEnd(dc, sz);
+}
+
+// 5 Playoff seed odds
+async function scrSeeds(data) {
+  const sz = widgetSize('large'), club = data.club.abbr, o = data.odds;
+  const keys = clubKeys(data).slice(0, 5);
+  const A = await rotAssets(data, { abbrs: [club], stands: [club], keys, conf: data.club.conf });
+  const { dc, W, H, head } = rotStart(sz, A, `${data.club.conf} PLAYOFF SEED`, 'WHERE WE LAND');
+  rBand(dc, A.crowdOf[club], HB, 33, W);
+  const top = HB + 33, turfY = H - 76, tilesY = turfY - 6 - 44, colsY = top + 6 + 26 + 4;
+  rFill(dc, top, turfY - top, W);
+  rPlate(dc, 10, top + 6, W - 20, 26);
+  if (A.conf) dc.drawImageInRect(A.conf, new Rect(20, top + 11, 16, 16));
+  const cw = (W - 20 - 16) / 7, cx0 = 18;
+  ptext(dc, 'DIVISION WINNERS', cx0 + 2 * cw + 8, top + 19, P1, RX.mut, { align: 'center', mid: true });
+  ptext(dc, 'WILD CARDS', cx0 + 5.5 * cw, top + 19, P1, RX.mut, { align: 'center', mid: true });
+  const ch = tilesY - 6 - colsY;
+  rPlate(dc, 10, colsY, W - 20, ch);
+  const seeds = arr(o.seeds), mx = Math.max(0.4, ...seeds);
+  seeds.slice(0, 7).forEach((p, i) => {
+    const x = cx0 + i * cw, wc = i >= 4, hex = wc ? RX.sky : RX.gold;
+    ptext(dc, `${Math.round(p * 100)}%`, x + cw / 2, colsY + 15, P43, wc ? RX.sky : RX.led, { align: 'center', mid: true, maxW: cw - 4 });
+    const sy = colsY + 26, sh = ch - 26 - 34, n = p > 0 ? Math.max(1, Math.round((8 * p) / mx)) : 0;
+    const segH = (sh - 2 * 7) / 8;
+    for (let k = 0; k < 8; k++) fillRounded(dc, x + 3, sy + sh - (k + 1) * segH - k * 2, cw - 6, segH, 1, new Color(k < n ? hex : RX.seg));
+    rBig(dc, String(i + 1), x + cw / 2, colsY + ch - 30, 20, '#ffffff', 'center', cw - 6);
+    if (i === 3) for (let dy = colsY + 10; dy < colsY + ch - 10; dy += 6) R(dc, x + cw - 1, dy, 2, 3, new Color('#263055'));
+  });
+  const tw = (W - 20 - 20) / 3;
+  [['IN', o.playoffs, RX.grn], ['BYE', o.bye, RX.led], ['SUPER BOWL', o.superBowl, RX.led]].forEach(([k, v, hex], i) => {
+    const x = 10 + i * (tw + 10);
+    rPlate(dc, x, tilesY, tw, 44);
+    ptext(dc, k, x + tw / 2, tilesY + 15, P1, RX.mut, { align: 'center', mid: true, maxW: tw - 14 });
+    ptext(dc, pct(v) || '0%', x + tw / 2, tilesY + 30, P43, hex, { align: 'center', mid: true });
+  });
+  rTurf(dc, A, 0, turfY, W, H - turfY);
+  keys.forEach((k, i) => rSprite(dc, sprOf(A, k, k === (data.best || {}).key ? 'cheer' : 'fig'), W * (0.11 + 0.195 * i), H - 10, 3));
+  head();
+  return rotEnd(dc, sz);
+}
+
+// 6 Injury report
+async function scrInjuries(data) {
+  const sz = widgetSize('large'), club = data.club.abbr;
+  const inj = arr(data.injuries).filter((p) => p.team === club || !p.team);
+  const P = data.players || {};
+  const hurt = new Set(inj.map((p) => p.key));
+  const withFig = (k) => P[k] && P[k].sprites && P[k].sprites.fig;
+  const healthy = clubKeys(data).filter((k) => !hurt.has(k));
+  const injFig = inj.map((p) => p.key).filter(withFig).slice(0, 2);
+  const row = [...healthy.slice(0, 4 - injFig.length), ...injFig];
+  const A = await rotAssets(data, { abbrs: [club], stands: [club], keys: row });
+  const counts = {};
+  inj.forEach((p) => { const s = statusShort(p.status); counts[s] = (counts[s] || 0) + 1; });
+  const right = Object.entries(counts).map(([s, n]) => `${n} ${s}`).join(' · ');
+  const { dc, W, H, head } = rotStart(sz, A, `INJURIES · WEEK ${data.week}`, right, { color: '#ff8a8a', stops: [[0, '#4a1a2a'], [1, RX.deep]] });
+  rBand(dc, A.standsOf[club], HB, 33, W);
+  const rowsN = Math.min(2, inj.length);
+  const bottom = 6 + 42 + 8 + rowsN * 54 + 4;
+  const turfY = HB + 33, turfB = H - bottom - 4;
+  rTurf(dc, A, 0, turfY, W, turfB - turfY, false);
+  rFill(dc, turfB, H - turfB, W);
+  const n = row.length, slot = (W - 20) / Math.max(4, n);
+  const bestSzn = Math.max(0, ...row.filter((k) => !hurt.has(k)).map((k) => (P[k] || {}).szn || 0));
+  row.forEach((k, i) => {
+    const cx = 10 + slot * (i + 0.5) + (slot * (4 - n)) / 2;
+    if (hurt.has(k)) R(dc, cx - slot / 2 + 2, turfY, slot - 4, turfB - turfY, rgba('#000000', 0.45));
+    rSprite(dc, sprOf(A, k, 'fig'), cx, turfB - 10, turfB - turfY >= 112 ? 6 : 3);
+    const p = P[k] || {}, ij = inj.find((x) => x.key === k);
+    const best = !ij && p.szn === bestSzn;
+    const bg = ij ? RX.amber : best ? RX.gold : null;
+    rPlate(dc, cx - slot / 2 + 3, turfB + 6, slot - 6, 42, bg ? { bg, edge: RX.plateEdge } : {});
+    ptext(dc, p.last || '', cx, turfB + 6 + 15, P1, ij ? '#ffffff' : best ? RX.ink : RX.mut, { align: 'center', mid: true, maxW: slot - 18 });
+    ptext(dc, ij ? statusShort(ij.status) : p.szn || '', cx, turfB + 6 + 30, P43, ij ? '#ffffff' : best ? RX.ink : RX.led, { align: 'center', mid: true });
+  });
+  inj.slice(0, rowsN).forEach((p, i) => {
+    const y = turfB + 6 + 42 + 8 + i * 54;
+    rPlate(dc, 10, y, W - 20, 48);
+    const st = statusShort(p.status), cw = pixW(st) * P43 + 12;
+    const chipBg = /^(Q|D)$/.test(st) ? RX.amber : RX.out;
+    fillRounded(dc, 24, y + 13, cw, 22, 3, new Color(chipBg));
+    MARK('surface', 24, y + 13, cw, 22, 'chip');
+    ptext(dc, st, 24 + cw / 2, y + 24, P43, '#ffffff', { align: 'center', mid: true });
+    rLogo(dc, A, club, 24 + cw + 10, y + 11, 26);
+    const part = String(p.part || '').toUpperCase();
+    const pw = part ? Math.min(pixW(part) * P1, 90) : 0;
+    const nx = 24 + cw + 46, nmax = W - 10 - 14 - pw - 12 - nx;
+    const nm = `${p.last} · ${p.pos}`.toUpperCase();
+    const fs = fitSize(nm, nmax, 22, 'cond', 14);
+    rBig(dc, nm, nx, y + 24 - fs * 0.62, fs, '#ffffff', 'left', nmax);
+    if (part) ptext(dc, part, W - 24, y + 24, P1, RX.mut, { align: 'right', mid: true, maxW: 90 });
+  });
+  head();
+  return rotEnd(dc, sz);
+}
+
+// 7 MVP race: the podium, the club's best
+async function scrMvp(data) {
+  const sz = widgetSize('large'), club = data.club.abbr, m = arr(data.mvp).slice(0, 3), b = data.best;
+  const A = await rotAssets(data, { abbrs: [club, ...m.map((p) => p.team)], stands: [club], keys: [...m.map((p) => p.key), b && b.key] });
+  const { dc, W, H, head } = rotStart(sz, A, 'MVP RACE', 'SEASON SCORE');
+  rBand(dc, A.standsOf[club], HB, 33, W); rBand(dc, A.crowdOf[club], HB + 33, 33, W);
+  const turfY = HB + 66, turfB = H - 72;
+  rTurf(dc, A, 0, turfY, W, turfB - turfY);
+  rFill(dc, turfB, H - turfB, W);
+  const room = turfB - turfY - 104;
+  const k = Math.min(1, room / 114);
+  const steps = [[1, 0.181, 104, 92], [0, 0.5, 112, 114], [2, 0.819, 104, 80]];
+  steps.forEach(([i, at, w, h]) => {
+    const p = m[i];
+    if (!p) return;
+    const sh = Math.max(64, Math.round(h * k)), cx = W * at, top = turfB - sh;
+    const bg = i === 0 ? RX.gold : stripColor(p.team), fg = inkFor(bg);
+    fillRounded(dc, cx - w / 2, top, w, sh + 6, 4, new Color(bg));
+    R(dc, cx - w / 2 + 2, top + 1, w - 4, 3, rgba('#ffffff', 0.3));
+    MARK('surface', cx - w / 2, top, w, sh, 'step');
+    rSprite(dc, sprOf(A, p.key, 'fig'), cx, top - 4);
+    const rank = String(i + 1);
+    const rw = estW(rank, 34, 'cond');
+    rLogo(dc, A, p.team, cx - (26 + 4 + rw) / 2, top + 9, 26);
+    rBig(dc, rank, cx - (26 + 4 + rw) / 2 + 30, top + 2, 34, fg, 'left', rw + 6);
+    const fs = fitSize(p.last.toUpperCase(), w - 16, 20, 'cond', 12);
+    rBig(dc, p.last.toUpperCase(), cx, top + 40 + (20 - fs) / 2, fs, fg, 'center', w - 12);
+    ptext(dc, `${p.team} · SZN ${p.szn}`, cx, top + 64, P1, fg, { align: 'center', mid: true, maxW: w - 14 });
+  });
+  if (b) {
+    const y = H - 66;
+    fillRounded(dc, 10, y, 58, 58, 6, new Color(RX.deep));
+    R(dc, 12, y + 35, 54, 21, new Color('#2b6b2b'));
+    strokeRounded(dc, 11, y + 1, 56, 56, 5, 2, new Color(RX.gold));
+    rSprite(dc, sprOf(A, b.key, 'fig'), 39, y + 53, 3);
+    const px = 76, pw = W - 10 - px;
+    rPlate(dc, px, y, pw, 58);
+    rLogo(dc, A, club, px + 10, y + 14, 30);
+    const chip = `SZN ${b.szn}`, cw = pixW(chip) * P43 + 12;
+    ptext(dc, `${data.club.name} BEST`, px + 50, y + 14, P1, RX.mut, { maxW: pw - 50 - cw - 24 });
+    const nm = b.last.toUpperCase(), fs = fitSize(nm, pw - 50 - cw - 24, 26, 'cond', 14);
+    rBig(dc, nm, px + 50, y + 24 + (26 - fs) / 2, fs, '#ffffff', 'left', pw - 50 - cw - 20);
+    fillRounded(dc, px + pw - 14 - cw, y + 20, cw, 18, 3, new Color(RX.gold));
+    MARK('surface', px + pw - 14 - cw, y + 20, cw, 18, 'chip');
+    ptext(dc, chip, px + pw - 14 - cw / 2, y + 29, P43, RX.ink, { align: 'center', mid: true });
+  }
+  head();
+  return rotEnd(dc, sz);
+}
+
+// 8 Sack race: the league's top five and the club's own, bars in each club's colour
+async function scrSacks(data) {
+  const sz = widgetSize('large'), club = data.club.abbr, sr = data.sackRace;
+  const rows = [...arr(sr.top)];
+  arr(sr.club).forEach((p) => { if (rows.length < 7 && !rows.some((r) => r.key === p.key)) rows.push(p); });
+  const mineK = arr(sr.club).map((p) => p.key).slice(0, 2);
+  const A = await rotAssets(data, { abbrs: [...new Set(rows.map((r) => r.team).concat([club]))], stands: [club], keys: mineK });
+  const { dc, W, H, head } = rotStart(sz, A, 'SACK RACE · NFL', `${data.club.name} IN GOLD`);
+  rBand(dc, A.standsOf[club], HB, 33, W);
+  const top = HB + 33;
+  rFill(dc, top, H - top, W);
+  rTurf(dc, A, 0, top, 96, H - top);
+  const half = (H - top) / 2;
+  mineK.forEach((k, i) => rSprite(dc, sprOf(A, k, i === 0 && k === (data.best || {}).key ? 'cheer' : 'fig'), 48, top + half * (i + 1) - 12));
+  const px = 104, pw = W - 10 - px, py = top + 8, ph = H - 8 - py;
+  rPlate(dc, px, py, pw, ph);
+  const mx = Math.max(...rows.map((r) => r.value), 1);
+  const rh = (ph - 12) / 7;
+  rows.forEach((r, i) => {
+    const y = py + 6 + i * rh, me = r.team === club;
+    if (me) { fillRounded(dc, px + 8, y + 1, pw - 16, rh - 2, 3, new Color(RX.deep)); R(dc, px + 8, y + 1, 3, rh - 2, new Color(RX.gold)); }
+    MARK('surface', px + 8, y + 1, pw - 16, rh - 2, 'row');
+    ptext(dc, String(r.rank), px + 20, y + 13, P1, RX.mut, { mid: true });
+    const ab = r.team, aw = pixW(ab) * P1;
+    ptext(dc, ab, px + pw - 18, y + 13, P1, '#c8cde0', { align: 'right', mid: true });
+    rLogo(dc, A, ab, px + pw - 18 - aw - 22, y + 5, 16);
+    const nmax = pw - 18 - aw - 30 - 34;
+    const fs = fitSize(r.last.toUpperCase(), nmax, 16, 'cond', 11);
+    rBig(dc, r.last.toUpperCase(), px + 34, y + 5 + (16 - fs) / 2, fs, '#ffffff', 'left', nmax);
+    const hex = me ? RX.gold : inkOf(ab);
+    rSegs(dc, px + 34, y + rh - 12, pw - 34 - 60, 5, Math.round((13 * r.value) / mx), 13, hex);
+    ptext(dc, fmtN(r.value), px + pw - 18, y + rh - 10, P1, RX.led, { align: 'right', mid: true });
+  });
+  head();
+  return rotEnd(dc, sz);
+}
+
+// 9 Road ahead: the games left as tickets, the last five
+async function scrRoad(data) {
+  const sz = widgetSize('large'), club = data.club.abbr;
+  const left = remaining(data).slice(0, 4), done = arr(data.schedule).filter((g) => g.played).slice(-5);
+  const keys = clubKeys(data).slice(0, 6);
+  const A = await rotAssets(data, { abbrs: [club, ...left.map((g) => g.opp), ...done.map((g) => g.opp)], stands: [club], keys, wm: left.map((g) => g.opp) });
+  const { dc, W, H, head } = rotStart(sz, A, `ROAD AHEAD · ${data.club.left} LEFT`, wlText(data.club));
+  rBand(dc, A.standsOf[club], HB, 33, W);
+  const top = HB + 33, tw = (W - 28) / 2, th = 98;
+  const lastY = top + 6 + 2 * (th + 6), turfY = lastY + 38 + 6;
+  rFill(dc, top, turfY - top, W);
+  left.forEach((g, i) => {
+    const x = 10 + (i % 2) * (tw + 8), y = top + 6 + Math.floor(i / 2) * (th + 6);
+    fillRounded(dc, x, y + 3, tw, th, 6, rgba('#000000', 0.5));
+    fillRounded(dc, x, y, tw, th, 6, new Color(RX.cream));
+    fillRounded(dc, x, y, tw, 18, 6, new Color(primary(club)));
+    R(dc, x, y + 10, tw, 8, new Color(primary(club)));
+    MARK('surface', x, y, tw, 18, 'ticket');
+    ptext(dc, `WK ${g.week}`, x + 8, y + 9, P1, secondary(club), { mid: true });
+    ptext(dc, dateText(g.kickoff), x + tw - 8, y + 9, P1, secondary(club), { mid: true, align: 'right' });
+    // the stub: a dashed tear line with notches
+    for (let dx = x + 6; dx < x + tw - 8; dx += 7) R(dc, dx, y + 62, 4, 1.5, rgba(RX.ink, 0.35));
+    dc.setFillColor(new Color(RX.fill)); dc.fillEllipse(new Rect(x - 6, y + 56, 12, 12)); dc.fillEllipse(new Rect(x + tw - 6, y + 56, 12, 12));
+    const lgS = 30, wm = rWordmark(dc, A, g.opp, 0, 0, 18, tw - 24 - lgS - 8, false);
+    const tot = lgS + (wm ? 8 + wm : 0);
+    const mx = x + (tw - tot) / 2;
+    rLogo(dc, A, g.opp, mx, y + 25, lgS);
+    if (wm) rWordmark(dc, A, g.opp, mx + lgS + 8, y + 31, 18, tw - 24 - lgS - 8);
+    MARK('surface', x, y + 64, tw, th - 64, 'ticket');
+    ptext(dc, `${g.home ? 'HOME' : 'AWAY'} · ${clockAmPm(new Date(g.kickoff))}`, x + 8, y + 81, P1, RX.ink, { mid: true, maxW: tw - 60 });
+    ptext(dc, recOf(data, g.opp), x + tw - 8, y + 81, P1, RX.ink, { mid: true, align: 'right' });
+  });
+  rPlate(dc, 10, lastY, W - 20, 38);
+  const lw = ptext(dc, `LAST ${done.length}`, 22, lastY + 19, P1, RX.mut, { mid: true }).w;
+  const pts = done.reduce((s, g) => [s[0] + (g.for || 0), s[1] + (g.against || 0)], [0, 0]);
+  const ps = `${pts[0]}-${pts[1]}`, psw = pixW(ps) * P1;
+  ptext(dc, ps, W - 22, lastY + 19, P1, RX.mut, { mid: true, align: 'right' });
+  const cx0 = 22 + lw + 8, cx1 = W - 22 - psw - 8, cw = (cx1 - cx0 - 4 * 5) / 5;
+  done.forEach((g, i) => {
+    const x = cx0 + i * (cw + 5);
+    fillRounded(dc, x, lastY + 9, cw, 20, 3, new Color(g.result === 'W' ? RX.win : g.result === 'L' ? RX.out : RX.amber));
+    MARK('surface', x, lastY + 9, cw, 20, 'chip');
+    rLogo(dc, A, g.opp, x + cw / 2 - 15, lastY + 12, 14);
+    ptext(dc, g.result, x + cw / 2 + 4, lastY + 19, P43, '#ffffff', { mid: true });
+  });
+  rTurf(dc, A, 0, turfY, W, H - turfY);
+  if (H - turfY >= 62) keys.forEach((k, i) => rSprite(dc, sprOf(A, k, 'fig'), W * (0.093 + 0.162 * i), H - 10, 3));
+  head();
+  return rotEnd(dc, sz);
+}
+
+// 10 Game of the week and the slate
+function slateGames(data) {
+  return arr(data.slate).filter((g) => Date.parse(g.kickoff) > NOWMS - GAME_LEN).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff) || (a.away < b.away ? -1 : 1));
+}
+function gameOfWeek(data, games) {
+  const T_ = data.teams || {};
+  const pctOf = (a) => { const t = T_[a]; return t ? (t.w + t.t / 2) / Math.max(1, t.w + t.l + t.t) : 0; };
+  const pool = games.filter((g) => g.home !== data.club.abbr && g.away !== data.club.abbr);
+  return pool.find((g) => g.gotw) || pool.slice().sort((a, b) => pctOf(b.away) + pctOf(b.home) - pctOf(a.away) - pctOf(a.home))[0];
+}
+async function scrSlate(data) {
+  const sz = widgetSize('large'), club = data.club.abbr;
+  const games = slateGames(data), g = gameOfWeek(data, games);
+  const list = games.filter((x) => x !== g && x.home !== club && x.away !== club);
+  const ka = arr((data.top || {})[g.away]).slice(0, 2), kh = arr((data.top || {})[g.home]).slice(0, 2);
+  const A = await rotAssets(data, { abbrs: [g.away, g.home, ...list.flatMap((x) => [x.away, x.home])], stands: [g.home], keys: [...ka, ...kh], wm: [g.away, g.home] });
+  const { dc, W, H, head } = rotStart(sz, A, 'GAME OF THE WEEK', kickText(g.kickoff).toUpperCase(), { color: '#ffffff', stops: [[0, stripColor(g.away)], [0.5, '#0b0f20'], [1, stripColor(g.home)]] });
+  rBand(dc, A.standsOf[g.home], HB, 33, W); rBand(dc, A.crowdOf[g.home], HB + 33, 33, W);
+  const top = HB + 66, py = top + 6, turfY = py + 40 + 6, turfB = turfY + 106;
+  rFill(dc, top, turfY - top, W);
+  rPlate(dc, 10, py, W - 20, 40, { bg: RX.cream, edge: RX.gold });
+  let wmH = 18;
+  const widthAt = (h) => 28 * 2 + 4 * 10 + estW('AT', 18, 'cond') + rWordmark(dc, A, g.away, 0, 0, h, 999, false) + rWordmark(dc, A, g.home, 0, 0, h, 999, false);
+  while (wmH > 10 && widthAt(wmH) > W - 48) wmH -= 1;
+  let x = 10 + (W - 20 - widthAt(wmH)) / 2;
+  rLogo(dc, A, g.away, x, py + 6, 28); x += 38;
+  x += rWordmark(dc, A, g.away, x, py + 20 - wmH / 2, wmH, 140) + 10;
+  rBig(dc, 'AT', x, py + 8, 18, RX.purple); x += estW('AT', 18, 'cond') + 10;
+  x += rWordmark(dc, A, g.home, x, py + 20 - wmH / 2, wmH, 140) + 10;
+  rLogo(dc, A, g.home, x, py + 6, 28);
+  rTurf(dc, A, 0, turfY, W, turfB - turfY);
+  ka.forEach((k, i) => rSprite(dc, sprOf(A, k, 'fig'), W * (0.137 + 0.181 * i), turfB - 4));
+  kh.forEach((k, i) => rSprite(dc, sprOf(A, k, 'left'), W * (0.681 + 0.181 * i), turfB - 4));
+  rFill(dc, turfB, H - turfB, W);
+  const lh = H - 8 - (turfB + 6);
+  if (list.length) {
+    rPlate(dc, 10, turfB + 6, W - 20, lh, { top: '#141c3a', bot: RX.board, edge: '#2a3666' });
+    const rows = Math.max(1, Math.min(6, Math.floor((lh - 12) / 16))), rh = (lh - 12) / rows;
+    const colW = (W - 20 - 20 - 14) / 2;
+    const day0 = new Date(Date.parse(g.kickoff)).getDay();
+    list.slice(0, rows * 2).forEach((s, i) => {
+      const cx = 20 + (i >= rows ? colW + 14 : 0), cy = turfB + 6 + 6 + (i % rows) * rh + rh / 2;
+      rLogo(dc, A, s.away, cx, cy - 7, 14);
+      ptext(dc, s.away, cx + 17, cy, P43, '#ffffff', { mid: true });
+      ptext(dc, '@', cx + 50, cy, P1, RX.dim, { mid: true });
+      rLogo(dc, A, s.home, cx + 60, cy - 7, 14);
+      ptext(dc, s.home, cx + 77, cy, P43, '#ffffff', { mid: true });
+      const d = new Date(Date.parse(s.kickoff));
+      const t = (d.getDay() !== day0 ? DAYS[d.getDay()].slice(0, 2) + ' ' : '') + clockText(d);
+      ptext(dc, t, cx + colW, cy, P43, RX.led, { mid: true, align: 'right', maxW: colW - 108 });
+    });
+  }
+  head();
+  return rotEnd(dc, sz);
+}
+
+// 11 Milestone watch
+async function scrMilestones(data) {
+  const sz = widgetSize('large'), club = data.club.abbr, ms = arr(data.milestones).slice(0, 2);
+  const A = await rotAssets(data, { abbrs: [club], stands: [club], keys: ms.map((m) => m.key) });
+  const { dc, W, H, head } = rotStart(sz, A, 'MILESTONE WATCH', 'THIS SEASON');
+  rBand(dc, A.standsOf[club], HB, 33, W);
+  const top = HB + 33;
+  rTurf(dc, A, 0, top, W, H - top);
+  const ch = Math.floor((H - top - 10 - 8 - 20 * (ms.length - 1)) / 2), cx = 150 * W / 364;
+  ms.forEach((m, i) => {
+    const y = top + 10 + i * (ch + 20), cw = W - 10 - cx;
+    rSprite(dc, sprOf(A, m.key, 'fig'), cx / 2, y + ch - 8);
+    rPlate(dc, cx, y, cw, ch);
+    rLogo(dc, A, club, cx + cw - 32, y + 8, 24);
+    ptext(dc, `${m.last} · ${m.label}`, cx + 14, y + 22, P1, RX.mut, { maxW: cw - 28 - 30 });
+    const to = fmtN(m.goal - m.value);
+    const vw = rBig(dc, to, cx + 14, y + 36, 44, '#ffffff');
+    ptext(dc, `TO ${fmtN(m.goal)}`, cx + 14 + vw + 10, y + 36 + 34, P43, RX.gold, { maxW: cw - 28 - vw - 10 });
+    rSegs(dc, cx + 14, y + ch - 46, cw - 28, 10, Math.round((20 * m.value) / m.goal), 20, RX.gold);
+    ptext(dc, `${fmtN(m.value)} · ON PACE FOR ${fmtN(m.pace)}`, cx + 14, y + ch - 24, P1, RX.mut, { maxW: cw - 28 });
+  });
+  head();
+  return rotEnd(dc, sz);
+}
+
+// 12 Live: the scoreboard view (one more large live style)
+async function liveLargeBoard(data, ctx) {
+  const sz = widgetSize('large'), g = ctx.game, summary = ctx.summary, club = data.club.abbr;
+  const [a, b] = clubSideFirst(g, club);
+  const espnMap = byEspnId(data), leaders = clubLeaders(g, summary, espnMap);
+  const qb = qbFor(data, espnMap, leaders, a.abbr);
+  const hand = (ab) => playerFor(data, espnMap, hotHand(leaders[ab]));
+  const hA = hand(a.abbr), hB = hand(b.abbr);
+  const keys = [qb, hA, hB].filter(Boolean).map((p) => p.key);
+  const A = await rotAssets(data, { abbrs: [a.abbr, b.abbr], stands: [a.abbr], keys, kinds: ['fig', 'left', 'cheer'] });
+  const live = g.state === 'in';
+  const { dc, W, H, head } = rotStart(sz, A, `${live ? 'LIVE · ' : ''}${quarterText(g)}`, `WEEK ${data.week}`, { color: '#ff5a5a', stops: [[0, '#5a1020'], [1, '#2a0b14']], dot: live });
+  rBand(dc, A.crowdOf[a.abbr], HB, 33, W);
+  const top = HB + 33, bh = 106, turfY = top + 6 + bh + 6;
+  rFill(dc, top, turfY - top, W);
+  const bw = W - 20 - 66 - 8;
+  const ls = (t) => [0, 1, 2, 3].map((i) => ({ s: t.ls[i] == null ? '' : i === 3 && t.ls.length > 4 ? t.ls.slice(3).reduce((s, v) => s + (v || 0), 0) : t.ls[i] }));
+  const lead = (a.score || 0) - (b.score || 0);
+  const dd = (fdChip(g) || '').replace(/^Q\d.*$/, '');
+  const drive = driveText(summary).toUpperCase().replace(/PLAYS?/g, (m) => m).replace(/YARDS?/g, 'YDS').replace(/,/g, ' ·').replace(/\s+·\s+\d+:\d+$/, '');
+  rBoard(dc, A, 10, top + 6, bw, bh, [
+    [{ s: a.abbr, c: '#ffffff' }, ...ls(a), { s: a.score == null ? 0 : a.score, px: P73, c: lead < 0 ? RX.dim : RX.led }],
+    [{ s: b.abbr, c: '#ffffff' }, ...ls(b), { s: b.score == null ? 0 : b.score, px: P73, c: lead > 0 ? RX.dim : RX.led }],
+  ], [{ s: dd || (g.state === 'post' ? 'FINAL' : ''), px: P43 }, { s: drive, px: P43 }]);
+  // timeouts
+  const tx = 10 + bw + 8, tw = W - 10 - tx;
+  rPlate(dc, tx, top + 6, tw, bh);
+  ptext(dc, 'TIMEOUTS', tx + tw / 2, top + 6 + 18, P1, RX.mut, { align: 'center', mid: true, maxW: tw - 10 });
+  const sit = g.sit || {};
+  [[a, 0], [b, 1]].forEach(([t, i]) => {
+    const y = top + 6 + 36 + i * 34;
+    ptext(dc, t.abbr, tx + tw / 2, y, P1, RX.mut, { align: 'center', mid: true });
+    const left = t === g.home ? sit.homeTO : sit.awayTO;
+    for (let k = 0; k < 3; k++) { const img = k < (left == null ? 3 : left) ? A.clockOn : A.clockOff; if (img) dc.drawImageInRect(img, new Rect(tx + tw / 2 - 24 + k * 16, y + 7, 14, 14)); }
+  });
+  // the field: the club's end zone on the left, line of scrimmage blue, first-down line gold, the ball on the spot
+  rTurf(dc, A, 0, turfY, W, H - turfY);
+  const ez = 34;
+  R(dc, 0, turfY, ez, H - turfY, rgba(stripColor(a.abbr), 0.82));
+  R(dc, W - ez, turfY, ez, H - turfY, rgba(stripColor(b.abbr), 0.82));
+  rLogo(dc, A, a.abbr, (ez - 22) / 2 + 2, turfY + (H - turfY) / 2 - 11, 22);
+  rLogo(dc, A, b.abbr, W - ez + (ez - 22) / 2 - 2, turfY + (H - turfY) / 2 - 11, 22);
+  const fp = fieldPos(g), field = W - 2 * ez;
+  const xAt = (yd, poss) => (poss === a.abbr ? ez + (field * yd) / 100 : W - ez - (field * yd) / 100);
+  let losX = null;
+  if (fp && sit.poss) {
+    losX = xAt(fp.yard, sit.poss);
+    const fdX = xAt(fp.first, sit.poss);
+    R(dc, losX - 1.5, turfY, 3, H - turfY, new Color('#3b8cff'));
+    R(dc, fdX - 1.5, turfY, 3, H - turfY, new Color('#ffd400'));
+    if (A.fd) drawArt(dc, A.fd, fdX - 11, turfY + 6, 26, 26, 3);
+  }
+  const feet = H - 12;
+  if (qb) rSprite(dc, sprOf(A, qb.key, 'fig'), W * 0.2, feet);
+  if (hA && (!qb || hA.key !== qb.key)) rSprite(dc, sprOf(A, hA.key, 'fig'), W * 0.47, feet);
+  if (hB) rSprite(dc, sprOf(A, hB.key, 'left'), W * 0.82, feet);
+  if (A.ball && losX != null) drawArt(dc, A.ball, Math.max(ez + 4, Math.min(W - ez - 24, losX - 10)), H - 22, 40, 20, 3);
+  head();
+  return rotEnd(dc, sz);
+}
+
+// ---------- which screen ----------
+const ROT_ORDER = ['next', 'last', 'leaders', 'division', 'seeds', 'injuries', 'mvp', 'sacks', 'road', 'slate', 'milestones'];
+const ROT_ALIAS = { injury: 'injuries', milestone: 'milestones', sack: 'sacks', seed: 'seeds', board: 'live', scoreboard: 'live', gotw: 'slate', leader: 'leaders' };
+const pinnedScreen = () => { const m = /\bscreen:([a-z]+)/i.exec(PARAM); if (!m) return null; const s = m[1].toLowerCase(); return ROT_ALIAS[s] || s; };
+function rotAvailable(data) {
+  const live = data.status === 'live';
+  const has = {
+    next: !!(live && data.next && data.next.opp && data.teams),
+    last: !!(data.last && data.last.played && data.last.for != null),
+    leaders: leaderRows(data).length >= 3,
+    division: arr(data.division).length === 4 && !!data.teams,
+    seeds: live && arr((data.odds || {}).seeds).reduce((s, v) => s + v, 0) > 0.01,
+    injuries: live && arr(data.injuries).length > 0,
+    mvp: arr(data.mvp).length >= 3,
+    sacks: !!(data.sackRace && arr(data.sackRace.top).length >= 3),
+    road: live && remaining(data).length > 0 && !!data.teams,
+    slate: slateGames(data).length >= 3 && !!gameOfWeek(data, slateGames(data)),
+    milestones: live && arr(data.milestones).length > 0,
+  };
+  return ROT_ORDER.filter((k) => has[k]);
+}
+// One screen per 15 minutes: index = floor((now - anchor) / 15 min) mod the screens with data. The anchor is the start
+// of the final window (Last game comes first) or of the day before a game (Next game first); otherwise 0.
+const ROT_STEP = 15 * MIN;
+function rotPick(data, ctx) {
+  let list = rotAvailable(data);
+  let anchor = 0;
+  const lk = data.last && Date.parse(data.last.kickoff), nk = data.next && Date.parse(data.next.kickoff);
+  if (ctx.mode === 'final' && lk) { anchor = lk + GAME_LEN; list = ['last', ...list.filter((k) => k !== 'last')]; }
+  else if (ctx.mode === 'preview' && nk) { anchor = nk - 30 * HOUR; list = ['next', ...list.filter((k) => k !== 'next')]; }
+  if (!list.length) return null;
+  ctx.rotAnchor = anchor;
+  const pin = FORCE.screen || pinnedScreen();
+  if (pin && list.includes(pin)) return pin;
+  return list[mod(Math.floor((NOWMS - anchor) / ROT_STEP), list.length)];
+}
+const ROT_FN = { next: scrNext, last: scrLast, leaders: scrLeaders, division: scrDivision, seeds: scrSeeds, injuries: scrInjuries, mvp: scrMvp,
+  sacks: scrSacks, road: scrRoad, slate: scrSlate, milestones: scrMilestones };
+async function rotLarge(data, ctx) {
+  const name = rotPick(data, ctx);
+  if (!name) return null;
+  ctx.screen = name;
+  if (name === 'last') ctx.lastSummary = FORCE.summary || (data.last.espn ? await loadSummary(data.last.espn, 6 * HOUR) : null);
+  return ROT_FN[name](data, ctx);
+}
+// Large, not live: the rotation in the between, preview, final and offseason modes, and on a Sunday before kickoff when
+// the club isn't playing that day; the Parameter `screen:classic` keeps the earlier single view
+function rotates(data, ctx) {
+  if (FAMILY !== 'large' || FORCE.screen === 'classic' || pinnedScreen() === 'classic') return false;
+  if (['between', 'offseason', 'preview', 'final'].includes(ctx.mode)) return true;
+  if (ctx.mode === 'slate') {
+    const club = data.club.abbr;
+    return !(ctx.live && ctx.live.length) && !arr(ctx.board).some((g) => involves(g, club) && dayNum(new Date(g.kick)) === TODAY);
+  }
+  return false;
+}
+// Large live: the classic view and the scoreboard view alternate every 15 minutes; the Parameter `bug`, `classic` or
+// `board` (or `screen:live`) pins one
+function liveLargeStyle() {
+  if (FORCE.style && ['classic', 'bug', 'board'].includes(FORCE.style)) return FORCE.style;
+  const m = /\b(bug|classic|board)\b/i.exec(PARAM);
+  if (m) return m[1].toLowerCase();
+  if (pinnedScreen() === 'live') return 'board';
+  return ['classic', 'board'][Math.floor(NOWMS / (15 * MIN)) % 2];
+}
+
 // ---------- main ----------
 async function build() {
   const data = await getJson({ path: 'data/nfl/widget.json' }, 'widget.json', 15 * MIN);
@@ -2071,7 +2893,7 @@ async function build() {
   }
   const w = await render(data, ctx);
   w.refreshAfterDate = refreshDate(data, ctx);
-  if (typeof RV_LOG === 'function') RV_LOG({ mode: ctx.mode, refreshMin: Math.round((w.refreshAfterDate.getTime() - NOWMS) / MIN), style: FAMILY });
+  if (typeof RV_LOG === 'function') RV_LOG({ mode: ctx.mode, refreshMin: Math.round((w.refreshAfterDate.getTime() - NOWMS) / MIN), style: FAMILY, screen: ctx.screen || null });
   return w;
 }
 // ---------- offline / no key: the site's error screen (CrashScreen) in miniature ----------
@@ -2151,9 +2973,10 @@ async function render(data, ctx) {
   const lock = String(FAMILY).startsWith('accessory');
   if (lock && typeof renderLock === 'function') return renderLock(data, ctx);
   if (ctx.mode === 'live') {
-    if (FAMILY === 'large') return liveStyle(['classic', 'bug']) === 'bug' ? liveLargeBug(data, ctx) : liveLarge(data, ctx);
+    if (FAMILY === 'large') { const st = liveLargeStyle(); return st === 'bug' ? liveLargeBug(data, ctx) : st === 'board' ? liveLargeBoard(data, ctx) : liveLarge(data, ctx); }
     return FAMILY === 'medium' ? liveMedium(data, ctx) : liveSmall(data, ctx);
   }
+  if (rotates(data, ctx)) { const w = await rotLarge(data, ctx); if (w) return w; }
   if (ctx.mode === 'slate') {
     // games on now: the 1b bottom line; a Sunday before kickoff: the slate
     if (FAMILY === 'large') return (ctx.live && ctx.live.length) || tickStyle(['slate', 'bottom']) === 'bottom' ? slateLargeBottom(data, ctx) : slateLarge(data, ctx);

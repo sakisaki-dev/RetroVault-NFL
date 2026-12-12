@@ -39,6 +39,13 @@ for (const slug of 'ari atl bal buf car chi cin cle dal den det gb hou ind jax k
     try { execFileSync('curl', ['-s', '-m', '15', '-o', f, `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500-dark/${slug}.png&h=120&w=120`]); } catch (e) { /* offline: no logos */ }
   }
 }
+// the NFL shield and the conference marks (hotlinked from ESPN like the logos)
+for (const [name, path] of [['nfl', 'leagues/500/nfl.png'], ['nfc', 'nfl/500/nfc.png'], ['afc', 'nfl/500/afc.png']]) {
+  const f = join(LOGOS, 'mark-' + name + '.png');
+  if (!existsSync(f)) {
+    try { execFileSync('curl', ['-s', '-m', '15', '-o', f, `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${path}&h=120&w=120`]); } catch (e) { /* offline: no marks */ }
+  }
+}
 const fix = (n) => JSON.parse(readFileSync(join(FIX, n), 'utf8'));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -185,6 +192,11 @@ function makeEnv(family, opts) {
         if (!body) { this.response.statusCode = 404; throw new Error('404'); }
         return { data: JSON.stringify(body) };
       }
+      if ((m = /teamlogos\/(?:leagues|nfl)\/500\/(nfl|nfc|afc)\.png/.exec(this.url))) {
+        const p = join(LOGOS, 'mark-' + m[1] + '.png');
+        if (!existsSync(p)) throw new Error('mark missing');
+        return { path: p };
+      }
       if ((m = /teamlogos\/nfl\/500-dark\/([a-z]+)\.png/.exec(this.url))) {
         const p = join(LOGOS, m[1] + '.png');
         if (!existsSync(p)) throw new Error('logo missing');
@@ -204,12 +216,14 @@ function makeEnv(family, opts) {
     config: { widgetFamily: family, runsInWidget: true },
     args: { widgetParameter: opts.param || '' },
     Script: { setWidget: (w) => { captured = w; }, complete: () => {} },
-    RV_FAMILY: family, RV_NOW: opts.now, RV_FORCE: opts.force || null, RV_LOG: (x) => { box.log = x; },
+    RV_FAMILY: family, RV_NOW: opts.now, RV_FORCE: opts.force || null, RV_LOG: (x) => { box.log = x; }, RV_BOX: (b) => { box.boxes.push(b); },
   };
-  const box = { env, get widget() { return captured; }, requests, files, log: null };
+  const box = { env, get widget() { return captured; }, requests, files, log: null, boxes: [] };
   return box;
 }
 async function run(family, opts = {}) {
+  // the large views made before the rotation keep their single view (screen 'classic', live style 'classic') so their renders stay as they were
+  if (family === 'large' && !opts.rot) opts = { ...opts, force: { ...(opts.force || {}), screen: 'classic', style: (opts.force && opts.force.style) || 'classic' } };
   const box = makeEnv(family, opts);
   const names = Object.keys(box.env);
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
@@ -433,6 +447,19 @@ for (const [id, lock, now, espn, mode, view] of [
   ['lock-rect-offseason', 'accessoryRectangular', '2027-03-10T09:00', null, 'offseason'],
 ]) add(id, lock, { now, espn, data: mode === 'offseason' ? offseasonData() : undefined, force: { mode, ...(mode === 'between' ? { view: view || 'club' } : {}) } });
 
+// the large rotation's screens, each pinned (FORCE.screen); the existing large views above keep their single view
+// (screen 'classic') so their renders stay as they were
+const injData = () => { const c = clone(DATA); if (!arr0(c.injuries).length) c.injuries = Object.values(c.players).filter((p) => p.team === c.club.abbr && p.sprites && p.sprites.fig).slice(3, 5).map((p, i) => ({ ...p, status: ['Questionable', 'Out'][i], part: ['Ankle', 'Hamstring'][i] })); return c; };
+const arr0 = (x) => (Array.isArray(x) ? x : []);
+for (const s of ['next', 'last', 'leaders', 'division', 'seeds', 'injuries', 'mvp', 'sacks', 'road', 'slate', 'milestones']) {
+  add(`rot-${s}`, 'large', { now: '2026-11-24T09:00', espn: s === 'last' ? finalBoard() : null, data: s === 'injuries' ? injData() : undefined, force: { mode: 'between', screen: s }, rot: true });
+}
+add('rot-live', 'large', { now: T0, espn: liveBoard(), force: { mode: 'live', style: 'board' }, rot: true });
+add('rot-auto-final', 'large', { now: '2026-11-22T21:40', espn: finalBoard(), data: prevData(), rot: true });
+add('rot-auto-preview', 'large', { now: '2026-11-28T15:00', espn: upcomingBoard(), rot: true });
+add('rot-auto-between', 'large', { now: '2026-11-24T09:20', rot: true });
+add('rot-old-data', 'large', { now: '2026-11-24T09:00', data: (() => { const c = clone(DATA); for (const k of ['teams', 'division', 'leaders', 'sackRace', 'milestones']) delete c[k]; return c; })(), rot: true });
+
 const kicker = (t) => `<div style="font:8px Menlo,monospace;letter-spacing:1px;color:rgba(255,255,255,.6);margin:6px 0 4px">${t}</div>`;
 // offline after a good run: the cache serves the data, the sprites and the last ESPN responses
 {
@@ -456,6 +483,7 @@ for (const [id, family, opts] of views) {
     }
     results[id] = w;
     writeFileSync(join(OUT, `${id}.tree.txt`), dump(w));
+    if (opts.rot) writeFileSync(join(OUT, `${id}.boxes.json`), JSON.stringify({ id, w: SIZES[family][0], h: SIZES[family][1], boxes: box.boxes }));
     const [W, H] = SIZES[family];
     const lock = family.startsWith('accessory');
     let body;
@@ -464,7 +492,7 @@ for (const [id, family, opts] of views) {
     else body = widgetHtml(w, family);
     cells.push(`<div class="cell" id="${id}" style="display:inline-block;margin:10px;vertical-align:top">${kicker(id.toUpperCase())}${body}</div>`);
     writeFileSync(join(OUT, `${id}.html`), page(id, body, W + 40, H + 40));
-    const lg = box.log ? `mode ${box.log.mode}, refresh +${box.log.refreshMin} min` : '';
+    const lg = box.log ? `mode ${box.log.mode}, refresh +${box.log.refreshMin} min${box.log.screen ? ', screen ' + box.log.screen : ''}` : '';
     console.log(`ok   ${id.padEnd(26)} ${family.padEnd(21)} ${lg}`);
   } catch (e) {
     failed++;

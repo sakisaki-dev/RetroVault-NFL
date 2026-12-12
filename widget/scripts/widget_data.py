@@ -130,6 +130,127 @@ def schedule(season: int, club: str) -> list[dict]:
     return out
 
 
+# ---------------------------------------------------------------------------------------------- the large widget's boards
+# The large widget's rotating screens (owner, 2026-12-12: "perf put them live"): standings rows, team leaders with their
+# NFL rank, the sack race, milestone watch. The same rules in scripts/nfl/widget_data.py and widget/scripts/widget_data.py.
+LEADER_STATS = (  # (field in the season line, label, unit, positions that qualify)
+    ("passYds", "PASSING", "YDS", ("QB",)),
+    ("recYds", "RECEIVING", "YDS", ("WR", "TE", "RB")),
+    ("rushYds", "RUSHING", "YDS", ("RB", "QB", "WR")),
+    ("sacks", "SACKS", "SACKS", ("DL", "LB", "DB")),
+    ("tackles", "TACKLES", "TKL", ("DL", "LB", "DB")),
+)
+MILESTONES = (  # (field, label, round numbers)
+    ("passYds", "PASS YDS", (3000, 4000, 5000)), ("rushYds", "RUSH YDS", (500, 1000, 1500, 2000)),
+    ("recYds", "REC YDS", (500, 1000, 1500, 2000)), ("sacks", "SACKS", (5, 10, 15, 20)), ("tackles", "TACKLES", (50, 100, 150, 200)),
+)
+DEF = ("DL", "LB", "DB")
+
+
+def _val(x):
+    return int(x) if float(x).is_integer() else round(float(x), 1)
+
+
+def club_form(season: int, games_csv) -> dict:
+    """Every club's played regular-season results in week order: {abbr: "WLWWT..."}"""
+    res: dict[str, list] = {}
+    for r in csv.DictReader(gzip.open(games_csv, "rt")):
+        if r["season"] != str(season) or r["game_type"] != "REG":
+            continue
+        hs, as_ = num(r["home_score"]), num(r["away_score"])
+        if hs is None or as_ is None:
+            continue
+        for t, a, b in ((r["home_team"], hs, as_), (r["away_team"], as_, hs)):
+            res.setdefault(t, []).append((int(r["week"]), "W" if a > b else "L" if a < b else "T"))
+    return {t: "".join(x for _, x in sorted(v)) for t, v in res.items()}
+
+
+def streak_of(form: str) -> str | None:
+    if not form:
+        return None
+    n = len(form) - len(form.rstrip(form[-1]))
+    return f"{form[-1]}{n}"
+
+
+def kicker_fgs(season: int, stats_csv, last_name_of) -> list[dict]:
+    """Field goals made this regular season by every kicker (nflverse weekly player stats): [{last, team, value, rank}]"""
+    if not stats_csv.exists():
+        return []
+    made: dict[str, list] = {}
+    for r in csv.DictReader(gzip.open(stats_csv, "rt")):
+        if r["season_type"] != "REG" or r["position"] != "K":
+            continue
+        m = made.setdefault(r["player_id"], [0, (-1, ""), r["player_display_name"]])
+        m[0] += int(num(r["fg_made"]) or 0)
+        m[1] = max(m[1], (int(r["week"]), r["team"]))
+    rows = [{"last": last_name_of("K:" + v[2]), "team": v[1][1], "value": v[0]} for v in made.values() if v[0] > 0]
+    for x in rows:
+        x["rank"] = 1 + sum(1 for y in rows if y["value"] > x["value"])
+    return sorted(rows, key=lambda x: (-x["value"], x["last"]))
+
+
+def boards(club: str, clubs: dict, division: list, lines: dict, club_of, last_name_of, season: int, games_csv, stats_csv, live: bool) -> dict:
+    """teams (record, streak, last five, point differential for all 32), the club's division in standing order, the
+    club's leaders with their NFL rank at the position, the sack race (league top five and the club's own) and the club's
+    players nearest a round number, with the pace over the club's games left. Missing stats are skipped, never zero."""
+    form = club_form(season, games_csv)
+    teams = {}
+    for t in sorted(clubs):
+        c = clubs[t]
+        f = form.get(t, "")
+        teams[t] = {"w": c["w"], "l": c["l"], "t": c["t"], "diff": c["diff"], "streak": streak_of(f), "form": f[-5:]}
+
+    def rank(field, key):
+        pos, v = key.split(":")[0], lines[key].get(field) or 0
+        return 1 + sum(1 for k, l in lines.items() if k.split(":")[0] == pos and (l.get(field) or 0) > v and club_of(k))
+
+    def row(field, key, **extra):
+        return {"key": key, "last": last_name_of(key), "pos": key.split(":")[0], "team": club_of(key), "value": _val(lines[key][field]),
+                "rank": rank(field, key), "games": lines[key].get("games"), **extra}
+
+    mine = sorted(k for k in lines if club_of(k) == club and (lines[k].get("games") or 0) > 0)
+    leaders = []
+    for field, label, unit, poss in LEADER_STATS:
+        pool = sorted((k for k in mine if k.split(":")[0] in poss and (lines[k].get(field) or 0) > 0), key=lambda k: (-lines[k][field], k))
+        for k in pool[: 2 if field == "sacks" else 1]:
+            leaders.append(row(field, k, stat=field, label=label, unit=unit))
+    kick = [x for x in kicker_fgs(season, stats_csv, last_name_of) if x["team"] == club][:1]
+    for x in kick:
+        leaders.append({"key": None, "last": x["last"], "pos": "K", "team": club, "value": x["value"], "rank": x["rank"],
+                        "stat": "fgMade", "label": "FIELD GOALS", "unit": "FG"})
+
+    sackers = sorted((k for k in lines if k.split(":")[0] in DEF and (lines[k].get("sacks") or 0) > 0 and club_of(k)),
+                     key=lambda k: (-lines[k]["sacks"], k))
+    league = lambda k: 1 + sum(1 for j in sackers if lines[j]["sacks"] > lines[k]["sacks"])  # noqa: E731  (the whole league)
+    sack_race = {"top": [{**row("sacks", k), "rank": league(k)} for k in sackers[:5]],
+                 "club": [{**row("sacks", k), "rank": league(k)} for k in sackers if club_of(k) == club][:3]}
+
+    left = clubs[club].get("left") or 0
+    miles = []
+    if live and left > 0:
+        for k in mine:
+            g = lines[k].get("games") or 0
+            best = None
+            for field, label, steps in MILESTONES:
+                v = lines[k].get(field) or 0
+                if field in ("sacks", "tackles") and k.split(":")[0] not in DEF:
+                    continue
+                goal = next((s for s in steps if s > v), None)
+                if not goal or not g or v < 0.5 * goal:
+                    continue
+                pace = v + v / g * left
+                if pace < goal and v < 0.85 * goal:
+                    continue
+                cand = ((goal - v) / goal, field, {"key": k, "last": last_name_of(k), "pos": k.split(":")[0], "team": club, "stat": field,
+                                                     "label": label, "value": _val(v), "goal": goal, "games": g, "pace": int(round(pace))})
+                if best is None or cand[:2] < best[:2]:
+                    best = cand
+            if best:
+                miles.append(best)
+        miles.sort(key=lambda c: (c[0], c[2]["key"]))
+    return {"teams": teams, "division": division, "leaders": leaders, "sackRace": sack_race, "milestones": [c[2] for c in miles[:4]]}
+
+
 def main():
     po = load_json(WORK / "playoff_odds.json")
     season = po["season"]
@@ -223,6 +344,11 @@ def main():
         add(k, "", "left")
     if (depth.get(CLUB, {}).get("o", {}).get("QB") or [None])[0]:
         add(depth[CLUB]["o"]["QB"][0], "", "left", "cheer", "sil")
+    # the large widget's screens: standings, leaders, the sack race, milestones (their players drawn too)
+    bd = boards(CLUB, clubs, mates, lines, club_of, last_name, season, CACHE / "games.csv.gz",
+                CACHE / f"stats_player_week_{season}.csv.gz", po["status"] == "live")
+    for k in [x["key"] for x in bd["leaders"] + bd["sackRace"]["club"] + bd["milestones"] + injuries if x.get("key")]:
+        add(k, "", "left")
 
     # sprites: the files already published (drawn by the NFL edition, scripts/widget_sprites.py); none = no sprite
     sprites: dict[str, dict] = {}
@@ -282,6 +408,7 @@ def main():
         "mvp": [entry(k) for k in mvp_keys],
         "best": entry(best_key) if best_key else None,
         "injuries": injuries[:4],
+        **bd,
         "top": {t: top3[t] for t in sorted(top3)},
         "players": pl,
         # every other active player with a published sprite, so ESPN's live leaders in ANY game get a face (owner: "we do
