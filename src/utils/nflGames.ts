@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { dataResponse } from '@/utils/dataStore';
-import { useLiveLayer } from '@/utils/liveLayer';
+import { getLiveLayer, useLiveLayer } from '@/utils/liveLayer';
 import { overlayGame } from '@/utils/liveOverlay';
 
 /**
@@ -132,7 +132,7 @@ const decode = (raw: RawSeason, g: RawGame): GameDetail => {
 const base = () => `${import.meta.env.BASE_URL}data/nfl/game/`;
 const seasons = new Map<number, Promise<Map<string, GameDetail> | null>>();
 /** A season's games by id (memoised). */
-export const loadGameSeason = (year: number): Promise<Map<string, GameDetail> | null> => {
+export const loadStaticGameSeason = (year: number): Promise<Map<string, GameDetail> | null> => {
   let p = seasons.get(year);
   if (!p) {
     p = dataResponse(`data/nfl/game/${year}.json`)
@@ -143,6 +143,16 @@ export const loadGameSeason = (year: number): Promise<Map<string, GameDetail> | 
   }
   return p;
 };
+
+/**
+ * A season's games with the live layer's finals folded in as they stand when asked (a one-shot read: club sheets, screensaver
+ * scenes). Pages that stay open use useGameDetail / useSeasonGames, which follow the layer.
+ */
+export const loadGameSeason = (year: number): Promise<Map<string, GameDetail> | null> =>
+  loadStaticGameSeason(year).then((m) => {
+    const layer = getLiveLayer();
+    return m && layer.games.length ? new Map([...m].map(([id, g]) => [id, overlayGame(g, layer)])) : m;
+  });
 
 /** A game id is "<season>_<week>_<away>_<home>" */
 export const yearOfGame = (id: string): number => Number(id.slice(0, 4));
@@ -158,7 +168,7 @@ const useStaticGameDetail = (id: string | undefined): GameDetail | null | undefi
   useEffect(() => {
     if (!id) return;
     let live = true;
-    void loadGameSeason(yearOfGame(id)).then((m) => live && setV({ id, g: m?.get(id) ?? null }));
+    void loadStaticGameSeason(yearOfGame(id)).then((m) => live && setV({ id, g: m?.get(id) ?? null }));
     return () => {
       live = false;
     };
@@ -177,7 +187,7 @@ const useStaticSeasonGames = (year: number | undefined): GameDetail[] | null | u
   useEffect(() => {
     if (!year) return;
     let live = true;
-    void loadGameSeason(year).then((m) => live && setV({ year, g: m ? [...m.values()] : null }));
+    void loadStaticGameSeason(year).then((m) => live && setV({ year, g: m ? [...m.values()] : null }));
     return () => {
       live = false;
     };

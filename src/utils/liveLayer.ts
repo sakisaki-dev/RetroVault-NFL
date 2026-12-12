@@ -209,7 +209,47 @@ const fold = (cat: string, keys: string[], vals: string[], s: Stat) => {
 /** PPR points the way nflverse scores them, from the fields ESPN gives (two-point conversions are not in its box score) */
 export const pprOf = (s: Stat) =>
   0.04 * (s.passing_yards ?? 0) + 4 * (s.passing_tds ?? 0) - 2 * (s.passing_interceptions ?? 0) + 0.1 * ((s.rushing_yards ?? 0) + (s.receiving_yards ?? 0)) +
-  6 * ((s.rushing_tds ?? 0) + (s.receiving_tds ?? 0)) + (s.receptions ?? 0) - 2 * (s.fumbles_lost_total ?? 0);
+  6 * ((s.rushing_tds ?? 0) + (s.receiving_tds ?? 0)) + (s.receptions ?? 0) - 2 * (s.fumbles_lost_total ?? 0) +
+  2 * ((s.passing_2pt_conversions ?? 0) + (s.rushing_2pt_conversions ?? 0) + (s.receiving_2pt_conversions ?? 0));
+
+const SUFFIX = /\s+(jr|sr|ii|iii|iv|v)\.?$/i;
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/**
+ * Two-point conversions from the play text ("TWO-POINT CONVERSION ATTEMPT. P.Mahomes pass to T.Kelce is complete. ATTEMPT SUCCEEDS."):
+ * the box score has none. A name in the text ("P.Mahomes") is matched to exactly one player of the game, else the conversion is
+ * left out (never guessed).
+ */
+const twoPoints = (d: any, players: ProvPlayer[]) => {
+  const plays = [...arr<any>(d.drives?.previous), ...(d.drives?.current ? [d.drives.current] : [])].flatMap((x) => arr<any>(x.plays));
+  const seen = new Set<string>();
+  plays.forEach((pl) => {
+    const text = String(pl.text ?? '');
+    const at = text.indexOf('TWO-POINT CONVERSION ATTEMPT');
+    if (at < 0 || !/ATTEMPT SUCCEEDS/.test(text) || seen.has(String(pl.id))) return;
+    seen.add(String(pl.id));
+    const seg = text.slice(at);
+    const hits: { p: ProvPlayer; i: number }[] = [];
+    players.forEach((p) => {
+      const parts = p.name.trim().split(/\s+/);
+      if (parts.length < 2) return;
+      const last = parts.slice(1).join(' ').replace(SUFFIX, '');
+      const m = new RegExp(`\\b${esc(parts[0][0])}\\.\\s?${esc(last)}\\b`).exec(seg);
+      if (m) hits.push({ p, i: m.index });
+    });
+    hits.sort((a, b) => a.i - b.i);
+    const pass = / pass /.test(seg);
+    const toAt = seg.indexOf(' to ');
+    const first = hits[0];
+    const dupe = (h: { p: ProvPlayer; i: number } | undefined) => !h || hits.filter((x) => x.i === h.i).length !== 1;
+    if (pass) {
+      const rec = hits.find((h) => h.i > toAt);
+      if (!dupe(first) && rec && !dupe(rec)) {
+        add(first.p.s, 'passing_2pt_conversions', 1);
+        add(rec.p.s, 'receiving_2pt_conversions', 1);
+      }
+    } else if (!dupe(first)) add(first.p.s, 'rushing_2pt_conversions', 1);
+  });
+};
 
 const SUM_KEYS = [
   'completions', 'attempts', 'passing_yards', 'passing_tds', 'passing_interceptions', 'sacks_suffered', 'sack_yards_lost', 'carries', 'rushing_yards', 'rushing_tds',
@@ -240,6 +280,7 @@ const normSummary = (d: any, ids: Record<string, string>) => {
       });
     });
   });
+  twoPoints(d, [...byId.values()]);
   const players = [...byId.values()].map((p) => {
     if (!p.pos) p.pos = p.s.pt_att ? 'P' : p.s.attempts ? 'QB' : '';
     if (p.s.attempts || p.s.carries || p.s.receptions || p.s.targets) {
@@ -313,15 +354,22 @@ const loadIds = () => (idsJob ??= dataJson<Record<string, string>>('data/nfl/esp
 /** finals are read once a session; the games in progress on every refresh */
 const finals = new Map<string, ProvGame>();
 const STORE = 'rv-live-finals-v1';
-try {
-  // a finished game never changes: a reload in the same tab reads it from here instead of asking ESPN again
-  if (typeof sessionStorage !== 'undefined') (JSON.parse(sessionStorage.getItem(STORE) ?? '[]') as ProvGame[]).forEach((g) => finals.set(g.espnId, g));
-} catch {
-  /* private window: just fetch */
-}
-const saveFinals = () => {
+let restored = false;
+/** a finished game never changes: it is kept in this browser, so the next visit does not ask ESPN for it again (read lazily: the
+ * edition's storage prefix is installed before the first refresh, not before this module loads) */
+const restoreFinals = () => {
+  if (restored) return;
+  restored = true;
   try {
-    sessionStorage.setItem(STORE, JSON.stringify([...finals.values()]));
+    (JSON.parse(localStorage.getItem(STORE) ?? '[]') as ProvGame[]).forEach((g) => finals.set(g.espnId, g));
+  } catch {
+    /* private window: just fetch */
+  }
+};
+/** keeps only the finals this run still needs (a game the static data caught up with is dropped) */
+const saveFinals = (keep: Set<string>) => {
+  try {
+    localStorage.setItem(STORE, JSON.stringify([...finals.values()].filter((g) => keep.has(g.espnId))));
   } catch {
     /* over quota or unavailable: the next load fetches again */
   }
@@ -361,6 +409,7 @@ const standingsOf = (d: any, season: number): LiveLayer['standings'] => {
 };
 
 const run = async () => {
+  restoreFinals();
   const ids = await loadIds();
   const board = await getJson(`${ESPN}scoreboard`);
   const season: number = board.season?.year ?? new Date().getFullYear();
@@ -373,8 +422,8 @@ const run = async () => {
       ...(st.status === 'fulfilled' ? { standings: standingsOf(st.value, season) } : {}),
     });
   });
-  const { loadGameSeason } = await import('@/utils/nflGames');
-  const statics = await loadGameSeason(season);
+  const { loadStaticGameSeason } = await import('@/utils/nflGames');
+  const statics = await loadStaticGameSeason(season);
   const missing = statics ? [...statics.values()].filter((g) => g.awayScore === undefined && Date.parse(g.date) < Date.now() + dayMs) : [];
   // weeks the static data has no score for, newest first (at most four), besides the scoreboard's own
   const weeks = new Map<string, [number, number]>();
@@ -416,10 +465,7 @@ const run = async () => {
           espnId: r.id, gameId: sg.id, season, week: sg.week, type: sg.type, date: sg.date, away: r.away, home: r.home,
           awayScore: r.as, homeScore: r.hs, ot: r.ot, state: r.state, players, team,
         };
-        if (r.state === 'post') {
-          finals.set(r.id, g);
-          saveFinals();
-        }
+        if (r.state === 'post') finals.set(r.id, g);
         games.push(g);
       } catch {
         /* a failed summary leaves that game out until the next refresh */
@@ -427,6 +473,7 @@ const run = async () => {
     }),
   );
   games.sort((a, b) => a.gameId.localeCompare(b.gameId));
+  saveFinals(new Set(games.filter((g) => g.state === 'post').map((g) => g.espnId)));
   // each provisional QB's completions and attempts already in the static season (Cmp % needs both sides of the ratio)
   const qbBase: Record<string, [number, number]> = {};
   const qbs = new Set(games.flatMap((g) => g.players.filter((p) => p.key?.startsWith('QB:') && p.s.attempts).map((p) => p.key!)));

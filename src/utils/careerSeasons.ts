@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dataResponse } from '@/utils/dataStore';
+import { useLiveLayer } from '@/utils/liveLayer';
+import { overlayCareerSeasons } from '@/utils/liveOverlay';
 
 /**
  * Season-end career lines (public/data/league/career_seasons.json, built by scripts/career_seasons.py from the market
@@ -57,5 +59,7 @@ export const useCareerSeasons = (): CareerSeasonsFile | null | undefined => {
       alive = false;
     };
   }, []);
-  return data;
+  // the season in progress's row with ESPN's finished games added (liveOverlay.ts)
+  const layer = useLiveLayer();
+  return useMemo(() => (data ? overlayCareerSeasons(data, layer) : data), [data, layer]);
 };

@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dataResponse } from '@/utils/dataStore';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { loadScheduleSeason, type ScheduleSeason, type TableRow } from '@/utils/schedule';
 import { openClub } from '@/utils/openClub';
-import { loadGameSeason, type GameDetail } from '@/utils/nflGames';
+import { loadStaticGameSeason, type GameDetail } from '@/utils/nflGames';
+import { useLiveLayer } from '@/utils/liveLayer';
+import { overlayGame, overlayRoster, overlayStandings } from '@/utils/liveOverlay';
 
 /**
  * NFL edition: the club season page's data (scripts/nfl/club_season.py, scripts/nfl/cap.py) and the rules over it.
@@ -82,12 +84,27 @@ export interface ClubSeasonData {
 
 /** undefined while loading; every piece may be null (a season with no file) */
 export const useClubSeason = (abbr: string | undefined, year: number): ClubSeasonData | undefined => {
+  const base = useStaticClubSeason(abbr, year);
+  const layer = useLiveLayer();
+  // ESPN's games over the static season (roster lines, the club's row in the table, the game list): liveOverlay.ts
+  return useMemo(() => {
+    if (!base || !abbr || !layer.games.length) return base;
+    return {
+      ...base,
+      roster: overlayRoster(base.roster, abbr, year, layer),
+      schedule: base.schedule ? overlayStandings(base.schedule, layer) : base.schedule,
+      cell: base.schedule ? overlayStandings(base.schedule, layer).table.find((t) => t.abbr === abbr) ?? base.cell : base.cell,
+      games: base.games ? base.games.map((g) => overlayGame(g, layer)) : base.games,
+    };
+  }, [base, abbr, year, layer]);
+};
+const useStaticClubSeason = (abbr: string | undefined, year: number): ClubSeasonData | undefined => {
   const [v, setV] = useState<ClubSeasonData | undefined>();
   useEffect(() => {
     if (!abbr) return;
     let live = true;
     setV((cur) => (cur && cur.year === year ? cur : undefined));
-    void Promise.all([loadClubRoster(year), loadCap(year), loadScheduleSeason(String(year)), loadGameSeason(year)]).then(([r, cap, schedule, gm]) => {
+    void Promise.all([loadClubRoster(year), loadCap(year), loadScheduleSeason(String(year)), loadStaticGameSeason(year)]).then(([r, cap, schedule, gm]) => {
       if (!live) return;
       const all = gm ? [...gm.values()] : null;
       setV({

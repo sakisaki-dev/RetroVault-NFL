@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dataResponse } from '@/utils/dataStore';
+import { useThisSeasonAll } from '@/utils/thisSeason';
+import { overlayLeaders, type SeasonRaw } from '@/utils/liveOverlay';
 
 /**
  * NFL edition: this season's boards (public/data/league/season_leaders.json, scripts/nfl/season_leaders.py): stat
@@ -31,5 +33,7 @@ export const useSeasonLeaders = (): SeasonLeaders | null | undefined => {
       alive = false;
     };
   }, []);
-  return d;
+  // the boards rebuilt from this season's table once ESPN's games are in it (null/undefined pass through)
+  const raw = useThisSeasonAll();
+  return useMemo(() => (d && raw ? overlayLeaders(d, raw as unknown as SeasonRaw) : d), [d, raw]);
 };

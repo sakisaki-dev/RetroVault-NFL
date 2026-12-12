@@ -6,6 +6,8 @@ import { normalizeLeague } from '@/config/stats';
 import { dataText } from '@/utils/dataStore';
 import { loadPlayerExtras, signatureTeamOf } from '@/utils/playerExtras';
 import { IS_NFL } from '@/config/edition';
+import { useLiveLayer } from '@/utils/liveLayer';
+import { overlayCareer } from '@/utils/liveOverlay';
 import { registerFreeAgents, registerRealNumbers } from '@/utils/gameSprites';
 import { freeAgentEntries } from '@/utils/freeAgentClubs';
 
@@ -173,7 +175,10 @@ const normalizeAndSplit = (data: LeagueData): { careerData: LeagueData; legends:
 };
 
 export const LeagueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [careerData, setCareerData] = useState<LeagueData | null>(null);
+  const [sheetData, setCareerData] = useState<LeagueData | null>(null);
+  // the season's finished games the sheet lacks, added to career totals once (liveOverlay.ts overlayCareer); the sheet itself when none
+  const liveLayer = useLiveLayer();
+  const careerData = useMemo(() => (IS_NFL && sheetData ? overlayCareer(sheetData, liveLayer) : sheetData), [sheetData, liveLayer]);
   const [legends, setLegends] = useState<Player[]>([]);
   // true from the first render: the league sheet is already on its way (the effect below), so a tab never reads "no data" first
   const [isLoading, setIsLoading] = useState(true);

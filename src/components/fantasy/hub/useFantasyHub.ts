@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { loadGameLog, type GameLog } from '@/utils/gameLogs';
+import { useLiveLayer } from '@/utils/liveLayer';
+import { overlayLog } from '@/utils/liveOverlay';
 import {
   FANTASY_IDS, F_SLOTS, SCORING, boardOf, buildBest, candidates, canDraft, canFill, costOf, cpuPick, emptyF, fFilled, isBye,
   lineupFromPicks, onClock, projectWeek, replay, salaryOf, setF, teamPicks,
@@ -57,7 +59,9 @@ const useLogs = (keys: string[]) => {
       live = false;
     };
   }, [sig]);
-  return logs;
+  // a game ESPN has that a log lacks is one more row (the replay of what they scored), until the site's data has it
+  const layer = useLiveLayer();
+  return useMemo(() => new Map([...logs].map(([k, l]) => [k, overlayLog(l, k, layer)] as const)), [logs, layer]);
 };
 
 /** Everything the Fantasy page's sub-pages share: the lineup, locks, removed players, the draft, saved lineups, the projections. */

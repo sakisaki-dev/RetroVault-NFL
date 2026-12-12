@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useThisSeasonAll } from '@/utils/thisSeason';
+import { overlayBoard, type SeasonRaw } from '@/utils/liveOverlay';
 import { dataJson } from '@/utils/dataStore';
 import { findNFLTeam } from '@/utils/nflTeams';
 
@@ -139,7 +141,10 @@ export const useSeasonBoard = (year: number | null): SeasonBoard | null | undefi
       live = false;
     };
   }, [year]);
-  return year == null ? null : v && v.year === year ? v.b : undefined;
+  const raw = useThisSeasonAll();
+  const base = year == null ? null : v && v.year === year ? v.b : undefined;
+  // the season in progress's leaders from the overlaid this-season table (liveOverlay.ts)
+  return useMemo(() => (base && raw ? overlayBoard(base, raw as unknown as SeasonRaw) : base), [base, raw]);
 };
 
 /* ---------------- Black ink ---------------- */

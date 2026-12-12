@@ -2,6 +2,10 @@ import type { GameDetail, GamePlayer, Stat } from '@/utils/nflGames';
 import type { GameLog } from '@/utils/gameLogs';
 import type { ScheduleSeason, TableRow } from '@/utils/schedule';
 import type { LiveLayer, ProvGame } from '@/utils/liveLayer';
+import type { SeasonLeaders } from '@/utils/seasonLeaders';
+import type { SeasonBoard } from '@/utils/seasonBoards';
+import type { RosterRow } from '@/utils/clubSeason';
+import type { LeagueData, Player } from '@/types/player';
 
 /**
  * The pure folds of the live layer (utils/liveLayer.ts): each takes the static object and the layer and returns the static
@@ -80,7 +84,7 @@ const COUNT: Record<string, (s: Stat, pos: string) => number | undefined> = {
   INT: (s, pos) => (pos === 'QB' ? s.passing_interceptions : s.def_interceptions),
 };
 /** counts whose league rank is the biggest value (INT and Sacked for a QB rank fewest first among qualifiers: rank dropped when they move) */
-const RANKED = (label: string, pos: string) => label in COUNT && !(pos === 'QB' && (label === 'INT' || label === 'Sacked'));
+const RANKED = (label: string, pos: string) => (label in COUNT || label === 'Long') && !(pos === 'QB' && (label === 'INT' || label === 'Sacked'));
 const DEC = new Set(['Sacks']);
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
@@ -124,6 +128,7 @@ const computeSeason = (raw: SeasonRaw, layer: LiveLayer): SeasonRaw => {
   if (!delta.size) return clubs === raw.clubs ? raw : { ...raw, clubs };
   const p: SeasonRaw['p'] = { ...raw.p };
   const live = new Set<string>();
+  const changedBy = new Map<string, Set<string>>();
   const pprDelta = (s: Stat) => (s.fantasy_points_ppr ?? 0);
   delta.forEach((d, key) => {
     const pos = key.split(':')[0];
@@ -177,6 +182,7 @@ const computeSeason = (raw: SeasonRaw, layer: LiveLayer): SeasonRaw => {
     }
     p[key] = next;
     live.add(key);
+    changed.forEach((l) => (changedBy.get(pos) ?? changedBy.set(pos, new Set()).get(pos)!).add(l));
   });
   // league ranks: re-rank every counting stat (and PPR) of a position that has a changed player, from the new values
   const copied = new Set<string>();
@@ -199,6 +205,27 @@ const computeSeason = (raw: SeasonRaw, layer: LiveLayer): SeasonRaw => {
           copied.add(k);
         }
         p[k].s[i] = [r[0], r[1], rank, of];
+      });
+    });
+    // a rate (and a QB's INT and Sacked) ranks among the players who qualified in the file (they had a rank); a changed value is
+    // ranked among them again, fewest first for the "low" ones
+    (changedBy.get(pos) ?? new Set<string>()).forEach((label) => {
+      if (RANKED(label, pos)) return;
+      const low = pos === 'QB' && (label === 'INT' || label === 'Sacked');
+      const quals = keys.filter((k) => raw.p[k]?.s.find((r) => r[0] === label)?.[2] != null);
+      const pool = quals.map((k) => p[k].s.find((r) => r[0] === label)?.[1] ?? 0).sort((x, y) => (low ? x - y : y - x));
+      quals.forEach((k) => {
+        const i = p[k].s.findIndex((r) => r[0] === label);
+        if (i < 0) return;
+        const r = p[k].s[i];
+        const v = r[1];
+        const rank = 1 + pool.filter((x) => (low ? x < v : x > v)).length;
+        if (rank === r[2] && pool.length === r[3]) return;
+        if (!copied.has(k)) {
+          p[k] = { ...p[k], s: p[k].s.slice() };
+          copied.add(k);
+        }
+        p[k].s[i] = [r[0], v, rank, pool.length];
       });
     });
     if (pos !== 'K') {
@@ -248,5 +275,248 @@ export const overlayStandings = (season: ScheduleSeason, layer: Pick<LiveLayer, 
   });
   const out = { ...season, table: table.map((r) => (rank.has(r.abbr) ? { ...r, divisionRank: rank.get(r.abbr)! } : r)) };
   tableCache.set(season, { st, out });
+  return out;
+};
+
+/* ---------------- league leaders (season_leaders.json, seasons/<year>.json) ---------------- */
+
+type Entry = SeasonRaw['p'][string];
+const val = (e: Entry, label: string) => e.s.find((r) => r[0] === label)?.[1] ?? 0;
+const nameOfKey = (k: string) => k.slice(k.indexOf(':') + 1);
+/** the top n entries by a label, ties keeping their old order */
+const top = (raw: SeasonRaw, label: string, n: number, old: string[], ok: (pos: string, e: Entry) => boolean = () => true) =>
+  Object.entries(raw.p)
+    .filter(([k, e]) => ok(k.split(':')[0], e) && val(e, label) > 0)
+    .map(([k, e]) => ({ k, e, v: val(e, label), o: old.indexOf(k) < 0 ? 1e9 : old.indexOf(k) }))
+    .sort((a, b) => b.v - a.v || a.o - b.o || a.k.localeCompare(b.k))
+    .slice(0, n);
+
+const leadersCache = new WeakMap<object, { raw: SeasonRaw; out: unknown }>();
+/** this season's boards rebuilt from the overlaid this-season table (every player, so a newcomer to the top is found) */
+export const overlayLeaders = (d: SeasonLeaders, raw: SeasonRaw): SeasonLeaders => {
+  if (!raw.live?.size || d.season !== raw.season) return d;
+  const hit = leadersCache.get(d);
+  if (hit && hit.raw === raw) return hit.out as SeasonLeaders;
+  const keysOf = (rows: { 0: string }[]) => rows.map((r) => r[0]);
+  const n = (b: unknown[]) => b.length || 5;
+  const f = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
+  const L = d.leaders;
+  const leaders = {
+    ...L,
+    passing: top(raw, 'Pass yds', n(L.passing), keysOf(L.passing)).map(({ k, e, v }) => [k, v, `${val(e, 'Pass TD')} TD, ${val(e, 'INT')} INT`]),
+    rushing: top(raw, 'Rush yds', n(L.rushing), keysOf(L.rushing)).map(({ k, e, v }) => [k, v, `${val(e, 'Rush TD')} TD`]),
+    receiving: top(raw, 'Rec yds', n(L.receiving), keysOf(L.receiving)).map(({ k, e, v }) => [k, v, `${val(e, 'Rec')} rec, ${val(e, 'Rec TD')} TD`]),
+    sacks: top(raw, 'Sacks', n(L.sacks), keysOf(L.sacks)).map(({ k, e, v }) => [k, v, `${e.g} games`]),
+    interceptions: top(raw, 'INT', n(L.interceptions), keysOf(L.interceptions), (pos) => pos !== 'QB').map(({ k, e, v }) => [k, v, `${val(e, 'Pass def')} passes defended`]),
+  } as SeasonLeaders['leaders'];
+  const ext = d as unknown as Record<string, [string, number, string][]>;
+  const extra: Record<string, unknown> = {};
+  if (ext.kicking) extra.kicking = top(raw, 'FG made', n(ext.kicking), keysOf(ext.kicking), (pos) => pos === 'K').map(({ k, e, v }) => [k, v, `${v}/${val(e, 'FG att')}, long ${val(e, 'Long')}, ${val(e, 'XP')} XP`]);
+  if (ext.kickingPct) {
+    const old = keysOf(ext.kickingPct);
+    extra.kickingPct = Object.entries(raw.p)
+      .filter(([k, e]) => k.startsWith('K:') && e.s.find((r) => r[0] === 'FG %')?.[2] != null)
+      .map(([k, e]) => ({ k, e, v: val(e, 'FG %'), o: old.indexOf(k) < 0 ? 1e9 : old.indexOf(k) }))
+      .sort((a, b) => b.v - a.v || a.o - b.o)
+      .slice(0, n(ext.kickingPct))
+      .map(({ k, e, v }) => [k, v, `${val(e, 'FG made')}/${val(e, 'FG att')}`]);
+  }
+  const ppr = (k: string) => raw.p[k]?.ppr;
+  const fantasy = Object.entries(raw.p)
+    .filter(([k, e]) => e.ppr && /^(QB|RB|WR|TE):/.test(k))
+    .map(([k, e]) => ({ k, t: e.ppr![0], pg: e.ppr![1] }))
+    .sort((a, b) => b.t - a.t || a.k.localeCompare(b.k))
+    .slice(0, n(d.fantasy))
+    .map(({ k, t, pg }) => [k, t, `${f(pg)} a game`]);
+  const rookies = {
+    ...d.rookies,
+    offense: d.rookies.offense
+      .filter((r) => ppr(r[0]))
+      .map((r) => ({ k: r[0], t: ppr(r[0])![0], g: raw.p[r[0]].g }))
+      .sort((a, b) => b.t - a.t)
+      .map(({ k, t, g }) => [k, t, `${f(t)} PPR points, ${g} games`]),
+  };
+  const out = { ...d, ...extra, leaders, fantasy, rookies, through: Math.max(d.through, raw.week) } as unknown as SeasonLeaders;
+  leadersCache.set(d, { raw, out });
+  return out;
+};
+
+const BOARD_LABEL: Record<string, [string, ((pos: string) => boolean)?]> = {
+  pyds: ['Pass yds'], ptd: ['Pass TD'], ryds: ['Rush yds'], rtd: ['Rush TD'], rec: ['Rec'], recyds: ['Rec yds'], rectd: ['Rec TD'],
+  tkl: ['Tackles'], sck: ['Sacks'], int: ['INT', (pos) => pos !== 'QB'], fgm: ['FG made'],
+};
+const boardCache = new WeakMap<object, { raw: SeasonRaw; out: SeasonBoard }>();
+/** The season in progress's league leaders (black ink boards), from the overlaid table */
+export const overlayBoard = (b: SeasonBoard, raw: SeasonRaw): SeasonBoard => {
+  if (b.complete || b.season !== raw.season || !raw.live?.size) return b;
+  const hit = boardCache.get(b);
+  if (hit && hit.raw === raw) return hit.out;
+  const leaders: SeasonBoard['leaders'] = { ...b.leaders };
+  Object.entries(BOARD_LABEL).forEach(([id, [label, ok]]) => {
+    const old = b.leaders[id];
+    if (!old) return;
+    leaders[id] = top(raw, label, old.length, old.map((r) => r[0] ?? ''), ok ? (pos) => ok(pos) : undefined).map(({ k, e, v }) => {
+      const was = old.find((r) => r[0] === k);
+      return was ? [k, was[1], was[2], was[3], v, e.g] : [k, nameOfKey(k), k.split(':')[0], e.c, v, e.g];
+    }) as SeasonBoard['leaders'][string];
+  });
+  const out = { ...b, leaders };
+  boardCache.set(b, { raw, out });
+  return out;
+};
+
+/* ---------------- a club's season roster lines (clubseason/<year>.json) ---------------- */
+
+const ROSTER: Record<string, (s: Stat) => number | undefined> = {
+  g: () => 1, tkl: (s) => (s.def_tackles_solo !== undefined ? s.def_tackles_solo + (s.def_tackle_assists ?? 0) : undefined), sck: (s) => s.def_sacks, dint: (s) => s.def_interceptions,
+  pd: (s) => s.def_pass_defended, ryds: (s) => s.rushing_yards, car: (s) => s.carries, rtd: (s) => s.rushing_tds, rec: (s) => s.receptions, recyds: (s) => s.receiving_yards,
+  rectd: (s) => s.receiving_tds, att: (s) => s.attempts, cmp: (s) => s.completions, pyds: (s) => s.passing_yards, ptd: (s) => s.passing_tds, pint: (s) => s.passing_interceptions,
+  kr: (s) => s.kickoff_returns, kry: (s) => s.kickoff_return_yards, pr: (s) => s.punt_returns, pry: (s) => s.punt_return_yards, fgm: (s) => s.fg_made, fga: (s) => s.fg_att,
+  xpm: (s) => s.pat_made, xpa: (s) => s.pat_att,
+};
+const rosterCache = new WeakMap<RosterRow[], { layer: LiveLayer; abbr: string; out: RosterRow[] }>();
+const normClub = (a: string) => (a === 'LA' ? 'LAR' : a);
+/** A club's roster rows with the provisional games of that club added (one game, one row, once) */
+export const overlayRoster = (rows: RosterRow[] | null, abbr: string, season: number, layer: LiveLayer): RosterRow[] | null => {
+  if (!rows) return rows;
+  const games = layer.games.filter((g) => g.season === season && g.type === 'REG' && (normClub(g.away) === normClub(abbr) || normClub(g.home) === normClub(abbr)));
+  if (!games.length) return rows;
+  const hit = rosterCache.get(rows);
+  if (hit && hit.layer === layer && hit.abbr === abbr) return hit.out;
+  const side = (g: ProvGame) => (normClub(g.away) === normClub(abbr) ? 0 : 1);
+  const out = rows.map((r) => {
+    let next: RosterRow | null = null;
+    games.forEach((g) =>
+      g.players.forEach((p) => {
+        if (p.key !== r.k || p.side !== side(g)) return;
+        next ??= { ...r };
+        Object.entries(ROSTER).forEach(([f, fn]) => {
+          const dv = fn(p.s);
+          if (dv) (next as unknown as Record<string, number>)[f] = ((next as unknown as Record<string, number>)[f] ?? 0) + dv;
+        });
+      }),
+    );
+    return next ?? r;
+  });
+  rosterCache.set(rows, { layer, abbr, out });
+  return out;
+};
+
+/* ---------------- career totals (the league sheet) ---------------- */
+
+const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+const careerAdd = (p: Player, tot: Stat, n: number): Player => {
+  const o = { ...p } as Record<string, unknown>;
+  const add = (f: string, v: number | undefined) => v && num(o[f]) && (o[f] = (o[f] as number) + v);
+  add('games', n);
+  switch (p.position) {
+    case 'QB':
+      add('attempts', tot.attempts); add('completions', tot.completions); add('passYds', tot.passing_yards); add('passTD', tot.passing_tds);
+      add('interceptions', tot.passing_interceptions); add('sacks', tot.sacks_suffered); add('rushAtt', tot.carries); add('rushYds', tot.rushing_yards); add('rushTD', tot.rushing_tds);
+      break;
+    case 'RB':
+    case 'WR':
+    case 'TE':
+      add('rushAtt', tot.carries); add('rushYds', tot.rushing_yards); add('rushTD', tot.rushing_tds);
+      add('receptions', tot.receptions); add('recYds', tot.receiving_yards); add('recTD', tot.receiving_tds);
+      if (tot.targets) { add('targets', tot.targets); add('targetRec', tot.receptions); }
+      break;
+    case 'LB':
+    case 'DB':
+    case 'DL':
+      add('tackles', (tot.def_tackles_solo ?? 0) + (tot.def_tackle_assists ?? 0)); add('interceptions', tot.def_interceptions); add('sacks', tot.def_sacks);
+      add('tfl', tot.def_tackles_for_loss); add('passesDefended', tot.def_pass_defended);
+      break;
+    case 'K':
+      add('fgMade', tot.fg_made); add('fgAtt', tot.fg_att); add('xpMade', tot.pat_made); add('xpAtt', tot.pat_att);
+      break;
+    default:
+  }
+  return o as unknown as Player;
+};
+const careerCache = new WeakMap<LeagueData, { sig: string; out: LeagueData }>();
+/**
+ * Career totals with the season's finished games the sheet lacks added once. The sheet's career sums equal the sum of the
+ * player's regular-season game-log rows (checked: 939 of 939), so the same dedupe key applies: a regular-season final the static
+ * game file has no score for. Games in progress are not added to a career (a career changes when a game ends). Ratings and
+ * everything derived from them (True Talent, Legacy) stay the sheet's.
+ */
+export const overlayCareer = (data: LeagueData, layer: LiveLayer): LeagueData => {
+  const games = layer.games.filter((g) => g.state === 'post' && g.type === 'REG');
+  if (!games.length) return data;
+  const sig = games.map((g) => g.espnId).join(',');
+  const hit = careerCache.get(data);
+  if (hit && hit.sig === sig) return hit.out;
+  const by = new Map<string, { n: number; s: Stat }>();
+  games.forEach((g) =>
+    g.players.forEach((p) => {
+      if (!p.key) return;
+      const d = by.get(p.key) ?? { n: 0, s: {} };
+      d.n += 1;
+      Object.entries(p.s).forEach(([k, v]) => (d.s[k] = (d.s[k] ?? 0) + v));
+      by.set(p.key, d);
+    }),
+  );
+  const out = { ...data } as LeagueData;
+  (['quarterbacks', 'runningbacks', 'widereceivers', 'tightends', 'offensiveline', 'linebackers', 'defensivebacks', 'defensiveline', 'kickers'] as const).forEach((k) => {
+    (out[k] as Player[]) = (data[k] as Player[]).map((p) => {
+      const d = p.status === 'Active' ? by.get(`${p.position}:${p.name}`) : undefined;
+      return d ? careerAdd(p, d.s, d.n) : p;
+    });
+  });
+  careerCache.set(data, { sig, out });
+  return out;
+};
+
+/* ---------------- season-end career lines (career_seasons.json) ---------------- */
+
+const CS_FIELD: Record<string, (s: Stat, pos: string) => number | undefined> = {
+  g: () => 1, yds: (s, pos) => (pos === 'QB' ? s.passing_yards : s.receiving_yards), td: (s, pos) => (pos === 'QB' ? s.passing_tds : s.receiving_tds),
+  int: (s, pos) => (pos === 'QB' ? s.passing_interceptions : s.def_interceptions), ryds: (s) => s.rushing_yards, rtd: (s) => s.rushing_tds, rec: (s) => s.receptions,
+  recyds: (s) => s.receiving_yards, rectd: (s) => s.receiving_tds, tkl: (s) => (s.def_tackles_solo !== undefined ? s.def_tackles_solo + (s.def_tackle_assists ?? 0) : undefined),
+  sck: (s) => s.def_sacks, fgm: (s) => s.fg_made, fga: (s) => s.fg_att, xpm: (s) => s.pat_made, xpa: (s) => s.pat_att,
+};
+interface CsFile {
+  seasons: number[];
+  fields: Record<string, string[]>;
+  players: Record<string, { from: number; rows: (unknown[] | null)[] }>;
+}
+const csCache = new WeakMap<object, { sig: string; out: unknown }>();
+/** The season in progress's row of a player's season-end lines (his career totals now) gets the season's finished games added once. */
+export const overlayCareerSeasons = <T extends CsFile>(file: T, layer: LiveLayer): T => {
+  const games = layer.games.filter((g) => g.state === 'post' && g.type === 'REG' && g.season === file.seasons[file.seasons.length - 1]);
+  if (!games.length) return file;
+  const sig = games.map((g) => g.espnId).join(',');
+  const hit = csCache.get(file);
+  if (hit && hit.sig === sig) return hit.out as T;
+  const players = { ...file.players };
+  const by = new Map<string, { n: number; s: Stat }>();
+  games.forEach((g) =>
+    g.players.forEach((p) => {
+      if (!p.key || !players[p.key]) return;
+      const d = by.get(p.key) ?? { n: 0, s: {} };
+      d.n += 1;
+      Object.entries(p.s).forEach(([k, v]) => (d.s[k] = (d.s[k] ?? 0) + v));
+      by.set(p.key, d);
+    }),
+  );
+  by.forEach((d, key) => {
+    const pl = players[key];
+    const pos = key.split(':')[0];
+    const group = pos === 'DL' || pos === 'LB' || pos === 'DB' ? 'DEF' : pos;
+    const fields = file.fields[group];
+    const last = pl.rows[pl.rows.length - 1];
+    if (!fields || !last || pl.from + pl.rows.length - 1 !== file.seasons[file.seasons.length - 1]) return;
+    const row = last.slice();
+    fields.forEach((f, i) => {
+      const fn = CS_FIELD[f];
+      const dv = fn ? (f === 'g' ? d.n : fn(d.s, pos)) : undefined;
+      const at = 5 + i;
+      if (dv && typeof row[at] === 'number') row[at] = (row[at] as number) + dv;
+    });
+    players[key] = { ...pl, rows: [...pl.rows.slice(0, -1), row] };
+  });
+  const out = { ...file, players };
+  csCache.set(file, { sig, out });
   return out;
 };
