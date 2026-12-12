@@ -514,6 +514,10 @@
   color: hsl(var(--foreground) / 0.8);
   transition: color 150ms, background-color 150ms;
 }
+/* hideClose: the attribute alone lost to display: grid above, so a hidden X still showed */
+.dlg-x[hidden] {
+  display: none;
+}
 .dlg-x:hover {
   color: hsl(var(--foreground));
   background: hsl(var(--muted) / 0.5);

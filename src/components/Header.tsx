@@ -246,6 +246,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
             <button
               type="button"
               onClick={openQuickSearch}
+              data-qs-origin
               aria-label="Look up a player or club (Command K)"
               title="Search (⌘K)"
               className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-night/60 max-sm:hidden text-muted-foreground transition-colors hover:border-gold/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"

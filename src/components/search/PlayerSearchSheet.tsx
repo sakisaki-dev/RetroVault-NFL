@@ -233,18 +233,27 @@ interface ListProps {
  * a row that was already there and moved glides from its old spot to the new one, and rows that are new drop in one
  * after another (the first ones after the window has grown, on open). Transform and opacity animations only (WAAPI),
  * keyed by data-k; offsetTop ignores transforms, so an animation in flight never skews the next measure.
+ * The desktop search (QuickPlayerSearch) uses it too, on cmdk items keyed by data-value, with a shorter open delay.
  */
-const usePlaces = (box: { current: HTMLElement | null }) => {
+export const usePlaces = (
+  box: { current: HTMLElement | null },
+  { sel = 'li[data-k]', keyOf = (li: HTMLElement) => li.dataset.k ?? '', openDelay = 320 }: { sel?: string; keyOf?: (el: HTMLElement) => string; openDelay?: number } = {},
+) => {
   const prev = useRef<Map<string, number> | null>(null);
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el) return;
+    // Gone (a closed dialog): the next open cascades in again
+    if (!el) {
+      prev.current = null;
+      return;
+    }
     const now = new Map<string, number>();
     const calm = reducedMotion();
     const opening = prev.current == null;
     let fresh = 0;
-    el.querySelectorAll<HTMLElement>('li[data-k]').forEach((li) => {
-      const k = li.dataset.k!;
+    el.querySelectorAll<HTMLElement>(sel).forEach((li) => {
+      const k = keyOf(li);
+      if (!k) return;
       const top = li.offsetTop;
       now.set(k, top);
       if (calm || typeof li.animate !== 'function') return;
@@ -254,7 +263,7 @@ const usePlaces = (box: { current: HTMLElement | null }) => {
         if (i < 14)
           li.animate([{ opacity: 0, transform: 'translate3d(0, -12px, 0)' }, { opacity: 1, transform: 'none' }], {
             duration: 420,
-            delay: (opening ? 320 : 0) + i * 55,
+            delay: (opening ? openDelay : 0) + i * 55,
             easing: 'cubic-bezier(0.3, 0.1, 0.1, 1)',
             fill: 'backwards',
           });

@@ -1,12 +1,12 @@
 import { displayName, firstAndLast } from '@/utils/displayName';
 import { Fragment, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Clock, Radar, Radio, Search, Shield, Sparkles, Star, GraduationCap } from 'lucide-react';
+import { Clock, Radar, Radio, Search, Shield, Sparkles, Star, GraduationCap, X } from 'lucide-react';
 import InLeague from '@/components/InLeague';
 import { RookieBadge } from '@/components/rookie/Rookie';
 import type { Player, Position } from '@/types/player';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { playerKey } from '@/config/ovr';
 import { isHallOfFamer } from '@/config/stats';
@@ -35,7 +35,7 @@ import { isPhone, usePhone } from '@/hooks/usePhone';
 import { buildSearchIndex, pooledIndex, pooledPlayers, pushRecent, readRecent, searchPlayersScored } from '@/utils/playerSearch';
 import { IS_NFL } from '@/config/edition';
 import { PEEK_ACTION_EVENT, peekProps } from '@/components/peek/peekProps';
-import PlayerSearchSheet, { type SheetGroup } from './search/PlayerSearchSheet';
+import PlayerSearchSheet, { usePlaces, type SheetGroup } from './search/PlayerSearchSheet';
 import './quickSearch.css';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { QUICK_SEARCH_EVENT, openQuickSearch } from '@/utils/quickSearchEvent';
@@ -352,6 +352,25 @@ const QuickSearchDialog = () => {
     const id = requestAnimationFrame(toTop);
     return () => cancelAnimationFrame(id);
   }, [deferredQuery, meetings.length, clubs.length, schools.length, pos]);
+  // Results drop in one after another and glide to their new places as the query changes (as on phones)
+  usePlaces(listRef, { sel: '[cmdk-item]', keyOf: (el) => el.getAttribute('data-value') ?? '', openDelay: 200 });
+  // The window grows out of the header's search button and shrinks back into it (quickSearch.css .qs-root):
+  // its scale origin is that button's centre, measured once per open against the window's untransformed box
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const placed = useRef(false);
+  const originRef = useRef((node: HTMLDivElement | null) => {
+    if (!node) {
+      placed.current = false;
+      return;
+    }
+    if (placed.current) return;
+    placed.current = true;
+    const btn = [...document.querySelectorAll<HTMLElement>('[data-qs-origin]')].map((b) => b.getBoundingClientRect()).find((r) => r.width > 0);
+    const left = node.offsetLeft - node.offsetWidth / 2; // left: 50% with translate-x -50%
+    const ox = btn ? btn.left + btn.width / 2 - left : node.offsetWidth / 2;
+    const oy = btn ? btn.top + btn.height / 2 - node.offsetTop : -40;
+    node.style.transformOrigin = `${Math.round(ox)}px ${Math.round(oy)}px`;
+  }).current;
 
   const activePlayer = active.startsWith('team ') || active.startsWith('game ') || active.startsWith('school ') ? null : byKey.get(active)?.p ?? groups[0]?.players[0] ?? null;
 
@@ -501,7 +520,15 @@ const QuickSearchDialog = () => {
   return (
     <>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent data-peek-ok className="qs-root top-[6%] max-h-[calc(var(--safe-h)-3rem)] w-[calc(100vw-1rem)] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 sm:top-[8%]">
+        <DialogContent
+          ref={originRef}
+          hideClose
+          // The close button now leads the header: open on the field, not on it
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            inputRef.current?.focus();
+          }}
+          data-peek-ok className="qs-root top-[6%] max-h-[calc(var(--safe-h)-3rem)] w-[calc(100vw-1rem)] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 sm:top-[8%]">
           <DialogTitle className="sr-only">Look up a player</DialogTitle>
           <Command
             shouldFilter={false}
@@ -528,13 +555,18 @@ const QuickSearchDialog = () => {
           >
             {/* Header: broadcast-style search bar */}
             <div className="qs-head border-b border-line">
-              <div className="flex items-center gap-2 px-4 pr-12 pt-3">
+              <div className="flex items-center gap-2 py-1 pl-4 pr-2">
                 <span className="font-pixel text-[9px] uppercase text-gold">Retro Vault · Scouting desk</span>
                 <span className="ml-auto hidden font-pixel text-[8px] uppercase text-muted-foreground sm:inline">
-                  {league.length} league · {legends.length} NFL
+                  {league.length} league{legends.length > 0 && ` · ${legends.length} NFL`}
                 </span>
+                <DialogClose className="qs-x ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-panel-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:ml-2">
+                  <X className="h-4 w-4" aria-hidden="true" />
+                  <span className="sr-only">Close</span>
+                </DialogClose>
               </div>
               <CommandInput
+                ref={inputRef}
                 value={query}
                 onValueChange={onQuery}
                 placeholder="Who are we scouting? A player or a club"
