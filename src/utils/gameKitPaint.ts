@@ -448,6 +448,22 @@ const mirrorKeepNumber = (px: Uint8ClampedArray, w: number, h: number, inkHint?:
   }
 };
 
+/**
+ * The kit and number pass on raw RGBA pixels (in place), no canvas: `paint` "Vikings<Falcons" repaints a file drawn in
+ * the Falcons' kit into the Vikings' (repaintPixels), plain "Vikings" paints a neutral (paintPixels); then his real
+ * number in `numberClub`'s colours (numberize). `file` is the sprite's file name or URL (its pose). Shared by
+ * processSprite and scripts/widget_sprite_picks.ts, so the widget's pre-scaled sprites wear the same kit as the site's.
+ */
+export const kitPixels = (px: Uint8ClampedArray, w: number, h: number, file: string, paint?: string, number?: number, numberClub?: string): number | undefined => {
+  if (paint) {
+    // "Vikings<Falcons": his file is the Falcons kit, shown in the Vikings' (repaintPixels); plain "Vikings": a neutral
+    const [to, from] = paint.split('<');
+    if (from) repaintPixels(px, w, h, from, to, Number(/_p(\d)\.png/.exec(file)?.[1] ?? 1));
+    else paintPixels(px, w, h, to);
+  }
+  return number !== undefined && numberClub ? numberize(px, w, h, number, numberClub, paint?.split('<')[1]) : undefined;
+};
+
 export interface SpriteJob {
   /** NFL edition: draw the figure as a silhouette with this game face template's head outline (a file URL; silhouetteize) */
   silhouette?: string;
@@ -535,14 +551,7 @@ const slotFor = (src: string, job: SpriteJob): Slot | null => {
     if (!ctx) return src;
     ctx.drawImage(img, 0, 0);
     const data = ctx.getImageData(0, 0, w, h);
-    if (job.paint) {
-      // "Vikings<Falcons": his file is the Falcons kit, shown in the Vikings' (repaintPixels); plain "Vikings": a neutral
-      const [to, from] = job.paint.split('<');
-      if (from) repaintPixels(data.data, w, h, from, to, Number(/_p(\d)\.png/.exec(src)?.[1] ?? 1));
-      else paintPixels(data.data, w, h, to);
-    }
-    let inkHint: number | undefined;
-    if (num !== undefined) inkHint = numberize(data.data, w, h, num, job.numberClub!, job.paint?.split('<')[1]);
+    const inkHint = kitPixels(data.data, w, h, src, job.paint, num, job.numberClub);
     if (job.silhouette && headImg) {
       const hc = document.createElement('canvas');
       hc.width = 64;

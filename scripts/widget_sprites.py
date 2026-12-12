@@ -11,7 +11,8 @@ Same source and rules as the site (src/components/GameSprite.tsx), nothing re-de
   the club, else the neutral kit to paint, stand-ins for players the save lacks, assigned looks, his role's pose) and
   bodyFor (src/config/bodyTypes.ts) on public/private-sprites/nfl/index.json and public/data/sprites.json
 * the kit colours: the same script hands over gameKitPaint.ts paletteFor for every club
-* the pixels: paint and reshape below are line-for-line ports of gameKitPaint.ts paintPixels and reshape
+* the pixels: paint and reshape below are line-for-line ports of gameKitPaint.ts paintPixels and reshape; a file the
+  save drew in another club's kit (paint "Vikings<Falcons") goes through the site's own kitPixels in node (repainted)
 
 Every file is normalised to one anchor: the figure's centre line on x 31.5 and his feet on row 58 of the 64 frame, so
 the widget places any sprite the same way. Output is deterministic (same input, same bytes); files no longer named are
@@ -19,6 +20,7 @@ deleted.
 """
 from __future__ import annotations
 
+import base64
 import json
 import re
 import subprocess
@@ -36,6 +38,7 @@ import jersey_numbers as J  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 NFL = ROOT / "public" / "private-sprites" / "nfl"
 LOOKS = ROOT / "public" / "data" / "sprites.json"
+EXTRAS = ROOT / "public" / "data" / "player-extras.json"  # realNumbers (the NFL edition's player-extras)
 OUT = ROOT / "public" / "data" / "widget-sprites"
 URL = "data/widget-sprites/"  # relative to the site root (the widget prefixes raw GitHub's public/ or the Pages site)
 SCALE = 4
@@ -50,8 +53,8 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
-def site_rules(jobs: list[dict]) -> tuple[dict, list]:
-    """The site's picks and kit palettes for these jobs (scripts/widget_sprite_picks.ts, bundled with esbuild)."""
+def _node_rules(payload: dict) -> dict:
+    """Runs scripts/widget_sprite_picks.ts (bundled with esbuild) on one JSON payload."""
     esbuild = ROOT / "node_modules" / ".bin" / "esbuild"
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "picks.cjs"
@@ -59,11 +62,35 @@ def site_rules(jobs: list[dict]) -> tuple[dict, list]:
                         f"--alias:@={ROOT / 'src'}", '--define:import.meta.env.BASE_URL="/"', "--define:import.meta.env.DEV=false",
                         '--define:import.meta.env.VITE_EDITION="nfl"', f"--outfile={out}",
                         "--log-level=error"], check=True, cwd=ROOT)
-        payload = json.dumps({"index": json.loads((NFL / "index.json").read_text()),
-                              "looks": json.loads(LOOKS.read_text()) if LOOKS.exists() else {}, "jobs": jobs})
-        res = subprocess.run(["node", str(out)], input=payload, capture_output=True, text=True, check=True, cwd=ROOT)
-    data = json.loads(res.stdout)
+        base = {"index": json.loads((NFL / "index.json").read_text()),
+                "looks": json.loads(LOOKS.read_text()) if LOOKS.exists() else {},
+                "numbers": json.loads(EXTRAS.read_text()).get("realNumbers", {}) if EXTRAS.exists() else {}}
+        res = subprocess.run(["node", str(out)], input=json.dumps({**base, **payload}), capture_output=True, text=True,
+                             check=True, cwd=ROOT)
+    return json.loads(res.stdout)
+
+
+def site_rules(jobs: list[dict]) -> tuple[dict, list]:
+    """The site's picks and kit palettes for these jobs (scripts/widget_sprite_picks.ts)."""
+    data = _node_rules({"jobs": jobs})
     return data["palettes"], data["picks"]
+
+
+def repainted(picks: list[dict]) -> list[list]:
+    """Picks whose file is another club's kit (paint "Vikings<Falcons"): the site's own kitPixels (gameKitPaint.ts
+    repaintPixels, then his real number) run on the file's pixels; returns each one's RGBA pixel list."""
+    if not picks:
+        return []
+    jobs = []
+    for p in picks:
+        img = Image.open(NFL / p["file"]).convert("RGBA")
+        jobs.append({"file": p["file"], "w": img.width, "h": img.height, "rgba": base64.b64encode(img.tobytes()).decode(),
+                     "paint": p["paint"], "number": p.get("number"), "numberClub": p.get("numberClub")})
+    out = []
+    for j, b in zip(jobs, _node_rules({"pixels": jobs})["pixels"]):
+        raw = base64.b64decode(b)
+        out.append([tuple(raw[i:i + 4]) for i in range(0, len(raw), 4)])
+    return out
 
 
 def paint(px: list, w: int, h: int, pal: dict):
@@ -118,13 +145,15 @@ def reshape(cur: list, w: int, h: int, cx: float, foot: int, rows: int, cols: in
     return cur
 
 
-def figure(pick: dict, palettes: dict) -> Image.Image:
-    """The sprite as GameSprite draws it (painted, reshaped), moved onto the normalised anchor, 64 x 64."""
+def figure(pick: dict, palettes: dict, px: list | None = None) -> Image.Image:
+    """The sprite as GameSprite draws it (painted, reshaped), moved onto the normalised anchor, 64 x 64. `px`: pixels
+    already repainted from another club's kit (repainted)."""
     img = Image.open(NFL / pick["file"]).convert("RGBA")
     w, h = img.size
-    px = list(img.getdata())
-    if pick.get("paint") and pick["paint"] in palettes:
-        paint(px, w, h, palettes[pick["paint"]])
+    if px is None:
+        px = list(img.getdata())
+        if pick.get("paint") and pick["paint"] in palettes:
+            paint(px, w, h, palettes[pick["paint"]])
     if pick["rows"] or pick["cols"]:
         px = reshape(px, w, h, pick["cx"], pick["foot"], pick["rows"], pick["cols"])
     src = Image.new("RGBA", (w, h))
@@ -174,11 +203,14 @@ class SpriteSet:
         written = set()
         if names:
             palettes, picks = site_rules([{k: self.jobs[n][k] for k in ("key", "club", "action")} for n in names])
-            for n, pick in zip(names, picks):
+            # a file drawn in another club's kit is repainted by the site's code, never shown in the old club's kit
+            other = [i for i, p in enumerate(picks) if p and "<" in (p.get("paint") or "") and (NFL / p["file"]).exists()]
+            other_px = dict(zip(other, repainted([picks[i] for i in other])))
+            for i, (n, pick) in enumerate(zip(names, picks)):
                 if not pick or not (NFL / pick["file"]).exists():
                     result[URL + n] = None
                     continue
-                img = figure(pick, palettes)
+                img = figure(pick, palettes, other_px.get(i))
                 v = self.jobs[n]["variant"]
                 if v == "left":
                     # x -> 63 - x keeps the centre line on 31.5; his number is put back the right way round
