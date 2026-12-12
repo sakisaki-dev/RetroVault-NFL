@@ -19,7 +19,8 @@ import { sitePos } from '../gameModel';
 import { FORMATION, absOf, fx, fy, lampOf, manX, sameClub, situationOf, spotLabel, type Situation } from './liveField';
 import { playFx, type PlayFx, type Pt } from './playFx';
 import type { LiveForGame } from './useLiveForGame';
-import { DriveTracker, PlayFeed, Quarters, ScoreBug, Scoring, TeamStats, WinChart } from './LivePanels';
+import { DriveTracker, PlayFeed, Quarters, ScoreBug, Scoring, WinChart, teamMoves } from './LivePanels';
+import { MoveList, Ticket, VersusStage, type Fig } from '../concept/Concept';
 import { currentDrivePlays, gainOf, playTone } from './liveModel';
 import { turfFor, useLiveFieldArt } from './fieldArtFull';
 import { MAX_ZOOM, useFieldZoom } from './useFieldZoom';
@@ -457,6 +458,40 @@ const Leaders = ({ g, d, season, siteKey, i, wide }: { g: LiveGame; d: LiveDetai
   );
 };
 
+/* ---------------- concept A + B live: the versus stage with the live score, the torn stub, the move list ---------------- */
+
+const LiveFaceOff = ({ g, lg, d, siteKey }: { g: GameDetail; lg: LiveGame; d: LiveDetail | undefined; siteKey: ReturnType<typeof useSiteKey> }) => {
+  const L = leadersOf(lg, d);
+  const fig = (abbr: string): Fig | undefined => {
+    const l = (L[abbr] ?? []).find((x) => x.cat === 'passing') ?? L[abbr]?.[0];
+    return l ? { name: l.name, pos: sitePos(l.pos), key: siteKey(l.name, l.pos) } : undefined;
+  };
+  const q = periodLabel(lg);
+  const status = `${q} · ${lg.clock || '0:00'}`;
+  const lead = lg.away.score === lg.home.score ? null : lg.away.score > lg.home.score ? 0 : 1;
+  const moves = teamMoves(lg, d);
+  return (
+    <div className="cx-duo">
+      <VersusStage
+        away={lg.away.abbr}
+        home={lg.home.abbr}
+        season={g.season}
+        tag={`Live · ${status}`}
+        live
+        score={{ a: lg.away.score, h: lg.home.score, lead }}
+        sub={lg.sit?.dd ? `${nick(lg.sit.poss)} ball · ${lg.sit.dd}${spotLabel(lg) ? ` at ${spotLabel(lg)}` : ''}` : undefined}
+        figs={[fig(lg.away.abbr), fig(lg.home.abbr)]}
+        strips={[`${lg.away.name}${lg.away.rec ? ` · ${lg.away.rec}` : ' · away'}`, `${lg.home.name}${lg.home.rec ? ` · ${lg.home.rec}` : ' · home'}`]}
+        night
+      />
+      <div className="cx-col">
+        <Ticket g={g} mode="stub" status={`Live · ${status}`} />
+        {moves.length > 0 && <MoveList away={lg.away.abbr} home={lg.home.abbr} rows={moves} title="Team stats" className="cx-grow" />}
+      </div>
+    </div>
+  );
+};
+
 /* ---------------- the view ---------------- */
 
 const LiveGameView = ({ g, live, kicker }: { g: GameDetail; live: LiveForGame; kicker: string }) => {
@@ -474,6 +509,7 @@ const LiveGameView = ({ g, live, kicker }: { g: GameDetail; live: LiveForGame; k
     <div className="lv" style={style} aria-label={`${lg.away.name} at ${lg.home.name}, live`}>
       <Hero g={lg} d={detail} kicker={`NFL · ${kicker}`} />
       <ScoreBug g={lg} d={detail} />
+      <LiveFaceOff g={g} lg={lg} d={detail} siteKey={siteKey} />
       <Field g={lg} d={detail} season={g.season} />
       {!hasPlays && !hasWp && <p className="lv-wait">The game feed is still filling in. The win chart, drives and play by play appear when ESPN posts them.</p>}
       <section className="lv-grid" aria-label="Game panels">
@@ -485,8 +521,7 @@ const LiveGameView = ({ g, live, kicker }: { g: GameDetail; live: LiveForGame; k
         <DriveTracker g={lg} d={detail} i={2} />
         <PlayFeed g={lg} d={detail} i={3} wide={!hasScoring} />
         <Scoring g={lg} d={detail} i={4} wide={!hasPlays} />
-        <TeamStats g={lg} d={detail} i={6} wide={!hasLeaders} />
-        <Leaders g={lg} d={detail} season={g.season} siteKey={siteKey} i={7} wide={!hasStats} />
+        <Leaders g={lg} d={detail} season={g.season} siteKey={siteKey} i={7} wide />
       </section>
     </div>
   );

@@ -25,6 +25,9 @@ import { clubVars, clubPlate, SectionHeader, Marquee, PixelPanel, PixelChip, Clu
 import { Performers } from './GamePerformers';
 import { useLiveForGame } from './live/useLiveForGame';
 import { PixelCup } from '../frontoffice/PixelCup';
+import { leadsOf } from './concept/leads';
+import { useThisSeasonAll } from '@/utils/thisSeason';
+import { MoveList, Ticket, VersusStage, type Fig, type MoveRow } from './concept/Concept';
 import './game.css';
 import './gameStage.css';
 import './gameKit.css';
@@ -84,14 +87,34 @@ const isNight = (g: GameDetail) => g.type === 'SB' || (!!g.time && parseInt(g.ti
 
 /* ---------------- recap, comparison, stars ---------------- */
 
-const Recap = ({ g }: { g: GameDetail }) => {
+const Recap = ({ g, link }: { g: GameDetail; link: Linker }) => {
   const lines = recapOf(g);
   if (!lines.length) return null;
+  const w = winnerOf(g);
+  const as = g.awayScore!;
+  const hs = g.homeScore!;
+  const margin = Math.abs(as - hs);
+  const win = w === 1 ? g.home : g.away;
+  const lose = w === 1 ? g.away : g.home;
+  const ball = podiumOf(g)[0];
+  const verb = margin <= 3 ? 'edge' : margin >= 21 ? 'rout' : 'beat';
+  const head = w === null ? `${teamName(g.away)} and ${teamName(g.home)} tie ${as}-${hs}` : `${teamName(win)} ${verb} ${teamName(lose)} ${Math.max(as, hs)}-${Math.min(as, hs)}`;
   return (
-    <p className="gm-recap">
-      <ScrollText className="mr-1.5 inline h-4 w-4 -translate-y-px text-[hsl(var(--gold))]" aria-hidden />
-      {lines.join(' ')}
-    </p>
+    <div className="cx-recap" style={{ ['--sc' as string]: clubPlate(win).fill }}>
+      <TeamLogo team={win} decorative className="cx-recap__logo" />
+      <div className="cx-recap__txt">
+        <h3 className="cx-recap__h">{head}{g.ot ? ' in OT' : ''}</h3>
+        <p>{lines.join(' ')}</p>
+      </div>
+      {ball && (
+        <div className="cx-recap__star">
+          <span className="cx-k">Game ball</span>
+          <span className="cx-recap__ln">{lineOf(ball)}</span>
+          <span className="cx-recap__spr"><SpriteOf p={ball} g={g} size="m" celebrate /></span>
+          <NameStrip p={ball} g={g} link={link} />
+        </div>
+      )}
+    </div>
   );
 };
 
@@ -111,32 +134,38 @@ const Compare = ({ g }: { g: GameDetail }) => {
   const to = byId('to'); if (to) rows.push({ ...to });
   const shown = rows.filter((r) => r.a || r.h || r.id === 'sk');
   if (!shown.length) return null;
-  return (
-    <PixelPanel className="gm-compare" pad="sm" style={{ ['--ca' as string]: clubPlate(g.away).fill, ['--ch' as string]: clubPlate(g.home).fill }}>
-      <div className="gm-compare__head">
-        <TeamLogo team={g.away} decorative className="h-7 w-7" />
-        <TeamLogo team={g.home} decorative className="h-7 w-7" />
-      </div>
-      <Reveal className="gm-compare__rows">
-      {shown.map((r, i) => {
-        const aBetter = r.lowerBetter ? r.a < r.h : r.a > r.h;
-        const hBetter = r.lowerBetter ? r.h < r.a : r.h > r.a;
-        const tot = Math.abs(r.a) + Math.abs(r.h);
-        const pa = tot ? Math.max(4, Math.min(96, (Math.abs(r.a) / tot) * 100)) : 50;
-        return (
-          <div key={r.id} className="gm-cmp mo-rise" style={stag(i)}>
-            <span className={cn('gm-cmp__n', aBetter && 'is-better')}>{r.sa ?? <ViewCount value={Math.round(r.a)} />}</span>
-            <span className="gm-cmp__l" title={r.tip}>{r.label}{r.lowerBetter ? ' (lower wins)' : ''}</span>
-            <span className={cn('gm-cmp__n gm-cmp__n--h', hBetter && 'is-better')}>{r.sh ?? <ViewCount value={Math.round(r.h)} />}</span>
-            <span className="gm-cmp__seg" aria-hidden><i className="a mo-grow" style={{ width: `${pa}%`, ['--i' as string]: i + 1 }} /><i className="h mo-grow mo-grow--r" style={{ width: `${100 - pa}%`, ['--i' as string]: i + 1 }} /></span>
-          </div>
-        );
-      })}
-      </Reveal>
-    </PixelPanel>
-  );
+  const moves: MoveRow[] = shown.map((r) => ({ id: r.id, label: r.label.replace('Net passing yards', 'Net pass yds').replace('Rushing yards', 'Rush yds'), a: r.a, h: r.h, sa: r.sa ?? String(Math.round(r.a)), sh: r.sh ?? String(Math.round(r.h)), lowerBetter: r.lowerBetter }));
+  return <MoveList away={g.away} home={g.home} rows={moves} />;
 };
 
+/** Each club's best player in the game (the versus stage's two fighters) */
+const fighterOf = (g: GameDetail, side: Side, link: Linker): Fig | undefined => {
+  const p = g.players.filter((x) => x.side === side && hasCardPos(x.pos) && unitOf(x) !== 'st').sort((a, b) => score(b) - score(a) || rank(b) - rank(a))[0];
+  return p ? { name: p.name, pos: sitePos(p.pos), key: link(p) } : undefined;
+};
+
+/** Concept A + B on a final: the versus stage with the huge score beside the ticket stamped with it */
+const FinalFaceOff = ({ g, link }: { g: GameDetail; link: Linker }) => {
+  const w = winnerOf(g);
+  const total = g.awayScore! + g.homeScore!;
+  const sub = atsChip(g) ?? (g.total !== undefined ? `${total} points · ${total > g.total ? 'over' : total < g.total ? 'under' : 'push'} ${g.total}` : `${total} points`);
+  return (
+    <div className="cx-duo">
+      <VersusStage
+        away={g.away}
+        home={g.home}
+        season={g.season}
+        tag={`Final${g.ot ? ' · OT' : ''}`}
+        score={{ a: g.awayScore!, h: g.homeScore!, lead: w }}
+        sub={sub}
+        figs={[fighterOf(g, 0, link), fighterOf(g, 1, link)]}
+        strips={[`${teamName(g.away)} · away`, `${teamName(g.home)} · home`]}
+        night={isNight(g)}
+      />
+      <Ticket g={g} stamp={{ a: g.awayScore!, h: g.homeScore!, ot: g.ot }} />
+    </div>
+  );
+};
 
 /* ---- stadium: the scoreboard, both clubs' starters squared up on the turf, the line ---- */
 
@@ -178,7 +207,7 @@ const atsChip = (g: GameDetail): string | null => {
 /** An anchor's props that open the player's card (the key is POS:Name). */
 const cardLink = (key: string) => ({ href: '#', onClick: (e: { preventDefault(): void }) => { e.preventDefault(); openPlayerCard(key); } });
 
-const Stadium = ({ g, link }: { g: GameDetail; link: Linker }) => {
+const Stadium = ({ g, link, pre }: { g: GameDetail; link: Linker; pre?: GamePlayer[][] }) => {
   const done = played(g);
   const w = winnerOf(g);
   const night = isNight(g);
@@ -186,7 +215,7 @@ const Stadium = ({ g, link }: { g: GameDetail; link: Linker }) => {
   const weather = [g.temp !== undefined ? `${Math.round(g.temp)}°F` : null, g.wind !== undefined ? `${Math.round(g.wind)} mph wind` : null].filter(Boolean).join(' · ');
   const covered = atsChip(g);
   const dome = g.roof === 'dome' || g.roof === 'closed';
-  const sq = ([0, 1] as Side[]).map((s) => startersOf(g, s));
+  const sq = pre ?? ([0, 1] as Side[]).map((s) => startersOf(g, s));
   const ball = done ? podiumOf(g)[0] : undefined;
   const windy = (g.wind ?? 0) >= 12 && g.roof !== 'dome' && g.roof !== 'closed';
   const cold = g.temp !== undefined && g.temp < 40 && g.roof !== 'dome' && g.roof !== 'closed';
@@ -256,6 +285,23 @@ const Stadium = ({ g, link }: { g: GameDetail; link: Linker }) => {
   );
 };
 
+/** Before kickoff the header's turf holds each club's season leaders (QB, best rusher or receiver, best defender) */
+const PreStadium = ({ g, link }: { g: GameDetail; link: Linker }) => {
+  const raw = useThisSeasonAll();
+  const pre = useMemo(() => {
+    if (!raw) return undefined;
+    return ([0, 1] as Side[]).map((side) => {
+      const ls = leadsOf(raw, abbrOf(side === 0 ? g.away : g.home));
+      const pick = [ls.find((l) => l.label === 'Passing'), ls.filter((l) => l.label === 'Rushing' || l.label === 'Receiving').sort((a, b) => b.value - a.value)[0], ls.find((l) => l.label === 'Sacks' || l.label === 'Interceptions')];
+      const seen = new Set<string>();
+      return pick
+        .filter((l): l is NonNullable<typeof l> => !!l && !seen.has(l.key) && !!seen.add(l.key))
+        .map((l): GamePlayer => { const [pos, ...rest] = l.key.split(':'); return { name: rest.join(':'), gsis: '', pos, side, s: {} }; });
+    });
+  }, [raw, g.away, g.home]);
+  return <Stadium g={g} link={link} pre={pre} />;
+};
+
 /* ---- stars of the game: top three on a podium ---- */
 
 const kickerLine = (g: GameDetail, top: GamePlayer[]): string | null => {
@@ -280,6 +326,7 @@ const GamePodium = ({ g, link, champions }: { g: GameDetail; link: Linker; champ
             const abbr = p.side === 0 ? g.away : g.home;
             return (
               <li key={p.gsis + p.name} className={cn('gm-pod__col mo-step', r === 1 && 'is-first')} style={stag(r === 1 ? 3 : r === 2 ? 2 : 0)}>
+                {r === 1 && <span className="cx-star">Game ball</span>}
                 <SpriteOf p={p} g={g} size="m" celebrate={r === 1 || winner === p.side} />
                 <div className="nsx-step gm-pod__step" style={{ minHeight: [92, 118, 84][r - 1], ...clubVars(abbr) }}>
                   <span className="gm-pod__rank">{r}</span>
@@ -661,8 +708,9 @@ const GameView = ({ g }: { g: GameDetail }) => {
         <Suspense fallback={null}><LiveGameView g={g} live={live} kicker={g.type === 'REG' ? `Week ${g.week}` : roundLabel(g).replace(/^\d{4} /, '')} /></Suspense>
       ) : (
         <>
-          <Stadium g={head} link={link} />
+          {done || ended ? <Stadium g={head} link={link} /> : <PreStadium g={g} link={link} />}
           {ended && <p className="gm-pending">Box score and player stats arrive within about two hours of the final whistle.</p>}
+          {done && <FinalFaceOff g={g} link={link} />}
         </>
       )}
 
@@ -670,7 +718,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
         <>
           {recapOf(g).length > 0 && (
             <Section g={g} id="gm-recap" icon={ScrollText} title="How it was won" kicker="From the box score">
-              <Recap g={g} />
+              <Recap g={g} link={link} />
             </Section>
           )}
           <div className="gm-duo">
@@ -680,7 +728,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
               </Section>
             )}
             {g.team && (
-              <Section g={g} id="gm-tape" icon={Gauge} title="Tale of the tape" className="gm-duo__b">
+              <Section g={g} id="gm-tape" icon={Gauge} title="Move list" className="gm-duo__b">
                 <Compare g={g} />
               </Section>
             )}

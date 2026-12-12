@@ -6,6 +6,7 @@ import { clubPlate } from '@/components/arcade';
 import { isLite, useReducedMotion } from '@/hooks/usePerfMode';
 import type { LiveDetail, LiveGame, LivePlayRow } from '@/utils/liveGames';
 import { lampOf, sameClub, spotLabel } from './liveField';
+import { KitMan, SegBar, type MoveRow } from '../concept/Concept';
 import { DRIVE_TAG, driveKind, driveSpan, isKeyPlay, pairOf, playTone, winModel, clockSecs, type Mark } from './liveModel';
 
 /**
@@ -90,6 +91,7 @@ export const ScoreBug = ({ g, d }: { g: LiveGame; d: LiveDetail | undefined }) =
       <div className="lv-bug__row">
         <BugSide g={g} side="a" ball={hasBall(g.away.abbr)} />
         <div className="lv-bug__mid">
+          <i className="cx-bug__live">● Live</i>
           <span className="lv-bug__q">{q}</span>
           <span className="lv-bug__clock">{g.clock || '0:00'}</span>
         </div>
@@ -144,7 +146,7 @@ export const WinChart = ({ g, d, i, wide }: { g: LiveGame; d: LiveDetail | undef
     <Panel title="Win probability" aside={momClub ? <span className="lv-mom" style={{ color: lampOf(momClub.abbr) }}>Momentum {momClub.abbr} +{Math.round(Math.abs(mom!) * 100)}</span> : null} className={cn('lv-wp', wide && 'is-wide')} i={i}>
       <div className="lv-wpbar" role="img" aria-label={`${g.away.name} ${100 - h} percent, ${g.home.name} ${h} percent`}>
         <span className="lv-wpbar__n" style={{ color: 'var(--lv-a)' }}><TeamLogo team={g.away.abbr} decorative className="lv-lg" />{100 - h}<small>%</small></span>
-        <span className="lv-wpbar__track"><i style={{ width: `${100 - h}%`, background: 'var(--lv-a)' }} /><i style={{ width: `${h}%`, background: 'var(--lv-h)' }} /></span>
+        <span className="lv-wpbar__track cx-seg">{Array.from({ length: 20 }, (_, k) => <i key={k} style={{ background: k < Math.round((100 - h) / 5) ? 'var(--lv-a)' : 'var(--lv-h)' }} />)}</span>
         <span className="lv-wpbar__n is-r" style={{ color: 'var(--lv-h)' }}>{h}<small>%</small><TeamLogo team={g.home.abbr} decorative className="lv-lg" /></span>
       </div>
       {m && last ? (
@@ -210,6 +212,12 @@ export const DriveTracker = ({ g, d, i }: { g: LiveGame; d: LiveDetail | undefin
           {started && <span className="lv-curdrive__from">Started<b>{started}</b></span>}
         </div>
       )}
+      {curDrive && cur && cur.plays > 0 && g.sit?.toGoal != null && (
+        <div className="cx-drivebar">
+          <span className="lv-k">Drive · {cur.plays} plays · {cur.yards} yds · {g.sit.toGoal} to go</span>
+          <SegBar share={cur.yards / Math.max(1, cur.yards + g.sit.toGoal)} n={10} color={lampOf(curDrive.abbr)} />
+        </div>
+      )}
       <div className="lv-strip-drv" style={{ ['--n' as string]: n, ['--n2' as string]: Math.ceil(n / 2) } as CSSProperties}>
         {drives.map((x, k) => {
           const kind = driveKind(x);
@@ -237,9 +245,9 @@ export const DriveTracker = ({ g, d, i }: { g: LiveGame; d: LiveDetail | undefin
 const PlayRow = ({ p, g, fresh }: { p: LivePlayRow; g: LiveGame; fresh: boolean }) => {
   const tone = playTone(p);
   return (
-    <li className={cn('lv-pl', `is-${tone}`, fresh && 'is-new')}>
-      <span className="lv-pl__t">{periodTag(p.period)}<b>{p.clock}</b></span>
-      {p.abbr ? <TeamLogo team={p.abbr} decorative className="lv-lg lv-lg--sm" /> : <span />}
+    <li className={cn('lv-pl', `is-${tone}`, fresh && 'is-new')} style={p.abbr ? ({ ['--sc' as string]: clubPlate(p.abbr).fill } as CSSProperties) : undefined}>
+      <span className="cx-feedic">{p.abbr ? <KitMan club={p.abbr} w={21} n={p.period} /> : <PixelBall />}</span>
+      <span className="lv-pl__t">{p.abbr && <TeamLogo team={p.abbr} decorative className="lv-lg lv-lg--sm" />}{periodTag(p.period)}<b>{p.clock}</b></span>
       <span className="lv-pl__x">
         {tone !== 'plain' && <em>{tone === 'td' ? 'Touchdown' : tone === 'to' ? 'Turnover' : tone === 'fg' ? 'Score' : `${p.yds} yds`}</em>}
         {p.text}
@@ -355,6 +363,10 @@ const rowsOf = (sa: Record<string, string> | undefined, sh: Record<string, strin
     { label: 'Possession', a: poss(sa), h: poss(sh), fa: sa.possessionTime ?? '', fh: sh.possessionTime ?? '' },
   ].filter((r) => r.a != null && r.h != null);
 };
+
+/** The live team stats as move-list rows (concept A's segmented bars) */
+export const teamMoves = (g: LiveGame, d: LiveDetail | undefined): MoveRow[] =>
+  rowsOf(d?.stats?.[g.away.abbr], d?.stats?.[g.home.abbr]).map((r) => ({ id: r.label, label: r.label, a: r.a!, h: r.h!, sa: r.fa, sh: r.fh, lowerBetter: r.low }));
 
 export const TeamStats = ({ g, d, i, wide }: { g: LiveGame; d: LiveDetail | undefined; i: number; wide?: boolean }) => {
   const rows = rowsOf(d?.stats?.[g.away.abbr], d?.stats?.[g.home.abbr]);

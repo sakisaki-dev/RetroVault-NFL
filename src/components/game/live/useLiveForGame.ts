@@ -7,7 +7,7 @@ import type { GameDetail } from '@/utils/nflGames';
 
 /** Dev only: `?liveFixture=1` stands a recorded game in for ESPN (`&liveAdvance=1` moves it on after a few seconds) */
 export const liveFixtureOn = (): boolean => {
-  if (!import.meta.env.DEV) return false;
+  if (!import.meta.env.DEV && import.meta.env.VITE_GAME_DEMO !== '1') return false;
   try {
     return new URLSearchParams(window.location.search).has('liveFixture');
   } catch {

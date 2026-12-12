@@ -18,6 +18,9 @@ import { keyOfPlayer } from '@/utils/playerSearch';
 import { hslOf } from '../season/seasonGamesUi';
 import { liftForDarkBg } from '@/utils/teamColors';
 import { played, teamName } from './gameModel';
+import { KitMan, MoveList, SkyScene, Ticket, VersusStage, Watch, WhoYouGot, type Fig, type MoveRow, type WatchItem } from './concept/Concept';
+import { v } from './gameModel';
+import { leadsOf, type Lead } from './concept/leads';
 import './pregame.css';
 
 /**
@@ -71,109 +74,58 @@ const tapeOf = (games: GameDetail[], club: string): TapeData => {
   return t;
 };
 
-/* ---------------- win chances ---------------- */
+/* ---------------- season team stats (the tale of the tape as a move list) ---------------- */
 
-const WinChances = ({ g, pHome, line }: { g: GameDetail; pHome: number; line: number | undefined }) => {
-  const away = norm(g.away);
-  const home = norm(g.home);
-  const pAway = 1 - pHome;
-  const total = g.total;
-  const impH = total !== undefined && line !== undefined ? (total + line) / 2 : undefined;
-  const impA = total !== undefined && line !== undefined && impH !== undefined ? total - impH : undefined;
-  const awayFav = pAway > pHome;
-  return (
-    <PixelPanel className="pg-win" pad="sm" style={{ ['--ca' as string]: `hsl(${hslOf(away)})`, ['--ch' as string]: `hsl(${hslOf(home)})` } as CSSProperties}>
-      <Reveal className="pg-win__row">
-        <span className={cn('pg-win__club mo-run-l', awayFav && 'is-fav')} style={stag(0)}><TeamLogo team={away} decorative className="h-8 w-8" /><b>{away}</b><em>{pctText(pAway)}</em></span>
-        <span className="pg-win__vs mo-pop" style={stag(2)} aria-hidden>VS</span>
-        <span className={cn('pg-win__club pg-win__club--h mo-run-r', !awayFav && 'is-fav')} style={stag(0)}><em>{pctText(pHome)}</em><b>{home}</b><TeamLogo team={home} decorative className="h-8 w-8" /></span>
-      </Reveal>
-      <Reveal className="pg-win__bar" role="img" aria-label={`${teamName(away)} ${pctText(pAway)}, ${teamName(home)} ${pctText(pHome)}`}>
-        <i className="a mo-grow" style={{ width: `${pAway * 100}%`, ...stag(3) }} /><i className="h mo-grow mo-grow--r" style={{ width: `${pHome * 100}%`, ...stag(3) }} />
-      </Reveal>
-      <Reveal as="ul" className="pg-win__facts">
-        {line !== undefined && <li className="mo-rise" style={stag(4)}><span>Spread</span><b>{line === 0 ? 'Pick' : `${line > 0 ? home : away} −${Math.abs(line)}`}</b></li>}
-        {total !== undefined && <li className="mo-rise" style={stag(5)}><span>Over / under</span><b>{total}</b></li>}
-        {impA !== undefined && impH !== undefined && <li className="mo-rise" style={stag(6)}><span>Implied score</span><b>{away} {f1(impA)} · {home} {f1(impH)}</b></li>}
-      </Reveal>
-    </PixelPanel>
-  );
+interface Season { gp: number; pass: number; rush: number; sacks: number; give: number; take: number }
+const sackYds = (x: Record<string, number>) => Math.abs(v(x, 'sack_yards_lost'));
+const giveOf = (x: Record<string, number>) => v(x, 'passing_interceptions') + v(x, 'fumbles_lost_total');
+const seasonOf = (games: GameDetail[], club: string): Season => {
+  const t: Season = { gp: 0, pass: 0, rush: 0, sacks: 0, give: 0, take: 0 };
+  for (const x of games) {
+    if (x.type !== 'REG' || !played(x) || !x.team) continue;
+    const side = norm(x.away) === club ? 0 : norm(x.home) === club ? 1 : -1;
+    if (side < 0) continue;
+    const me = x.team[side === 0 ? 0 : 1];
+    const opp = x.team[side === 0 ? 1 : 0];
+    t.gp += 1;
+    t.pass += v(me, 'passing_yards') - sackYds(me);
+    t.rush += v(me, 'rushing_yards');
+    t.sacks += v(opp, 'sacks_suffered');
+    t.give += giveOf(me);
+    t.take += giveOf(opp);
+  }
+  return t;
 };
 
-/* ---------------- tale of the tape ---------------- */
-
-const Dots = ({ r }: { r: TapeData['last5'] }) => (
-  <span className="pg-dots" aria-label={r.join(' ')}>{r.map((x, i) => <i key={i} data-r={x}>{x}</i>)}</span>
-);
+const tapeRows = (A: TapeData, H: TapeData, sa: Season, sh: Season, power: Record<string, number> | null, away: string, home: string): MoveRow[] => {
+  const per = (n: number, gp: number) => (gp ? n / gp : 0);
+  const d1 = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
+  const wp = (t: TapeData) => (t.w + t.t / 2) / Math.max(1, t.gp);
+  const rows: MoveRow[] = [
+    { id: 'rec', label: 'Record', a: wp(A), h: wp(H), sa: rec(A.w, A.l, A.t), sh: rec(H.w, H.l, H.t) },
+    { id: 'ppg', label: 'Points / gm', a: per(A.pf, A.gp), h: per(H.pf, H.gp), sa: d1(per(A.pf, A.gp)), sh: d1(per(H.pf, H.gp)) },
+    { id: 'apg', label: 'Allowed / gm', a: per(A.pa, A.gp), h: per(H.pa, H.gp), sa: d1(per(A.pa, A.gp)), sh: d1(per(H.pa, H.gp)), lowerBetter: true },
+  ];
+  if (sa.gp && sh.gp) {
+    rows.push(
+      { id: 'pass', label: 'Net pass / gm', a: per(sa.pass, sa.gp), h: per(sh.pass, sh.gp), sa: d1(per(sa.pass, sa.gp)), sh: d1(per(sh.pass, sh.gp)) },
+      { id: 'rush', label: 'Rush yds / gm', a: per(sa.rush, sa.gp), h: per(sh.rush, sh.gp), sa: d1(per(sa.rush, sa.gp)), sh: d1(per(sh.rush, sh.gp)) },
+      { id: 'sk', label: 'Sacks', a: sa.sacks, h: sh.sacks, sa: String(sa.sacks), sh: String(sh.sacks) },
+      { id: 'to', label: 'Takeaway diff', a: sa.take - sa.give, h: sh.take - sh.give, sa: signed(sa.take - sa.give), sh: signed(sh.take - sh.give) },
+    );
+  } else rows.push({ id: 'diff', label: 'Point diff', a: A.pf - A.pa, h: H.pf - H.pa, sa: signed(A.pf - A.pa), sh: signed(H.pf - H.pa) });
+  if (power && power[away] !== undefined && power[home] !== undefined) {
+    rows.push({ id: 'pwr', label: 'Power rank', a: power[away], h: power[home], sa: `#${rankOf(power, away, true)}`, sh: `#${rankOf(power, home, true)}` });
+  }
+  return rows;
+};
 
 const rankOf = (vals: Record<string, number>, club: string, high: boolean) => {
   const mine = vals[club];
   return Object.values(vals).filter((x) => (high ? x > mine : x < mine)).length + 1;
 };
 
-const Tape = ({ g, away, home, tapes, power }: { g: GameDetail; away: string; home: string; tapes: Record<string, TapeData>; power: Record<string, number> | null }) => {
-  const A = tapes[away];
-  const H = tapes[home];
-  const ppg = useMemo(() => Object.fromEntries(Object.entries(tapes).filter(([, t]) => t.gp).map(([c, t]) => [c, t.pf / t.gp])), [tapes]);
-  const apg = useMemo(() => Object.fromEntries(Object.entries(tapes).filter(([, t]) => t.gp).map(([c, t]) => [c, t.pa / t.gp])), [tapes]);
-  if (!A?.gp || !H?.gp) return null;
-  type Row = { id: string; label: string; a: ReactNodeLike; h: ReactNodeLike; better?: 0 | 1 | null };
-  type ReactNodeLike = string | JSX.Element;
-  const cmp = (a: number, b: number, higher = true): 0 | 1 | null => (a === b ? null : (a > b) === higher ? 0 : 1);
-  const ord = (n: number) => `#${n}`;
-  const wp = (t: TapeData) => (t.w + t.t / 2) / Math.max(1, t.gp);
-  const rows: Row[] = [
-    { id: 'rec', label: 'Record', a: rec(A.w, A.l, A.t), h: rec(H.w, H.l, H.t), better: cmp(wp(A), wp(H)) },
-    { id: 'split', label: 'Road / home', a: `${rec(A.aw, A.al, A.at)} away`, h: `${rec(H.hw, H.hl, H.ht)} home`, better: cmp(A.aw + A.at / 2 - (A.aw + A.al + A.at) * 0.5, H.hw + H.ht / 2 - (H.hw + H.hl + H.ht) * 0.5) },
-    { id: 'ppg', label: 'Points / game', a: `${f1(+(A.pf / A.gp).toFixed(1))} (${ord(rankOf(ppg, away, true))})`, h: `${f1(+(H.pf / H.gp).toFixed(1))} (${ord(rankOf(ppg, home, true))})`, better: cmp(A.pf / A.gp, H.pf / H.gp) },
-    { id: 'apg', label: 'Allowed / game', a: `${f1(+(A.pa / A.gp).toFixed(1))} (${ord(rankOf(apg, away, false))})`, h: `${f1(+(H.pa / H.gp).toFixed(1))} (${ord(rankOf(apg, home, false))})`, better: cmp(A.pa / A.gp, H.pa / H.gp, false) },
-    { id: 'diff', label: 'Point diff', a: signed(A.pf - A.pa), h: signed(H.pf - H.pa), better: cmp(A.pf - A.pa, H.pf - H.pa) },
-  ];
-  if (power) rows.push({ id: 'pwr', label: 'Power rank', a: ord(rankOf(power, away, true)), h: ord(rankOf(power, home, true)), better: cmp(power[away], power[home]) });
-  rows.push({ id: 'form', label: 'Last 5', a: <Dots r={A.last5} />, h: <Dots r={H.last5} />, better: null });
-  rows.push({ id: 'str', label: 'Streak', a: A.streak, h: H.streak, better: null });
-  return (
-    <Reveal>
-    <PixelPanel className="pg-tape" pad="sm" style={{ ['--ca' as string]: `hsl(${hslOf(away)})`, ['--ch' as string]: `hsl(${hslOf(home)})` } as CSSProperties}>
-      <div className="pg-tape__head"><TeamLogo team={away} decorative className="h-7 w-7" /><span>{g.season}</span><TeamLogo team={home} decorative className="h-7 w-7" /></div>
-      {rows.map((r, i) => (
-        <div key={r.id} className="pg-tape__row mo-rise" style={stag(i)}>
-          <span className={cn('pg-tape__v', r.better === 0 && 'is-better')}>{r.a}</span>
-          <span className="pg-tape__l">{r.label}</span>
-          <span className={cn('pg-tape__v pg-tape__v--h', r.better === 1 && 'is-better')}>{r.h}</span>
-        </div>
-      ))}
-    </PixelPanel>
-    </Reveal>
-  );
-};
-
 /* ---------------- key players and injuries ---------------- */
-
-const LEADS: { label: string; stat: string; pos: string[]; unit: string }[] = [
-  { label: 'Passing', stat: 'Pass yds', pos: ['QB'], unit: 'yds' },
-  { label: 'Rushing', stat: 'Rush yds', pos: ['RB', 'QB', 'WR'], unit: 'yds' },
-  { label: 'Receiving', stat: 'Rec yds', pos: ['WR', 'TE', 'RB'], unit: 'yds' },
-  { label: 'Sacks', stat: 'Sacks', pos: ['DL', 'LB', 'DB'], unit: 'sck' },
-  { label: 'Interceptions', stat: 'INT', pos: ['DB', 'LB', 'DL'], unit: 'INT' },
-];
-
-interface Lead { label: string; key: string; value: number; unit: string; rank: number | null; of: number | null }
-
-const leadsOf = (raw: NonNullable<ReturnType<typeof useThisSeasonAll>>, club: string): Lead[] => {
-  const out: Lead[] = [];
-  for (const L of LEADS) {
-    let best: Lead | null = null;
-    for (const [key, p] of Object.entries(raw.p)) {
-      if (norm(p.c) !== club || !L.pos.includes(key.split(':')[0])) continue;
-      const s = p.s.find((x) => x[0] === L.stat);
-      if (!s || !(s[1] > 0)) continue;
-      if (!best || s[1] > best.value) best = { label: L.label, key, value: s[1], unit: L.unit, rank: s[2], of: s[3] };
-    }
-    if (best) out.push(best);
-  }
-  return out;
-};
 
 const HURT: Record<InjuryCode, { label: string; ink: string; rank: number }> = {
   IR: { label: 'IR', ink: 'hsl(0 78% 62%)', rank: 3 },
@@ -213,7 +165,7 @@ const ClubPlayers = ({ club, raw, hurt }: { club: string; raw: ReturnType<typeof
         </Reveal>
       )}
       <p className="pg-club__sub"><HeartPulse className="h-3.5 w-3.5" aria-hidden /> Injury report</p>
-      {hurt.length === 0 ? <p className="pg-none">Nobody listed.</p> : (
+      {hurt.length === 0 ? <div className="cx-empty"><KitMan club={club} w={30} /><span className="cx-k">Nobody listed</span></div> : (
         <ul className="pg-hurt">
           {shown.map((h) => (
             <li key={h.key} title={h.part || undefined}>
@@ -244,7 +196,7 @@ const H2H = ({ g, away, home }: { g: GameDetail; away: string; home: string }) =
     return () => { live = false; };
   }, [ids, away, home, g.id]);
   if (!rows) return null;
-  if (!rows.length) return <p className="pg-none">No meetings on record.</p>;
+  if (!rows.length) return <div className="cx-empty"><span style={{ display: 'flex', gap: 4 }}><KitMan club={away} w={30} /><KitMan club={home} w={30} flip /></span><span className="cx-k">No meetings on record</span></div>;
   const wins = (c: string) => rows.filter((x) => { const h = norm(x.home) === c; return h ? x.homeScore! > x.awayScore! : x.awayScore! > x.homeScore!; }).length;
   return (
     <>
@@ -302,19 +254,73 @@ const PreGame = ({ g }: { g: GameDetail }) => {
     return by;
   }, [inj, getAllPlayers, away, home]);
 
+  const seasons = useMemo(() => (season ? { a: seasonOf(season, away), h: seasonOf(season, home) } : null), [season, away, home]);
+  const leads = useMemo(() => ({ a: raw ? leadsOf(raw, away) : [], h: raw ? leadsOf(raw, home) : [] }), [raw, away, home]);
+  const figOf = (l: Lead): Fig => {
+    const [pos, ...rest] = l.key.split(':');
+    return { name: rest.join(':'), pos, key: l.key };
+  };
+  // the sky's two lines: each club's passing, rushing and receiving leaders (offence first, no one twice)
+  const lineUp = (ls: Lead[]) => {
+    const seen = new Set<string>();
+    return ls.filter((l) => ['Passing', 'Rushing', 'Receiving', 'Sacks', 'Interceptions'].includes(l.label) && !seen.has(l.key) && seen.add(l.key)).slice(0, 3).map(figOf);
+  };
+  const qb = (ls: Lead[]) => ls.find((l) => l.label === 'Passing') ?? ls[0];
+  const watch: WatchItem[] = (['a', 'h'] as const).flatMap((k) => {
+    const club = k === 'a' ? away : home;
+    const ls = leads[k];
+    const off = ls.filter((l) => l.label === 'Rushing' || l.label === 'Receiving').sort((x, y) => y.value - x.value)[0];
+    const def = ls.filter((l) => l.label === 'Sacks' || l.label === 'Interceptions')[0];
+    return [qb(ls), off ?? def].filter((l): l is Lead => !!l).filter((l, i, arr) => arr.findIndex((x) => x.key === l.key) === i).map((l) => ({ club, fig: figOf(l), label: l.label, line: `${l.value.toLocaleString()} ${l.unit}${l.rank ? ` · #${l.rank}` : ''}` }));
+  });
+  const A = tapes[away];
+  const H = tapes[home];
+  const tape = A?.gp && H?.gp && seasons ? tapeRows(A, H, seasons.a, seasons.h, power, away, home) : [];
+  const night = !!g.time && parseInt(g.time, 10) >= 19;
+  const d = new Date(`${g.date}T12:00:00`);
+  const when = Number.isNaN(d.getTime()) ? g.date : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
+  const kick = g.time ? (() => { const [hh, mm] = g.time!.split(':').map(Number); return `${hh % 12 || 12}:${String(mm ?? 0).padStart(2, '0')} ${hh >= 12 ? 'PM' : 'AM'} ET`; })() : '';
+  const pA = pHome === undefined ? undefined : 1 - pHome;
+  const lineTxt = [line !== undefined ? (line === 0 ? 'Pick' : `${line > 0 ? home : away} −${Math.abs(line)}`) : '', g.total !== undefined ? `O/U ${g.total}` : ''].filter(Boolean).join(' · ');
+  const recOf = (t?: TapeData) => (t?.gp ? ` · ${rec(t.w, t.l, t.t)}` : '');
+  const round = g.type === 'REG' ? `Week ${g.week}` : g.type;
+
   return (
     <>
-      {pHome !== undefined && (
-        <section aria-labelledby="pg-win-h" className="space-y-3">
-          <SectionHeader title={<span id="pg-win-h" className="gm-sech"><Scale className="h-5 w-5 text-[hsl(var(--gold))]" aria-hidden /> Win chances</span>} kicker="From the betting line" />
-          <WinChances g={g} pHome={pHome} line={line} />
-        </section>
-      )}
+      <div className="cx-duo">
+        <SkyScene away={away} home={home} season={g.season} tag={[when, kick].filter(Boolean).join(' · ')} a={lineUp(leads.a)} h={lineUp(leads.h)} night={night} />
+        <Ticket g={g} />
+      </div>
+      <div className="cx-duo">
+        <VersusStage
+          away={away}
+          home={home}
+          season={g.season}
+          tag={`${round} · Preview`}
+          score={pA === undefined ? null : { a: Math.round(pA * 100), h: 100 - Math.round(pA * 100), unit: '%', lead: pA > 0.5 ? 0 : pA < 0.5 ? 1 : null }}
+          sub={['Win chance', lineTxt].filter(Boolean).join(' · ')}
+          figs={[leads.a.length ? figOf(qb(leads.a)!) : undefined, leads.h.length ? figOf(qb(leads.h)!) : undefined]}
+          strips={[`${teamName(away)}${recOf(A)}`, `${teamName(home)}${recOf(H)}`]}
+          night={night}
+        />
+        <div className="cx-col">
+          <section aria-labelledby="pg-pick-h" className="space-y-3">
+            <SectionHeader title={<span id="pg-pick-h" className="gm-sech"><Scale className="h-5 w-5 text-[hsl(var(--gold))]" aria-hidden /> Who you got?</span>} />
+            <WhoYouGot id={g.id} away={away} home={home} pA={pA} />
+          </section>
+          {watch.length > 0 && (
+            <section aria-labelledby="pg-watch-h" className="space-y-3">
+              <SectionHeader title={<span id="pg-watch-h" className="gm-sech"><Star className="h-5 w-5 text-[hsl(var(--gold))]" aria-hidden /> Players to watch</span>} />
+              <Watch items={watch} season={g.season} />
+            </section>
+          )}
+        </div>
+      </div>
       <div className="pg-duo">
-        {season && tapes[away]?.gp > 0 && tapes[home]?.gp > 0 && (
+        {tape.length > 0 && (
           <section aria-labelledby="pg-tape-h" className="space-y-3 pg-duo__a">
-            <SectionHeader title={<span id="pg-tape-h" className="gm-sech"><Star className="h-5 w-5 text-[hsl(var(--gold))]" aria-hidden /> Tale of the tape</span>} kicker={`${g.season} season so far`} />
-            <Tape g={g} away={away} home={home} tapes={tapes} power={power} />
+            <SectionHeader title={<span id="pg-tape-h" className="gm-sech"><Star className="h-5 w-5 text-[hsl(var(--gold))]" aria-hidden /> Tale of the tape</span>} kicker={`${g.season} so far`} />
+            <MoveList away={away} home={home} rows={tape} title="Tale of the tape" />
           </section>
         )}
         <section aria-labelledby="pg-h2h-h" className="space-y-3 pg-duo__b">
@@ -323,13 +329,12 @@ const PreGame = ({ g }: { g: GameDetail }) => {
         </section>
       </div>
       <section aria-labelledby="pg-key-h" className="space-y-3">
-        <SectionHeader title={<span id="pg-key-h" className="gm-sech"><CalendarClock className="h-5 w-5 text-[hsl(var(--gold))]" aria-hidden /> Key players</span>} kicker="Leaders this season and who is hurt" />
+        <SectionHeader title={<span id="pg-key-h" className="gm-sech"><CalendarClock className="h-5 w-5 text-[hsl(var(--gold))]" aria-hidden /> Key players</span>} kicker="Leaders and injuries" />
         <Reveal className="pg-clubs">
           <div className="mo-run-l min-w-0"><ClubPlayers club={away} raw={raw} hurt={hurtBy[away]} /></div>
           <div className="mo-run-r min-w-0" style={stag(1)}><ClubPlayers club={home} raw={raw} hurt={hurtBy[home]} /></div>
         </Reveal>
       </section>
-      <p className="pg-note">The box score, rosters and advanced stats appear here once the game is final.</p>
     </>
   );
 };
