@@ -3,7 +3,7 @@ import { InfoTip, NoteChip } from '@/components/ui/InfoTip';
 import { careerRatingOf } from '@/config/ovr';
 import PlayerNews from '@/components/espn/PlayerNews';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, CalendarClock, Trophy, ClipboardList, ChartScatter, Gauge, LineChart, Medal, Milestone, Newspaper, Users } from 'lucide-react';
+import { Activity, CalendarClock, ClipboardList, ChartScatter, Gauge, LineChart, Medal, Milestone, Newspaper, Users } from 'lucide-react';
 import type { LeagueData, Player, Position } from '@/types/player';
 import {
   POSITIONS,
@@ -43,8 +43,9 @@ import { useFantasy } from '@/utils/fantasy';
 import DdCareerNumbers from './DdCareerNumbers';
 import DdWhoPlays from './DdWhoPlays';
 import DdRealComps, { realCompSets, uniqueRealComps } from './DdRealComps';
-import { DdSection } from './ddParts';
-import { classicNoteOf, usePlayerExtras } from '@/utils/playerExtras';
+import { DdFold, DdSection, openDdFold } from './ddParts';
+import { classicNoteOf, signatureTeamOf, usePlayerExtras } from '@/utils/playerExtras';
+import { findNFLTeam } from '@/utils/nflTeams';
 import { afterPaint } from '@/hooks/useDeferredStage';
 import DeferredSection from '@/components/ui/DeferredSection';
 import { MIN_RADAR_AXES, buildPositionModel, buildSimilarityMap, type PositionModel, type SimilarityMap } from './compModel';
@@ -77,21 +78,83 @@ export interface PlayerDeepDiveProps {
 
 const ALL_SECTIONS = [
   { id: 'dd-ratings', label: 'Skill ratings', short: 'Ratings', icon: Gauge },
+  { id: 'dd-clock', label: 'Age & clock', short: 'Age', icon: CalendarClock },
   ...(IS_NFL ? [{ id: 'dd-gamelog', label: 'Season & games', short: 'Games', icon: ClipboardList }] : []),
   { id: 'dd-who', label: 'Who plays like him', short: 'Comps', icon: Users },
   { id: 'dd-map', label: 'Neighbourhood', short: 'Map', icon: ChartScatter },
   { id: 'dd-advanced', label: 'Advanced profile', short: 'Advanced', icon: Activity },
   { id: 'dd-graphs', label: 'Career graphs', short: 'Graphs', icon: LineChart },
   { id: 'dd-career', label: 'Career & legacy', short: 'Career', icon: Milestone },
-  { id: 'dd-clock', label: 'Age & clock', short: 'Age', icon: CalendarClock },
   { id: 'dd-records', label: 'Records & awards', short: 'Records', icon: Medal },
 ] as const;
 /** No live save in the NFL edition, so no Age & clock */
+/** NFL order (owner: Deep Dive reorder): fantasy lives inside the game log, records inside Career & legacy, and Advanced and
+ *  the Neighbourhood are collapsed rows at the end. */
+const NFL_ORDER = ['dd-ratings', 'dd-gamelog', 'dd-news', 'dd-who', 'dd-graphs', 'dd-career', 'dd-advanced', 'dd-map'];
 const SECTIONS: readonly { id: string; label: string; short: string; icon: typeof Gauge }[] = IS_NFL
-  ? ALL_SECTIONS.filter((s) => s.id !== 'dd-clock').flatMap((s) => (s.id === 'dd-gamelog' ? [s, { id: 'dd-news', label: 'News', short: 'News', icon: Newspaper }] : [s]))
+  ? NFL_ORDER.map((id) => (id === 'dd-news' ? { id, label: 'News', short: 'News', icon: Newspaper } : ALL_SECTIONS.find((s) => s.id === id)!))
   : ALL_SECTIONS;
 
-const FANTASY_SECTION = { id: 'dd-fantasy', label: 'Fantasy', short: 'Fantasy', icon: Trophy };
+/** Rows collapsed behind a tap (NFL) and the id a jump to a part inside another section scrolls to. */
+const FOLDS = new Set(['dd-advanced', 'dd-map']);
+const goTo = (id: string, smooth: boolean) => {
+  let target = id;
+  if (IS_NFL && (FOLDS.has(id) || id === 'dd-fantasy')) {
+    openDdFold(id);
+    if (id === 'dd-fantasy') target = 'dd-gamelog';
+  }
+  window.requestAnimationFrame(() => scrollToSection(target, smooth));
+};
+
+/** The game log; for a player with fantasy numbers a Games / Fantasy switch swaps in the Fantasy panel (mounted on first use). */
+const GamesAndFantasy = ({ player, hasFantasy }: { player: Player; hasFantasy: boolean }) => {
+  const [view, setView] = useState<'log' | 'fantasy'>('log');
+  const [fanSeen, setFanSeen] = useState(false);
+  useEffect(() => {
+    const on = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === 'dd-fantasy') {
+        setView('fantasy');
+        setFanSeen(true);
+      }
+    };
+    window.addEventListener('dd-open-fold', on);
+    return () => window.removeEventListener('dd-open-fold', on);
+  }, []);
+  const active = player.status === 'Active';
+  const pick = (v: 'log' | 'fantasy') => {
+    setView(v);
+    if (v === 'fantasy') setFanSeen(true);
+  };
+  return (
+    <DdSection
+      id="dd-gamelog"
+      index={0.5}
+      title={active ? 'This season & game log' : 'Game log'}
+      icon={ClipboardList}
+      kicker={view === 'fantasy' ? 'PPR rank, form, matchups and consistency this season' : active ? 'Live season, then every game' : 'Every game on file'}
+      actions={
+        hasFantasy ? (
+          <div className="gl-seg" role="group" aria-label="Games or Fantasy">
+            {([['log', 'Games'], ['fantasy', 'Fantasy']] as const).map(([v, l]) => (
+              <button key={v} type="button" aria-pressed={view === v} className={cn('gl-seg__b', view === v && 'is-on')} onClick={() => pick(v)}>
+                {l}
+              </button>
+            ))}
+          </div>
+        ) : undefined
+      }
+    >
+      <div hidden={view !== 'log'}>
+        <DdGameLog player={player} header={<SeasonHeader player={player} />} />
+      </div>
+      {hasFantasy && fanSeen && (
+        <div id="dd-fantasy" hidden={view !== 'fantasy'}>
+          <FantasySection playerKey={keyOf(player)} active player={player} />
+        </div>
+      )}
+    </DdSection>
+  );
+};
 
 const useMedia = (query: string) => {
   const [on, setOn] = useState(() => typeof window === 'undefined' || !window.matchMedia || window.matchMedia(query).matches);
@@ -313,7 +376,7 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
   useEffect(() => {
     if (!sectionReq || !byKey.has(selKey)) return;
     const t = window.setTimeout(() => {
-      scrollToSection(sectionReq, false);
+      goTo(sectionReq, false);
       setSectionReq(null);
     }, 120);
     return () => window.clearTimeout(t);
@@ -398,10 +461,7 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
   // Fantasy leads the index for an active QB / RB / WR / TE with a game this season
   const hasFantasy = !!useFantasy(IS_NFL && player?.status === 'Active' ? keyOf(player) : null);
   // owner: "put the fantasy above the news, right under the season"
-  const sections = useMemo(
-    () => (hasFantasy ? SECTIONS.flatMap((s) => (s.id === 'dd-gamelog' ? [s, FANTASY_SECTION] : [s])) : SECTIONS),
-    [hasFantasy],
-  );
+  const sections = SECTIONS;
   const [active, setActive] = useState<string>(SECTIONS[0].id);
   useEffect(() => {
     // Scroll-spy on the scroll position itself: the section whose top has passed a line 30% down the screen is the
@@ -436,7 +496,7 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
     };
   }, [player, sections]);
   const jump = (id: string) => {
-    scrollToSection(id, !reduced);
+    goTo(id, !reduced);
     setActive(id);
   };
 
@@ -519,6 +579,7 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
   const ovrLabel = seasonShown ? 'SZN' : CAREER_LABEL;
   const ovrAlt = seasonShown && car != null ? { label: CAREER_LABEL, value: car, title: carTitle } : null;
   const insufficient = !hasSimilarityData(player);
+  const clubColor = findNFLTeam(signatureTeamOf(extras, player))?.primaryColor;
   const compare = onCompare ?? openInHeadToHead;
   const vals = posValues.get(position)!;
   const posStats: PosStat[] = [
@@ -580,7 +641,7 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
           famAvail
             ? () => {
                 setFamView(true);
-                scrollToSection('dd-map', !reduced);
+                goTo('dd-map', !reduced);
               }
             : undefined
         }
@@ -617,17 +678,12 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
             <DdSkillsSwitch player={player} car={car} players={players} seasonOvr={seasonOvr} careerOvr={careerOvrMap} onOpenPlayer={(p) => choose(keyOf(p))} />
           </DdSection>
 
-          {IS_NFL && (
-            <DdSection id="dd-gamelog" index={0.5} title={player.status === 'Active' ? 'This season & game log' : 'Game log'} icon={ClipboardList} kicker={player.status === 'Active' ? 'Live season, then every game' : 'Every game on file'}>
-              <DdGameLog player={player} header={<SeasonHeader player={player} hidePpr={hasFantasy} />} />
-            </DdSection>
-          )}
+          {/* Age & clock from the live save (src/components/clock/DdClock.tsx) */}
+          {!IS_NFL && <DdSection id="dd-clock" index={0.4} title="Age & clock" icon={CalendarClock} kicker="His age, retirement clock, growth chance and ratings against his ceilings, from the live save. The game's own rules.">
+            <DdClock player={player} players={players} />
+          </DdSection>}
 
-          {hasFantasy && player && (
-            <DdSection id="dd-fantasy" index={0.6} title="Fantasy" icon={Trophy} kicker="PPR rank, form, matchups and consistency this season">
-              <FantasySection playerKey={keyOf(player)} active player={player} />
-            </DdSection>
-          )}
+          {IS_NFL && <GamesAndFantasy player={player} hasFantasy={hasFantasy} />}
 
           {IS_NFL && (
             <DdSection id="dd-news" index={0.75} title="News" icon={Newspaper} kicker="Articles and game-by-game analysis">
@@ -656,7 +712,7 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
             <DdRealComps sets={realSets} ovrMap={ovrMap} onSelect={onSelect} />
           </DdSection>
 
-          <DdSection
+          {!IS_NFL && <DdSection
             id="dd-map"
             index={2}
             title="Neighbourhood"
@@ -683,13 +739,13 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
                 onPick={(p) => choose(keyOf(p))}
               />
             </DeferredSection>
-          </DdSection>
+          </DdSection>}
 
-          <DdSection id="dd-advanced" index={3} title="Advanced profile" icon={Activity} kicker="Percentile, + index and rank"
+          {!IS_NFL && <DdSection id="dd-advanced" index={3} title="Advanced profile" icon={Activity} kicker="Percentile, + index and rank"
             info="+ index: 100 = average qualifier. Rank is among qualifiers at his position.">
             <DdAdvanced player={player} boards={boards} />
             {IS_NFL && <DdAdvancedFactors player={player} players={players} picker onOpenPlayer={(p) => choose(keyOf(p))} />}
-          </DdSection>
+          </DdSection>}
 
           <DdSection
             id="dd-graphs"
@@ -709,18 +765,52 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
 
           <DdSection id="dd-career" index={5} title="Career & legacy" icon={Milestone}>
             <DdCareer player={player} posStats={posStats} />
+            {IS_NFL && (
+              <div className="mt-6 space-y-3" id="dd-records">
+                <h3 className="font-display text-lg font-extrabold uppercase tracking-wide">Records &amp; awards</h3>
+                <DeferredSection ids={[]} minHeight={320}>
+                  <RecordsLazy player={player} getBook={getBook} ovr={ovr} onOpenPlayer={(p) => choose(keyOf(p))} />
+                </DeferredSection>
+              </div>
+            )}
           </DdSection>
 
-          {/* Age & clock from the live save (src/components/clock/DdClock.tsx) */}
-          {!IS_NFL && <DdSection id="dd-clock" index={6} title="Age & clock" icon={CalendarClock} kicker="His age, retirement clock, growth chance and ratings against his ceilings, from the live save. The game's own rules.">
-            <DdClock player={player} players={players} />
-          </DdSection>}
-
-          <DdSection id="dd-records" index={7} title="Records & awards" icon={Medal}>
+          {!IS_NFL && <DdSection id="dd-records" index={7} title="Records & awards" icon={Medal}>
             <DeferredSection ids={[]} minHeight={320}>
               <RecordsLazy player={player} getBook={getBook} ovr={ovr} onOpenPlayer={(p) => choose(keyOf(p))} />
             </DeferredSection>
-          </DdSection>
+          </DdSection>}
+
+          {/* NFL: Advanced and the Neighbourhood are collapsed rows (they mount on first open) */}
+          {IS_NFL && (
+            <DdFold id="dd-advanced" index={7} title="Advanced profile" icon={Activity} hint="Percentile, + index and rank for every metric" color={clubColor}>
+              <p className="mb-3 text-xs text-muted-foreground">+ index: 100 = average qualifier. Rank is among qualifiers at his position.</p>
+              <DdAdvanced player={player} boards={boards} />
+              <DdAdvancedFactors player={player} players={players} picker onOpenPlayer={(p) => choose(keyOf(p))} />
+            </DdFold>
+          )}
+          {IS_NFL && (
+            <DdFold id="dd-map" index={8} title="Neighbourhood" icon={ChartScatter} hint="Closer = plays more alike" color={clubColor}>
+            <MapSection
+              player={player}
+              players={players}
+              model={model}
+              fams={fams}
+              mapMode={mapMode}
+              setMapMode={setMapMode}
+              famView={famView}
+              setFamView={setFamView}
+              insufficient={insufficient}
+              ovrMap={ovrMap}
+              careerOvrMap={careerOvrMap}
+              seasonOvrMap={seasonOvr?.ovr}
+              mapComps={mapComps}
+              overlay={overlay}
+              wide={wide}
+              onPick={(p) => choose(keyOf(p))}
+            />
+            </DdFold>
+          )}
 
           </>}
         </div>

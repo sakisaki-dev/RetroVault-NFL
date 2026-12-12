@@ -1,6 +1,7 @@
 import { InfoTip } from '@/components/ui/InfoTip';
 import { SectionNote } from '@/components/ui/InfoTip';
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useReveal } from '@/components/motion/Reveal';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -86,3 +87,69 @@ export const SmallSampleChip = () => (
     small sample
   </span>
 );
+
+/** Window event that opens a collapsed Deep Dive row by section id (jumps, links and the Families button use it). */
+export const DD_OPEN_EVENT = 'dd-open-fold';
+export const openDdFold = (id: string) => window.dispatchEvent(new CustomEvent(DD_OPEN_EVENT, { detail: id }));
+
+/**
+ * A Deep Dive section collapsed behind a tap: a club-colour strip with the title and a one-line hint. The body mounts
+ * the first time it opens and stays mounted after, so reopening is instant and its state is kept.
+ */
+export const DdFold = ({
+  id,
+  title,
+  icon: Icon,
+  hint,
+  index,
+  color,
+  children,
+}: {
+  id: string;
+  title: string;
+  icon: LucideIcon;
+  hint: string;
+  index: number;
+  /** club colour as "H S% L%" */
+  color?: string;
+  children: ReactNode;
+}) => {
+  const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const on = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === id) {
+        setOpen(true);
+        setSeen(true);
+      }
+    };
+    window.addEventListener(DD_OPEN_EVENT, on);
+    return () => window.removeEventListener(DD_OPEN_EVENT, on);
+  }, [id]);
+  const toggle = () => {
+    setOpen((o) => !o);
+    setSeen(true);
+  };
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="dd-enter dd-fold scroll-mt-28"
+      data-open={open ? 'true' : 'false'}
+      style={{ '--i': index, '--fold-c': color ?? 'var(--gold)' } as CSSProperties}
+    >
+      <button type="button" className="dd-fold__b" aria-expanded={open} aria-controls={`${id}-body`} onClick={toggle}>
+        <Icon className="dd-fold__i" aria-hidden="true" />
+        <span className="dd-fold__t">
+          <span id={`${id}-title`} className="dd-fold__h">{title}</span>
+          <span className="dd-fold__s">{hint}</span>
+        </span>
+        <span className="dd-fold__tag" aria-hidden="true">{open ? 'Hide' : 'Open'}</span>
+        <ChevronDown className="dd-fold__c" aria-hidden="true" />
+      </button>
+      <div id={`${id}-body`} className="dd-fold__body" hidden={!open}>
+        {seen && children}
+      </div>
+    </section>
+  );
+};
