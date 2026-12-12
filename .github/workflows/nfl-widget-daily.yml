@@ -19,6 +19,10 @@ name: NFL widget daily data
 on:
   schedule:
     - cron: "7 14 * * *"   # 6:07 am Pacific in winter (PST, UTC-8), 7:07 am in summer (PDT); Actions may start it a little late
+    # and every 10 minutes (owner, 2026-12-12: "van ginkel was decided as out and i only found out days later … this website
+    # needs to be as instant as possible"): injury designations (ESPN), results, standings, playoff odds and the fantasy
+    # files reach the site within minutes. A run where nothing changed commits nothing and starts no deploy.
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -73,7 +77,7 @@ jobs:
         run: |
           python3 scripts/nfl/fetch.py --live
           python3 scripts/nfl/playoff_odds.py
-          python3 scripts/nfl/injuries.py
+          python3 scripts/nfl/injuries.py --espn
           python3 scripts/nfl/depth_charts.py
           python3 scripts/nfl/this_season.py
           python3 scripts/nfl/fantasy.py
@@ -91,7 +95,7 @@ jobs:
             echo "widget data unchanged"
             echo "pushed=false" >> "$GITHUB_OUTPUT"
           else
-            git commit -q -m "Widget data: $(python3 -c "import json;d=json.load(open('widget.json'));print(f\"{d['season']} week {d['week']}\")") (daily)"
+            git commit -q -m "Widget data: $(python3 -c "import json;d=json.load(open('widget.json'));print(f\"{d['season']} week {d['week']}\")") (live)"
             git push origin HEAD:widget-data
             echo "pushed=true" >> "$GITHUB_OUTPUT"
           fi

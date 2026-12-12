@@ -6,6 +6,10 @@
  * with the one running; a different one means a new build, and the page reloads: at once on a return (the screen is
  * the one left), or after opening only while nothing has been touched yet (otherwise at the next return). Local data
  * (cards, settings) lives in storage and is untouched by a reload. Production builds only.
+ *
+ * The same goes for the data (owner, 2026-12-12: "this website needs to be as instant as possible"): the live job
+ * redeploys new injuries, results and odds every few minutes without a new build, so the data manifest
+ * (data/manifest.json, every data file's version) is compared too, and a changed one reloads the page the same way.
  */
 const ENTRY = /assets\/index-[\w-]+\.js/;
 
@@ -27,6 +31,15 @@ const latest = async (): Promise<string | null> => {
   }
 };
 
+const dataVersion = async (): Promise<string | null> => {
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}data/manifest.json?fresh=${Date.now()}`, { cache: 'no-store' });
+    return res.ok ? await res.text() : null;
+  } catch {
+    return null;
+  }
+};
+
 export const installFreshBuild = () => {
   if (!import.meta.env.PROD || typeof document === 'undefined') return;
   const mine = running();
@@ -34,12 +47,16 @@ export const installFreshBuild = () => {
   let touched = false;
   let checking = false;
   let hiddenAt = 0;
+  // the data the page opened with (read straight away, so a deploy landing later counts as new)
+  let data: Promise<string | null> = dataVersion();
   const check = async (reloadNow: () => boolean) => {
     if (checking) return;
     checking = true;
-    const next = await latest();
+    const [next, was, now] = await Promise.all([latest(), data, dataVersion()]);
     checking = false;
-    if (next && next !== mine && reloadNow()) window.location.reload();
+    const newData = !!was && !!now && now !== was;
+    if (((next && next !== mine) || newData) && reloadNow()) window.location.reload();
+    else if (!was && now) data = Promise.resolve(now);
   };
   window.addEventListener('pointerdown', () => (touched = true), { capture: true, once: true, passive: true });
   window.setTimeout(() => void check(() => !touched), 3000);
