@@ -22,7 +22,6 @@ on:
     # and every 10 minutes (owner, 2026-12-12: "van ginkel was decided as out and i only found out days later … this website
     # needs to be as instant as possible"): injury designations (ESPN), results, standings, playoff odds and the fantasy
     # files reach the site within minutes. A run where nothing changed commits nothing and starts no deploy.
-    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions:

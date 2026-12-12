@@ -1,0 +1,64 @@
+name: NFL live loop
+
+# Keeps the site current through game days (owner, 2026-12-12: "the whole thing should be live ... games don't update in
+# time player stats don't update in time"). GitHub runs frequent cron schedules only now and then (the "*/10" watch and
+# live jobs ran about twice a day), so this job doesn't rely on them: it stays running for ~5h40m and, every 2 minutes,
+#   - asks whether nflverse has published new weekly player stats, and if so starts nfl-games-refresh (finished games,
+#     player and team totals, rebuild, redeploy), as nfl-games-watch.yml does;
+#   - every 10 minutes starts nfl-widget-daily (injuries, standings and odds, this season, fantasy, depth charts), which
+#     redeploys only when something changed.
+# Then it starts its own next run, so the chain never stops. The hourly schedule is only a backstop that restarts the
+# chain if it ever breaks (a run that finds another loop running exits at once). The repository is public, so the
+# minutes are free.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 * * * *"
+
+permissions:
+  contents: read
+  actions: write   # start the refresh, the live job and the next loop
+
+jobs:
+  loop:
+    if: github.repository == 'sakisaki-dev/RetroVault-NFL'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - name: Exit when another loop is already running
+        id: solo
+        run: |
+          OTHER=$(gh run list -R "$R" --workflow nfl-live-loop.yml -L 10 --json databaseId,status \
+                    --jq "[.[] | select(.status == \"in_progress\" and .databaseId != ${{ github.run_id }})] | length")
+          if [ "$OTHER" != "0" ]; then echo "another loop is running"; echo "run=false" >> "$GITHUB_OUTPUT"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Watch
+        if: steps.solo.outputs.run == 'true'
+        run: |
+          busy() {
+            gh run list -R "$R" --workflow "$1" -L 5 --json status --jq '[.[] | select(.status != "completed")] | length'
+          }
+          end=$(( $(date +%s) + 335 * 60 ))
+          last_live=0
+          while [ "$(date +%s)" -lt "$end" ]; do
+            Y=$(date -u +%Y); M=$((10#$(date -u +%m)))
+            S=$(( M >= 8 ? Y : Y - 1 ))
+            UP=$(gh api repos/nflverse/nflverse-data/releases/tags/stats_player \
+                   --jq ".assets[] | select(.name == \"stats_player_week_$S.csv.gz\") | .updated_at" 2>/dev/null || true)
+            SEEN=$(gh release download nfl-data-refresh -p upstream.txt -O - -R "$R" 2>/dev/null || true)
+            if [ -n "$UP" ] && [ "$UP" != "$SEEN" ] && [ "$(busy nfl-games-refresh.yml)" = "0" ]; then
+              gh workflow run nfl-games-refresh.yml --ref main -R "$R" && echo "$(date -u +%H:%M) new nflverse stats ($UP): refresh started" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+            now=$(date +%s)
+            if [ $(( now - last_live )) -ge 600 ] && [ "$(busy nfl-widget-daily.yml)" = "0" ]; then
+              gh workflow run nfl-widget-daily.yml --ref main -R "$R" && echo "$(date -u +%H:%M) live data started"
+              last_live=$now
+            fi
+            sleep 120
+          done
+      - name: Start the next loop
+        # not after a manual cancel: cancelling a run stops the chain (the hourly backstop starts it again)
+        if: (success() || failure()) && steps.solo.outputs.run == 'true'
+        run: gh workflow run nfl-live-loop.yml --ref main -R "$R"
