@@ -83,8 +83,9 @@ html[data-search-open] .bnav__search {
   to { transform: none; }
 }
 @keyframes ssheet-morph-out {
-  from { transform: none; }
-  to { transform: translate3d(var(--m-x, 0px), var(--m-y, 100vh), 0) scale(var(--m-sx, 1), var(--m-sy, 0.06)); }
+  from { transform: none; opacity: 1; }
+  70% { opacity: 1; }
+  to { transform: translate3d(var(--m-x, 0px), var(--m-y, 100vh), 0) scale(var(--m-sx, 1), var(--m-sy, 0.06)); opacity: 0; }
 }
 @keyframes ssheet-content-in {
   from { opacity: 0; transform: translate3d(0, 14px, 0); }

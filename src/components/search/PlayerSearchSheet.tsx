@@ -662,7 +662,16 @@ const Sheet = ({
       onGone();
       return;
     }
-    const t = window.setTimeout(onGone, 540);
+    // Back to layout-viewport coordinates (the pill's rectangle was measured in them): the keyboard is about to drop,
+    // and Safari kept the keyboard-up height and offset, so the window shrank toward the wrong spot
+    const root = rootRef.current;
+    if (root) {
+      root.style.height = '';
+      root.style.transform = '';
+    }
+    // A long fallback: Safari can start the shrink late while the keyboard drops, and a timer close to its length
+    // unmounted the window halfway through it
+    const t = window.setTimeout(onGone, 1100);
     const end = (e: AnimationEvent) => {
       if (e.animationName === 'ssheet-morph-out' || e.animationName === 'ssheet-lift-out') onGone();
     };

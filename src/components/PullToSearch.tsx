@@ -15,7 +15,7 @@ import { MOBILE_MOTION, dur, ease, reducedMotion } from '@/utils/motion';
  * under it); otherwise native scrolling is untouched. Lite mode / reduced motion: no rubber band or content shift,
  * just the threshold and the open.
  */
-const THRESHOLD = 130; // px of (resisted) pull (owner: the pull-down to search should take more)
+const THRESHOLD = 92; // px of (resisted) pull (owner, 2026-12-12: 130 was "too far")
 const FLICK = 1.1; // px per ms
 const HINT_KEY = 'retroVault:pullSearchUsed';
 const EXCLUDE =
