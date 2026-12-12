@@ -1,0 +1,11 @@
+/* A sprite that opens his quick look: the art stays as drawn, the button only adds the tap (44 px at least), a pointer and a small press */
+.gm-hit { position: relative; display: inline-flex; flex: none; align-items: flex-end; justify-content: center; padding: 0; margin: 0; border: 0; background: none; color: inherit; font: inherit;
+  vertical-align: top; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; touch-action: manipulation; outline: none; }
+.gm-hit::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+.gm-hit > * { transition: transform .12s ease-out, filter .12s ease-out; transform-origin: 50% 100%; }
+.gm-hit:active > * { transform: scale(.93); filter: brightness(1.12); }
+.gm-hit:focus-visible > * { filter: drop-shadow(0 0 3px hsl(var(--gold))) brightness(1.1); }
+@media (hover: hover) { .gm-hit:hover > * { transform: translateY(-2px); } .gm-hit:active > * { transform: scale(.93); } }
+@media (prefers-reduced-motion: reduce) { .gm-hit > * { transition: none; } }
+.gm-fig__stage .gm-hit { display: flex; }
+.lv-men .gm-hit { pointer-events: auto; }

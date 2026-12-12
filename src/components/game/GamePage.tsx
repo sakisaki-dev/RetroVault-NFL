@@ -14,6 +14,7 @@ import { buildHash, canGoBackInApp, useHubRoute } from '../stats/hub/hashRoute';
 import { usePageSwipeBack } from '@/hooks/usePageSwipeBack';
 import { PodiumStage } from '../season/NflSeasonExtras';
 import { useGameSprites } from '@/utils/gameSprites';
+import { SpriteHit, useSpriteKey } from './spriteHit';
 import { hslOf } from '../season/seasonGamesUi';
 import { liftForDarkBg } from '@/utils/teamColors';
 import {
@@ -241,7 +242,7 @@ const Stadium = ({ g, link, pre }: { g: GameDetail; link: Linker; pre?: GamePlay
     );
   };
   return (
-    <PodiumStage team={g.home} turf={night ? 'night' : 'day'} className={cn('gm-stage', !night && 'gm-stage--day', dome && 'gm-stage--dome', cold && 'gm-stage--cold')}>
+    <PodiumStage field team={g.home} turf={night ? 'night' : 'day'} className={cn('gm-stage', !night && 'gm-stage--day', dome && 'gm-stage--dome', cold && 'gm-stage--cold')}>
       {dome && <div className="gm-roof" aria-hidden />}
       <span className="gm-ez gm-ez--a" style={{ ['--tc' as string]: toneOf(g.away) }} aria-hidden>{abbrOf(g.away)}</span>
       <span className="gm-ez gm-ez--h" style={{ ['--tc' as string]: toneOf(g.home) }} aria-hidden>{abbrOf(g.home)}</span>
@@ -361,20 +362,28 @@ const shortLine = (p: GamePlayer, unit: Unit['def']['id']): string => {
 const Figure = ({ p, g, unit, link }: { p: GamePlayer; g: GameDetail; unit: Unit['def']['id']; link: Linker }) => {
   const abbr = p.side === 0 ? g.away : g.home;
   const href = link(p);
+  const keyOf = useSpriteKey();
   const last = surnameOf(p.name);
   const hot = impact(p.s) >= 8 || v(p.s, 'fantasy_points_ppr') >= 15;
-  const inner = (
+  const text = (
     <>
-      <span className="gm-fig__stage">
-        <GameSprite player={{ name: p.name, position: sitePos(p.pos), team: abbr, bannerTeam: abbr }} team={abbr} season={g.season} size="s" />
-      </span>
       <span className="gm-fig__pos">{p.pos || '—'}</span>
       <span className="gm-fig__name">{last}</span>
       <span className="gm-fig__line">{shortLine(p, unit) || ' '}</span>
     </>
   );
-  const cls = cn('gm-fig', hot && 'is-hot');
-  return href ? <a {...cardLink(href)} className={cls} title={`${displayName(p.name)}, ${p.pos}: open card`}>{inner}</a> : <div className={cls} title={`${displayName(p.name)}, ${p.pos}`}>{inner}</div>;
+  const cls = cn('gm-fig', hot && 'is-hot', href && 'has-link');
+  // the sprite opens his quick look; the rest of the figure still opens his card (a link stretched under the sprite)
+  return (
+    <div className={cls} title={href ? undefined : `${displayName(p.name)}, ${p.pos}`}>
+      <span className="gm-fig__stage">
+        <SpriteHit k={keyOf(p.name, p.pos)} name={p.name}>
+          <GameSprite player={{ name: p.name, position: sitePos(p.pos), team: abbr, bannerTeam: abbr }} team={abbr} season={g.season} size="s" />
+        </SpriteHit>
+      </span>
+      {href ? <a {...cardLink(href)} className="gm-fig__a" title={`${displayName(p.name)}, ${p.pos}: open card`}>{text}</a> : text}
+    </div>
+  );
 };
 
 const Roster = ({ g, side, link }: { g: GameDetail; side: Side; link: Linker }) => {

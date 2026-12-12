@@ -267,8 +267,8 @@ const Podium = ({ rows, unit }: { rows: PodiumEntry[]; unit: string }) => {
  * beams, a spotlight on the winner's step and the painted turf under the podium (CSS stand-ins in a build without the
  * game art).
  */
-export const PodiumStage = ({ team, children, turf = 'night', className }: { team: string; children: ReactNode; turf?: 'day' | 'night' | 'snow'; className?: string }) => {
-  const art = useFieldArt(team || 'Eagles', turf);
+export const PodiumStage = ({ team, children, turf = 'night', className, field }: { team: string; children: ReactNode; turf?: 'day' | 'night' | 'snow'; className?: string; field?: boolean }) => {
+  const art = useFieldArt(team || 'Eagles', turf, false, field);
   const t = findNFLTeam(team);
   const tint = t ? `hsl(${t.primaryColor})` : 'hsl(var(--gold))';
   return (
@@ -278,7 +278,7 @@ export const PodiumStage = ({ team, children, turf = 'night', className }: { tea
       <span className="nsx-stage__beam nsx-stage__beam--l" aria-hidden="true" />
       <span className="nsx-stage__beam nsx-stage__beam--r" aria-hidden="true" />
       <span className="nsx-stage__spot" aria-hidden="true" />
-      <div className={cn('nsx-stage__turf', art.turf && 'nsx-stage__turf--art')} style={art.turf ? { backgroundImage: `url(${art.turf})` } : undefined} aria-hidden="true" />
+      <div className={cn('nsx-stage__turf', art.turf && 'nsx-stage__turf--art', field && 'nsx-stage__turf--field')} style={art.turf ? { backgroundImage: `url(${art.turf})` } : undefined} aria-hidden="true" />
       <div className="nsx-stage__content">{children}</div>
     </div>
   );

@@ -24,6 +24,7 @@ import { MoveList, Ticket, VersusStage, type Fig } from '../concept/Concept';
 import { currentDrivePlays, gainOf, playTone } from './liveModel';
 import { turfFor, useLiveFieldArt } from './fieldArtFull';
 import { MAX_ZOOM, useFieldZoom } from './useFieldZoom';
+import { SpriteHit } from '../spriteHit';
 import './liveView.css';
 
 /**
@@ -239,7 +240,7 @@ const Men = ({ g, sit, season }: { g: LiveGame; sit: Situation; season: number }
   }, [lab, off, def, byKey]);
   const men = useMemo(() => FORMATION.map((m, i) => ({ m, i, x: manX(m, sit) })).sort((a, b) => a.m.y - b.m.y), [sit]);
   return (
-    <div className="lv-men" aria-hidden>
+    <div className="lv-men">
       {men.map(({ m, i, x }) => {
         const abbr = m.side === 'o' ? off : def;
         // the offence heads sit.dir; a sprite faces right by default, so those heading left are flipped (never a CSS mirror: the number would read backwards)
@@ -249,7 +250,9 @@ const Men = ({ g, sit, season }: { g: LiveGame; sit: Situation; season: number }
           <span key={i} className="lv-man" style={{ left: fx(x), top: `${fy(m.y) * 100}%`, ['--d' as string]: i } as CSSProperties}>
             <span className="lv-man__in">
               {sprites && who ? (
-                <GameSprite player={who} team={abbr} season={season} kind="figure" size="s" flip={flip} hoverName={false} />
+                <SpriteHit k={`${who.position}:${displayName(who.name)}`} name={who.name}>
+                  <GameSprite player={who} team={abbr} season={season} kind="figure" size="s" flip={flip} hoverName={false} />
+                </SpriteHit>
               ) : (
                 <PixelMan abbr={abbr} n={i} />
               )}
@@ -378,10 +381,14 @@ const Field = ({ g, d, season }: { g: LiveGame; d: LiveDetail | undefined; seaso
 
 const SPOT_PLAY: Record<string, string> = { 'Pass Reception': 'Catch', Rush: 'Run', 'Passing Touchdown': 'Touchdown pass', 'Rushing Touchdown': 'Touchdown run', Sack: 'Sack', 'Pass Incompletion': 'Incomplete' };
 
-const Sprite = ({ name, pos, abbr, season, size }: { name: string; pos: string; abbr: string; season: number; size: 's' | 'm' }) => {
+const Sprite = ({ name, pos, abbr, season, size, k }: { name: string; pos: string; abbr: string; season: number; size: 's' | 'm'; k?: string | null }) => {
   const sprites = useGameSprites();
   if (!sprites) return <TeamLogo team={abbr} decorative className="lv-sprite__logo" />;
-  return <GameSprite player={{ name, position: sitePos(pos), team: abbr, bannerTeam: abbr }} team={abbr} season={season} kind="figure" size={size} hoverName={false} />;
+  return (
+    <SpriteHit k={k} name={name}>
+      <GameSprite player={{ name, position: sitePos(pos), team: abbr, bannerTeam: abbr }} team={abbr} season={season} kind="figure" size={size} hoverName={false} />
+    </SpriteHit>
+  );
 };
 
 const NameBanner = ({ name, keyOf, abbr }: { name: string; keyOf: string | null; abbr: string }) => (
@@ -406,7 +413,7 @@ const Spotlight = ({ g, d, season, siteKey, i }: { g: LiveGame; d: LiveDetail | 
     <article className={'lv-card lv-spot lv-rise'} style={{ ['--i' as string]: i, ['--lv-tint' as string]: clubPlate(abbr).fill } as CSSProperties}>
       <h3><span className="lv-k">Spotlight</span><span className="lv-livetag"><i />Last play</span></h3>
       <div className="lv-spot__body">
-        <span className="lv-spot__sprite"><Sprite name={ath.name} pos={ath.pos} abbr={abbr} season={season} size="m" /></span>
+        <span className="lv-spot__sprite"><Sprite name={ath.name} pos={ath.pos} abbr={abbr} season={season} size="m" k={key} /></span>
         <div className="lv-spot__txt">
           <NameBanner name={ath.name} keyOf={key} abbr={abbr} />
           {play && <div className="lv-spot__play">{play}</div>}
@@ -442,7 +449,7 @@ const Leaders = ({ g, d, season, siteKey, i, wide }: { g: LiveGame; d: LiveDetai
               const key = siteKey(l.name, l.pos);
               return (
                 <div key={l.cat} className="lv-ld">
-                  <span className="lv-ld__sprite"><Sprite name={l.name} pos={l.pos} abbr={t.abbr} season={season} size="s" /></span>
+                  <span className="lv-ld__sprite"><Sprite name={l.name} pos={l.pos} abbr={t.abbr} season={season} size="s" k={key} /></span>
                   <div className="lv-ld__txt">
                     <span className="lv-cat">{CAT[l.cat]}</span>
                     <NameBanner name={l.name} keyOf={key} abbr={t.abbr} />

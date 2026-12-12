@@ -6,6 +6,7 @@ import TeamLogo from '@/components/timeline/TeamLogo';
 import { findNFLTeam } from '@/utils/nflTeams';
 import type { GameDetail, GamePlayer, Stat } from '@/utils/nflGames';
 import { useGameSprites } from '@/utils/gameSprites';
+import { SpriteHit, useSpriteKey } from './spriteHit';
 import { hslOf } from '../season/seasonGamesUi';
 import { displayName } from '@/utils/displayName';
 import { PixelPanel, ClubStrip, clubVars } from '@/components/arcade';
@@ -49,8 +50,13 @@ export const NameStrip = ({ p, g, link, children, className }: { p: GamePlayer; 
 export const SpriteOf = ({ p, g, size = 's', celebrate, kind = 'figure', flip }: { p: GamePlayer; g: GameDetail; size?: 's' | 'm' | 'l'; celebrate?: boolean; kind?: 'figure' | 'bust'; flip?: boolean }) => {
   const abbr = clubOf(g, p.side);
   const sprites = useGameSprites();
+  const keyOf = useSpriteKey();
   if (!sprites) return <TeamLogo team={abbr} decorative className={size === 's' ? 'h-9 w-9' : 'h-14 w-14'} />;
-  return <GameSprite player={{ name: p.name, position: sitePos(p.pos), team: abbr, bannerTeam: abbr }} team={abbr} season={g.season} kind={kind} size={size} flip={flip} action={celebrate ? 'celebrate' : undefined} />;
+  return (
+    <SpriteHit k={keyOf(p.name, p.pos)} name={p.name}>
+      <GameSprite player={{ name: p.name, position: sitePos(p.pos), team: abbr, bannerTeam: abbr }} team={abbr} season={g.season} kind={kind} size={size} flip={flip} action={celebrate ? 'celebrate' : undefined} />
+    </SpriteHit>
+  );
 };
 
 const Card = ({ title, kicker, children, className }: { title: string; kicker?: string; children: ReactNode; className?: string }) => (

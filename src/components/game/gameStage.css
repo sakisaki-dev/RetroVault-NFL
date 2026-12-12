@@ -243,3 +243,7 @@ a.gm-perf__row:hover { filter: brightness(1.08); }
   .gm-qb__row { grid-template-columns: 3.6rem minmax(0, 1fr) 3.6rem; } .gm-qb__row b { font-size: 1.1rem; padding: 0 0.3rem; } .gm-qb__lab { font-size: 9.5px; letter-spacing: 0.04em; }
   .gm-qb__body { background: linear-gradient(90deg, color-mix(in srgb, var(--ca) 16%, transparent) 0 3.6rem, transparent 3.6rem calc(100% - 3.6rem), color-mix(in srgb, var(--ch) 16%, transparent) calc(100% - 3.6rem) 100%); }
 }
+
+/* the stage turf is the playing field, 10 to 10 (fieldArt.ts uprightField): at least as wide as the field's own shape, centred, never tiled */
+.gm-stage .nsx-stage__turf--field { background-repeat: no-repeat; background-position: center bottom; background-size: max(100%, calc(var(--gm-turf-h, 15.5rem) * 4.219)) 100%; }
+@media (max-width: 767px) { .gm-stage .nsx-stage__turf--field { --gm-turf-h: 10.2rem; } }

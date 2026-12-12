@@ -5,6 +5,7 @@ import TeamLogo from '@/components/timeline/TeamLogo';
 import { ClubStrip, clubPlate } from '@/components/arcade';
 import { useFieldArt } from '@/components/teamlab/fieldArt';
 import { useGameSprites, type SpriteAction } from '@/utils/gameSprites';
+import { SpriteHit } from '../spriteHit';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { openTeamPage } from '@/utils/teamSearch';
 import { openPlayerCard } from '@/utils/playerCardLink';
@@ -62,8 +63,10 @@ export const KitMan = ({ club, n = 0, w = 24, flip }: { club: string; n?: number
 
 export const FigSprite = ({ f, club, season, size = 's', flip, action, n = 0 }: { f: Fig; club: string; season: number; size?: 's' | 'm' | 'l'; flip?: boolean; action?: SpriteAction; n?: number }) => {
   const sprites = useGameSprites();
-  if (!sprites) return <KitMan club={club} n={n} w={size === 's' ? 36 : size === 'm' ? 72 : 108} flip={flip} />;
-  return <GameSprite player={{ name: f.name, position: f.pos, team: club, bannerTeam: club }} team={club} season={season} kind="figure" size={size} flip={flip} action={action} hoverName={false} />;
+  const art = !sprites
+    ? <KitMan club={club} n={n} w={size === 's' ? 36 : size === 'm' ? 72 : 108} flip={flip} />
+    : <GameSprite player={{ name: f.name, position: f.pos, team: club, bannerTeam: club }} team={club} season={season} kind="figure" size={size} flip={flip} action={action} hoverName={false} />;
+  return <SpriteHit k={f.key} name={f.name}>{art}</SpriteHit>;
 };
 
 /* ---------------- A: the versus stage ---------------- */

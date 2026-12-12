@@ -21,6 +21,8 @@ import { played, teamName } from './gameModel';
 import { KitMan, MoveList, SkyScene, Ticket, VersusStage, Watch, WhoYouGot, type Fig, type MoveRow, type WatchItem } from './concept/Concept';
 import { v } from './gameModel';
 import { leadsOf, type Lead } from './concept/leads';
+import { SpriteHit } from './spriteHit';
+import { useSpriteKey } from './spriteHit';
 import './pregame.css';
 
 /**
@@ -138,9 +140,10 @@ const SHOWN_HURT = 5;
 const PlayerRow = ({ k, club, right }: { k: string; club: string; right: JSX.Element }) => {
   const [pos, ...rest] = k.split(':');
   const name = rest.join(':');
+  const keyOf = useSpriteKey();
   return (
     <div className="pg-pl">
-      <span className="pg-pl__spr" aria-hidden><GameSprite player={{ name, position: pos, team: club, bannerTeam: club }} team={club} kind="bust" size="s" /></span>
+      <span className="pg-pl__spr"><SpriteHit k={keyOf(name, pos)} name={name}><GameSprite player={{ name, position: pos, team: club, bannerTeam: club }} team={club} kind="bust" size="s" /></SpriteHit></span>
       <PlayerStrip name={displayName(name)} position={pos} team={teamName(club)} size="sm" />
       {right}
     </div>
