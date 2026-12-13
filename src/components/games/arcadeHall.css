@@ -276,7 +276,9 @@
 .arcade .hall > * { animation: hall-rise var(--mo-dur) var(--ease-out) both; }
 .arcade .hall > :nth-child(2) { animation-delay: 60ms; }
 .arcade .hall > :nth-child(3) { animation-delay: 120ms; }
-@keyframes hall-rise { from { opacity: 0; transform: translateY(var(--mo-rise)); } to { opacity: 1; transform: none; } }
+/* literal rise (--mo-rise 14px): no var() in a keyframe, so iOS keeps it on the GPU */
+@keyframes hall-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { @keyframes hall-rise { from { opacity: 0; } to { opacity: 1; } } }
 .arcade .hall-game { animation: hall-game-in var(--mo-dur-quick) var(--ease-out) both; }
 @keyframes hall-game-in { from { opacity: 0; transform: translateY(14px) scale(0.99); } to { opacity: 1; transform: none; } }
 

@@ -1159,7 +1159,12 @@ button.fut__card:focus-visible {
 
 @keyframes pk-float {
   0%, 100% { transform: translateY(0) rotate(-1.5deg); }
-  50% { transform: translateY(var(--pk-bob, -8px)) rotate(1.5deg); }
+  50% { transform: translateY(-8px) rotate(1.5deg); }
+}
+/* the hovered pack bobs higher: its own literal keyframes (no var() in a keyframe) */
+@keyframes pk-float-hi {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-16px) rotate(1.5deg); }
 }
 @keyframes pk-shine {
   0%, 100% { background-position: 120% 0, 0 0; }
@@ -1242,13 +1247,14 @@ button.fut__card:focus-visible {
   height: 14px;
   border-radius: 2px;
   background: hsl(calc(var(--i) * 47) 90% 62%);
-  transform: rotate(calc(var(--i) * 20deg)) translateY(0);
+  /* the bit's own angle is a static rotate; the keyframes stay literal (a var() in a keyframe keeps iOS off the GPU) */
+  rotate: calc(var(--i) * 20deg);
   animation: pk-confetti 1.3s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
 }
 .pk-burst i:nth-child(3n) { background: hsl(45 100% 60%); }
 @keyframes pk-confetti {
-  0% { transform: rotate(calc(var(--i) * 20deg)) translateY(0) scale(0.4); opacity: 1; }
-  100% { transform: rotate(calc(var(--i) * 20deg + 90deg)) translateY(-210px) scale(1); opacity: 0; }
+  0% { transform: rotate(0deg) translateY(0) scale(0.4); opacity: 1; }
+  100% { transform: rotate(90deg) translateY(-210px) scale(1); opacity: 0; }
 }
 
 .pk-provenance {
@@ -1627,7 +1633,10 @@ button.fut__card:focus-visible {
     radial-gradient(ellipse 30% 6% at 50% 86%, hsl(0 0% 0% / 0.55), transparent 70%);
 }
 .pk-phase--sealed .pk-pack:hover {
-  --pk-bob: -16px;
+  animation-name: pk-float-hi, pk-shine;
+}
+.pk-phase--sealed .pk-pack--holo:hover {
+  animation-name: pk-float-hi, pk-shine, pk-prism;
 }
 /* Drag to tear: the strip lifts with the finger (--tear, 0–1) */
 .pk-pack__strip {
@@ -2066,6 +2075,7 @@ button.fut__card:focus-visible {
   border-radius: 2px;
   background: linear-gradient(0deg, transparent, var(--wk-t1) 55%, #fff);
   transform-origin: 50% 100%;
+  rotate: calc(var(--i) * 25.7deg);
   opacity: 0;
   animation: wk-fw 1.5s var(--d) cubic-bezier(0.12, 0.7, 0.3, 1) both;
 }
@@ -2076,9 +2086,9 @@ button.fut__card:focus-visible {
   background: linear-gradient(0deg, transparent, #6b4c0e 50%, var(--wk-t1));
 }
 @keyframes wk-fw {
-  0% { opacity: 1; transform: rotate(calc(var(--i) * 25.7deg)) translateY(0) scaleY(0.2); }
+  0% { opacity: 1; transform: translateY(0) scaleY(0.2); }
   70% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(calc(var(--i) * 25.7deg)) translateY(-120px) scaleY(1); }
+  100% { opacity: 0; transform: translateY(-120px) scaleY(1); }
 }
 @keyframes wk-fw-core {
   0% { opacity: 0; transform: scale(0.2); }
@@ -2442,6 +2452,7 @@ button.fut__card:focus-visible {
   border-radius: 2px;
   background: hsl(calc(var(--i) * 360 / var(--n)) 100% 68%);
   box-shadow: 0 0 8px hsl(calc(var(--i) * 360 / var(--n)) 100% 70%);
+  rotate: calc(var(--i) * 360deg / var(--n));
   opacity: 0;
   animation: wk-prism 1.8s 0.12s cubic-bezier(0.1, 0.7, 0.3, 1) both;
 }
@@ -2449,17 +2460,18 @@ button.fut__card:focus-visible {
   width: 6px;
   height: 6px;
   border-radius: 50%;
+  rotate: calc(var(--i) * 360deg / var(--n) + 6deg);
   animation-name: wk-prism-far;
 }
 @keyframes wk-prism {
-  0% { opacity: 1; transform: rotate(calc(var(--i) * 360deg / var(--n))) translateY(0) rotate(0deg); }
+  0% { opacity: 1; transform: translateY(0) rotate(0deg); }
   80% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(calc(var(--i) * 360deg / var(--n))) translateY(-190px) rotate(540deg); }
+  100% { opacity: 0; transform: translateY(-190px) rotate(540deg); }
 }
 @keyframes wk-prism-far {
-  0% { opacity: 1; transform: rotate(calc(var(--i) * 360deg / var(--n) + 6deg)) translateY(0); }
+  0% { opacity: 1; transform: translateY(0); }
   80% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(calc(var(--i) * 360deg / var(--n) + 6deg)) translateY(-250px); }
+  100% { opacity: 0; transform: translateY(-250px); }
 }
 .wk__stamp {
   position: absolute;

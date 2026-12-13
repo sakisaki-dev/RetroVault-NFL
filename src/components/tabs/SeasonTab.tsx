@@ -27,6 +27,7 @@ import '@/components/season/season.css';
 import '@/components/stats/visual/statsArena.css';
 import { CrowdDivider, PixelChip, PixelIcon, PixelStepper, SectionHeader } from '@/components/arcade';
 import PixelLoader from '@/components/ui/PixelLoader';
+import { useTabRest } from '@/hooks/useDeferredStage';
 import { IS_NFL, seasonLabel } from '@/config/edition';
 import { displayName } from '@/utils/displayName';
 import { clearSeasonJump, peekSeasonJump } from '@/utils/seasonLink';
@@ -109,8 +110,10 @@ const SeasonTab = () => {
   // the shown season's own file (NFL: one per season, loaded when picked)
   const fetched = useScheduleSeason(schedule, wanted);
 
+  // The season's head (jumbotron, next up, bracket) opens with the page; the sections under it follow its first frame
+  const rest = useTabRest();
   // the Teams club wall's chip: scroll to the standings once the season has drawn
-  const ready = !!wanted && (!!fetched || past.some((p) => p.season === wanted) || wanted === liveId);
+  const ready = rest && !!wanted && (!!fetched || past.some((p) => p.season === wanted) || wanted === liveId);
   useEffect(() => {
     const j = peekSeasonJump();
     if (!j || !ready) return;
@@ -180,52 +183,56 @@ const SeasonTab = () => {
             {IS_NFL && <SeasonJumbo season={season} live={isLive || !season.superBowl} />}
             {IS_NFL && <NextUpStrip odds={odds} show={nextUpOn && String(odds?.season) === season.season} />}
             {IS_NFL && <PlayoffBracket season={season} />}
-            {IS_NFL && <CrowdDivider />}
-            {IS_NFL && <SeasonClubWall season={season} live={isLive} upcoming={upcoming && String(upcoming.season) === season.season ? upcoming.games : undefined} />}
-            {IS_NFL && odds && String(odds.season) === season.season && !season.superBowl && !season.playoffs?.length && <PlayoffRace odds={odds} />}
-            {IS_NFL && odds && String(odds.season) === season.season && odds.status === 'live' && <ThisWeek odds={odds} />}
-            {IS_NFL && <SeasonLeaders season={Number(season.season)} inProgress={!season.superBowl} />}
-            {IS_NFL && <CrowdDivider />}
-            {IS_NFL && <PowerLadder season={season} />}
-            {IS_NFL && <PowerAdvanced season={season} />}
-            {!IS_NFL && (
+            {rest && (
               <>
-                <SeasonScoreboard season={season} status={isLive ? liveStatus(season) : undefined} badge={isLive ? perfectWatch(live!, season) : undefined} />
-                <ClubSplits season={season} />
-                <GameLog season={season} />
+                {IS_NFL && <CrowdDivider />}
+                {IS_NFL && <SeasonClubWall season={season} live={isLive} upcoming={upcoming && String(upcoming.season) === season.season ? upcoming.games : undefined} />}
+                {IS_NFL && odds && String(odds.season) === season.season && !season.superBowl && !season.playoffs?.length && <PlayoffRace odds={odds} />}
+                {IS_NFL && odds && String(odds.season) === season.season && odds.status === 'live' && <ThisWeek odds={odds} />}
+                {IS_NFL && <SeasonLeaders season={Number(season.season)} inProgress={!season.superBowl} />}
+                {IS_NFL && <CrowdDivider />}
+                {IS_NFL && <PowerLadder season={season} />}
+                {IS_NFL && <PowerAdvanced season={season} />}
+                {!IS_NFL && (
+                  <>
+                    <SeasonScoreboard season={season} status={isLive ? liveStatus(season) : undefined} badge={isLive ? perfectWatch(live!, season) : undefined} />
+                    <ClubSplits season={season} />
+                    <GameLog season={season} />
+                  </>
+                )}
+                {IS_NFL && <CrowdDivider />}
+                <AroundTheLeague season={season} stars={stars} />
+                {isLive && <LiveSections.Players s={live!} lookup={lookup} />}
+                {/* a finished season the save still holds (pulled after its Super Bowl): its award ratings and leaders, final */}
+                {!isLive && live && shown === seasonLabel(live.season) && <LiveSections.Players s={live} lookup={lookup} final />}
+                {season.league && (
+                  <div className="sx-block">
+                    <SectionTitle kicker="League scoring" club={season.superBowl?.winner}>{season.season} by the numbers</SectionTitle>
+                    <NumbersStrip season={season} />
+                    <WeeklyChart season={season} />
+                  </div>
+                )}
+                {IS_NFL ? <FullTable season={season} /> : <LeagueTable season={season} />}
+                {!isLive && (
+                  <div className="sx-block">
+                    {!IS_NFL && <SectionTitle icon={Trophy}>Notable games</SectionTitle>}
+                    {IS_NFL ? <HighlightReel season={season} stars={stars} /> : <NotableGames season={season} />}
+                  </div>
+                )}
+                {IS_NFL && <CrowdDivider />}
+                {isLive && <LiveSections.Injuries s={live!} />}
+                {IS_NFL && !isLive && <NflInjuryReport lookup={lookup} season={Number(season.season)} />}
               </>
             )}
-            {IS_NFL && <CrowdDivider />}
-            <AroundTheLeague season={season} stars={stars} />
-            {isLive && <LiveSections.Players s={live!} lookup={lookup} />}
-            {/* a finished season the save still holds (pulled after its Super Bowl): its award ratings and leaders, final */}
-            {!isLive && live && shown === seasonLabel(live.season) && <LiveSections.Players s={live} lookup={lookup} final />}
-            {season.league && (
-              <div className="sx-block">
-                <SectionTitle kicker="League scoring" club={season.superBowl?.winner}>{season.season} by the numbers</SectionTitle>
-                <NumbersStrip season={season} />
-                <WeeklyChart season={season} />
-              </div>
-            )}
-            {IS_NFL ? <FullTable season={season} /> : <LeagueTable season={season} />}
-            {!isLive && (
-              <div className="sx-block">
-                {!IS_NFL && <SectionTitle icon={Trophy}>Notable games</SectionTitle>}
-                {IS_NFL ? <HighlightReel season={season} stars={stars} /> : <NotableGames season={season} />}
-              </div>
-            )}
-            {IS_NFL && <CrowdDivider />}
-            {isLive && <LiveSections.Injuries s={live!} />}
-            {IS_NFL && !isLive && <NflInjuryReport lookup={lookup} season={Number(season.season)} />}
           </>
         ) : (
           <NoScores season={shown ?? 'This season'} available={options} onSeason={setPicked} />
         )}
       </section>
 
-      {IS_NFL && <><CrowdDivider /><ScoresBrowser /></>}
+      {IS_NFL && rest && <><CrowdDivider /><ScoresBrowser /></>}
 
-      {!IS_NFL && (schedule.records.length > 0 || Object.keys(schedule.headToHead).length > 0 || !!live?.coachHistory?.length) && (
+      {!IS_NFL && rest && (schedule.records.length > 0 || Object.keys(schedule.headToHead).length > 0 || !!live?.coachHistory?.length) && (
         <section aria-labelledby="alltime-heading" className="space-y-4 rounded-xl border border-border/40 bg-card p-3 sm:p-4">
           <div>
             <h2 id="alltime-heading" className="flex items-center gap-2 font-display text-lg font-bold uppercase tracking-wide">

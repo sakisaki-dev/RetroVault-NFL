@@ -93,15 +93,26 @@ export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
       // a lazy chunk, a fetched file) wait and rise as they scroll in
       const opening = booting() || performance.now() - opened < OPEN_MS;
       const fold = window.innerHeight - 24;
-      const picked: HTMLElement[] = [];
       // perf: only the scopes that changed are searched (the scope itself counts when it matches)
       const within = (sel: string) => scopes.flatMap((sc) => [...(sc !== root && sc.matches(sel) ? [sc as HTMLElement] : []), ...sc.querySelectorAll<HTMLElement>(sel)]);
-      within(FINE).forEach((el) => !skip(el) && (el.dataset.mo = 'pick', picked.push(el)));
+      // perf: every read first, every write after, so a page opening lays out once here (marking a block before reading
+      // the next one's box forced a style and layout pass per block, which held the new tab's first frame on phones)
+      const picks = new Set<HTMLElement>();
+      const holds = new Set<HTMLElement>(); // ancestors of a pick (a coarse block holding one is not picked again)
+      const underPick = (el: HTMLElement) => {
+        for (let p = el.parentElement; p && p !== root; p = p.parentElement) if (picks.has(p)) return true;
+        return false;
+      };
+      const pick = (el: HTMLElement) => {
+        picks.add(el);
+        for (let p = el.parentElement; p && p !== root; p = p.parentElement) holds.add(p);
+      };
+      within(FINE).forEach((el) => !skip(el) && !underPick(el) && pick(el));
       within(COARSE).forEach((el) => {
-        if (skip(el) || el.querySelector('[data-mo]') || !el.getClientRects().length) return;
-        el.dataset.mo = 'pick';
-        picked.push(el);
+        if (picks.has(el) || skip(el) || underPick(el) || holds.has(el) || el.querySelector('[data-mo]') || !el.getClientRects().length) return;
+        pick(el);
       });
+      const picked = [...picks];
       const tops = new Map(picked.map((el) => [el, el.getBoundingClientRect().top]));
       picked.sort((a, b) => tops.get(a)! - tops.get(b)!);
       for (const el of picked) {

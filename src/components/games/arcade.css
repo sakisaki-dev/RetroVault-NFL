@@ -151,7 +151,9 @@
 .arcade .flip-y { animation: arc-flip-y 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes arc-flip-y { 0% { transform: perspective(900px) rotateY(-180deg); filter: brightness(0.3); } 55% { filter: brightness(1.6); } 100% { transform: none; filter: none; } }
 
-@keyframes arc-rise { from { transform: translateY(var(--mo-rise)); opacity: 0; } to { transform: none; opacity: 1; } }
+/* literal rise (--mo-rise, 14px): a var() in a keyframe keeps iOS from running it on the GPU; reduced motion fades */
+@keyframes arc-rise { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { @keyframes arc-rise { from { opacity: 0; } to { opacity: 1; } } }
 .arcade .rise { animation: arc-rise var(--mo-dur-quick) var(--ease-out) both; }
 .arcade .shake { animation: arc-shake 0.45s ease; }
 @keyframes arc-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }

@@ -76,6 +76,8 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
     const el = headerRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const set = () => {
+      // Written only when it changes: a custom property on the root restyles the whole page
+      if (headerH.current === el.offsetHeight) return;
       headerH.current = el.offsetHeight;
       document.documentElement.style.setProperty('--site-header-h', `${el.offsetHeight}px`);
     };

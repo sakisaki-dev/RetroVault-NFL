@@ -81,3 +81,10 @@ export const useDeferredStage = (active: boolean, stages = 1): { stage: number; 
     },
   };
 };
+
+/**
+ * Tab pages: false on the render that opens the page, true once its first frame is up and the cross-fade has nearly
+ * landed. A heavy page builds what the first screen shows in the tap's commit and the sections below it after: the
+ * switch was one long task (the whole page at once) that froze the bar's pill and the page's own fade on phones.
+ */
+export const useTabRest = (): boolean => useDeferredStage(true, 1).stage > 0;

@@ -136,8 +136,18 @@ const PullToSearch = () => {
       }, dur.slow + 40);
     };
 
+    // The blocking (non-passive) touchmove listener exists only while a touch could become a pull: one on the page
+    // for good made iOS hand every scroll anywhere to the main thread first, so a busy page stuttered as it scrolled
+    let moveOn = false;
+    const listenMove = (on: boolean) => {
+      if (on === moveOn) return;
+      moveOn = on;
+      if (on) document.addEventListener('touchmove', onMove, { passive: false });
+      else document.removeEventListener('touchmove', onMove);
+    };
     const onStart = (e: TouchEvent) => {
       state = 'idle';
+      listenMove(false);
       if (!mq.matches || e.touches.length !== 1 || window.scrollY > 0 || modalOpen()) return;
       const target = e.target as Element | null;
       if (!target || target.closest(EXCLUDE)) return;
@@ -148,6 +158,7 @@ const PullToSearch = () => {
       vel = 0;
       still = reducedMotion();
       state = 'pending';
+      listenMove(true);
     };
     const onMove = (e: TouchEvent) => {
       if (state === 'idle') return;
@@ -164,6 +175,7 @@ const PullToSearch = () => {
         // Down and mostly vertical, with the page still at the top; anything else is ordinary scrolling
         if (dy <= 0 || Math.abs(dx) > dy * 0.8 || window.scrollY > 0) {
           state = 'idle';
+          listenMove(false);
           return;
         }
         state = 'pull';
@@ -187,6 +199,7 @@ const PullToSearch = () => {
       follow(resist(Math.max(0, dy)));
     };
     const onEnd = () => {
+      listenMove(false);
       if (state !== 'pull') {
         state = 'idle';
         return;
@@ -205,14 +218,13 @@ const PullToSearch = () => {
     };
 
     document.addEventListener('touchstart', onStart, { passive: true });
-    document.addEventListener('touchmove', onMove, { passive: false });
     document.addEventListener('touchend', onEnd, { passive: true });
     document.addEventListener('touchcancel', onEnd, { passive: true });
     return () => {
       if (raf) cancelAnimationFrame(raf);
       window.clearTimeout(clearTimer);
       document.removeEventListener('touchstart', onStart);
-      document.removeEventListener('touchmove', onMove);
+      listenMove(false);
       document.removeEventListener('touchend', onEnd);
       document.removeEventListener('touchcancel', onEnd);
     };

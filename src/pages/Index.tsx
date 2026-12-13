@@ -22,7 +22,7 @@ import SpriteNameToast from '@/components/hovername/SpriteNameToast';
 import ScreensaverHost from '@/components/screensaver/ScreensaverHost';
 import { LeagueProvider } from '@/context/LeagueContext';
 import { onCompFinderRequest, onHeadToHeadRequest } from '@/components/stats/comps/compFinderLink';
-import { HubRouteContext, useHashRoute } from '@/components/stats/hub/hashRoute';
+import { HubRouteContext, HubTargetContext, useHashRoute } from '@/components/stats/hub/hashRoute';
 import { Helmet } from 'react-helmet-async';
 import { IS_NFL } from '@/config/edition';
 import { getNFLTeamById } from '@/utils/nflTeams';
@@ -87,8 +87,8 @@ const IndexContent = () => {
     const b = VIEW_ORDER.indexOf(activeTab);
     viewRef.current = { tab: activeTab, dir: a < 0 || b < 0 ? 0 : Math.sign(b - a) };
   }
-  const viewStyle = { '--view-dir': viewRef.current.dir } as CSSProperties;
-  const hub = useMemo(() => ({ route, target, navigate }), [route, target, navigate]);
+  // target is its own context (hashRoute HubTargetContext): a tap re-renders the nav highlights, never the old page
+  const hub = useMemo(() => ({ route, navigate }), [route, navigate]);
   // "Deep Dive" requests (player card, Map, Stats search) open Stats › Deep Dive on that player; the view consumes the
   // pending request itself. Head-to-Head hand-offs open Stats › Head-to-Head.
   // A shared transfer link (#sync=<code>) imports progress from another device, after confirmation
@@ -174,6 +174,31 @@ const IndexContent = () => {
     };
   }, [navigate]);
 
+  // The page itself only re-renders when the shown tab changes: the tap's urgent update (the bar's highlight, the
+  // pill) stays a few small components, so the bar's own motion starts in the tap's frame
+  const viewDir = viewRef.current.dir;
+  const view = useMemo(
+    () => (
+      <div key={activeTab} style={{ '--view-dir': viewDir } as CSSProperties} data-view-dir={viewDir || undefined} ref={OWN_REVEAL_TABS.has(activeTab) ? undefined : scrollIn} className={OWN_REVEAL_TABS.has(activeTab) ? 'rv-view-in' : 'rv-view-in rv-view-fade'}>
+        {activeTab === 'career' && <CareerTab />}
+        {activeTab === 'lab' && <TeamLabTab />}
+        {IS_NFL && activeTab === 'fantasy' && <FantasyHub />}
+        {!IS_NFL && activeTab === 'hof' && <HallOfFameTab />}
+        {activeTab === 'collection' && <CollectionTab />}
+        {activeTab === 'season' && <SeasonTab />}
+        {activeTab === 'timeline' && <TimelineTab />}
+        {IS_NFL && activeTab === 'news' && <NewsTab />}
+        {IS_NFL && activeTab === 'college' && <CollegeTab />}
+        {activeTab === 'office' && <FrontOfficeTab />}
+        {activeTab === 'games' && <GamesTab />}
+        {ArcadeKitDemo && activeTab === 'arcadekit' && <ArcadeKitDemo />}
+        {BannerLab && activeTab === 'bannerlab' && <BannerLab />}
+      </div>
+    ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeTab, viewDir, scrollIn],
+  );
+
   return (
     <>
       <Helmet>
@@ -188,27 +213,15 @@ const IndexContent = () => {
         <Header activeTab={target.tab} onTabChange={(tab) => navigate({ tab })} />
 
         <HubRouteContext.Provider value={hub}>
+        <HubTargetContext.Provider value={target}>
           <main id="main" tabIndex={-1} className="rv-ix min-h-[100svh] flex-1 focus:outline-none">
             {/* Tab changes are transitions (hashRoute), so the old tab stays until the new one is ready; it then
                 cross-fades in (.rv-view-in), sliding a little from the side of the tab it came from. The fallback only shows on a cold first load, after ~150 ms. */}
             <TabBoundary key={activeTab}><Suspense fallback={<TabFallback />}>
-              <div key={activeTab} style={viewStyle} data-view-dir={viewRef.current.dir || undefined} ref={OWN_REVEAL_TABS.has(activeTab) ? undefined : scrollIn} className={OWN_REVEAL_TABS.has(activeTab) ? 'rv-view-in' : 'rv-view-in rv-view-fade'}>
-                {activeTab === 'career' && <CareerTab />}
-                {activeTab === 'lab' && <TeamLabTab />}
-                {IS_NFL && activeTab === 'fantasy' && <FantasyHub />}
-                {!IS_NFL && activeTab === 'hof' && <HallOfFameTab />}
-                {activeTab === 'collection' && <CollectionTab />}
-                {activeTab === 'season' && <SeasonTab />}
-                {activeTab === 'timeline' && <TimelineTab />}
-                {IS_NFL && activeTab === 'news' && <NewsTab />}
-                {IS_NFL && activeTab === 'college' && <CollegeTab />}
-                {activeTab === 'office' && <FrontOfficeTab />}
-                {activeTab === 'games' && <GamesTab />}
-                {ArcadeKitDemo && activeTab === 'arcadekit' && <ArcadeKitDemo />}
-                {BannerLab && activeTab === 'bannerlab' && <BannerLab />}
-              </div>
+              {view}
             </Suspense></TabBoundary>
           </main>
+        </HubTargetContext.Provider>
         </HubRouteContext.Provider>
 
         <BottomNav activeTab={target.tab} onTabChange={(tab) => navigate({ tab })} onRoute={(to) => navigate(to)} />

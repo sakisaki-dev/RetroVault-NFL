@@ -30,6 +30,7 @@ import RivalsPanel from '@/components/frontoffice/RivalsPanel';
 import ClubOffice from '@/components/frontoffice/ClubOffice';
 import '@/components/frontoffice/frontoffice.css';
 import PixelLoader from '@/components/ui/PixelLoader';
+import { useTabRest } from '@/hooks/useDeferredStage';
 
 /** Arcade bests live in localStorage; re-read when another tab writes or this window regains focus. */
 const useArcadeBests = (): ArcadeBests => {
@@ -55,6 +56,8 @@ const FrontOfficeTab = () => {
   const arcade = useArcadeBests();
   const extras = usePlayerExtras();
   const [selected, setSelected] = useState<Player | null>(null);
+  // The coach's header, the club office and the cabinet open with the page; the rest follows its first frame
+  const rest = useTabRest();
 
   const model = useMemo(() => {
     if (!content) return null;
@@ -103,13 +106,17 @@ const FrontOfficeTab = () => {
       <CoachHeader resume={resume} franchiseCount={franchiseCount} stintCount={stints.length} coach={coach} facts={facts} />
       <ClubOffice players={players} onPlayerSelect={setSelected} coachName={coach?.name} />
       <TrophyCabinet shelves={shelves} seasonByYear={rows.length ? seasonByYear : undefined} />
-      {coach && facts && analytics && <AdvancedStats analytics={analytics} facts={facts} coach={coach} rows={rows} />}
-      <FranchiseHistory stints={stints} onPlayerSelect={setSelected} numberFor={numberFor} />
-      <Achievements items={achievements} />
-      {(content.rivalries.length > 0 || nemeses.length > 0) && (
-        <RivalsPanel rivalries={editionRotate(content.rivalries, content.edition, 'fo-rivals')} nemeses={nemeses} resume={resume} />
+      {rest && (
+        <>
+          {coach && facts && analytics && <AdvancedStats analytics={analytics} facts={facts} coach={coach} rows={rows} />}
+          <FranchiseHistory stints={stints} onPlayerSelect={setSelected} numberFor={numberFor} />
+          <Achievements items={achievements} />
+          {(content.rivalries.length > 0 || nemeses.length > 0) && (
+            <RivalsPanel rivalries={editionRotate(content.rivalries, content.edition, 'fo-rivals')} nemeses={nemeses} resume={resume} />
+          )}
+          {rows.length > 0 && <SeasonLog rows={rows} games={resume.games} />}
+        </>
       )}
-      {rows.length > 0 && <SeasonLog rows={rows} games={resume.games} />}
 
       <SyncPanel />
       <PlayerDetailCard player={selected} onClose={() => setSelected(null)} />

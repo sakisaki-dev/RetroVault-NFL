@@ -6,7 +6,7 @@ import PlayerSearchSelect from '../../PlayerSearchSelect';
 import { openInCompFinder } from '../comps/compFinderLink';
 import { usePrefersReducedMotion } from '../analytics/viz';
 import { keyOf } from '../records';
-import { buildHash, lastNavKind, useHubRoute, type StatsSub } from './hashRoute';
+import { buildHash, lastNavKind, useHubTarget, type StatsSub } from './hashRoute';
 
 import { IS_NFL } from '@/config/edition';
 import '@/styles/interact.css';
@@ -49,7 +49,7 @@ const StatsHub = ({ sub, section, onSubChange, players, onOpenPlayer, onPrefetch
   const [offset, setOffset] = useState<{ header: number; bar: number }>({ header: 0, bar: 0 });
   const reduced = usePrefersReducedMotion();
   // The sub-tab being switched to lights up at once (the switch itself renders as a transition; see hashRoute)
-  const { target } = useHubRoute();
+  const target = useHubTarget();
   const litSub = target?.tab === 'career' && target.sub ? target.sub : sub;
   // a game opens from the Teams, Season and Deep Dive pages and sits under Teams
   const lit = litSub === 'game' ? 'teams' : litSub;

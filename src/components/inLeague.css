@@ -44,6 +44,13 @@
     opacity: 0;
   }
 }
+/* Phones: each ping is its own GPU layer, and a list of active players held dozens of them animating for good (iOS
+   memory, and frames dropped while scrolling the list); five pings, then the dot rests */
+@media (pointer: coarse), (max-width: 640px) {
+  .inl i::after {
+    animation-iteration-count: 5;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .inl i::after {
     animation: none;

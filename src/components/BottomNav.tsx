@@ -285,7 +285,12 @@ const BottomNav = ({ activeTab, onTabChange, onRoute }: { activeTab: string; onT
     const el = ref.current;
     if (!el) return;
     const root = document.documentElement;
-    const set = () => root.style.setProperty('--bottom-nav-h', `${el.offsetHeight}px`);
+    // Written only when it changes: a custom property on the root restyles the whole page
+    let last = '';
+    const set = () => {
+      const v = `${el.offsetHeight}px`;
+      if (v !== last) root.style.setProperty('--bottom-nav-h', (last = v));
+    };
     set();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(set) : null;
     ro?.observe(el);

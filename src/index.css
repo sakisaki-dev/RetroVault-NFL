@@ -609,7 +609,7 @@
     animation: slide-in var(--dur-3) var(--ease-out) backwards;
   }
   @keyframes slide-in {
-    from { opacity: 0; translate: 0 var(--rise); }
+    from { opacity: 0; translate: 0 14px; }
   }
 
   .gradient-text {
@@ -686,10 +686,14 @@
   }
 }
 
+/* Keyframes hold literal values, never var(): iOS WebKit runs a keyframe animation that reads a custom property on the
+   main thread, where a page rendering under it stalls it. The values are the tokens above (--mo-rise 14px, --rise-view
+   18px on phones, --tab-slide 28px); reduced motion swaps in plain fades below. A block that wanted no rise
+   (--rise: 0px) takes rv-fade-in instead. */
 @keyframes rv-rise {
   from {
     opacity: 0;
-    translate: 0 var(--rise);
+    translate: 0 14px;
   }
 }
 @keyframes rv-fade-in {
@@ -700,7 +704,50 @@
 @keyframes rv-rise-view {
   from {
     opacity: 0;
-    transform: translate3d(calc(var(--view-dir, 0) * var(--view-slide, 0px)), var(--rise-view), 0);
+    transform: translate3d(0, 14px, 0);
+  }
+}
+/* A tab change from the bar: in from the right (moving to a tab further right) or from the left */
+@keyframes rv-view-from-r {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+}
+@keyframes rv-view-from-l {
+  from {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0);
+  }
+}
+@media (pointer: coarse), (max-width: 640px) {
+  @keyframes rv-rise-view {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 18px, 0);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes rv-rise {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rv-rise-view {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rv-view-from-r {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rv-view-from-l {
+    from {
+      opacity: 0;
+    }
   }
 }
 @keyframes rv-fade-out {
@@ -719,11 +766,13 @@
 }
 /* A tab change from the bottom bar slides in from the side of the tab it came from (Index.tsx sets --view-dir), never
    rising: the page reads as moving along the bar (owner, 2026-12-05: "items should be clear on where they're going") */
-.rv-view-in[data-view-dir],
-.rv-view-in.rv-view-fade[data-view-dir] {
-  --rise-view: 0px;
-  --view-slide: var(--tab-slide, 28px);
-  animation-name: rv-rise-view;
+.rv-view-in[data-view-dir='1'],
+.rv-view-in.rv-view-fade[data-view-dir='1'] {
+  animation-name: rv-view-from-r;
+}
+.rv-view-in[data-view-dir='-1'],
+.rv-view-in.rv-view-fade[data-view-dir='-1'] {
+  animation-name: rv-view-from-l;
 }
 /* Suspense fallbacks wait ~150 ms before showing, so a fast chunk never flashes a skeleton */
 .rv-fallback {
@@ -771,7 +820,7 @@
 .rv-stagger > :nth-child(11) { animation-delay: calc(var(--stagger) * 10); }
 /* Settled: later arrivals (filters, Show more) only fade. Finished animations are not restarted by this. */
 .rv-stagger.is-settled > * {
-  --rise: 0px;
+  animation-name: rv-fade-in;
   animation-delay: 0ms;
   animation-duration: var(--dur-2);
 }
@@ -779,7 +828,7 @@
 /* Phones: only the first 6 items stagger; the rest arrive with the sixth, without a slide */
 @media (pointer: coarse), (max-width: 640px) {
   .rv-stagger > :nth-child(n + 7) {
-    --rise: 0px;
+    animation-name: rv-fade-in;
     animation-delay: calc(var(--stagger) * 5);
   }
 }
@@ -949,33 +998,26 @@ details[open] > :not(summary) {
 }
 /* Sheets slide in from their edge */
 .sheet-anim[data-state='open'] {
-  animation: rv-sheet-in var(--dur-sheet-open) var(--ease-spring);
+  animation: rv-sheet-in-b var(--dur-sheet-open) var(--ease-spring);
 }
 .sheet-anim[data-state='closed'] {
-  animation: rv-sheet-out var(--dur-sheet-close) var(--ease-close) forwards;
+  animation: rv-sheet-out-b var(--dur-sheet-close) var(--ease-close) forwards;
 }
-.sheet-anim--bottom {
-  --sheet-from: 0 100%;
-}
-.sheet-anim--top {
-  --sheet-from: 0 -100%;
-}
-.sheet-anim--left {
-  --sheet-from: -100% 0;
-}
-.sheet-anim--right {
-  --sheet-from: 100% 0;
-}
-@keyframes rv-sheet-in {
-  from {
-    translate: var(--sheet-from);
-  }
-}
-@keyframes rv-sheet-out {
-  to {
-    translate: var(--sheet-from);
-  }
-}
+/* One literal keyframe pair per edge (a var() in a keyframe keeps iOS from running it on the GPU) */
+.sheet-anim--top[data-state='open'] { animation-name: rv-sheet-in-t; }
+.sheet-anim--top[data-state='closed'] { animation-name: rv-sheet-out-t; }
+.sheet-anim--left[data-state='open'] { animation-name: rv-sheet-in-l; }
+.sheet-anim--left[data-state='closed'] { animation-name: rv-sheet-out-l; }
+.sheet-anim--right[data-state='open'] { animation-name: rv-sheet-in-r; }
+.sheet-anim--right[data-state='closed'] { animation-name: rv-sheet-out-r; }
+@keyframes rv-sheet-in-b { from { translate: 0 100%; } }
+@keyframes rv-sheet-out-b { to { translate: 0 100%; } }
+@keyframes rv-sheet-in-t { from { translate: 0 -100%; } }
+@keyframes rv-sheet-out-t { to { translate: 0 -100%; } }
+@keyframes rv-sheet-in-l { from { translate: -100% 0; } }
+@keyframes rv-sheet-out-l { to { translate: -100% 0; } }
+@keyframes rv-sheet-in-r { from { translate: 100% 0; } }
+@keyframes rv-sheet-out-r { to { translate: 100% 0; } }
 /* Swiped away (useSwipeToDismiss marks it data-swiped): it already slid out with the finger, so just fade */
 .dlg-anim[data-state='closed'][data-swiped],
 .sheet-anim[data-state='closed'][data-swiped] {
@@ -1188,6 +1230,13 @@ html[data-chrome] .bnav-reveal {
 }
 :root {
   --bnav-dock: var(--bottom-nav-h, 0px);
+}
+/* The glide runs on the few fixed things that read it, never on :root: an inherited custom property transitioning on
+   the root restyled the whole page every frame while the bar tucked away mid-scroll (iOS dropped frames all through it) */
+[data-sonner-toaster],
+.pts-hint,
+.a2hs,
+.arcade .ou2-slip {
   transition: --bnav-dock var(--dur-3) var(--ease-out);
 }
 html[data-chrome] {

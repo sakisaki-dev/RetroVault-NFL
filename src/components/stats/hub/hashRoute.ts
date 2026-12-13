@@ -315,3 +315,11 @@ export const HubRouteContext = createContext<{ route: Route; target?: Route; nav
 });
 
 export const useHubRoute = () => useContext(HubRouteContext);
+
+/**
+ * The route being switched to (ahead of `route` while a transition renders), for the nav highlights. Its own context:
+ * a tap updates it at once, and only the highlights re-render then, not every page that reads the route (a tab switch
+ * used to re-render the whole old page in the tap's frame, before the new one even started).
+ */
+export const HubTargetContext = createContext<Route | undefined>(undefined);
+export const useHubTarget = () => useContext(HubTargetContext);

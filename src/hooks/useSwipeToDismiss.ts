@@ -131,8 +131,18 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
       }
       return [ms, `cubic-bezier(${x1.toFixed(3)}, ${y1.toFixed(3)}, 0.36, 1)`];
     };
+    // Promoted to its own layer only while a drag moves it: a plain 2D translate is not composited on iOS, so without this
+    // every finger move repainted the whole sheet (and its backdrop) on the main thread
+    const promote = (on: boolean) => {
+      el.style.willChange = on ? 'translate' : '';
+      const b = bd();
+      if (b) b.style.willChange = on ? 'opacity' : '';
+    };
+    let demote = 0;
     const reset = () => {
       leaving = false;
+      window.clearTimeout(demote);
+      promote(false);
       el.style.transition = '';
       el.style.translate = '';
       delete el.dataset.swiped;
@@ -218,6 +228,8 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
           axis = 'y';
         }
         state = 'drag';
+        window.clearTimeout(demote);
+        promote(true);
       }
       if (e.cancelable) e.preventDefault();
       const now = e.timeStamp;
@@ -250,7 +262,10 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
         : dy > Math.min(CLOSE_MAX, height * CLOSE_FRACTION) || (v > FLICK && dy > 30);
       if (!close) {
         if (still) reset();
-        else set(0, 'back');
+        else {
+          set(0, 'back');
+          demote = window.setTimeout(() => state === 'idle' && promote(false), dur.slow + 60);
+        }
         return;
       }
       // Tells the dialog's exit to fade from here rather than replay its own slide (index.css, .dlg-anim)
