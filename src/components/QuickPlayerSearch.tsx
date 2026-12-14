@@ -27,12 +27,13 @@ import { normalizeName, usePlayerExtras } from '@/utils/playerExtras';
 import { useCurrentClub } from '@/utils/club';
 import PlayerDetailCard from './PlayerDetailCard';
 import { warmPlayerCard } from './player/warmPlayerCard';
+import { useQuiet } from '@/utils/quiet';
 import TeamLogo from './brand/TeamLogo';
 import GameSprite from './GameSprite';
 import { openInCompFinder } from './stats/comps/compFinderLink';
 import { parseHash } from './stats/hub/hashRoute';
 import { isPhone, usePhone } from '@/hooks/usePhone';
-import { buildSearchIndex, pooledIndex, pooledPlayers, pushRecent, readRecent, searchPlayersScored } from '@/utils/playerSearch';
+import { buildSearchIndex, pooledIndex, pooledPlayers, pushRecent, readRecent, searchPlayersScored, type SearchIndex } from '@/utils/playerSearch';
 import { IS_NFL } from '@/config/edition';
 import { PEEK_ACTION_EVENT, peekProps } from '@/components/peek/peekProps';
 import PlayerSearchSheet, { usePlaces, type SheetGroup } from './search/PlayerSearchSheet';
@@ -44,6 +45,7 @@ export { QUICK_SEARCH_EVENT, openQuickSearch };
 
 /** Rows rendered for a query (the rest is "keep typing") */
 const RESULT_LIMIT = 24;
+const EMPTY_SEARCH: SearchIndex = { entries: [], byKey: new Map() };
 
 const POSITIONS: Position[] = ['QB', 'RB', 'WR', 'TE', 'OL', 'LB', 'DB', 'DL', 'K'];
 
@@ -274,7 +276,7 @@ const QuickSearchDialog = () => {
     return () => window.removeEventListener(PEEK_ACTION_EVENT, on);
   }, []);
   const { league, legends, ovrMap } = useGamePool();
-  const { numberFor } = useJerseyNumbers();
+  const { numberFor } = useJerseyNumbers(open);
   // Only while open: closed, it downloaded every position's advanced file at page load and rebuilt every grade as
   // each one landed (nine back-to-back stalls about three seconds in)
   const skills = useSkillRatings(open);
@@ -293,9 +295,14 @@ const QuickSearchDialog = () => {
   // Our own ranked matching (utils/playerSearch.ts): cmdk's filter would score every one of ~3,000 players on each
   // keystroke and render them all. The query is deferred, at most RESULT_LIMIT rows render, and the rest is "keep typing".
   const deferredQuery = useDeferredValue(query);
-  const index = useMemo(() => pooledIndex(league, legends, { ovr: ovrMap, formerNames: extras.formerNames }), [league, legends, ovrMap, extras]);
+  // Closed, nothing is built until the page has been quiet (utils/quiet.ts; the header's warm-up builds the same index then):
+  // the host mounts ~2.5 s in, inside the page's opening, and built the index and the empty-query lists right there
+  const quiet = useQuiet();
+  const live = open || quiet;
+  const index = useMemo(() => (live ? pooledIndex(league, legends, { ovr: ovrMap, formerNames: extras.formerNames }) : EMPTY_SEARCH), [live, league, legends, ovrMap, extras]);
   const byKey = index.byKey;
   const { groups, more } = useMemo(() => {
+    if (!live) return { groups: [], more: 0, top: 0 };
     const ovrOf = (p: Player) => ovrMap.get(playerKey(p)) ?? 0;
     const byOvr = (a: Player, b: Player) => ovrOf(b) - ovrOf(a) || a.name.localeCompare(b.name);
     const inPos = (p: Player) => pos === 'ALL' || p.position === pos;
@@ -327,7 +334,7 @@ const QuickSearchDialog = () => {
       more: hits.length > RESULT_LIMIT ? 1 : 0,
       top: hits[0]?.s ?? 0,
     };
-  }, [deferredQuery, pos, recent, byKey, index, league, ovrMap, currentClub]);
+  }, [live, deferredQuery, pos, recent, byKey, index, league, ovrMap, currentClub]);
 
   // Clubs matching the query lead the results; a pick opens its team page (Stats › Teams)
   const clubs = useMemo(() => (pos === 'ALL' ? clubsOfQuery(deferredQuery) : []), [deferredQuery, pos]);

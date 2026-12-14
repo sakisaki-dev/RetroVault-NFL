@@ -85,6 +85,7 @@ const scheduled = <T,>(path: string, run: () => Promise<T>): Promise<T> =>
     pump();
   });
 
+const NOT_IN_EDITION = new Set(['data/league/save_state.json', 'data/league/live_season.json']);
 const flights = new Map<string, Promise<Response | null>>();
 /** Paths started by `prewarmData` whose first reader has not come yet: their response is kept for him, even when it is already in */
 const warm = new Set<string>();
@@ -93,6 +94,8 @@ const fetchOnce = async (path: string): Promise<Response | null> => {
   try {
     const files = CACHE_ON ? await loadManifest() : null;
     const version = files?.[path];
+    // files the Retro Bowl edition writes and this one never does: the manifest lists every file that exists, so no request (each was a 404)
+    if (files && !version && NOT_IN_EDITION.has(path)) return null;
     if (!CACHE_ON || !version) {
       const r = await scheduledFetch(path, `${BASE}${path}`, { cache: 'no-cache' });
       return r.ok ? r : null;

@@ -4,6 +4,35 @@ import { clubVars } from './clubInk';
 import { PixelSelect } from './PixelSelect';
 import './arcade.css';
 
+type Slot = { btn: HTMLButtonElement | null | undefined; th: HTMLSpanElement | null; placed: { current: boolean } };
+let queued: Array<() => Slot> = [];
+/** Every toggle asked to place its thumb since the last microtask is measured first, then written, in one pass (still before paint). */
+const queuePlace = (slot: () => Slot) => {
+  if (!queued.length) queueMicrotask(placeThumbs);
+  queued.push(slot);
+};
+const placeThumbs = () => {
+  const batch = queued.map((f) => f()).filter((s): s is Slot & { btn: HTMLButtonElement; th: HTMLSpanElement } => !!s.btn && !!s.th);
+  queued = [];
+  const m = batch.map(({ btn }) => [btn.offsetWidth, btn.offsetHeight, btn.offsetLeft, btn.offsetTop] as const);
+  batch.forEach(({ th, placed }, i) => {
+    // the first placement doesn't animate (no slide in from the left edge on mount)
+    if (!placed.current) th.style.transition = 'none';
+    th.style.width = `${m[i][0]}px`;
+    th.style.height = `${m[i][1]}px`;
+    th.style.transform = `translate(${m[i][2]}px, ${m[i][3]}px)`;
+    th.style.opacity = '1';
+  });
+  const first = batch.filter((s) => !s.placed.current);
+  if (first.length) {
+    void first[0].th.offsetWidth;
+    first.forEach((s) => {
+      s.th.style.transition = '';
+      s.placed.current = true;
+    });
+  }
+};
+
 /**
  * PixelChip: one chunky pixel button with a Silkscreen label. Props: pressed? (lit gold, aria-pressed), onClick,
  * icon?, children, disabled?, club? (the lit colour becomes the club's flat primary), className?.
@@ -104,22 +133,9 @@ export const ArcadeToggle = <T extends string | number>({
   const placed = useRef(false);
   useLayoutEffect(() => {
     if (wrap) return;
-    const place = () => {
-      const btn = refs.current[cur];
-      const th = thumbRef.current;
-      if (!btn || !th) return;
-      // the first placement doesn't animate (no slide in from the left edge on mount)
-      if (!placed.current) th.style.transition = 'none';
-      th.style.width = `${btn.offsetWidth}px`;
-      th.style.height = `${btn.offsetHeight}px`;
-      th.style.transform = `translate(${btn.offsetLeft}px, ${btn.offsetTop}px)`;
-      th.style.opacity = '1';
-      if (!placed.current) {
-        void th.offsetWidth;
-        th.style.transition = '';
-        placed.current = true;
-      }
-    };
+    // Placed in one batch with every other toggle mounting in the same commit (placeThumbs): measured and set one by one,
+    // each toggle's reads forced a layout of the whole page after the previous toggle's writes
+    const place = () => queuePlace(() => ({ btn: refs.current[cur], th: thumbRef.current, placed }));
     place();
     const box = boxRef.current;
     if (!box || typeof ResizeObserver === 'undefined') return;

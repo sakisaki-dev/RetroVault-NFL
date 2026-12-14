@@ -3,6 +3,7 @@ import type { Player } from '@/types/player';
 import { buildSearchIndex, type SearchIndex, keyOfPlayer, pooledIndex, readRecent, searchPlayers } from '@/utils/playerSearch';
 import { usePlayerExtras } from '@/utils/playerExtras';
 import { useGamePool, useOfficialOvr } from '@/utils/useOfficialOvr';
+import { idleSlot, whenQuiet } from '@/utils/quiet';
 
 /**
  * THE fast path for every player search and picker (owner: "all searches like those in the Deep Dive and Head to Head
@@ -61,26 +62,20 @@ export const usePlayerSearch = (
 };
 
 /**
- * Builds the search index once the page has settled (an idle slot after the league and the ratings are in), so the first
- * keystroke in the header search or any picker finds it ready (at 10,000 players building it is ~50 ms, which was the
- * slow first key). Mount once, in the header; the index is cached per player array and ratings map, so every
- * usePlayerSearch after it reuses the same one.
+ * Builds the search index once the page has been quiet (utils/quiet.ts: QUIET_MS after load, then an idle slot), so the
+ * first keystroke in the header search or any picker finds it ready (at 10,000 players building it is ~50 ms, which was
+ * the slow first key). Begun in the first idle slot it landed inside the page's opening (~0.5 s of stalls on a phone);
+ * a search opened before then builds it on the spot, as before the warm-up existed. Mount once, in the header; the index
+ * is cached per player array and ratings map, so every usePlayerSearch after it reuses the same one.
  */
 export const useWarmPlayerSearch = () => {
   const { league, legends, ovrMap, loaded } = useGamePool();
   const extras = usePlayerExtras();
   useEffect(() => {
     if (!loaded || ovrMap.size === 0) return;
-    const run = () => {
+    return whenQuiet(() => {
       pooledIndex(league, legends, { ovr: ovrMap, formerNames: extras.formerNames });
-      buildSearchIndex(league, { ovr: ovrMap, formerNames: extras.formerNames });
-    };
-    const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (h: number) => void };
-    if (w.requestIdleCallback) {
-      const h = w.requestIdleCallback(run, { timeout: 2500 });
-      return () => w.cancelIdleCallback?.(h);
-    }
-    const t = window.setTimeout(run, 600);
-    return () => window.clearTimeout(t);
+      idleSlot(() => buildSearchIndex(league, { ovr: ovrMap, formerNames: extras.formerNames }));
+    });
   }, [loaded, league, legends, ovrMap, extras.formerNames]);
 };

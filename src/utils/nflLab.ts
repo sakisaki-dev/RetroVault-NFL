@@ -417,19 +417,22 @@ const benchFor = (ctx: NflCtx, off: OffForm, def: DefForm, src: RatingSource): B
   const form = { off, def };
   const slots = activeSlots(form);
   const rows: Record<UnitId, number>[] = [];
+  // each slot's candidates in their fixed order, joined once (not per lineup)
+  const bases = slots.map((s) => s.positions.flatMap((pos) => ctx.regulars.get(pos) ?? []));
   for (let i = 0; i < BENCH_SIZE; i += 1) {
     const used = new Set<string>();
     const sp: SP = {};
     let ok = true;
-    for (const s of slots) {
-      const pool = s.positions.flatMap((pos) => ctx.regulars.get(pos) ?? []).filter((p) => !used.has(p.key));
-      const pick = pickDistinct(pool, 1, r)[0];
+    for (let k = 0; k < slots.length; k += 1) {
+      // the same pick as pickDistinct(candidates not yet used, 1, r)[0]: one draw over the free ones, none when there are none
+      const free = bases[k].filter((p) => !used.has(p.key));
+      const pick = free.length ? free[Math.floor(r() * free.length)] : undefined;
       if (!pick) {
         ok = false;
         break;
       }
       used.add(pick.key);
-      sp[s.id] = pick;
+      sp[slots[k].id] = pick;
     }
     if (ok) rows.push(unitRaws({ ...form, s: {} }, sp, src));
   }

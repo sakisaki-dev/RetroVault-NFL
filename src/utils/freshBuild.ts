@@ -34,7 +34,7 @@ const latest = async (): Promise<string | null> => {
 const dataVersion = async (): Promise<string | null> => {
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}data/manifest.json?fresh=${Date.now()}`, { cache: 'no-store' });
-    return res.ok ? await res.text() : null;
+    return res.ok ? JSON.stringify(await res.json()) : null;
   } catch {
     return null;
   }
@@ -48,7 +48,9 @@ export const installFreshBuild = () => {
   let checking = false;
   let hiddenAt = 0;
   // the data the page opened with (read straight away, so a deploy landing later counts as new)
-  let data: Promise<string | null> = dataVersion();
+  // (the manifest the page itself asked for in index.html's head, already on its way or in: no second request in the opening)
+  const opened = (window as { __rvManifest?: Promise<unknown> }).__rvManifest;
+  let data: Promise<string | null> = opened ? opened.then((m) => (m ? JSON.stringify(m) : null)).catch(() => null) : dataVersion();
   const check = async (reloadNow: () => boolean) => {
     if (checking) return;
     checking = true;

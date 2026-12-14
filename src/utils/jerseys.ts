@@ -91,17 +91,20 @@ const ALL_NUMBERS = range(0, 99);
 
 const isValidNumber = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 99;
 
-/** FNV-1a, 32-bit. */
-const hash = (s: string) => {
-  let h = 0x811c9dc5;
+/** FNV-1a, 32-bit, continued from the state `h` (the state after the bytes already fed in). */
+const fnv = (h: number, s: string) => {
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
     h = Math.imul(h, 0x01000193);
   }
-  return h >>> 0;
+  return h;
 };
+const FNV_START = 0x811c9dc5;
 
 const prefCache = new Map<string, number[]>();
+const EMPTY_INDEX: JerseyIndex = { numbers: new Map(), retired: new Map(), retiredByPlayer: new Map() };
+/** String.localeCompare with no arguments is this collator, built once instead of per comparison */
+const byKey = new Intl.Collator();
 
 /**
  * The player's personal order of preference: position-range numbers first (shuffled by a hash of the
@@ -112,18 +115,19 @@ export const preferredNumbers = (p: Pick<Player, 'name' | 'position'>): number[]
   const key = jerseyKey(p);
   const cached = prefCache.get(key);
   if (cached) return cached;
-  const byHash = (nums: number[]) =>
-    nums
-      .map((n) => [n, hash(`${key}#${n}`)] as const)
-      .sort((a, b) => a[1] - b[1])
-      .map(([n]) => n);
+  // hash(`${key}#${n}`) for every n: the key and "#" are fed in once, then only the number's digits (perf: this ran
+  // 100 string builds and hashes per player, ~1 s of a phone's first Season load)
+  const seed = fnv(FNV_START, `${key}#`);
+  const byHash = (nums: number[]) => {
+    const hs = nums.map((n) => fnv(seed, String(n)) >>> 0);
+    return nums.map((_, i) => i).sort((a, b) => hs[a] - hs[b]).map((i) => nums[i]);
+  };
   const primary = POSITION_NUMBER_RANGES[p.position as Position] ?? ALL_NUMBERS;
   const primarySet = new Set(primary);
   const list = [...byHash(primary), ...byHash(ALL_NUMBERS.filter((n) => !primarySet.has(n)))];
   prefCache.set(key, list);
   return list;
 };
-
 
 const resolveConfigTeamKey = (k: string) => getNFLTeamById(k)?.id ?? franchiseKey(k);
 
@@ -205,7 +209,9 @@ export const buildJerseyIndex = (players: JerseyPlayer[], reserved: Reserved = n
       return;
     }
     const k = franchiseKey(p.team);
-    pools.set(k, [...(pools.get(k) ?? []), p]);
+    const list = pools.get(k);
+    if (list) list.push(p);
+    else pools.set(k, [p]);
   });
   // Teams that only appear in RETIRED_OVERRIDES (or only retire another club's player) still get their rafters.
   config.forEach((_, k) => {
@@ -267,7 +273,7 @@ export const buildJerseyIndex = (players: JerseyPlayer[], reserved: Reserved = n
           const d = (b.careerLegacy ?? 0) - (a.careerLegacy ?? 0);
           if (d) return d;
         }
-        return jerseyKey(a).localeCompare(jerseyKey(b));
+        return byKey.compare(jerseyKey(a), jerseyKey(b));
       });
 
     ordered.forEach((p) => {
@@ -343,11 +349,12 @@ export const jerseyIndexFor = (getAllPlayers: () => Player[], dataVersion: numbe
  *   retiredFor('Bills')      // RetiredNumber[] for the rafters
  *   retiredInfo(player)      // the retirement honoring this player, if any
  */
-export const useJerseyNumbers = () => {
+/** `enabled` false (a closed search window or player card): no index is built; numberFor falls back to the hash pick. */
+export const useJerseyNumbers = (enabled = true) => {
   const { getAllPlayers, dataVersion } = useLeague();
   const extras = usePlayerExtras();
 
-  const index = useMemo(() => jerseyIndexFor(getAllPlayers, dataVersion, extras), [getAllPlayers, dataVersion, extras]);
+  const index = useMemo(() => (enabled ? jerseyIndexFor(getAllPlayers, dataVersion, extras) : EMPTY_INDEX), [enabled, getAllPlayers, dataVersion, extras]);
 
   const numberFor = useCallback(
     (p: Pick<Player, 'name' | 'position'> & { isRealLegend?: boolean }): number =>
