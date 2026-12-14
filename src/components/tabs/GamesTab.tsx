@@ -14,6 +14,7 @@ import SixDegrees from '../games/SixDegrees';
 import OverUnder from '../games/OverUnder';
 import BuildALegend from '../games/BuildALegend';
 import WarRoom from '../games/warroom/WarRoom';
+import FourDowns from '../games/fourDowns/FourDowns';
 import ModeArt from '../games/ModeArt';
 import { ERAS, type Era } from '@/utils/gamePool';
 import GameToggles, { useGameSettings } from '../games/GameToggles';
@@ -27,7 +28,7 @@ import { useLeague } from '@/context/LeagueContext';
 import { CAREER_LABEL } from '@/config/ovr';
 import { reducedMotion } from '@/utils/motion';
 
-type GameId = 'rank' | 'perfect' | 'kc' | 'legend' | 'hol' | 'grid' | 'imposter' | 'sixdeg' | 'ou' | 'build' | 'warroom';
+type GameId = 'rank' | 'perfect' | 'kc' | 'legend' | 'hol' | 'grid' | 'imposter' | 'sixdeg' | 'ou' | 'build' | 'warroom' | 'downs';
 
 /** A personal best for the cabinet's score plate: a short label and the value. */
 interface Best {
@@ -162,7 +163,30 @@ const GAMES: GameDef[] = [
     record: best('warroom:best', 'Best pick', String),
     render: (players, ovrMap) => <WarRoom players={players} ovrMap={ovrMap} />,
   },
+  // NFL edition only: its category bank is built from the NFL data (scripts/nfl/category_bank.py)
+  ...(IS_NFL
+    ? [
+        {
+          id: 'downs' as const,
+          title: 'Four Downs',
+          pitch: 'Sixteen players, four hidden groups. Four downs to find them.',
+          rule: 'Sixteen players hide four groups of four: a college, a draft, an award, a club pair, a birthday. Pick four and snap; a miss costs a down, and the fourth miss is a turnover.',
+          color: '#ffc83d',
+          record: best('fourdowns:best', 'Best streak', String),
+          render: (players: GamePlayer[]) => <FourDowns players={players} />,
+        },
+      ]
+    : []),
 ];
+
+/** A link straight into a game (#games/<id>), read once before the router tidies the hash. */
+const bootGame = (() => {
+  try {
+    return /^#\/?(?:games|arcade)\/([a-z]+)/.exec(window.location.hash)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+})();
 
 const LAST_KEY = 'retroVault:games:arcade:last';
 const readLast = (): GameId | null => {
@@ -246,7 +270,7 @@ const GamesTab = () => {
   const [rating, setRating] = useState<ArcadeRating>(() => (loadGameStat('rating:szn', 0) ? 'szn' : 'car'));
   // The era a game draws its players from, by career span (all / 2020s / 2010s / 2000s); CAR mode only, SZN is this season
   const [era, setEra] = useState<Era>(() => ERAS[loadGameStat('era', 0)]?.id ?? 'all');
-  const [game, setGame] = useState<GameId | null>(null);
+  const [game, setGame] = useState<GameId | null>(() => (GAMES.some((g) => g.id === bootGame) ? (bootGame as GameId) : null));
   // Each game keeps its own Players (All / Active) and Rating (SZN / OVR) choice; the hall's switch seeds a game with none saved
   const gs = useGameSettings(game, rating);
   const effRating: ArcadeRating = game ? gs.settings.rating : rating;

@@ -2,12 +2,13 @@ import { NFL_TEAMS } from '@/utils/nflTeams';
 import ProPlayerBanner from '../brand/ProPlayerBanner';
 import TeamLogo from '../brand/TeamLogo';
 import WarRoomArt from './warroom/WarRoomArt';
+import FourDownsArt from './fourDowns/FourDownsArt';
 
 /**
  * Landing-card art for each arcade mode: pure CSS/SVG plus the site's own components, tinted with the
  * mode colour (--mc). Hover motion lives in arcade.css (.mode:hover .ma-*) and is off with reduced motion.
  */
-export type ModeArtId = 'rank' | 'perfect' | 'kc' | 'legend' | 'hol' | 'grid' | 'imposter' | 'sixdeg' | 'ou' | 'build' | 'warroom';
+export type ModeArtId = 'rank' | 'perfect' | 'kc' | 'legend' | 'hol' | 'grid' | 'imposter' | 'sixdeg' | 'ou' | 'build' | 'warroom' | 'downs';
 
 const team = (id: string) => NFL_TEAMS.find((t) => t.id === id) ?? null;
 
@@ -190,6 +191,7 @@ const ART: Record<ModeArtId, () => JSX.Element> = {
   ou: OverUnderArt,
   build: BuildArt,
   warroom: WarRoomArt,
+  downs: FourDownsArt,
 };
 
 const ModeArt = ({ id }: { id: ModeArtId }) => {
