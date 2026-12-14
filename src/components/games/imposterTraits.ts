@@ -3,6 +3,7 @@ import { HOF_THRESHOLD, isHallOfFamer } from '@/config/stats';
 import { findNFLTeam, NFL_TEAMS } from '@/utils/nflTeams';
 import { getAllChampions, matchPlayerByName, type LeagueContent } from '@/utils/leagueContent';
 import { normalizeName as extrasKey, type IndexedExtras } from '@/utils/playerExtras';
+import { rand } from './rng';
 import { fmt, isDefender, isLegend, legendLabel, playerKey, sample, shuffle, type GamePlayer } from './gameUtils';
 import { bannerTeamOf } from '@/utils/playerExtras';
 
@@ -575,7 +576,7 @@ export interface ImposterRound {
 // Gentle ramp: Rookie for the first 5 correct, Pro until 12, then All-Pro.
 export const levelFor = (streak: number): Difficulty => (streak < 5 ? 1 : streak < 12 ? 2 : 3);
 
-const randomOf = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
+const randomOf = <T,>(items: T[]): T => items[Math.floor(rand() * items.length)];
 
 let roundSeq = 0;
 
@@ -594,7 +595,7 @@ export const makeImposterRound = (
     const allowed = traits.filter((t) => t.difficulty <= level && (relaxed || !recentFamilies.includes(t.family)));
     if (!allowed.length) return null;
     const atLevel = allowed.filter((t) => t.difficulty === level);
-    const bucket = atLevel.length && Math.random() < 0.65 ? atLevel : allowed;
+    const bucket = atLevel.length && rand() < 0.65 ? atLevel : allowed;
     // Family first, then variant, so 32 team traits don't drown out everything else
     const family = randomOf([...new Set(bucket.map((t) => t.family))]);
     const trait = randomOf(bucket.filter((t) => t.family === family));

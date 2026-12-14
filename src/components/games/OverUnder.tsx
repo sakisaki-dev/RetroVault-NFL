@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import InLeague from '@/components/InLeague';
-import { awardPack } from '@/utils/collection';
+import type { MpTurn } from './passPlay/types';
 import { Confetti, CountUp } from './ArcadeUI';
-import { isLegend, legendLabel, loadGameStat, playerKey, saveGameStat, type GamePlayer, useRatingTag } from './gameUtils';
+import { awardPack, isLegend, legendLabel, loadGameStat, playerKey, saveGameStat, withSeed, type GamePlayer, useRatingTag } from './gameUtils';
 import {
   JITTER,
   LEVEL_NAMES,
@@ -82,13 +82,14 @@ const LineMeter = ({ prop, hit }: { prop: OUProp; hit: boolean }) => {
   );
 };
 
-const OverUnder = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<string, number> }) => {
+const OverUnder = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Map<string, number>; mp?: MpTurn }) => {
   const tag = useRatingTag();
   const reduced = useReducedMotion();
   const uid = useId();
 
   const [streak, setStreak] = useState(0);
-  const [bank, setBank] = useState(loadBank);
+  // Pass-and-play: one slip a turn from a fresh 100u, the same lines for everyone in the round
+  const [bank, setBank] = useState(() => (mp ? START_BANK : loadBank()));
   const [best, setBest] = useState(() => loadGameStat(BEST_KEY, -1));
   const [parlay, setParlay] = useState(false);
   const [confetti, setConfetti] = useState<number | false>(false);
@@ -99,11 +100,12 @@ const OverUnder = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<st
 
   const deal = useCallback(
     (level: OULevel) => {
-      const s = makeSlip(players, level, { ovrMap, avoid: recent.current });
+      const s = mp ? withSeed(`${mp.seed}:ou`, () => makeSlip(players, level, { ovrMap })) : makeSlip(players, level, { ovrMap, avoid: recent.current });
       if (s) recent.current = new Set(s.map((p) => playerKey(p.player)));
       return s;
     },
-    [players, ovrMap],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [players, ovrMap, mp?.seed],
   );
 
   const [slip, setSlip] = useState<OUProp[] | null>(() => deal(1));
@@ -213,6 +215,11 @@ const OverUnder = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<st
     newSlip(1);
   };
 
+  const mpEnd = mp?.end;
+  useEffect(() => {
+    if (mpEnd && phase === 'done' && bet) mpEnd(bet.settlement.net);
+  }, [mpEnd, phase, bet]);
+
   if (!slip) return <p className="arc-empty">Not enough players to open the board yet.</p>;
 
   const liveStreak = phase === 'done' && bet ? bet.streakAfter : streak;
@@ -254,7 +261,7 @@ const OverUnder = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<st
           <span className="k">Bankroll</span>
           <span className={cn('v num', phase === 'reveal' && 'live', phase === 'done' && bet && (bet.settlement.net >= 0 ? 'up' : 'down'))}>{bankText(shownBank)}</span>
         </div>
-        <div className="ou2-book-stats">
+        {!mp && <div className="ou2-book-stats">
           <span>
             <span className="k">Best</span>
             <span className="v num">{best >= 0 ? bankText(best) : '-'}</span>
@@ -274,7 +281,7 @@ const OverUnder = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<st
               </span>
             )}
           </span>
-        </div>
+        </div>}
       </header>
 
       {busted ? (
@@ -513,6 +520,7 @@ const OverUnder = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<st
                       {bankText(bet.bankBefore)} → <b>{bankText(bet.bankAfter)}</b>
                     </dd>
                   </div>
+                  {!mp && <>
                   <div>
                     <dt>Streak</dt>
                     <dd className="num">
@@ -527,13 +535,18 @@ const OverUnder = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<st
                       {levelFor(bet.streakBefore) !== level && <b className="ou2-lvlup"> {level > levelFor(bet.streakBefore) ? 'Tighter' : 'Looser'}</b>}
                     </dd>
                   </div>
+                  </>}
                 </dl>
-                <p className="ou2-reward">
-                  {bet.parlay && allHit ? 'Premium pack earned' : bet.settlement.net > 0 ? 'Standard pack earned' : 'Finish in profit to earn a pack'}
-                </p>
-                <button type="button" ref={nextBtn} className="btn go wide" onClick={() => newSlip(levelFor(bet.streakAfter))}>
-                  Next slip
-                </button>
+                {!mp && (
+                  <>
+                    <p className="ou2-reward">
+                      {bet.parlay && allHit ? 'Premium pack earned' : bet.settlement.net > 0 ? 'Standard pack earned' : 'Finish in profit to earn a pack'}
+                    </p>
+                    <button type="button" ref={nextBtn} className="btn go wide" onClick={() => newSlip(levelFor(bet.streakAfter))}>
+                      Next slip
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </aside>

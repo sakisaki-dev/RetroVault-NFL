@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { awardPack } from '@/utils/collection';
+import type { MpTurn } from './passPlay/types';
 import PlayerDetailCard from '@/components/PlayerDetailCard';
 import { isHallOfFamer } from '@/config/stats';
 import { cn } from '@/lib/utils';
@@ -8,7 +8,7 @@ import { useLeagueContent } from '@/utils/leagueContent';
 import { usePlayerExtras } from '@/utils/playerExtras';
 import { ArcadeButton, Confetti, CountUp } from './ArcadeUI';
 import GameSprite from '../GameSprite';
-import { POSITION_NAMES, isLegend, legendLabel, loadGameStat, playerKey, saveGameStat, type GamePlayer } from './gameUtils';
+import { POSITION_NAMES, awardPack, isLegend, legendLabel, loadGameStat, playerKey, saveGameStat, withSeed, type GamePlayer } from './gameUtils';
 import { buildTraits, levelFor, makeImposterRound, type ImposterRound } from './imposterTraits';
 import { Hud, HudStat, Pips, prefersReducedMotion, teamLook, useRevealClock } from './rosterKit';
 import HowToStrip from './HowToStrip';
@@ -26,7 +26,10 @@ const splitName = (rawName: string) => {
   return [first, last];
 };
 
-const Imposter = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<string, number> }) => {
+/** Pass-and-play: a turn is this many cases, at levels 1, 2, 3, the same suspects for everyone in the round */
+const MP_CASES = 3;
+
+const Imposter = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Map<string, number>; mp?: MpTurn }) => {
   const { content } = useLeagueContent();
   const extras = usePlayerExtras();
   const { numberFor } = useJerseyNumbers();
@@ -46,14 +49,17 @@ const Imposter = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<str
   const stageRef = useRef<HTMLDivElement>(null);
   const verdictRef = useRef<HTMLDivElement>(null);
 
+  const seedFor = (n: number) => mp && `${mp.seed}:imp${n}`;
   const deal = useCallback(
-    (level: 1 | 2 | 3) => {
-      const r = makeImposterRound(traits, players, level, recent.current);
+    (level: 1 | 2 | 3, caseNo = 1) => {
+      const r = withSeed(seedFor(caseNo), () => makeImposterRound(traits, players, level, recent.current));
       if (r) recent.current = [r.trait.family, ...recent.current].slice(0, RECENT_FAMILIES);
       return r;
     },
-    [traits, players],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [traits, players, mp?.seed],
   );
+  const [busted, setBusted] = useState(0);
 
   const [round, setRound] = useState<ImposterRound | null>(() => deal(1));
 
@@ -71,7 +77,7 @@ const Imposter = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<str
 
   // Content / extras arrive after the first deal; deal once they make a round possible
   useEffect(() => {
-    if (!round) setRound(deal(levelFor(streak)));
+    if (!round) setRound(mp ? deal(Math.min(3, caseNo) as 1 | 2 | 3, caseNo) : deal(levelFor(streak)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [traits]);
 
@@ -92,6 +98,7 @@ const Imposter = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<str
       setPick(key);
       setSuspect(key);
       if (key === round.imposterKey) {
+        setBusted((b) => b + 1);
         const next = streak + 1;
         if (next % 3 === 0) awardPack('standard', `Imposter, ${next} in a row`, { once: round });
         setStreak(next);
@@ -118,7 +125,7 @@ const Imposter = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<str
     setPick(null);
     setSuspect(null);
     setCaseNo((n) => n + 1);
-    setRound(deal(levelFor(nextStreak)));
+    setRound(mp ? deal(Math.min(3, caseNo + 1) as 1 | 2 | 3, caseNo + 1) : deal(levelFor(nextStreak)));
     stageRef.current?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   };
 
@@ -146,6 +153,12 @@ const Imposter = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<str
     if (reveal.done && pick) verdictRef.current?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, [reveal.done, pick]);
 
+  const mpEnd = mp?.end;
+  const mpDone = !!mp && caseNo >= MP_CASES && !!pick && reveal.done;
+  useEffect(() => {
+    if (mpEnd && mpDone) mpEnd(busted);
+  }, [mpEnd, mpDone, busted]);
+
   if (!round) return <p className="arc-empty">Not enough players to play yet.</p>;
 
   const level = levelFor(streak);
@@ -172,6 +185,16 @@ const Imposter = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<str
       />
 
       <div className="imp-stage" ref={stageRef}>
+        {mp ? (
+          <Hud>
+            <HudStat label="Case" value={`${caseNo} of ${MP_CASES}`} live />
+            <HudStat label="Busted" value={busted} />
+            <span className="rk-hud-stat accent grow">
+              <i>Cases</i>
+              <Pips total={MP_CASES} done={caseNo - (pick ? 0 : 1)} label={`Case ${caseNo} of ${MP_CASES}`} />
+            </span>
+          </Hud>
+        ) : (
         <Hud>
           <HudStat label="Streak" value={streak} live />
           <HudStat label="Best" value={best} />
@@ -181,6 +204,7 @@ const Imposter = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<str
             <Pips total={3} done={streak % 3} label={`${toPack} more in a row for a pack`} />
           </span>
         </Hud>
+        )}
 
         <header className={cn('imp-case', pick && (correct ? 'won' : 'lost'))}>
           <span className="imp-case-no">
@@ -295,7 +319,9 @@ const Imposter = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<str
             <div className="imp-verdict-head">
               <span className="imp-verdict-big">{correct ? 'Busted!' : 'Fooled!'}</span>
               <span className="imp-verdict-streak">
-                {correct ? (
+                {mp ? (
+                  `Busted ${busted} of ${caseNo}`
+                ) : correct ? (
                   <>
                     Streak <CountUp value={streak} duration={450} />
                     {streak % 3 === 0 ? ' · pack earned' : ` · ${toPack} to a pack`}
@@ -313,9 +339,11 @@ const Imposter = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<str
                 You accused <b style={teamLook(accused).vars}>{displayName(accused.name)}</b>, but he fits: {trait.explain(accused)}.
               </p>
             )}
-            <ArcadeButton tone="go" wide onClick={nextRound} autoFocus>
-              {correct ? 'Next case' : 'New case'}
-            </ArcadeButton>
+            {(!mp || caseNo < MP_CASES) && (
+              <ArcadeButton tone="go" wide onClick={nextRound} autoFocus>
+                {mp ? `Case ${caseNo + 1} of ${MP_CASES}` : correct ? 'Next case' : 'New case'}
+              </ArcadeButton>
+            )}
           </div>
         )}
       </div>

@@ -7,6 +7,8 @@ import { useGamePool } from '@/utils/useOfficialOvr';
 import { inEra, loadGamePool, type Era } from '@/utils/gamePool';
 import { usePlayerExtras } from '@/utils/playerExtras';
 import { CAREER_LABEL } from '@/config/ovr';
+import { awardPack as collectionAwardPack } from '@/utils/collection';
+import { rand } from './rng';
 
 // The official OVR lives in src/config/ovr.ts (shared with the stats pages); re-exported for the games.
 export { leagueScore, ovr, playerKey, pyRound, type GamePlayer, type LegendPhoto } from '@/config/ovr';
@@ -32,14 +34,16 @@ export const POSITION_NAMES: Record<Position, string> = {
   K: 'Kicker',
 };
 
-export const randomItem = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
+export { rand, withSeed, seededRng } from './rng';
 
-export const randomInt = (n: number) => Math.floor(Math.random() * n);
+export const randomItem = <T,>(items: T[]): T => items[Math.floor(rand() * items.length)];
+
+export const randomInt = (n: number) => Math.floor(rand() * n);
 
 export const shuffle = <T,>(items: T[]): T[] => {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
@@ -405,7 +409,21 @@ export const loadGameStat = (key: string, fallback = 0): number => {
   }
 };
 
+/**
+ * Pass-and-play is on (passPlay/PassPlayHost): a shared phone's match must not touch this browser's solo records or
+ * earn packs, so saveGameStat and awardPack do nothing while it runs.
+ */
+let passPlayOn = false;
+export const setPassPlayOn = (on: boolean) => {
+  passPlayOn = on;
+};
+export const isPassPlayOn = () => passPlayOn;
+
+/** The collection's awardPack, held back during pass-and-play. */
+export const awardPack: typeof collectionAwardPack = (...args) => (passPlayOn ? false : collectionAwardPack(...args));
+
 export const saveGameStat = (key: string, value: number) => {
+  if (passPlayOn) return;
   try {
     localStorage.setItem(`retroVault:games:${key}`, String(value));
   } catch {

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { awardPack } from '@/utils/collection';
+import type { MpTurn } from './passPlay/types';
 import { cn } from '@/lib/utils';
 import { ArcadeButton, ChipGroup, Confetti, CountUp } from './ArcadeUI';
 import {
   STAT_KEYS,
+  awardPack,
   dealDistinct,
   loadGameStat,
   matchesPos,
@@ -12,7 +13,8 @@ import {
   saveGameStat,
   type GamePlayer,
   type PosFilter,
-  useRatingTag
+  useRatingTag,
+  withSeed
 } from './gameUtils';
 import { DeckCard, Hud, HudStat, Land, Pips, Slab, launchFrom, usePointerDrag, useRevealClock } from './rosterKit';
 import HowToStrip from './HowToStrip';
@@ -39,7 +41,7 @@ const verdictFor = (got: number) =>
   got === 3 ? 'Front office material.' : got === 2 ? 'One bad call.' : got === 1 ? 'You cut a future Hall of Famer.' : 'Fired before training camp.';
 
 /** Keep 3, Cut 3: blind, six players arrive one at a time and each call is final. */
-const KeepCut = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<string, number> }) => {
+const KeepCut = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap: Map<string, number>; mp?: MpTurn }) => {
   const tag = useRatingTag();
   const key = useMemo(() => rankKey(ovrMap), [ovrMap]);
 
@@ -51,7 +53,8 @@ const KeepCut = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
   const canPlay = (pos: PosFilter) => dealDistinct(poolFor(pos), SIZE, () => 0) != null;
   const firstPlayable = () => POS_OPTIONS.find(canPlay) ?? 'ANY';
 
-  const [round, setRound] = useState<Round | null>(() => deal(firstPlayable()));
+  // Pass-and-play: one six a turn, dealt under the round's seed (same six for everyone)
+  const [round, setRound] = useState<Round | null>(() => withSeed(mp && `${mp.seed}:kc`, () => deal(firstPlayable())));
   const [totals, setTotals] = useState(() => ({ correct: loadGameStat(STAT_KEYS.kcCorrect), rounds: loadGameStat(STAT_KEYS.kcRounds) }));
   const [confetti, setConfetti] = useState<number | false>(false);
   const [nope, setNope] = useState<Choice | null>(null);
@@ -124,6 +127,15 @@ const KeepCut = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
     else if (round.idx === 0 && played.current) stageRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round?.done, round?.players]);
+
+  const mpEnd = mp?.end;
+  const mpDone = !!round?.done && reveal.done;
+  useEffect(() => {
+    if (!mpEnd || !mpDone || !round) return;
+    const truth = [...round.players].sort((a, b) => key(b) - key(a));
+    mpEnd(round.players.filter((p, i) => round.choice[i] === 'keep' && truth.indexOf(p) < KEEP).length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mpEnd, mpDone]);
 
   if (!round) return <p className="arc-empty">Not enough players to deal six yet.</p>;
 
@@ -201,10 +213,12 @@ const KeepCut = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
         ]}
         keys="Keys: K or right arrow keeps, C or left arrow cuts"
       />
-      <div className="rk-deal">
-        <span>Deal</span>
-        <ChipGroup label="Position" value={round.pos} options={posOptions} onChange={restart} />
-      </div>
+      {!mp && (
+        <div className="rk-deal">
+          <span>Deal</span>
+          <ChipGroup label="Position" value={round.pos} options={posOptions} onChange={restart} />
+        </div>
+      )}
 
       <div className="kc-stage" ref={stageRef}>
         <Hud>
@@ -220,7 +234,7 @@ const KeepCut = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
               label={sorted ? `${round.choice.filter((c, i) => (c === 'keep') === rankOf(round.players[i]) <= KEEP).length} of ${SIZE} calls right` : `${round.choice.length} of ${SIZE} calls made`}
             />
           </span>
-          <HudStat label="Lifetime" value={totals.rounds ? `${totals.correct}/${totals.rounds * KEEP}` : '-'} />
+          {!mp && <HudStat label="Lifetime" value={totals.rounds ? `${totals.correct}/${totals.rounds * KEEP}` : '-'} />}
         </Hud>
 
         {!round.done ? (
@@ -278,13 +292,15 @@ const KeepCut = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
               </div>
               <div className={cn('rk-score-verdict', got === 3 ? 'turf' : got === 0 ? 'flag' : '')}>{reveal.done ? verdictFor(got) : 'Checking the cut line'}</div>
               <div className="rk-score-detail">
-                {upsets.length && reveal.done ? upsets.join(' · ') : `Lifetime ${totals.correct}/${totals.rounds * KEEP} correct keeps`}
+                {upsets.length && reveal.done ? upsets.join(' · ') : mp ? null : `Lifetime ${totals.correct}/${totals.rounds * KEEP} correct keeps`}
               </div>
-              <div className="rk-score-actions">
-                <ArcadeButton tone="go" onClick={() => restart(round.pos)} autoFocus>
-                  Deal a new six
-                </ArcadeButton>
-              </div>
+              {!mp && (
+                <div className="rk-score-actions">
+                  <ArcadeButton tone="go" onClick={() => restart(round.pos)} autoFocus>
+                    Deal a new six
+                  </ArcadeButton>
+                </div>
+              )}
             </div>
             <ol className="kc-ladder" aria-label={`True order by ${tag}`}>
               {sorted!.map((p, i) => {

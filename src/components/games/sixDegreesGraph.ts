@@ -3,6 +3,7 @@ import { playerKey, type GamePlayer } from '@/config/ovr';
 import { matchPlayerByName, type LeagueContent } from '@/utils/leagueContent';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { IS_NFL } from '@/config/edition';
+import { rand } from './rng';
 import { getStints, normalizeName as extrasKey, type IndexedExtras } from '@/utils/playerExtras';
 
 /**
@@ -318,7 +319,7 @@ export const shortestPath = (g: SixDegGraph, from: string, to: string, distToTar
   while (cur !== to) {
     const d = dt.get(cur)!;
     const next = [...(g.adj.get(cur)?.keys() ?? [])].filter((k) => dt.get(k) === d - 1);
-    cur = next[Math.floor(Math.random() * next.length)];
+    cur = next[Math.floor(rand() * next.length)];
     path.push(cur);
   }
   return path;
@@ -349,11 +350,11 @@ export interface SixDegPuzzle {
 export const lengthsForStreak = (streak: number): number[] =>
   streak < 2 ? [2] : streak < 4 ? [2, 3] : streak < 7 ? [3] : streak < 10 ? [3, 4] : [4];
 
-const pick = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
+const pick = <T,>(items: T[]): T => items[Math.floor(rand() * items.length)];
 
 const weightedPick = <T,>(items: T[], weight: (t: T) => number): T => {
   const total = items.reduce((s, t) => s + weight(t), 0);
-  let r = Math.random() * total;
+  let r = rand() * total;
   for (const t of items) {
     r -= weight(t);
     if (r <= 0) return t;
@@ -380,7 +381,7 @@ export const makePuzzle = (
   const fallbackOrder = [...new Set([...wanted, 3, 2, 4])];
 
   for (let attempt = 0; attempt < 40; attempt++) {
-    const start = ikKey && (attempt < 20 ? Math.random() < ikarrasChance : false) ? ikKey : weightedPick(linked, (k) => notability(g, k));
+    const start = ikKey && (attempt < 20 ? rand() < ikarrasChance : false) ? ikKey : weightedPick(linked, (k) => notability(g, k));
     const dist = distancesFrom(g, start);
     // Exact difficulty on the first tries, then anything in 2..4
     const lengths = attempt < 30 ? [pick(wanted)] : fallbackOrder;

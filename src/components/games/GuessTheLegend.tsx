@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { awardPack } from '@/utils/collection';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { MpTurn } from './passPlay/types';
 import InLeague from '@/components/InLeague';
 import PlayerSearchSelect from '@/components/PlayerSearchSelect';
 import type { Player } from '@/types/player';
@@ -17,6 +17,7 @@ import { bannerTeamOf } from '@/utils/playerExtras';
 import {
   MYSTERY_STYLE,
   STAT_KEYS,
+  awardPack,
   fmt,
   getRateScoutLine,
   getStatLine,
@@ -25,10 +26,12 @@ import {
   leagueScore,
   loadGameStat,
   playerKey,
+  rand,
   randomItem,
   saveGameStat,
   teamStyle,
   teamVars,
+  withSeed,
   type GamePlayer,
   useRatingTag
 } from './gameUtils';
@@ -212,7 +215,7 @@ const makeDealer = (pool: Player[]) => {
   const recent: string[] = [];
   return (): Player => {
     if (!bag.length) {
-      bag = [...positions].sort(() => Math.random() - 0.5);
+      bag = [...positions].sort(() => rand() - 0.5);
       if (bag.length > 1 && bag[0] === lastPos) bag.push(bag.shift()!);
     }
     const pos = bag.shift()!;
@@ -226,7 +229,7 @@ const makeDealer = (pool: Player[]) => {
   };
 };
 
-const GuessTheLegend = ({ players, ovrMap }: { players: Player[]; ovrMap: Map<string, number> }) => {
+const GuessTheLegend = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Map<string, number>; mp?: MpTurn }) => {
   const tag = useRatingTag();
   // Prefer established players so puzzles are fair; fall back to everyone in small leagues.
   const pool = useMemo(() => {
@@ -239,7 +242,8 @@ const GuessTheLegend = ({ players, ovrMap }: { players: Player[]; ovrMap: Map<st
     if (!dealer.current || dealer.current.pool !== pool) dealer.current = { pool, next: makeDealer(pool) };
     return dealer.current.next();
   };
-  const [answer, setAnswer] = useState<Player>(() => deal());
+  // Pass-and-play: one legend a turn, dealt under the round's seed so everyone gets the same one
+  const [answer, setAnswer] = useState<Player>(() => withSeed(mp && `${mp.seed}:legend`, deal));
   const [guesses, setGuesses] = useState<Player[]>([]);
   const [selection, setSelection] = useState('');
   const [streak, setStreak] = useState(() => loadGameStat('legend:streak'));
@@ -254,6 +258,10 @@ const GuessTheLegend = ({ players, ovrMap }: { players: Player[]; ovrMap: Map<st
   const failed = !solved && guesses.length >= MAX_GUESSES;
   const finished = solved || failed;
   const revealed = finished ? clues.length : Math.min(guesses.length + 1, clues.length);
+  const mpEnd = mp?.end;
+  useEffect(() => {
+    if (mpEnd && finished) mpEnd(solved ? pointsFor(guesses.length) : 0);
+  }, [mpEnd, finished, solved, guesses.length]);
 
   const submitGuess = useCallback(
     (key: string) => {
@@ -336,11 +344,13 @@ const GuessTheLegend = ({ players, ovrMap }: { players: Player[]; ovrMap: Map<st
 
       <div className="gl-grid">
         <section className="gl-stage" aria-label="Mystery player">
-          <div className="gl-stats">
-            <Lamp label="Score" value={score} />
-            <Lamp label="Streak" value={streak} flicker={streak > 0 && !finished} />
-            <Lamp label="Best" value={best} />
-          </div>
+          {!mp && (
+            <div className="gl-stats">
+              <Lamp label="Score" value={score} />
+              <Lamp label="Streak" value={streak} flicker={streak > 0 && !finished} />
+              <Lamp label="Best" value={best} />
+            </div>
+          )}
 
           <StageFloor club={revealed >= TEAM_CLUE || finished ? bannerTeamOf(answer) : ''}>
             {finished ? (
@@ -392,9 +402,11 @@ const GuessTheLegend = ({ players, ovrMap }: { players: Player[]; ovrMap: Map<st
                   <ol className="gl-rows">{guessRow(lastGuess, true)}</ol>
                 </div>
               )}
-              <button type="button" className="gl-skip" onClick={newPuzzle}>
-                Skip this legend
-              </button>
+              {!mp && (
+                <button type="button" className="gl-skip" onClick={newPuzzle}>
+                  Skip this legend
+                </button>
+              )}
             </div>
           ) : (
             <div className={cn('gl-result', solved && points > 0 ? 'good' : 'bad')} role="status">
@@ -415,12 +427,16 @@ const GuessTheLegend = ({ players, ovrMap }: { players: Player[]; ovrMap: Map<st
                 {solved ? 'It is ' : 'It was '}
                 <b style={{ color: answerInk }}>{displayName(answer.name)}</b> <InLeague player={answer} />
               </div>
-              <div className="gl-result-streak px">
-                {points > 0 ? `Streak ${streak}${streak > 0 && streak === best ? ' · best ever' : ''}` : 'Streak reset'}
-              </div>
-              <ArcadeButton tone="go" wide onClick={newPuzzle} autoFocus>
-                Next legend
-              </ArcadeButton>
+              {!mp && (
+                <>
+                  <div className="gl-result-streak px">
+                    {points > 0 ? `Streak ${streak}${streak > 0 && streak === best ? ' · best ever' : ''}` : 'Streak reset'}
+                  </div>
+                  <ArcadeButton tone="go" wide onClick={newPuzzle} autoFocus>
+                    Next legend
+                  </ArcadeButton>
+                </>
+              )}
             </div>
           )}
         </section>

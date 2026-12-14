@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import PlayerSearchSelect from '@/components/PlayerSearchSelect';
 import InLeague from '@/components/InLeague';
 import { cn } from '@/lib/utils';
-import { awardPack } from '@/utils/collection';
+import type { MpTurn } from './passPlay/types';
 import { useLeagueContent } from '@/utils/leagueContent';
 import { bannerTeamOf, usePlayerExtras } from '@/utils/playerExtras';
 import { ArcadeButton, Confetti, CountUp, TeamLogo } from './ArcadeUI';
@@ -10,7 +10,7 @@ import HowToStrip from './HowToStrip';
 import { getTeamTextColor } from '@/utils/teamColors';
 import './sixDegrees.css';
 import GameBanner from './GameBanner';
-import { loadGameStat, playerKey, saveGameStat, teamStyle, teamVars, type GamePlayer, useRatingTag } from './gameUtils';
+import { awardPack, loadGameStat, playerKey, rand, saveGameStat, teamStyle, teamVars, withSeed, type GamePlayer, useRatingTag } from './gameUtils';
 import {
   buildSixDegreesGraph,
   edgeBetween,
@@ -92,7 +92,10 @@ const Token = ({ p, label, ovr, tone, className }: { p: GamePlayer; label: strin
   );
 };
 
-const SixDegrees = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<string, number> }) => {
+/** Pass-and-play: a turn that never reaches the target scores par plus this many */
+const MP_NO_FINISH = 3;
+
+const SixDegrees = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Map<string, number>; mp?: MpTurn }) => {
   const { content } = useLeagueContent();
   const extras = usePlayerExtras();
 
@@ -106,11 +109,13 @@ const SixDegrees = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<s
 
   const deal = useCallback(
     (forStreak: number) => {
-      const pz = makePuzzle(graph, { streak: forStreak, recent: recent.current });
+      // Pass-and-play: one puzzle a turn, the round's seed gives everyone the same start and target
+      const pz = mp ? withSeed(`${mp.seed}:sd`, () => makePuzzle(graph, { streak: 0, recent: [] })) : makePuzzle(graph, { streak: forStreak, recent: recent.current });
       if (pz) recent.current = [pz.target, ...recent.current].slice(0, RECENT_TARGETS);
       return pz;
     },
-    [graph],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [graph, mp?.seed],
   );
 
   const [puzzle, setPuzzle] = useState<SixDegPuzzle | null>(() => deal(0));
@@ -205,7 +210,7 @@ const SixDegrees = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<s
   const showHint = () => {
     if (!puzzle || status !== 'play') return;
     if (!hintOptions.length) return;
-    const key = hintOptions[Math.floor(Math.random() * hintOptions.length)];
+    const key = hintOptions[Math.floor(rand() * hintOptions.length)];
     const edge = edgeBetween(graph, tail, key)!;
     setHints((h) => h + 1);
     setHint({ key, edge });
@@ -228,6 +233,12 @@ const SixDegrees = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<s
     const id = window.setTimeout(() => resultRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }), reduce ? 0 : 450);
     return () => window.clearTimeout(id);
   }, [status]);
+
+  const mpEnd = mp?.end;
+  useEffect(() => {
+    if (!mpEnd || !puzzle || status === 'play') return;
+    mpEnd(status === 'won' ? strokes + hints : parFor(puzzle.shortest) + MP_NO_FINISH);
+  }, [mpEnd, status, puzzle, strokes, hints]);
 
   if (!puzzle) return <p className="arc-empty">Not enough linked league players to build a puzzle yet.</p>;
 
@@ -277,12 +288,16 @@ const SixDegrees = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<s
             <span>
               Strokes <b className={cn(total > par && 'flag')}>{total}</b>
             </span>
-            <span>
-              Streak <b>{streak}</b>
-            </span>
-            <span>
-              Best <b>{best}</b>
-            </span>
+            {!mp && (
+              <>
+                <span>
+                  Streak <b>{streak}</b>
+                </span>
+                <span>
+                  Best <b>{best}</b>
+                </span>
+              </>
+            )}
           </div>
           <ol className="sd-pips" aria-label={`${total} of par ${par} strokes used${hints ? `, ${hints} on hints` : ''}`}>
             {pips.map((k, i) => (
@@ -383,14 +398,14 @@ const SixDegrees = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<s
               </div>
               <div className="sd-result-sub">
                 {hints ? `${hints} ${hints === 1 ? 'hint' : 'hints'} · ` : ''}
-                {total <= par ? `Streak ${streak}` : 'Over par, streak reset'}
+                {mp ? `${total - par > 0 ? '+' : ''}${total - par === 0 ? 'Even' : total - par} to par` : total <= par ? `Streak ${streak}` : 'Over par, streak reset'}
               </div>
             </>
           ) : (
             <>
               <div className="sd-result-k px">No finish</div>
               <div className="sd-result-label">{status === 'out' ? 'Out of links' : 'Gave up'}</div>
-              <div className="sd-result-sub">{status === 'out' ? `${maxLinks} links is the limit · streak reset` : 'Streak reset'}</div>
+              <div className="sd-result-sub">{mp ? `Scores ${par + MP_NO_FINISH} strokes` : status === 'out' ? `${maxLinks} links is the limit · streak reset` : 'Streak reset'}</div>
             </>
           )}
           {solution && (
@@ -416,9 +431,11 @@ const SixDegrees = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map<s
               </ol>
             </>
           )}
-          <ArcadeButton tone="go" wide onClick={nextPuzzle} autoFocus>
-            Next puzzle
-          </ArcadeButton>
+          {!mp && (
+            <ArcadeButton tone="go" wide onClick={nextPuzzle} autoFocus>
+              Next puzzle
+            </ArcadeButton>
+          )}
         </section>
       )}
     </div>
