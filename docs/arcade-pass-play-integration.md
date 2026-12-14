@@ -1,5 +1,16 @@
 # Pass-and-play: wiring the three new games
 
+**Status (wired):** all three games below are wired. Where the build differs from the plan:
+
+- Four Downs is keyed `downs` (its Arcade id). It uses the practice level last picked on the device. Score is
+  `found * 10 + downsLeft`. In a match a turnover does not reveal the groups left, and once the score is in, the field
+  seals (no groups, tiles or red herring), so the next player can't read the answers off the screen.
+- War Room uses `blind: true` (new in `MpFormat`): the scoreboard and pass bar show a tick, not the rating, until the
+  podium. At the end of a match turn there is no final reveal. Every case closes again with no marks, so the board and
+  the turn's choices stay hidden from the players still to go.
+- Gridiron Links plays through its own `golf/Match.tsx` (blind picks and a shared broadcast reveal), not
+  `PassPlayHost`.
+
 Pass-and-play (owner: "give the relevant games across the arcade multiplayer features", chose **Pass-and-play**) lets
 2–4 people take turns on one device. The kit is `src/components/games/passPlay/`:
 

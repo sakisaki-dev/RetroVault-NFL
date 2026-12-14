@@ -6,6 +6,7 @@ import type { ClubRosterFile, RosterRow } from '@/utils/clubSeason';
 import type { Honours, InkFile, StreakFile } from '@/utils/seasonBoards';
 import { displayName } from '@/utils/displayName';
 import { isLegend, playerKey, type GamePlayer } from '../gameUtils';
+import { rand as rng } from '../rng';
 
 /**
  * War Room's fact bank: every fact is a rule over the NFL data (draft.json, bio.json, honours.json, ink.json,
@@ -646,7 +647,8 @@ export interface Locker {
   matches: number;
 }
 
-const rand = (n: number) => Math.floor(Math.random() * n);
+// rand() is the arcade's random source, so a pass-and-play deal can run under a seed (rng.ts withSeed)
+const rand = (n: number) => Math.floor(rng() * n);
 const pickOne = <T>(a: T[]): T | undefined => a[rand(a.length)];
 const shuffleArr = <T>(a: T[]) => {
   const o = [...a];

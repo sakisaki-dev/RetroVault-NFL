@@ -165,7 +165,7 @@ export const ScoreStrip = ({
   }, [arm]);
   const totals = lineup.map((_, i) => totalOf(scores[i]));
   const played = lineup.map((_, i) => scores[i].some((v) => v != null));
-  const bestTotal = played.some(Boolean) ? (format.lowerWins ? Math.min(...totals.filter((_, i) => played[i])) : Math.max(...totals.filter((_, i) => played[i]))) : null;
+  const bestTotal = played.some(Boolean) && !format.blind ? (format.lowerWins ? Math.min(...totals.filter((_, i) => played[i])) : Math.max(...totals.filter((_, i) => played[i]))) : null;
   return (
     <div className="pp-strip" aria-label="Scoreboard">
       <div className="pp-strip-top">
@@ -184,7 +184,7 @@ export const ScoreStrip = ({
             <li key={i} className={cn('pp-chip', seat === i && 'up', lead && 'lead')} style={clubVars(p.club)} aria-current={seat === i ? 'true' : undefined}>
               <TeamLogo team={p.club} size={22} decorative backed />
               <span className="pp-chip-nm">{p.name}</span>
-              <b className="pp-chip-v num">{played[i] ? formatScore(format, totals[i]) : '–'}</b>
+              <b className="pp-chip-v num">{!played[i] ? '–' : format.blind ? <span aria-label="locked in">✓</span> : formatScore(format, totals[i])}</b>
               {seat === i && <span className="sr-only">, playing now</span>}
             </li>
           );
@@ -261,8 +261,17 @@ export const PassBar = ({ player, score, format, next, onPass }: { player: MpPla
       <span className="pp-pass-me" style={clubVars(player.club)}>
         <TeamLogo team={player.club} size={24} decorative backed />
         <span className="pp-pass-nm">{player.name}</span>
-        <b className="num">{formatScore(format, score)}</b>
-        <i>{format.unit}</i>
+        {format.blind ? (
+          <>
+            <b aria-hidden="true">✓</b>
+            <i>Locked in</i>
+          </>
+        ) : (
+          <>
+            <b className="num">{formatScore(format, score)}</b>
+            <i>{format.unit}</i>
+          </>
+        )}
       </span>
       <button ref={btn} type="button" className={cn('pp-pass-go', !next && 'final')} style={next ? clubVars(next.club) : undefined} onClick={go}>
         {next ? (

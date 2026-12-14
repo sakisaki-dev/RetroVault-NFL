@@ -2,13 +2,13 @@ import { startTransition, useCallback, useEffect, useMemo, useRef, useState, typ
 import { cn } from '@/lib/utils';
 import { dataJson } from '@/utils/dataStore';
 import { displayName, firstAndLast } from '@/utils/displayName';
-import { awardPack } from '@/utils/collection';
 import { useFieldArt } from '@/components/teamlab/fieldArt';
 import { openPlayerPeek } from '@/components/peek/PlayerPeek';
 import GameSprite from '../../GameSprite';
 import { ArcadeButton } from '../ArcadeUI';
 import HowToStrip from '../HowToStrip';
-import { loadGameStat, playerKey, saveGameStat, useGamePlayers, type GamePlayer } from '../gameUtils';
+import { awardPack, loadGameStat, playerKey, saveGameStat, useGamePlayers, type GamePlayer } from '../gameUtils';
+import type { MpTurn } from '../passPlay/types';
 import { teamLook } from '../rosterKit';
 import { dailyPuzzle, dayKey, driveNumber, hashSeed, LEVELS, makePuzzle, prepare, type Bank, type Group, type Level, type Prepared, type Puzzle } from './puzzle';
 import '@/components/season/nflPodium.css';
@@ -102,7 +102,7 @@ const writeSaved = (id: string, s: Saved) => {
 
 // ---------------------------------------------------------------- the game
 
-const FourDowns = ({ players }: { players: GamePlayer[] }) => {
+const FourDowns = ({ players, mp }: { players: GamePlayer[]; mp?: MpTurn }) => {
   const [bank, setBank] = useState<Bank | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
@@ -118,19 +118,22 @@ const FourDowns = ({ players }: { players: GamePlayer[] }) => {
   const [level, setLevel] = useState<Level>(() => (Math.min(3, Math.max(1, loadGameStat(LEVEL_KEY, 2))) as Level));
   const [deal, setDeal] = useState(() => Math.floor(Math.random() * 1e9));
 
-  const pool = mode === 'daily' ? everyone : players;
+  // Pass-and-play: everyone in a round gets the same seeded practice board, at the level last picked on this device
+  const daily = mode === 'daily' && !mp;
+  const pool = daily ? everyone : players;
   const byKey = useMemo(() => new Map(pool.filter((p) => !p.isRealLegend).map((p) => [playerKey(p), p])), [pool]);
   const prepared = useMemo(() => (bank ? prepare(bank, (k) => byKey.has(k)) : null), [bank, byKey]);
   const day = useMemo(() => dayKey(), []);
   const puzzle = useMemo(() => {
     if (!prepared) return null;
-    if (mode === 'daily') return dailyPuzzle(prepared, day);
+    if (daily) return dailyPuzzle(prepared, day);
     for (let k = 0; k < 6; k++) {
-      const pz = makePuzzle(prepared, level, hashSeed(`practice:${deal}:${k}`));
+      const pz = makePuzzle(prepared, level, hashSeed(mp ? `${mp.seed}:fourdowns:${k}` : `practice:${deal}:${k}`));
       if (pz) return pz;
     }
     return null;
-  }, [prepared, mode, level, deal, day]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prepared, daily, level, deal, day, mp?.seed]);
 
   const chooseLevel = (l: Level) => {
     setLevel(l);
@@ -152,6 +155,7 @@ const FourDowns = ({ players }: { players: GamePlayer[] }) => {
           <>Some players look like they fit two groups. Only one is right.</>,
         ]}
       />
+      {!mp && (
       <nav className="fd-modes" aria-label="Board">
         <button type="button" className={cn('fd-mode', mode === 'daily' && 'on')} aria-pressed={mode === 'daily'} onClick={() => setMode('daily')}>
           <i>Daily drive</i>
@@ -171,6 +175,7 @@ const FourDowns = ({ players }: { players: GamePlayer[] }) => {
           </button>
         ))}
       </nav>
+      )}
     </>
   );
 
@@ -192,7 +197,8 @@ const FourDowns = ({ players }: { players: GamePlayer[] }) => {
         puzzle={puzzle}
         prepared={prepared}
         byKey={byKey}
-        daily={mode === 'daily'}
+        daily={daily}
+        mp={mp}
         onNext={() => {
           setMode('practice');
           setDeal(Math.floor(Math.random() * 1e9));
@@ -206,7 +212,7 @@ const FourDowns = ({ players }: { players: GamePlayer[] }) => {
 
 type Note = { text: string; tone: 'idle' | 'good' | 'bad' | 'warn' };
 
-const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; prepared: Prepared; byKey: Map<string, GamePlayer>; daily: boolean; onNext: () => void }) => {
+const Drive = ({ puzzle, prepared, byKey, daily, mp, onNext }: { puzzle: Puzzle; prepared: Prepared; byKey: Map<string, GamePlayer>; daily: boolean; mp?: MpTurn; onNext: () => void }) => {
   const saved = daily ? readSaved(puzzle.id) : null;
   const [solved, setSolved] = useState<number[]>(saved?.solved ?? []);
   const [guesses, setGuesses] = useState<number[][]>(saved?.guesses ?? []);
@@ -249,7 +255,10 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
 
   const won = solved.length === 4 && mistakes < 4;
   const lost = mistakes >= 4;
-  const over = won || (lost && !revealing && solved.length === 4);
+  // a match turn ends on the turnover itself: the groups left on the field stay hidden for the next player
+  const over = won || (lost && !revealing && (solved.length === 4 || !!mp));
+  // and once the score is in, the whole board is sealed (the next player gets the same sixteen)
+  const [sealed, setSealed] = useState(false);
   const playerOf = (i: number) => byKey.get(prepared.players[i]);
   const groupOf = useMemo(() => {
     const m = new Map<number, number>();
@@ -290,11 +299,22 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
   useEffect(() => {
     if (!over || counted.current) return;
     counted.current = true;
+    if (mp) {
+      // a match turn: no streak or best; the score goes to the host once the drive's last beat has played
+      const score = countSolvedBeforeLoss(guesses, puzzle) * 10 + Math.max(0, 4 - mistakes);
+      window.setTimeout(() => resultRef.current?.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }), won && !still() ? 1900 : 120);
+      window.setTimeout(() => {
+        setSealed(true);
+        mp.end(score);
+      }, won && !still() ? 2100 : 400);
+      return;
+    }
     const streak = won ? loadGameStat(STREAK_KEY) + 1 : 0;
     saveGameStat(STREAK_KEY, streak);
     if (streak > loadGameStat(BEST_KEY, -1)) saveGameStat(BEST_KEY, streak);
     if (won && daily) awardPack('standard', `Four Downs, drive #${driveNumber()}`, { once: puzzle });
     window.setTimeout(() => resultRef.current?.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }), won && !counted0.current && !still() ? 1900 : 120);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over, won, daily, puzzle]);
 
   const toggle = (t: number) => {
@@ -585,7 +605,7 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
 
   // Turnover: the groups still on the field are shown one at a time
   useEffect(() => {
-    if (!lost || solved.length === 4) return;
+    if (!lost || solved.length === 4 || mp) return;
     setRevealing(true);
     const rest = puzzle.groups.map((_, i) => i).filter((i) => !solved.includes(i));
     const gi = rest[0];
@@ -723,12 +743,13 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
           <span className="fd-ball" ref={ballRef} aria-hidden="true">
             <BallIcon />
           </span>
-          <ol className="fd-huddles" ref={huddlesRef} aria-label="Groups found">
+          {sealed && <p className="fd-sealed">Board sealed for the next player</p>}
+          <ol className="fd-huddles" ref={huddlesRef} aria-label="Groups found" hidden={sealed}>
             {solved.map((gi, n) => (
               <HuddleRow key={gi} group={puzzle.groups[gi]} playerOf={playerOf} fresh={fresh === gi} missed={lost && n >= found} />
             ))}
           </ol>
-          {left.length > 0 && (
+          {left.length > 0 && !sealed && (
             <div className="fd-grid" ref={gridRef} role="group" aria-label="Players">
               {left.map((t) => {
                 const p = playerOf(t);
@@ -795,9 +816,17 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
         <div ref={resultRef} className={cn('fd-result', won ? 'won' : 'lost')} role="status">
           <span className="fd-result-rays" aria-hidden="true" />
           <div className="fd-result-head">
-            <span className="fd-result-k">{daily ? `Drive #${driveNumber()}` : `${LEVELS[puzzle.level].name} practice`}</span>
+            <span className="fd-result-k">{mp ? `${mp.player.name} · ${LEVELS[puzzle.level].name}` : daily ? `Drive #${driveNumber()}` : `${LEVELS[puzzle.level].name} practice`}</span>
             <b className="fd-result-big">{won ? 'Touchdown!' : 'Turnover on downs'}</b>
-            <span className="fd-result-sub">{won ? (mistakes === 0 ? 'Clean drive: no flags' : `${guesses.length} snaps · ${mistakes} ${mistakes === 1 ? 'flag' : 'flags'}`) : `${found} of 4 groups found`}</span>
+            <span className="fd-result-sub">
+              {mp
+                ? `${found} ${found === 1 ? 'group' : 'groups'} · ${Math.max(0, 4 - mistakes)} ${4 - mistakes === 1 ? 'down' : 'downs'} left · ${found * 10 + Math.max(0, 4 - mistakes)} pts`
+                : won
+                  ? mistakes === 0
+                    ? 'Clean drive: no flags'
+                    : `${guesses.length} snaps · ${mistakes} ${mistakes === 1 ? 'flag' : 'flags'}`
+                  : `${found} of 4 groups found`}
+            </span>
           </div>
           <ol className="fd-chart" aria-label="Your snaps">
             {guesses.map((g, i) => {
@@ -813,12 +842,13 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
               );
             })}
           </ol>
-          {puzzle.herrings.length > 0 && (
+          {puzzle.herrings.length > 0 && !mp && (
             <p className="fd-herring">
               <span>Red herring</span>
               {puzzle.herrings[0].cat.label}: {puzzle.herrings[0].members.slice(0, 4).map((t) => displayName(prepared.players[t].split(':')[1])).join(', ')}
             </p>
           )}
+          {!mp && (
           <div className="fd-result-actions">
             <ArcadeButton tone="sky" onClick={share}>
               Share
@@ -827,6 +857,7 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
               {daily ? 'Practice drive' : 'Next drive'} <span aria-hidden="true">▸</span>
             </ArcadeButton>
           </div>
+          )}
         </div>
       )}
     </div>

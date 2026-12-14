@@ -14,6 +14,8 @@ import { ArcadeButton, Confetti } from '../ArcadeUI';
 import HowToStrip from '../HowToStrip';
 import { teamLook } from '../rosterKit';
 import { loadGameStat, saveGameStat, type GamePlayer } from '../gameUtils';
+import { withSeed } from '../rng';
+import type { MpTurn } from '../passPlay/types';
 import { BOARDS, CHANCES, boardsFor, dealBoard, type Bank, type Board, type Locker } from './bank';
 import { useCaseBank } from './useCaseBank';
 import './warroom.css';
@@ -504,10 +506,14 @@ const Portal = ({ children }: { children: ReactNode }) => createPortal(<div clas
 
 // ---------- the game ----------
 
-const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<string, number> }) => {
+const WarRoom = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap: Map<string, number>; mp?: MpTurn }) => {
   const bank = useCaseBank(players, ovrMap);
   const club = useCurrentClub() ?? 'Eagles';
-  const [boardKind, setBoardKind] = useState<Board>(() => BOARDS[loadGameStat(BOARD_KEY, 0)] ?? 'ALL');
+  // Pass-and-play: everyone in a round gets the same twelve cases (seeded), on the full board
+  const [boardKind, setBoardKind] = useState<Board>(() => (mp ? 'ALL' : (BOARDS[loadGameStat(BOARD_KEY, 0)] ?? 'ALL')));
+  // A match turn ends with your case still sealed: it opens on the podium, so the board isn't given away to the next player
+  const [sealed, setSealed] = useState(false);
+  const mpSeed = mp ? `${mp.seed}:warroom` : null;
   const [game, setGame] = useState<Game | null>(null);
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [best, setBest] = useState(() => loadGameStat(BEST_KEY, -1));
@@ -519,8 +525,9 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
   const deal = useCallback((b: Bank, kind: Board) => {
     setReveal(null);
     setView(null);
-    setGame({ id: Date.now(), board: dealBoard(b, 'scout', kind), mine: null, moves: [], opened: [], passed: [], looking: null, phase: 'pick' });
-  }, []);
+    setGame({ id: Date.now(), board: withSeed(mpSeed, () => dealBoard(b, 'scout', kind)), mine: null, moves: [], opened: [], passed: [], looking: null, phase: 'pick' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mpSeed]);
 
   useEffect(() => {
     if (!bank || game) return;
@@ -563,6 +570,14 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
       : `Ranks ${rank} of ${game.board.length}${bestTouched ? `, above all ${touched.length} you passed on` : ''}.`;
 
   const finish = (g: Game) => {
+    if (mp) {
+      // the match keeps every case sealed (the missed ones close again) until the podium
+      const mine = g.board.find((l) => l.no === g.mine);
+      setGame({ ...g, phase: 'steal', looking: null, opened: [] });
+      setSealed(true);
+      window.setTimeout(() => mp.end(mine?.value ?? 0), reducedMotion() ? 0 : 500);
+      return;
+    }
     setGame({ ...g, phase: 'steal' });
     setReveal({ no: g.mine!, kind: 'final' });
   };
@@ -576,6 +591,7 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
       });
       return;
     }
+    if (sealed) return;
     if (game.phase === 'steal' && !reveal && l.no === game.mine) {
       rattle(el.querySelector('.wr-door'));
       startTransition(() => setView({ no: l.no, claimed: false }));
@@ -644,8 +660,9 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
   };
 
   const left = CHANCES - game.moves.length;
-  const prompt =
-    game.phase === 'pick'
+  const prompt = sealed
+    ? 'Your case is locked in'
+    : game.phase === 'pick'
       ? 'Claim your case'
       : done
         ? verdict
@@ -655,6 +672,8 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
             ? `${left} steal${left === 1 ? '' : 's'} left`
             : 'Opening your case';
   const markOf = (l: Locker): Mark => {
+    // sealed for the next player: no marks that say which cases this turn liked
+    if (sealed) return null;
     if (l.no === game.mine) return 'mine';
     if (game.moves.some((x) => x.no === l.no && x.action === 'keep')) return 'missed';
     if (game.passed.includes(l.no)) return done ? 'swapped' : 'passed';
@@ -687,6 +706,7 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
           </span>
           <span className="wr-pool">{boardKind === 'ALL' ? 'Big names + deep cuts' : `${BOARD_LABEL[boardKind]} board`}</span>
         </div>
+        {!mp && (
         <div className={cn('wr-boards', boards.length % 2 ? 'odd' : 'even')} role="group" aria-label="Board" style={{ ['--n' as string]: boards.length }}>
           {boards.map((b) => (
             <button key={b} type="button" className={cn('wr-bchip', b === 'ALL' && 'all')} aria-pressed={b === boardKind} onClick={() => pickBoard(b)}>
@@ -694,6 +714,7 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
             </button>
           ))}
         </div>
+        )}
         <BigBoard board={game.board} opened={opened} mine={done ? game.mine : null} />
         <div className="wr-floor">
           <div className="wr-mine">
@@ -706,17 +727,17 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
               </>
             ) : (
               <span className={cn('wr-minicase', !mineL && 'empty')}>
-                <b>{mineL ? pad2(mineL.no) : '?'}</b>
+                <b>{sealed ? '✓' : mineL ? pad2(mineL.no) : '?'}</b>
               </span>
             )}
             <span className="wr-floor-k">Your case</span>
           </div>
           <div className="wr-prompt" aria-live="polite">
             <b className={cn(done && (won ? 'won' : 'lost'))}>{prompt}</b>
-            {done ? <span>{verdictLine}</span> : <Chances moves={game.moves} />}
+            {sealed ? <span>It opens on the podium.</span> : done ? <span>{verdictLine}</span> : <Chances moves={game.moves} />}
           </div>
           <div className="wr-phone">
-            {shownPassed ? (
+            {shownPassed && !sealed ? (
               <>
                 <SpriteHit k={shownPassed.key} name={shownPassed.player.name}>
                   <GameSprite player={shownPassed.player} kind="figure" size="m" hoverName={false} flip />
@@ -736,7 +757,7 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
         </div>
       </PodiumStage>
 
-      {done && mineL && (
+      {done && mineL && !mp && (
         <div className="wr-end">
           <ArcadeButton tone="go" onClick={() => deal(bank, boardKind)}>
             New draft
@@ -776,7 +797,7 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
         </div>
       )}
 
-      {game.moves.length > 0 && (
+      {game.moves.length > 0 && !sealed && (
         <ol className="wr-ledger" aria-label="Your steals">
           {game.moves.map((m, i) => {
             const away = byNo(m.action === 'keep' ? m.no : m.from)!;
@@ -795,7 +816,7 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
       <ol className="wr-wall" aria-label="Cases">
         {game.board.map((l, i) => {
           const isOpen = opened.has(l.no);
-          const actionable = game.phase === 'pick' || (game.phase === 'steal' && !reveal && !view && !isOpen && !game.passed.includes(l.no));
+          const actionable = !sealed && (game.phase === 'pick' || (game.phase === 'steal' && !reveal && !view && !isOpen && !game.passed.includes(l.no)));
           return (
             <CaseCell
               key={`${game.id}-${l.no}`}

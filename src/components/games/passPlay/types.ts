@@ -37,6 +37,9 @@ export interface MpFormat {
   lowerWins?: boolean;
   /** What a round is called on the setup sheet, scoreboard and handoff (default 'Round'; golf says 'Hole') */
   noun?: string;
+  /** Results stay sealed until the podium (the scoreboard and pass bar say "locked in"), for games whose result would
+   * give the shared board away to the players still to go */
+  blind?: boolean;
   /** How a score prints (default: whole number) */
   format?: (n: number) => string;
 }

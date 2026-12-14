@@ -166,7 +166,7 @@ const GAMES: GameDef[] = [
     rule: 'Twelve sealed cases each hide a league player. Claim one and read its scouting report, then take three steals, comparing reports: swap (both stay sealed) or keep (the other opens: the one you missed). Then yours opens.',
     color: '#ffb347',
     record: best('warroom:best', 'Best pick', String),
-    render: (players, ovrMap) => <WarRoom players={players} ovrMap={ovrMap} />,
+    render: (players, ovrMap, mp) => <WarRoom players={players} ovrMap={ovrMap} mp={mp} />,
   },
   // NFL edition only: its category bank is built from the NFL data (scripts/nfl/category_bank.py)
   ...(IS_NFL
@@ -178,7 +178,7 @@ const GAMES: GameDef[] = [
           rule: 'Sixteen players hide four groups of four: a college, a draft, an award, a club pair, a birthday. Pick four and snap; a miss costs a down, and the fourth miss is a turnover.',
           color: '#ffc83d',
           record: best('fourdowns:best', 'Best streak', String),
-          render: (players: GamePlayer[]) => <FourDowns players={players} />,
+          render: (players: GamePlayer[], _ovr: Map<string, number>, mp?: MpTurn) => <FourDowns players={players} mp={mp} />,
         },
         // NFL golf (games/golf): stat-total holes built by rules over the NFL data
         {
