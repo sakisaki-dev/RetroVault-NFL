@@ -98,8 +98,8 @@ const decade = (y: number) => `${Math.floor(y / 10) * 10}s`;
 const clubName = (abbr: string) => NFL_TEAMS.find((t) => t.abbreviation === abbr)?.name ?? abbr;
 const clubAbbr = (name: string | null | undefined) => (name ? (findNFLTeam(name)?.abbreviation ?? null) : null);
 const juco = (school: string) => /\b(CC|JC|C\.C\.|Community College|Junior College|J\.C\.)\b/i.test(school);
-/** "An 18-sack season", "An 8-catch...", "A 1,000-yard..." */
-const an = (m: string) => (/^(8|11|18)(\D|$)/.test(m) ? 'An' : 'A');
+/** "An 18-sack season", "An 80-catch...", "An 11,000-yard...", "A 1,000-yard...", "A 180-..." (said aloud: eight..., eleven, eighteen) */
+const an = (m: string) => (/^(8|1[18](?!\d))/.test(m) ? 'An' : 'A');
 const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
 /** Career marks per position: [label, field on the player, thresholds] */
