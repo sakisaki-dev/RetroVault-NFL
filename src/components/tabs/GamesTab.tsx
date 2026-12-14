@@ -156,8 +156,8 @@ const GAMES: GameDef[] = [
   {
     id: 'warroom',
     title: 'War Room',
-    pitch: 'Twelve sealed lockers. Take the trade or keep drafting.',
-    rule: 'Twelve lockers each hide a league player behind scouting facts. Claim one, open the rest in rounds, and weigh each front-office trade against what is still sealed. Keep or swap at the end.',
+    pitch: 'Twelve sealed cases. Three blind steals: swap or keep.',
+    rule: 'Twelve sealed cases each hide a league player. Claim one, then take three blind steals: swap (both stay sealed) or keep (the other opens: the one you missed). Then yours opens.',
     color: '#ffb347',
     record: best('warroom:best', 'Best pick', String),
     render: (players, ovrMap) => <WarRoom players={players} ovrMap={ovrMap} />,
