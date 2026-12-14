@@ -39,6 +39,8 @@ export interface Fact {
   /** -log2 share of the pool, eased by how famous the holders are */
   obscurity: number;
   tier: Tier;
+  /** clubs the text names: two bullets naming the same club spend a clue on one hint */
+  clubs: string[];
 }
 
 export interface Bank {
@@ -96,6 +98,8 @@ const decade = (y: number) => `${Math.floor(y / 10) * 10}s`;
 const clubName = (abbr: string) => NFL_TEAMS.find((t) => t.abbreviation === abbr)?.name ?? abbr;
 const clubAbbr = (name: string | null | undefined) => (name ? (findNFLTeam(name)?.abbreviation ?? null) : null);
 const juco = (school: string) => /\b(CC|JC|C\.C\.|Community College|Junior College|J\.C\.)\b/i.test(school);
+/** "An 18-sack season", "An 8-catch...", "A 1,000-yard..." */
+const an = (m: string) => (/^(8|11|18)(\D|$)/.test(m) ? 'An' : 'A');
 const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
 /** Career marks per position: [label, field on the player, thresholds] */
@@ -143,21 +147,46 @@ const CAREER_MARKS: Partial<Record<Position, [string, string, number[]][]>> = {
 
 /** One-season peaks from the club-season rows (a season's rows summed over clubs): [label, row field, thresholds] */
 const SEASON_PEAKS: [(m: string) => string, keyof RosterRow, number[], Position[]][] = [
-  [(m) => `A ${m}-yard passing season`, 'pyds', [3000, 4000, 4500, 5000], ['QB']],
-  [(m) => `A ${m}-TD passing season`, 'ptd', [25, 30, 35, 40, 45], ['QB']],
-  [(m) => `A ${m}-yard rushing season`, 'ryds', [1000, 1250, 1500, 1750, 2000], ['RB', 'QB', 'WR']],
-  [(m) => `A ${m}-rushing-TD season`, 'rtd', [10, 15, 20], ['RB', 'QB']],
-  [(m) => `A ${m}-catch season`, 'rec', [80, 100, 120], ['WR', 'TE', 'RB']],
-  [(m) => `A ${m}-yard receiving season`, 'recyds', [1000, 1250, 1500, 1750], ['WR', 'TE', 'RB']],
-  [(m) => `A ${m}-TD receiving season`, 'rectd', [10, 12, 15], ['WR', 'TE', 'RB']],
-  [(m) => `A ${m}-sack season`, 'sck', [10, 12.5, 15, 18], ['DL', 'LB', 'DB']],
-  [(m) => `A ${m}-tackle season`, 'tkl', [100, 125, 150], ['LB', 'DB', 'DL']],
-  [(m) => `A ${m}-interception season`, 'dint', [5, 7, 9], ['DB', 'LB']],
-  [(m) => `A ${m}-field-goal season`, 'fgm', [30, 35, 40], ['K']],
+  [(m) => `${an(m)} ${m}-yard passing season`, 'pyds', [3000, 4000, 4500, 5000], ['QB']],
+  [(m) => `${an(m)} ${m}-TD passing season`, 'ptd', [25, 30, 35, 40, 45], ['QB']],
+  [(m) => `${an(m)} ${m}-yard rushing season`, 'ryds', [1000, 1250, 1500, 1750, 2000], ['RB', 'QB', 'WR']],
+  [(m) => `${an(m)} ${m}-rushing-TD season`, 'rtd', [10, 15, 20], ['RB', 'QB']],
+  [(m) => `${an(m)} ${m}-catch season`, 'rec', [80, 100, 120], ['WR', 'TE', 'RB']],
+  [(m) => `${an(m)} ${m}-yard receiving season`, 'recyds', [1000, 1250, 1500, 1750], ['WR', 'TE', 'RB']],
+  [(m) => `${an(m)} ${m}-TD receiving season`, 'rectd', [10, 12, 15], ['WR', 'TE', 'RB']],
+  [(m) => `${an(m)} ${m}-sack season`, 'sck', [10, 12.5, 15, 18], ['DL', 'LB', 'DB']],
+  [(m) => `${an(m)} ${m}-tackle season`, 'tkl', [100, 125, 150], ['LB', 'DB', 'DL']],
+  [(m) => `${an(m)} ${m}-interception season`, 'dint', [5, 7, 9], ['DB', 'LB']],
+  [(m) => `${an(m)} ${m}-field-goal season`, 'fgm', [30, 35, 40], ['K']],
   [(m) => `${m}+ kick returns in a season`, 'kr', [40, 60], ['WR', 'RB', 'DB']],
 ];
 
 const STREAK_BANDS = [2, 3, 5, 7];
+/** the first season whose lineups come from snap counts */
+const SNAPS_FROM = 2013;
+
+// the same fact always reads the same way, but different stars get different wording
+const hash = (t: string) => {
+  let h = 0;
+  for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+  return Math.abs(h);
+};
+const TEAMMATE_LINES = [(n: string) => `Teammate of ${n}`, (n: string) => `Shared a locker room with ${n}`, (n: string) => `Lined up on the same club as ${n}`, (n: string) => `Once on a roster with ${n}`];
+const teammateLine = (name: string, star: string) => TEAMMATE_LINES[hash(star) % TEAMMATE_LINES.length](name);
+
+const HOLIDAYS: Record<string, string> = { '1-1': "New Year's Day", '2-14': "Valentine's Day", '7-4': 'the Fourth of July', '10-31': 'Halloween', '12-25': 'Christmas Day', '12-31': "New Year's Eve", '2-29': 'Leap Day' };
+
+/** Efficiency seasons, each with a volume floor so a 3-carry game can't qualify: [text, test] */
+const EFFICIENCY: [string, string, Position[], (r: Partial<Record<keyof RosterRow, number>>) => boolean][] = [
+  ['cmp68', 'Completed 68%+ of his passes in a season (200+ attempts)', ['QB'], (r) => (r.att ?? 0) >= 200 && (r.cmp ?? 0) / (r.att ?? 1) >= 0.68],
+  ['ypc5', '5+ yards per carry in a season (100+ carries)', ['RB', 'QB', 'WR'], (r) => (r.car ?? 0) >= 100 && (r.ryds ?? 0) / (r.car ?? 1) >= 5],
+  ['ypr17', '17+ yards per catch in a season (40+ catches)', ['WR', 'TE', 'RB'], (r) => (r.rec ?? 0) >= 40 && (r.recyds ?? 0) / (r.rec ?? 1) >= 17],
+  ['tdint3', 'Threw 3x as many TDs as picks in a season (20+ TDs)', ['QB'], (r) => (r.ptd ?? 0) >= 20 && (r.ptd ?? 0) >= 3 * Math.max(1, r.pint ?? 0)],
+  ['pd15', '15+ passes defended in a season', ['DB', 'LB'], (r) => (r.pd ?? 0) >= 15],
+  ['ff4', '4+ forced fumbles in a season', ['DL', 'LB', 'DB'], (r) => (r.ff ?? 0) >= 4],
+  ['qb500', 'A 500-yard rushing season as a quarterback', ['QB'], (r) => (r.ryds ?? 0) >= 500],
+  ['xp100', 'Perfect on extra points in a season (30+ tries)', ['K'], (r) => (r.xpa ?? 0) >= 30 && r.xpm === r.xpa],
+];
 
 export const buildBank = (players: GamePlayer[], values: Map<string, number>, files: CaseFiles): Bank => {
   // ---------- profiles from the club-season files ----------
@@ -246,6 +275,27 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
     const sc = schoolOf(k);
     if (sc) schoolCount.set(sc, (schoolCount.get(sc) ?? 0) + 1);
   }
+
+  // starting lineups, lead returners and long field goals by player, from the club files
+  const startsOf = new Map<string, { year: number; club: string }[]>();
+  const returnsOf = new Map<string, { year: number; club: string }[]>();
+  for (const f of files.rosters) {
+    // only lineups picked from snap counts (2013 on): the earlier ones are guesses from weeks played or the busiest
+    // player, and the season in progress is the current depth chart
+    for (const [club, l] of Object.entries(f.lineups ?? {})) if (l.m === 'snaps') for (const k of l.k) (startsOf.get(k) ?? startsOf.set(k, []).get(k)!).push({ year: f.season, club });
+    for (const [club, st] of Object.entries(f.st ?? {})) {
+      if (st.ret?.k && st.ret.kr + st.ret.pr >= 15) (returnsOf.get(st.ret.k) ?? returnsOf.set(st.ret.k, []).get(st.ret.k)!).push({ year: f.season, club });
+    }
+  }
+  const rowsByYear = (prof: Profile) => {
+    const m = new Map<number, Partial<Record<keyof RosterRow, number>>>();
+    for (const ss of prof.seasons) {
+      const y = m.get(ss.year) ?? {};
+      for (const [f, v] of Object.entries(ss.row)) if (typeof v === 'number') y[f as keyof RosterRow] = (y[f as keyof RosterRow] ?? 0) + v;
+      m.set(ss.year, y);
+    }
+    return m;
+  };
 
   // awards by player key from honours.json
   const awards = new Map<string, Map<string, number[]>>();
@@ -342,7 +392,7 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
       for (const [stat, years] of Object.entries(ink)) {
         led += years.length;
         honoursOf.set(key, (honoursOf.get(key) ?? 0) + years.length * 0.5);
-        add(key, 'ink', 'ink-stat', stat, `Led the league in ${(files.ink?.stats[stat] ?? stat).toLowerCase()}`);
+        add(key, 'ink', 'ink-stat', stat, `Led the league in ${(files.ink?.stats[stat] ?? stat).toLowerCase().replace(/\btd\b/g, 'TDs').replace(/\bint\b/g, 'INTs')}`);
       }
       if (led >= 3) add(key, 'ink', 'ink-count', '3', 'Led the league 3+ times');
     }
@@ -396,6 +446,52 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
       add(key, 'clubs', 'draft-loyal', 'yes', 'Never left the club that drafted him');
     if (draftAbbr && !clubs.has(draftAbbr)) add(key, 'clubs', 'draft-gone', 'yes', 'Never played for the club that drafted him');
 
+    // career path: trades, second stints, time away, where it ended
+    const seasonsByYear = new Map<number, Set<string>>();
+    for (const ss of prof.seasons) (seasonsByYear.get(ss.year) ?? seasonsByYear.set(ss.year, new Set()).get(ss.year)!).add(ss.club);
+    if ([...seasonsByYear.values()].some((c) => c.size >= 2)) add(key, 'path', 'midseason', 'yes', 'Suited up for two clubs in the same season');
+    const order = [...seasonsByYear.keys()].sort((a, b) => a - b);
+    for (const [club, years] of clubs) {
+      const ys = [...years].sort((a, b) => a - b);
+      const away = ys.some((y, i) => i > 0 && order.some((o) => o > ys[i - 1] && o < y && !seasonsByYear.get(o)!.has(club)));
+      if (away) {
+        add(key, 'path', 'second-stint', 'yes', 'Left a club and later came back to it');
+        add(key, 'path', 'second-stint-club', club, `Had two separate stints with the ${clubName(club)}`);
+      }
+    }
+    if (order.some((y, i) => i > 0 && y - order[i - 1] >= 2)) add(key, 'path', 'gap', 'yes', 'Went a full season without playing a game mid-career');
+    if (prof.last < lastFile) {
+      const lastClubs = [...(seasonsByYear.get(prof.last) ?? [])];
+      if (lastClubs.length === 1 && nClubs >= 2) add(key, 'path', 'last-club', lastClubs[0], `Played his final season with the ${clubName(lastClubs[0])}`);
+      const firstClubs = seasonsByYear.get(prof.first) ?? new Set();
+      if (nClubs >= 3 && lastClubs.length === 1 && firstClubs.has(lastClubs[0])) add(key, 'path', 'full-circle', 'yes', 'Finished his career where it started, with stops in between');
+    }
+
+    // roles: starting lineups and special teams, from the club files
+    const started = startsOf.get(key);
+    if (started) {
+      const startClubs = new Set(started.map((x) => x.club));
+      for (const c of startClubs) add(key, 'role', 'starter-club', c, `A regular starter for the ${clubName(c)}`);
+      if (prof.first >= SNAPS_FROM && started.some((x) => x.year === prof.first)) add(key, 'role', 'rookie-starter', 'yes', 'A starter as a rookie');
+      const n = new Set(started.map((x) => x.year)).size;
+      for (const b of [5, 10]) if (n >= b) add(key, 'role', 'starter-years', String(b), `A starter in ${b}+ seasons`);
+      if (startClubs.size >= 3) add(key, 'role', 'starter-3', 'yes', 'Started for 3+ different clubs');
+    } else if (prof.first >= SNAPS_FROM && prof.last - prof.first >= 5) add(key, 'role', 'never-started', 'yes', '6+ seasons, never a regular starter');
+    for (const r of returnsOf.get(key) ?? []) add(key, 'special', 'returner-club', r.club, `Led the ${clubName(r.club)} in returns one season`);
+    if (returnsOf.has(key)) add(key, 'special', 'returner', 'yes', "Was his club's main kick returner");
+
+    // quirks from the season rows
+    const tot = prof.seasons.reduce(
+      (a, ss) => ({ att: a.att + (ss.row.att ?? 0), ptd: a.ptd + (ss.row.ptd ?? 0), rec: a.rec + (ss.row.rec ?? 0), rtd: a.rtd + (ss.row.rtd ?? 0), rectd: a.rectd + (ss.row.rectd ?? 0) }),
+      { att: 0, ptd: 0, rec: 0, rtd: 0, rectd: 0 },
+    );
+    if (pos !== 'QB' && tot.att > 0) add(key, 'quirk', 'trick-pass', 'yes', 'Threw a pass in a game despite not being a quarterback');
+    if (pos !== 'QB' && tot.ptd > 0) add(key, 'quirk', 'trick-td', 'yes', 'Threw a touchdown pass as a non-QB');
+    if (pos === 'QB' && tot.rec > 0) add(key, 'quirk', 'qb-catch', 'yes', 'A quarterback who caught a pass');
+    if ((pos === 'WR' || pos === 'TE') && tot.rtd >= 3) add(key, 'quirk', 'rec-rusher', 'yes', 'A pass catcher with 3+ rushing TDs');
+    if (pos === 'RB' && tot.rectd >= 10) add(key, 'quirk', 'rb-catcher', 'yes', 'A running back with 10+ receiving TDs');
+    if (pos === 'OL' || pos === 'DL' ? tot.rec + tot.rtd > 0 : false) add(key, 'quirk', 'big-man-touch', 'yes', 'A lineman who touched the ball on offense');
+
     // era and longevity
     add(key, 'era', 'debut-decade', decade(prof.first), `Rookie season in the ${decade(prof.first)}`);
     add(key, 'era', 'debut-year', String(prof.first), `First season: ${prof.first}`);
@@ -409,6 +505,7 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
     // jersey
     for (const n of numbers) add(key, 'jersey', 'jersey', String(n), `Wore No. ${n}`);
     if (numbers.size >= 3) add(key, 'jersey', 'jersey-multi', 'yes', 'Wore 3+ numbers');
+    for (const n of numbers) add(key, 'jersey', 'jersey-band', String(Math.floor(n / 10)), n < 10 ? 'Wore a single-digit number' : `Wore a number in the ${Math.floor(n / 10) * 10}s`);
     for (const cn of clubNumbers) {
       const [n, c] = cn.split(':');
       add(key, 'jersey', 'jersey-club', cn, `Wore No. ${n} for the ${clubName(c)}`);
@@ -417,7 +514,7 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
     // teammates of a star
     for (const s of prof.seasons) {
       for (const star of starTeams.get(`${s.year}:${s.club}`) ?? []) {
-        if (star !== key) add(key, 'teammates', 'teammate', star, `Teammate of ${displayName(pool.get(star)!.name)}`);
+        if (star !== key) add(key, 'teammates', 'teammate', star, teammateLine(displayName(pool.get(star)!.name), star));
       }
     }
 
@@ -442,6 +539,10 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
         add(key, 'birth', 'born-decade', decade(by), `Born in the ${decade(by)}`);
         add(key, 'birth', 'born-month', String(bm), `Born in ${MONTHS[bm - 1]}`);
         add(key, 'birth', 'born-year', String(by), `Born in ${by}`);
+        const day = Number(born.split('-')[2]);
+        const hol = HOLIDAYS[`${bm}-${day}`];
+        if (hol) add(key, 'birth', 'born-holiday', `${bm}-${day}`, `Born on ${hol}`);
+        if (prof.last - by >= 35) add(key, 'era', 'old-timer', 'yes', 'Still playing at 35 or older');
       }
     }
 
@@ -468,6 +569,10 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
       for (const y of byYear.values()) best = Math.max(best, y[f] ?? 0);
       for (const m of marks) if (best >= m) add(key, 'peak', 'season-peak', `${String(f)}:${m}`, text(num(m)));
     }
+    for (const [id, text, poss, test] of EFFICIENCY) {
+      if (!poss.includes(pos)) continue;
+      if ([...rowsByYear(prof).values()].some(test)) add(key, 'efficiency', 'efficiency', id, text);
+    }
   }
 
   // ---------- score obscurity, drop facts that give a player away or say nothing ----------
@@ -483,7 +588,7 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
     // facts about famous players are better known: ease them; star-referencing facts read easier too
     const obscurity = rarity * (1.15 - avgFame * 0.45) - (starSet.size && /^(teammate|college-mate):/.test(id) ? 0.5 : 0);
     const tier: Tier = obscurity < 3.2 ? 1 : obscurity < 6 ? 2 : 3;
-    const fact: Fact = { id, template: f.template, family: f.family, text: f.text, holders: f.holders, obscurity, tier };
+    const fact: Fact = { id, template: f.template, family: f.family, text: f.text, holders: f.holders, obscurity, tier, clubs: NFL_TEAMS.filter((t) => new RegExp(`\\b${t.name}\\b`).test(f.text)).map((t) => t.abbreviation) };
     facts.push(fact);
     for (const k of f.holders) {
       let arr = byPlayer.get(k);
@@ -565,7 +670,18 @@ const countMatches = (bank: Bank, bullets: Fact[], pos?: Position) => {
  * different families. Every set must fit 2+ pool players; a star (top 10% by value) needs 4+ on Scout so the
  * easy bullet can't name him outright. The best of a few tries is the set whose match count is nearest the target.
  */
-export const bulletsFor = (bank: Bank, key: string, mode: Mode, star: boolean, pos?: Position): { bullets: Fact[]; matches: number } | null => {
+/** One fact from the options: a template first, then one of its facts, so a template with dozens of instances
+ * ("Teammate of ...") is no likelier than one with a single instance ("Born on Halloween"). Templates already used
+ * twice on this board are skipped while others remain. */
+const pickFact = (options: Fact[], boardUse?: Map<string, number>): Fact | undefined => {
+  const fresh = boardUse ? options.filter((o) => (boardUse.get(o.template) ?? 0) < 2) : options;
+  const pool = fresh.length ? fresh : options;
+  const byTemplate = new Map<string, Fact[]>();
+  for (const o of pool) (byTemplate.get(o.template) ?? byTemplate.set(o.template, []).get(o.template)!).push(o);
+  return pickOne(pickOne([...byTemplate.values()]) ?? []);
+};
+
+export const bulletsFor = (bank: Bank, key: string, mode: Mode, star: boolean, pos?: Position, boardUse?: Map<string, number>): { bullets: Fact[]; matches: number } | null => {
   // a position board: every case is that position, so "plays X" says nothing and matches count within the position
   const facts = (bank.byPlayer.get(key) ?? []).filter((f) => f.template !== 'debut-year' && !(pos && f.template === 'position'));
   const tiers: Tier[][] =
@@ -581,11 +697,13 @@ export const bulletsFor = (bank: Bank, key: string, mode: Mode, star: boolean, p
   for (let tries = 0; tries < 60; tries++) {
     const used = new Set<string>();
     const bullets: Fact[] = [];
+    const named = new Set<string>();
     for (const want of tiers) {
-      const options = facts.filter((f) => want.includes(f.tier) && !used.has(f.family));
-      const f = pickOne(options.filter((o) => o.tier === want[0])) ?? pickOne(options);
+      const options = facts.filter((f) => want.includes(f.tier) && !used.has(f.family) && !f.clubs.some((c) => named.has(c)));
+      const f = pickFact(options.filter((o) => o.tier === want[0]), boardUse) ?? pickFact(options, boardUse);
       if (!f) break;
       used.add(f.family);
+      f.clubs.forEach((c) => named.add(c));
       bullets.push(f);
     }
     if (bullets.length !== tiers.length) continue;
@@ -634,6 +752,7 @@ export const dealBoard = (bank: Bank, mode: Mode, board: Board = 'ALL'): Locker[
   const picked: Locker[] = [];
   const usedPos = new Map<string, number>();
   const usedVals = new Set<number>();
+  const boardUse = new Map<string, number>();
   for (const [from, to, count] of pos ? BANDS : ALL_BANDS) {
     const a = Math.floor(ranked.length * from);
     const slice = shuffleArr(ranked.slice(a, Math.max(Math.floor(ranked.length * to), a + count)));
@@ -645,8 +764,9 @@ export const dealBoard = (bank: Bank, mode: Mode, board: Board = 'ALL'): Locker[
         const p = bank.pool.get(k)!;
         if (picked.some((x) => x.key === k)) continue;
         if (strict && ((!pos && (usedPos.get(p.position) ?? 0) >= 3) || usedVals.has(bank.value(k)))) continue;
-        const b = bulletsFor(bank, k, mode, bank.value(k) >= starCut, pos);
+        const b = bulletsFor(bank, k, mode, bank.value(k) >= starCut, pos, boardUse);
         if (!b) continue;
+        for (const f of b.bullets) boardUse.set(f.template, (boardUse.get(f.template) ?? 0) + 1);
         usedPos.set(p.position, (usedPos.get(p.position) ?? 0) + 1);
         usedVals.add(bank.value(k));
         picked.push({ no: 0, key: k, player: p, value: bank.value(k), bullets: b.bullets, matches: b.matches });
