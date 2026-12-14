@@ -532,6 +532,10 @@ const QuickSearchDialog = () => {
           <DialogTitle className="sr-only">Look up a player</DialogTitle>
           <Command
             shouldFilter={false}
+            // The mouse highlights by CSS (:hover) instead of selecting: a hover selection makes cmdk scroll the row
+            // into view, the list moves under a still pointer, Safari reports a hover on the next row, and the list
+            // rocks up and down
+            disablePointerSelection
             value={active}
             onValueChange={setActive}
             className="bg-transparent"

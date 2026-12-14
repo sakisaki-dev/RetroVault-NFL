@@ -39,27 +39,28 @@
 }
 .qs-item .qs-watermark { opacity: 0.1; transition: opacity 0.12s ease; }
 
-/* Highlighted row: solid team colour, white text, gold outline. Every label stays high-contrast. */
-.qs-item[data-selected='true'] {
+/* Highlighted row (the keyboard's pick, or the row under the mouse): solid team colour, white text, gold outline.
+   Every label stays high-contrast. The mouse only highlights (cmdk disablePointerSelection), so a hover never scrolls. */
+.qs-item:is([data-selected='true'], :hover) {
   background: linear-gradient(100deg, var(--qs-1), color-mix(in srgb, var(--qs-1) 70%, black));
   box-shadow: inset 0 0 0 2px hsl(var(--gold)), 0 6px 18px -6px color-mix(in srgb, var(--qs-1) 70%, black);
   color: #fff;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .qs-item[data-selected='true'] { transform: translateX(3px); }
+  .qs-item:is([data-selected='true'], :hover) { transform: translateX(3px); }
 }
-.qs-item[data-selected='true'] .qs-plate {
+.qs-item:is([data-selected='true'], :hover) .qs-plate {
   background: #fff;
   color: var(--qs-1);
   text-shadow: none;
 }
-.qs-item[data-selected='true'] .qs-name { color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.55); }
-.qs-item[data-selected='true'] .qs-sub { color: rgb(255 255 255 / 0.85); }
-.qs-item[data-selected='true'] .qs-pos { background: rgb(0 0 0 / 0.35); color: #fff; }
-.qs-item[data-selected='true'] .qs-star { color: #ffd84a; }
-.qs-item[data-selected='true'] .qs-nfl { background: rgb(0 0 0 / 0.35); color: #fff; }
-.qs-item[data-selected='true'] .qs-ovr { background: rgb(0 0 0 / 0.4); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6); color: #fff; }
-.qs-item[data-selected='true'] .qs-watermark { opacity: 0.22; }
+.qs-item:is([data-selected='true'], :hover) .qs-name { color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.55); }
+.qs-item:is([data-selected='true'], :hover) .qs-sub { color: rgb(255 255 255 / 0.85); }
+.qs-item:is([data-selected='true'], :hover) .qs-pos { background: rgb(0 0 0 / 0.35); color: #fff; }
+.qs-item:is([data-selected='true'], :hover) .qs-star { color: #ffd84a; }
+.qs-item:is([data-selected='true'], :hover) .qs-nfl { background: rgb(0 0 0 / 0.35); color: #fff; }
+.qs-item:is([data-selected='true'], :hover) .qs-ovr { background: rgb(0 0 0 / 0.4); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6); color: #fff; }
+.qs-item:is([data-selected='true'], :hover) .qs-watermark { opacity: 0.22; }
 
 /* Sprite-first rows (the owner's private Retro Bowl sprites, this Mac only): the figure leads the row, popping out of
    its top edge onto a soft floor shadow; the number plate shrinks beside the name. */
