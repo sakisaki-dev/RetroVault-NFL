@@ -905,7 +905,7 @@ export const Figure = ({ player, sprites, action = 'idle', scale = 1, mirror = f
   <span className={mirror ? 'sv-fig sv-fig--mirror' : 'sv-fig'} style={{ '--sv-scale': scale } as CSSProperties}>
     <span className="sv-fig__shadow" />
     {sprites ? (
-      <GameSprite player={player} kind="figure" size="l" action={action} flip={mirror} className="sv-fig__sprite" />
+      <GameSprite eager player={player} kind="figure" size="l" action={action} flip={mirror} className="sv-fig__sprite" />
     ) : (
       <span className="sv-fig__logo">
         <TeamLogo team={bannerTeamOf(player)} size={120} decorative />
@@ -931,7 +931,7 @@ const SpotlightScene = ({ player, roll, rank, number, ovr, sprites }: { player: 
             ovr={ovr}
             hallOfFamer={isHallOfFamer(player)}
             eyebrow={t ? `${t.fullName}` : undefined}
-            figure={sprites ? <GameSprite player={player} team={t?.name} kind="figure" size="l" showKit /> : undefined}
+            figure={sprites ? <GameSprite eager player={player} team={t?.name} kind="figure" size="l" showKit /> : undefined}
             stats={bannerStats(player)}
             statsKicker="Career"
           />

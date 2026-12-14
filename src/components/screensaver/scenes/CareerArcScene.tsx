@@ -122,7 +122,7 @@ const CareerArcScene = ({ data, ovr, sprites }: { data: CareerArcData; ovr: numb
           </ol>
           {sprites && idx >= 0 && (
             <span className="ca__walker" style={{ left: `calc(22px + (100% - 44px) * ${(idx + 0.5) / N})`, bottom: `calc(${heightPct(points[idx].v) / 100} * var(--bars-h) + var(--axis) + 12px)` }}>
-              <GameSprite player={p} team={cur.club} season={cur.year} kind="figure" size="m" action={done ? 'celebrate' : 'run'} />
+              <GameSprite eager player={p} team={cur.club} season={cur.year} kind="figure" size="m" action={done ? 'celebrate' : 'run'} />
             </span>
           )}
           <p className="ca__key">
