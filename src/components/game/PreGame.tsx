@@ -143,7 +143,7 @@ const PlayerRow = ({ k, club, right }: { k: string; club: string; right: JSX.Ele
   const keyOf = useSpriteKey();
   return (
     <div className="pg-pl">
-      <span className="pg-pl__spr"><SpriteHit k={keyOf(name, pos)} name={name}><GameSprite player={{ name, position: pos, team: club, bannerTeam: club }} team={club} kind="bust" size="s" /></SpriteHit></span>
+      <span className="pg-pl__spr"><SpriteHit k={keyOf(name, pos)} name={name}><GameSprite player={{ name, position: pos, team: club, bannerTeam: club }} team={club} kind="bust" size="s" hoverName /></SpriteHit></span>
       <PlayerStrip name={displayName(name)} position={pos} team={teamName(club)} size="sm" />
       {right}
     </div>

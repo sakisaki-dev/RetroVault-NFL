@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 import type * as SpriteArt from './gameSpriteArt';
 import { findNFLTeam } from './nflTeams';
 import { dataResponse } from '@/utils/dataStore';
-import { resolveSuffixKey } from '@/utils/nameSuffix';
+import { resolveSpriteKey, siblingKeys } from '@/utils/spriteKey';
 
 /**
  * Retro Bowl's own player sprites (New Star Games' art; the NFL edition's NFL and NFLPA marks) in
@@ -263,7 +263,13 @@ const entryReady = (nfl: NflSprites, key: string): boolean => {
 };
 
 /** The key's shard is still loading (draw nothing yet rather than a stand-in he doesn't wear). */
-export const spritePending = (nfl: NflSprites | null, key: string): boolean => !!nfl && !entryReady(nfl, key);
+export const spritePending = (nfl: NflSprites | null, key: string): boolean => {
+  if (!nfl) return false;
+  if (!entryReady(nfl, key)) return true;
+  // a key with no entry may be his under a sibling group (utils/spriteKey.ts): those shards load too, once
+  if (IS_NFL && !nfl.players[key]) return siblingKeys(key).map((k) => !entryReady(nfl, k)).some(Boolean);
+  return false;
+};
 
 const subscribe = (l: () => void) => {
   listeners.add(l);
@@ -387,7 +393,18 @@ export const nflSpriteFor = (
 ): NflPick | null => {
   if (!nfl) return null;
   // a name from a game line, ESPN or an award list has no suffix: "RB:James Cook" is "RB:James Cook III" (his own sprite)
-  if (IS_NFL && !legend) key = resolveSuffixKey(nfl.players, key);
+  if (IS_NFL && !legend) {
+    const target = club || current;
+    const id = target ? findNFLTeam(target)?.id : undefined;
+    const cm = target ? (k: string) => k.toLowerCase() === target.toLowerCase() || (!!id && findNFLTeam(k)?.id === id) : undefined;
+    key = resolveSpriteKey(nfl.players, key, cm);
+    if (!nfl.players[key]) {
+      // not under that position: the one sibling group (DL / LB / DB, WR / RB / TE) that holds his name is his
+      if (spritePending(nfl, key)) return null;
+      const found = siblingKeys(key).map((k) => resolveSpriteKey(nfl.players, k, cm)).filter((k) => nfl.players[k]);
+      if (found.length === 1) key = found[0];
+    }
+  }
   return withNumber(withAnchor(nfl, pickNfl(nfl, key, (!legend && freeAgentClub(key)) || club, current, action, legend, tone, role, season)), key, legend);
 };
 

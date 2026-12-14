@@ -65,7 +65,7 @@ export const FigSprite = ({ f, club, season, size = 's', flip, action, n = 0 }: 
   const sprites = useGameSprites();
   const art = !sprites
     ? <KitMan club={club} n={n} w={size === 's' ? 36 : size === 'm' ? 72 : 108} flip={flip} />
-    : <GameSprite player={{ name: f.name, position: f.pos, team: club, bannerTeam: club }} team={club} season={season} kind="figure" size={size} flip={flip} action={action} hoverName={false} />;
+    : <GameSprite player={{ name: f.name, position: f.pos, team: club, bannerTeam: club }} team={club} season={season} kind="figure" size={size} flip={flip} action={action} hoverName />;
   return <SpriteHit k={f.key} name={f.name}>{art}</SpriteHit>;
 };
 

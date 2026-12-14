@@ -378,7 +378,7 @@ const Figure = ({ p, g, unit, link }: { p: GamePlayer; g: GameDetail; unit: Unit
     <div className={cls} title={href ? undefined : `${displayName(p.name)}, ${p.pos}`}>
       <span className="gm-fig__stage">
         <SpriteHit k={keyOf(p.name, p.pos)} name={p.name}>
-          <GameSprite player={{ name: p.name, position: sitePos(p.pos), team: abbr, bannerTeam: abbr }} team={abbr} season={g.season} size="s" />
+          <GameSprite player={{ name: p.name, position: sitePos(p.pos), team: abbr, bannerTeam: abbr }} team={abbr} season={g.season} size="s" hoverName />
         </SpriteHit>
       </span>
       {href ? <a {...cardLink(href)} className="gm-fig__a" title={`${displayName(p.name)}, ${p.pos}: open card`}>{text}</a> : text}

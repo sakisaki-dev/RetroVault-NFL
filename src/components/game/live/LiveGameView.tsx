@@ -251,7 +251,7 @@ const Men = ({ g, sit, season }: { g: LiveGame; sit: Situation; season: number }
             <span className="lv-man__in">
               {sprites && who ? (
                 <SpriteHit k={`${who.position}:${displayName(who.name)}`} name={who.name}>
-                  <GameSprite player={who} team={abbr} season={season} kind="figure" size="s" flip={flip} hoverName={false} />
+                  <GameSprite player={who} team={abbr} season={season} kind="figure" size="s" flip={flip} hoverName />
                 </SpriteHit>
               ) : (
                 <PixelMan abbr={abbr} n={i} />
@@ -386,7 +386,7 @@ const Sprite = ({ name, pos, abbr, season, size, k }: { name: string; pos: strin
   if (!sprites) return <TeamLogo team={abbr} decorative className="lv-sprite__logo" />;
   return (
     <SpriteHit k={k} name={name}>
-      <GameSprite player={{ name, position: sitePos(pos), team: abbr, bannerTeam: abbr }} team={abbr} season={season} kind="figure" size={size} hoverName={false} />
+      <GameSprite player={{ name, position: sitePos(pos), team: abbr, bannerTeam: abbr }} team={abbr} season={season} kind="figure" size={size} hoverName />
     </SpriteHit>
   );
 };

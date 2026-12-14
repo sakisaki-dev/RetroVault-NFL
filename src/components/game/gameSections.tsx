@@ -54,7 +54,7 @@ export const SpriteOf = ({ p, g, size = 's', celebrate, kind = 'figure', flip }:
   if (!sprites) return <TeamLogo team={abbr} decorative className={size === 's' ? 'h-9 w-9' : 'h-14 w-14'} />;
   return (
     <SpriteHit k={keyOf(p.name, p.pos)} name={p.name}>
-      <GameSprite player={{ name: p.name, position: sitePos(p.pos), team: abbr, bannerTeam: abbr }} team={abbr} season={g.season} kind={kind} size={size} flip={flip} action={celebrate ? 'celebrate' : undefined} />
+      <GameSprite player={{ name: p.name, position: sitePos(p.pos), team: abbr, bannerTeam: abbr }} team={abbr} season={g.season} kind={kind} size={size} flip={flip} action={celebrate ? 'celebrate' : undefined} hoverName />
     </SpriteHit>
   );
 };

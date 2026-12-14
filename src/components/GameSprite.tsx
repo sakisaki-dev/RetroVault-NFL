@@ -8,7 +8,7 @@ import { findNFLTeam } from '@/utils/nflTeams';
 import { bodyFor, rolePose } from '@/config/bodyTypes';
 import { freeAgentClub, realNumberOf, REGULAR_POSE, SPRITE_BASELINE, SPRITE_BUST, faceFor, nflSpriteFor, spritePending, useGameSprites, useSpritesLoading, type BodyPose, type FaceSubject, type SpriteAction } from '@/utils/gameSprites';
 import { displayName } from '@/utils/displayName';
-import { resolveSuffixKey } from '@/utils/nameSuffix';
+import { resolveSpriteKey } from '@/utils/spriteKey';
 
 /**
  * Retro Bowl's own sprite for a player (the owner's private sprites, src/utils/gameSprites.ts). Renders nothing when
@@ -182,13 +182,13 @@ const GameSprite = (props: GameSpriteProps) => {
   );
   const [boxRef, nearSeen] = useNearViewport();
   const near = !!props.eager || nearSeen;
-  const shaped = useProcessed(nfl?.src, nfl?.paint, nfl ? body.rows : 0, nfl ? body.cols : 0, nfl?.cx ?? 31.5, nfl?.foot ?? 58, nfl?.numberClub ? realNumberOf(`${position ?? ''}:${name}`) : undefined, nfl?.numberClub, nfl?.silhouette, flip, nfl?.kit, near);
+  const shaped = useProcessed(nfl?.src, nfl?.paint, nfl ? body.rows : 0, nfl ? body.cols : 0, nfl?.cx ?? 31.5, nfl?.foot ?? 58, nfl?.numberClub ? realNumberOf(sprites?.nfl ? resolveSpriteKey(sprites.nfl.players, `${position ?? ''}:${name}`) : `${position ?? ''}:${name}`) : undefined, nfl?.numberClub, nfl?.silhouette, flip, nfl?.kit, near);
   // the indexes (or his shard) are still loading: his box stands with its placeholder rather than collapsing, or showing a stand-in he doesn't wear
   const indexLoading = useSpritesLoading();
   const shardWaiting = useMemo(() => {
     if (kind === 'helmet' || legend || !sprites?.nfl) return false;
     const key = `${position ?? ''}:${name}`;
-    return spritePending(sprites.nfl, IS_NFL ? resolveSuffixKey(sprites.nfl.players, key) : key);
+    return spritePending(sprites.nfl, IS_NFL ? resolveSpriteKey(sprites.nfl.players, key) : key);
   }, [sprites, kind, legend, position, name]);
   const [loadedSrc, setLoadedSrc] = useState('');
   const onImg = (src: string) => (el: HTMLImageElement | null) => {

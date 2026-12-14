@@ -1,3 +1,4 @@
+import { spritePosGroup } from '@/utils/spriteKey';
 import { openPlayerCard } from '@/utils/playerCardLink';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { openGame, regularGameId, useGameIds } from '@/utils/nflGames';
@@ -59,8 +60,8 @@ export const useSeasonStars = (year: string | null) => {
   return v && v.year === year ? v.s : null;
 };
 
-const SITE_POS: Record<string, string> = { DT: 'DL', DE: 'DL', NT: 'DL', EDGE: 'DL', OLB: 'LB', ILB: 'LB', MLB: 'LB', CB: 'DB', S: 'DB', FS: 'DB', SS: 'DB', FB: 'RB', T: 'OL', G: 'OL', C: 'OL' };
-export const sitePos = (p: string) => SITE_POS[p] ?? p;
+/** the sprite index's position group (utils/spriteKey.ts): cap lists speak IDL / ED / LT / LG / CB / S too */
+export const sitePos = (p: string) => spritePosGroup(p);
 /** POS:Name -> [position, name] */
 export const splitKey = (key: string): [string, string] => {
   const i = key.indexOf(':');
