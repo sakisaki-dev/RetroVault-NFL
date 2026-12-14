@@ -13,6 +13,7 @@ import Imposter from '../games/Imposter';
 import SixDegrees from '../games/SixDegrees';
 import OverUnder from '../games/OverUnder';
 import BuildALegend from '../games/BuildALegend';
+import WarRoom from '../games/warroom/WarRoom';
 import ModeArt from '../games/ModeArt';
 import { ERAS, type Era } from '@/utils/gamePool';
 import GameToggles, { useGameSettings } from '../games/GameToggles';
@@ -26,7 +27,7 @@ import { useLeague } from '@/context/LeagueContext';
 import { CAREER_LABEL } from '@/config/ovr';
 import { reducedMotion } from '@/utils/motion';
 
-type GameId = 'rank' | 'perfect' | 'kc' | 'legend' | 'hol' | 'grid' | 'imposter' | 'sixdeg' | 'ou' | 'build';
+type GameId = 'rank' | 'perfect' | 'kc' | 'legend' | 'hol' | 'grid' | 'imposter' | 'sixdeg' | 'ou' | 'build' | 'warroom';
 
 /** A personal best for the cabinet's score plate: a short label and the value. */
 interface Best {
@@ -151,6 +152,15 @@ const GAMES: GameDef[] = [
     color: '#e0a3ff',
     record: best('build:best', 'Best match', (n) => `${Math.round(n)}%`),
     render: (players, ovrMap) => <BuildALegend players={players} ovrMap={ovrMap} />,
+  },
+  {
+    id: 'warroom',
+    title: 'War Room',
+    pitch: 'Twelve sealed lockers. Take the trade or keep drafting.',
+    rule: 'Twelve lockers each hide a league player behind scouting facts. Claim one, open the rest in rounds, and weigh each front-office trade against what is still sealed. Keep or swap at the end.',
+    color: '#ffb347',
+    record: best('warroom:best', 'Best pick', String),
+    render: (players, ovrMap) => <WarRoom players={players} ovrMap={ovrMap} />,
   },
 ];
 

@@ -1,0 +1,9 @@
+/* War Room cabinet art (ModeArt): three lockers in the mode colour */
+.ma-wr { display: flex; align-items: flex-end; justify-content: center; gap: 8px; }
+.ma-wr-l { position: relative; display: block; width: 34px; height: 64px; border-radius: 4px 4px 2px 2px; border: 2px solid #2b3760;
+  background: linear-gradient(90deg, #3a4770, #4d5d8a 40%, #303b5e); box-shadow: 0 6px 10px #0008; transition: transform 0.2s ease-out; }
+.ma-wr-l i { position: absolute; left: 6px; right: 6px; top: 6px; height: 22px; background: repeating-linear-gradient(180deg, #03050a 0 3px, #5d6d9a 3px 5px); border-radius: 2px; }
+.ma-wr-l b { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font-family: var(--font-pixel); font-size: 8px; color: var(--mc); background: #000; padding: 0 3px; border-radius: 2px; }
+.ma-wr-l.mine { height: 74px; border-color: var(--mc); box-shadow: 0 0 14px var(--mc), 0 6px 10px #0008; }
+.mode:hover .ma-wr-l.mine, .cab:hover .ma-wr-l.mine { transform: translateY(-4px); }
+@media (prefers-reduced-motion: reduce) { .ma-wr-l { transition: none; } }
