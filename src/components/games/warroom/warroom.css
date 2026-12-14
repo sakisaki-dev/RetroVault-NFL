@@ -202,22 +202,58 @@ button.wr-case-in:disabled { cursor: default; }
 .wr-rv.final .wr-rv-panel { border-color: var(--gold); }
 .wr-rv-kicker { font-family: var(--f-pixel); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
 .wr-rv.missed .wr-rv-kicker { color: var(--flag); }
-.wr-rv-stage { position: relative; width: 100%; height: 15rem; overflow: hidden; border-radius: 12px 12px 4px 4px; border-bottom: 5px solid var(--c2);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c1) 80%, #05070c), color-mix(in srgb, var(--c1) 25%, #05070c)); }
-.wr-rv-back { position: absolute; inset: 0; display: grid; place-items: center; }
-.wr-rv-back img { width: 9rem; height: 9rem; object-fit: contain; opacity: 0.16; }
-.wr-rv-beam { position: absolute; top: -10%; width: 60%; height: 120%; background: linear-gradient(180deg, #fff8dc80, #fff8dc00 78%); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); }
-.wr-rv-beam.l { left: -12%; transform: rotate(-14deg); transform-origin: 50% 0; }
-.wr-rv-beam.r { right: -12%; transform: rotate(14deg); transform-origin: 50% 0; }
-.wr-rv-flash { position: absolute; inset: 0; background: radial-gradient(55% 55% at 50% 70%, #fff, #fff0 70%); opacity: 0; pointer-events: none; }
-.wr-rv-fig { position: absolute; left: 0; right: 0; bottom: -0.6rem; display: flex; justify-content: center; }
-.wr-rv-val { position: absolute; top: 0.6rem; right: 0.7rem; z-index: 2; padding: 0.05rem 0.55rem; border-radius: 8px; transform: rotate(-4deg);
+/* the stage is the site's PodiumStage (crowd art, stands, turf) in the player's club; the locker stands on the turf */
+.wr-rv-cam { width: 100%; }
+.arcade .wr-rv-stage.nsx-stage { height: 17rem; padding: 0; border: 0; border-bottom: 5px solid var(--c2); border-radius: 12px 12px 4px 4px; }
+.wr-rv-stage .nsx-stage__content { position: static; }
+.wr-rv-stage .nsx-stage__beam { display: none; }
+.wr-rv-lamps { position: absolute; top: 0.35rem; z-index: 7; display: grid; grid-template-columns: repeat(2, 9px); gap: 3px; padding: 3px; border-radius: 3px; background: #05070c; box-shadow: 0 2px 0 #000; }
+.wr-rv-lamps.l { left: 0.45rem; }
+.wr-rv-lamps.r { right: 0.45rem; }
+.wr-rv-lamps i { width: 9px; height: 7px; background: #fff8dc; box-shadow: 0 0 8px #fff3c4; }
+.wr-rv-flood { position: absolute; top: 0.6rem; z-index: 5; width: 64%; height: 135%; pointer-events: none; transform-origin: 50% 0;
+  background: linear-gradient(180deg, #fff8dc8c, #fff8dc00 80%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); }
+.wr-rv-flood.l { left: calc(1.4rem - 32%); transform: rotate(-16deg); }
+.wr-rv-flood.r { right: calc(1.4rem - 32%); transform: rotate(16deg); }
+.wr-rv-spill { position: absolute; left: 50%; bottom: -0.8rem; z-index: 2; width: 17rem; height: 3.2rem; margin-left: -8.5rem; transform-origin: 62% 0;
+  background: radial-gradient(50% 65% at 50% 10%, #fff3c4f2, #fff3c400 75%); }
+.wr-rv-locker { position: absolute; left: 50%; bottom: 1.5rem; z-index: 3; width: 8.4rem; height: 10.6rem; margin-left: -4.2rem; border-radius: 7px 7px 3px 3px;
+  border: 4px solid #1b2240; box-shadow: 0 14px 22px #000c, 0 0 0 1px #000; }
+.wr-rv-cubby { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: linear-gradient(180deg, #03050a, #0d1326); box-shadow: inset 0 14px 26px #000, inset 0 -8px 18px #000; }
+.wr-rv-glow { position: absolute; inset: 0; background: radial-gradient(70% 55% at 50% 62%, #fff3c466, #fff3c400 72%); }
+.wr-rv-wash { position: absolute; inset: 0; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--c1) 80%, #fff 20%), color-mix(in srgb, var(--c1) 55%, #05070c) 80%); }
+.wr-rv-wash img { width: 6.4rem; height: 6.4rem; object-fit: contain; opacity: 0.55; margin-top: -1.6rem; }
+.wr-rv-shade { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; background: #000; }
+/* the locker's depth: a static vignette, darkest at the hinge, over the club wash and under the player */
+.wr-rv-depth { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, #000b, #0000 45%, #0004);
+  box-shadow: inset 0 18px 22px #000d, inset 0 -10px 16px #000a; }
+.wr-rv-fig { position: absolute; left: -2rem; right: -2rem; bottom: -0.7rem; z-index: 2; display: flex; justify-content: center; transform-origin: 50% 100%; }
+.wr-rv-door { position: absolute; inset: -4px; z-index: 3; transform-origin: 0 50%; transform: perspective(800px) rotateY(-104deg);
+  background: linear-gradient(90deg, #3a4770, #4d5d8a 40%, #303b5e); box-shadow: inset 0 0 0 1px #ffffff14, inset -3px 0 0 #00000055; border-radius: 6px 6px 3px 3px; }
+.wr-rv-door .wr-vents { top: 1.2rem; height: 4.4rem; }
+.wr-rv-door .wr-plate { bottom: 1.3rem; font-size: 18px; padding: 2px 10px; }
+.wr-rv-door .wr-handle { height: 2.4rem; right: 0.6rem; width: 6px; }
+.wr-rv-bulb { position: absolute; bottom: 1.75rem; width: 7px; height: 7px; border-radius: 50%; background: #ffd36b; box-shadow: 0 0 8px #ffc83d, 0 0 2px #fff; }
+.wr-rv-bulb.l { left: 0.7rem; }
+.wr-rv-bulb.r { right: 1.5rem; }
+.wr-rv-sparks { position: absolute; left: 50%; top: 52%; z-index: 6; width: 0; height: 0; }
+.wr-rv-sparks i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; opacity: 0; box-shadow: 0 0 0 1px #0006; }
+.wr-rv-sparks i.s0 { background: var(--c1); }
+.wr-rv-sparks i.s1 { background: var(--c2); }
+.wr-rv-sparks i.s2 { background: #fff3c4; }
+.wr-rv-flash { position: absolute; inset: 0; z-index: 6; opacity: 0; pointer-events: none; background: radial-gradient(55% 55% at 50% 58%, #fff, #fff0 70%); }
+.wr-rv-hush { position: absolute; inset: 0; z-index: 4; opacity: 0; pointer-events: none; background: linear-gradient(180deg, #05070cbf, #05070c73); }
+.wr-rv.t-low .wr-rv-hush { opacity: 1; }
+.wr-rv-night { position: absolute; inset: 0; z-index: 6; opacity: 0.18; pointer-events: none; background: #02040a; }
+.wr-rv-val { position: absolute; top: 2.3rem; right: 0.7rem; z-index: 8; padding: 0.05rem 0.55rem; border-radius: 8px; transform: rotate(-4deg);
   font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 2.6rem; line-height: 1.05; color: #1a1300; background: var(--gold); box-shadow: 0 4px 0 #8a6400, 0 0 24px #ffc83d88; }
-.wr-rv-door { position: absolute; inset: 0; z-index: 3; transform-origin: 0 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  background: linear-gradient(90deg, #3a4770, #4d5d8a 40%, #303b5e); box-shadow: inset 0 0 0 1px #ffffff14; }
-.wr-rv-door .wr-vents { top: 1.4rem; height: 6rem; }
-.wr-rv-door .wr-plate { bottom: 1.4rem; font-size: 22px; padding: 3px 12px; }
-.wr-rv-door .wr-handle { height: 3rem; right: 0.8rem; width: 7px; }
+.wr-rv.t-high .wr-rv-val { box-shadow: 0 4px 0 #8a6400, 0 0 34px #ffc83dcc; }
+.wr-rv.t-low .wr-rv-val { color: #0b1020; background: #93a1c9; box-shadow: 0 4px 0 #4b587e; }
+.wr-rv.t-low .wr-rv-kicker { opacity: 0.75; }
+@media (prefers-reduced-motion: reduce) {
+  .wr-rv-door { display: none; }
+}
 .wr-rv-name { display: flex; justify-content: center; max-width: 100%; }
 .wr-rv-name .wr-strip { padding: 0.25rem 0.8rem 0.25rem 0.4rem; }
 .wr-rv-name .wr-strip img { width: 1.8rem; height: 1.8rem; }

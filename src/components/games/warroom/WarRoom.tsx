@@ -232,56 +232,154 @@ const Chances = ({ moves }: { moves: Move[] }) => (
 
 // ---------- the reveal: a walkout under the lights ----------
 
-const RevealStage = ({ l, kind, verdict, line, won, onDone }: { l: Locker; kind: Reveal['kind']; verdict?: string; line?: string; won?: boolean; onDone: () => void }) => {
+type Tier = 'high' | 'mid' | 'low';
+const SPARKS = 18;
+
+/**
+ * The locker reveal, one beat at a time (Web Animations started in a layout effect, before paint; transform and opacity only):
+ * the stadium floodlights flick on and sweep in, the plate lamps flicker and the door rattles, the steel door creaks open
+ * on its hinge while light spills out of the locker, the club's colour and logo wash up behind the player, he steps
+ * forward, the rating stamp slams with a small camera shake, then sparks in club colours (high) or a dimmer, quiet beat (low).
+ */
+const RevealStage = ({ l, kind, tier, verdict, line, won, onDone }: { l: Locker; kind: Reveal['kind']; tier: Tier; verdict?: string; line?: string; won?: boolean; onDone: () => void }) => {
   const look = teamLook(l.player);
+  const club = useCurrentClub();
   const root = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
-  // choreography (Web Animations, transform and opacity): dark, the case, its door, beams, the walkout, the number, the name
+  const slow = kind === 'final' ? 600 : 0;
   useLayoutEffect(() => {
     const el = root.current;
     if (!el || reducedMotion()) return;
     const q = (s: string) => el.querySelector<HTMLElement>(s);
+    const qa = (s: string) => [...el.querySelectorAll<HTMLElement>(s)];
     const ease = 'cubic-bezier(.2,.9,.3,1)';
-    const slow = kind === 'final' ? 500 : 0;
-    const anims = [
+    const t = (ms: number) => ms + slow;
+    const anims: (Animation | undefined)[] = [
       q('.wr-rv-dim')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'both' }),
-      q('.wr-rv-panel')?.animate([{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 320, easing: ease, fill: 'both' }),
-      // the final rattles before it opens
-      kind === 'final'
-        ? q('.wr-rv-door')?.animate(
-            [{ transform: 'translateX(0)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }],
-            { duration: 420, delay: 320, iterations: 1 },
-          )
-        : null,
-      q('.wr-rv-door')?.animate(
-        [{ transform: DOOR_SHUT }, { transform: 'perspective(700px) rotateY(8deg)', offset: 0.6 }, { transform: 'perspective(700px) rotateY(-95deg)' }],
-        { duration: 900, delay: 380 + slow, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'both' },
+      q('.wr-rv-panel')?.animate([{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 320, easing: ease, fill: 'both' }),
+      // lights out, then the floodlight banks flick on one after the other and the night lifts
+      q('.wr-rv-night')?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0.55, offset: 0.55 }, { opacity: 0.18 }], { duration: 900, delay: 150, fill: 'both' }),
+      ...qa('.wr-rv-lamps').map((x, i) =>
+        x.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0.15, offset: 0.35 }, { opacity: 1, offset: 0.55 }, { opacity: 0.6, offset: 0.7 }, { opacity: 1 }], {
+          duration: 420,
+          delay: 250 + i * 160,
+          fill: 'both',
+        }),
       ),
-      ...[...el.querySelectorAll<HTMLElement>('.wr-rv-beam')].map((b, i) => b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 1050 + slow + i * 80, fill: 'both' })),
-      q('.wr-rv-flash')?.animate([{ opacity: 0 }, { opacity: 0.9, offset: 0.25 }, { opacity: 0 }], { duration: 650, delay: 1100 + slow, fill: 'both' }),
-      q('.wr-rv-fig')?.animate([{ opacity: 0, transform: 'translateY(40px) scale(0.8)' }, { opacity: 1, transform: 'translateY(0) scale(1)' }], {
-        duration: 620,
-        delay: 1150 + slow,
-        easing: 'cubic-bezier(.2,.9,.3,1.25)',
+      ...qa('.wr-rv-flood').map((x, i) =>
+        x.animate(
+          i === 0
+            ? [{ opacity: 0, transform: 'rotate(-48deg)' }, { opacity: 1, transform: 'rotate(-10deg)', offset: 0.7 }, { opacity: 1, transform: 'rotate(-16deg)' }]
+            : [{ opacity: 0, transform: 'rotate(48deg)' }, { opacity: 1, transform: 'rotate(10deg)', offset: 0.7 }, { opacity: 1, transform: 'rotate(16deg)' }],
+          { duration: 760, delay: 330 + i * 160, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' },
+        ),
+      ),
+      // a beat of suspense: the plate lamps flicker, the door rattles (twice for your own case)
+      ...qa('.wr-rv-bulb').map((x, i) =>
+        x.animate([{ opacity: 0.2 }, { opacity: 1, offset: 0.12 }, { opacity: 0.1, offset: 0.25 }, { opacity: 1, offset: 0.4 }, { opacity: 0.3, offset: 0.6 }, { opacity: 1, offset: 0.75 }, { opacity: 1 }], {
+          duration: 620 + slow,
+          delay: 760 + i * 60,
+          fill: 'both',
+        }),
+      ),
+      q('.wr-rv-door')?.animate(
+        [
+          { transform: 'perspective(800px) rotateY(0deg) translateX(0)' },
+          { transform: 'perspective(800px) rotateY(0deg) translateX(-3px)', offset: 0.15 },
+          { transform: 'perspective(800px) rotateY(0deg) translateX(3px)', offset: 0.3 },
+          { transform: 'perspective(800px) rotateY(0deg) translateX(-2px)', offset: 0.45 },
+          { transform: 'perspective(800px) rotateY(0deg) translateX(0)', offset: 0.6 },
+          { transform: 'perspective(800px) rotateY(0deg) translateX(0)' },
+        ],
+        { duration: 420, delay: 900, iterations: kind === 'final' ? 2 : 1 },
+      ),
+      // the steel door creaks open: it catches twice, then swings wide on its hinge
+      q('.wr-rv-door')?.animate(
+        [
+          { transform: 'perspective(800px) rotateY(0deg) translateX(0)' },
+          { transform: 'perspective(800px) rotateY(-7deg) translateX(0)', offset: 0.14 },
+          { transform: 'perspective(800px) rotateY(-5deg) translateX(0)', offset: 0.24 },
+          { transform: 'perspective(800px) rotateY(-16deg) translateX(0)', offset: 0.4 },
+          { transform: 'perspective(800px) rotateY(-13deg) translateX(0)', offset: 0.48 },
+          { transform: 'perspective(800px) rotateY(-112deg) translateX(0)', offset: 0.9 },
+          { transform: 'perspective(800px) rotateY(-104deg) translateX(0)' },
+        ],
+        { duration: 1250, delay: t(1340), easing: 'cubic-bezier(.45,0,.25,1)', fill: 'both' },
+      ),
+      // the locker's inside: deep shadow at first, lifting as light spills out across the turf
+      q('.wr-rv-shade')?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], { duration: 1200, delay: t(1340), fill: 'both' }),
+      q('.wr-rv-spill')?.animate([{ opacity: 0, transform: 'scaleX(0.15)' }, { opacity: 0.7, transform: 'scaleX(0.45)', offset: 0.4 }, { opacity: 1, transform: 'scaleX(1)' }], {
+        duration: 900,
+        delay: t(1480),
+        easing: ease,
         fill: 'both',
       }),
-      q('.wr-rv-val')?.animate([{ opacity: 0, transform: 'scale(2.4) rotate(-8deg)' }, { opacity: 1, transform: 'scale(1) rotate(-4deg)' }], {
-        duration: 420,
-        delay: 1650 + slow,
-        easing: 'cubic-bezier(.2,.9,.3,1.4)',
+      q('.wr-rv-glow')?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0.75 }], { duration: 900, delay: t(1520), fill: 'both' }),
+      // the club wash: colour and logo rise behind him
+      q('.wr-rv-wash')?.animate([{ opacity: 0, transform: 'scale(0.7)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 700, delay: t(1850), easing: ease, fill: 'both' }),
+      // he steps forward out of the locker
+      q('.wr-rv-fig')?.animate(
+        [
+          { opacity: 0, transform: 'translateY(-14px) scale(0.72)' },
+          { opacity: 1, transform: 'translateY(-10px) scale(0.78)', offset: 0.3 },
+          { opacity: 1, transform: 'translateY(6px) scale(1.06)', offset: 0.8 },
+          { opacity: 1, transform: 'translateY(0) scale(1)' },
+        ],
+        { duration: 820, delay: t(1950), easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'both' },
+      ),
+      // the stamp slams, the camera shakes
+      q('.wr-rv-val')?.animate([{ opacity: 0, transform: 'scale(3.2) rotate(-14deg)' }, { opacity: 1, transform: 'scale(0.92) rotate(-3deg)', offset: 0.75 }, { opacity: 1, transform: 'scale(1) rotate(-4deg)' }], {
+        duration: 300,
+        delay: t(2780),
+        easing: 'cubic-bezier(.6,0,.9,.5)',
         fill: 'both',
       }),
-      q('.wr-rv-name')?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 380, delay: 1800 + slow, easing: ease, fill: 'both' }),
-      ...[...el.querySelectorAll<HTMLElement>('.wr-rv-tail > *')].map((t, i) =>
-        t.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 340, delay: 2050 + slow + i * 120, easing: ease, fill: 'both' }),
+      q('.wr-rv-cam')?.animate(
+        [
+          { transform: 'translate(0, 0)' },
+          { transform: tier === 'low' ? 'translate(-2px, 1px)' : 'translate(-6px, 4px)', offset: 0.15 },
+          { transform: tier === 'low' ? 'translate(2px, -1px)' : 'translate(5px, -3px)', offset: 0.35 },
+          { transform: tier === 'low' ? 'translate(-1px, 0)' : 'translate(-3px, 2px)', offset: 0.6 },
+          { transform: 'translate(1px, 0)', offset: 0.8 },
+          { transform: 'translate(0, 0)' },
+        ],
+        { duration: 340, delay: t(3010) },
+      ),
+      ...(tier === 'high'
+        ? qa('.wr-rv-sparks i').map((x, i) => {
+            const ang = (i / SPARKS) * Math.PI * 2 + (i % 3) * 0.21;
+            const r = 70 + (i % 4) * 22;
+            const dx = Math.round(Math.cos(ang) * r);
+            const dy = Math.round(Math.sin(ang) * r * 0.8);
+            return x.animate(
+              [
+                { opacity: 0, transform: 'translate(0, 0) scale(0.4) rotate(0deg)' },
+                { opacity: 1, transform: `translate(${Math.round(dx * 0.6)}px, ${Math.round(dy * 0.6)}px) scale(1.15) rotate(${90 + i * 20}deg)`, offset: 0.35 },
+                { opacity: 0, transform: `translate(${dx}px, ${dy + 46}px) scale(0.6) rotate(${200 + i * 20}deg)` },
+              ],
+              { duration: 1000 + (i % 5) * 90, delay: t(3020) + (i % 4) * 30, easing: 'cubic-bezier(.2,.8,.4,1)', fill: 'both' },
+            );
+          })
+        : []),
+      ...(tier === 'high' ? [q('.wr-rv-flash')?.animate([{ opacity: 0 }, { opacity: 0.85, offset: 0.2 }, { opacity: 0 }], { duration: 600, delay: t(3010), fill: 'both' })] : []),
+      // a low one: the floodlights drop a notch and the stage goes quiet
+      ...(tier === 'low'
+        ? [
+            q('.wr-rv-hush')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: t(3150), easing: 'ease-out', fill: 'both' }),
+            ...qa('.wr-rv-flood').map((x) => x.animate([{ opacity: 1 }, { opacity: 0.4 }], { duration: 900, delay: t(3150), fill: 'forwards' })),
+          ]
+        : []),
+      q('.wr-rv-name')?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 380, delay: t(3150), easing: ease, fill: 'both' }),
+      ...qa('.wr-rv-tail > *').map((x, i) =>
+        x.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 340, delay: t(3350) + i * 110, easing: ease, fill: 'both' }),
       ),
     ];
     return () => anims.forEach((a) => a?.cancel());
-  }, [kind]);
+  }, [kind, tier, slow]);
   useEffect(() => {
-    const t = window.setTimeout(() => btn.current?.focus({ preventScroll: true }), reducedMotion() ? 0 : 2400);
-    return () => window.clearTimeout(t);
-  }, []);
+    const tm = window.setTimeout(() => btn.current?.focus({ preventScroll: true }), reducedMotion() ? 0 : 3500 + slow);
+    return () => window.clearTimeout(tm);
+  }, [slow]);
   const close = () => {
     const el = root.current;
     if (!el || reducedMotion()) return onDone();
@@ -289,28 +387,55 @@ const RevealStage = ({ l, kind, verdict, line, won, onDone }: { l: Locker; kind:
     a.onfinish = () => startTransition(onDone);
   };
   return createPortal(
-    <div ref={root} className={cn('arcade wr-rv', kind, won && 'won')} role="dialog" aria-modal="true" aria-label={kind === 'missed' ? 'The one you missed' : 'Your pick'}>
+    <div ref={root} className={cn('arcade wr-rv', kind, won && 'won', `t-${tier}`)} role="dialog" aria-modal="true" aria-label={kind === 'missed' ? 'The one you missed' : 'Your pick'}>
       <span className="wr-rv-dim" aria-hidden="true" />
       <div className="wr-rv-panel" style={look.vars}>
         <span className="wr-rv-kicker">{kind === 'missed' ? `Case ${pad2(l.no)} · you missed out on` : `Case ${pad2(l.no)} · your pick`}</span>
-        <div className="wr-rv-stage">
-          <span className="wr-rv-back" aria-hidden="true">
-            {look.team && <img src={look.team.logoUrl} alt="" />}
-          </span>
-          <span className="wr-rv-beam l" aria-hidden="true" />
-          <span className="wr-rv-beam r" aria-hidden="true" />
-          <span className="wr-rv-flash" aria-hidden="true" />
-          <span className="wr-rv-fig">
-            <SpriteHit k={l.key} name={l.player.name}>
-              <GameSprite player={l.player} kind="figure" size="l" hoverName={false} action={kind === 'final' && won ? 'celebrate' : 'idle'} />
-            </SpriteHit>
-          </span>
-          <b className="wr-rv-val num">{l.value}</b>
-          <span className="wr-rv-door" aria-hidden="true">
-            <span className="wr-vents" />
-            <span className="wr-plate">{pad2(l.no)}</span>
-            <span className="wr-handle" />
-          </span>
+        <div className="wr-rv-cam">
+          <PodiumStage team={look.team?.name ?? club ?? 'Eagles'} className="wr-rv-stage">
+            <span className="wr-rv-lamps l" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="wr-rv-lamps r" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="wr-rv-flood l" aria-hidden="true" />
+            <span className="wr-rv-flood r" aria-hidden="true" />
+            <span className="wr-rv-spill" aria-hidden="true" />
+            <span className="wr-rv-locker">
+              <span className="wr-rv-cubby" aria-hidden="true">
+                <span className="wr-rv-glow" />
+                <span className="wr-rv-wash">{look.team && <img src={look.team.logoUrl} alt="" />}</span>
+              </span>
+              <span className="wr-rv-fig">
+                <SpriteHit k={l.key} name={l.player.name}>
+                  <GameSprite player={l.player} kind="figure" size="l" hoverName={false} action={kind === 'final' && won ? 'celebrate' : 'idle'} />
+                </SpriteHit>
+              </span>
+              <span className="wr-rv-depth" aria-hidden="true" />
+              <span className="wr-rv-shade" aria-hidden="true" />
+              <span className="wr-rv-door" aria-hidden="true">
+                <span className="wr-vents" />
+                <span className="wr-rv-bulb l" />
+                <span className="wr-rv-bulb r" />
+                <span className="wr-plate">{pad2(l.no)}</span>
+                <span className="wr-handle" />
+              </span>
+            </span>
+            <span className="wr-rv-sparks" aria-hidden="true">
+              {tier === 'high' && Array.from({ length: SPARKS }, (_, i) => <i key={i} className={`s${i % 3}`} />)}
+            </span>
+            <span className="wr-rv-flash" aria-hidden="true" />
+            <span className="wr-rv-hush" aria-hidden="true" />
+            <span className="wr-rv-night" aria-hidden="true" />
+            <b className="wr-rv-val num">{l.value}</b>
+          </PodiumStage>
         </div>
         <span className="wr-rv-name">
           <NamePlate p={l.player} />
@@ -536,6 +661,8 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
     return null;
   };
   const revealL = reveal ? byNo(reveal.no) : null;
+  const revealRank = revealL ? [...game.board].sort((a, b) => b.value - a.value).findIndex((l) => l.no === revealL.no) + 1 : 0;
+  const revealTier: Tier = revealRank <= 3 ? 'high' : revealRank >= 9 ? 'low' : 'mid';
 
   return (
     <div className={cn('wr', `ph-${game.phase}`)}>
@@ -728,6 +855,7 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
           key={`${game.id}-${reveal.no}-${reveal.kind}`}
           l={revealL}
           kind={reveal.kind}
+          tier={revealTier}
           won={reveal.kind === 'final' ? won : undefined}
           verdict={reveal.kind === 'final' ? verdict : undefined}
           line={reveal.kind === 'final' ? verdictLine : `Your case ${pad2(game.mine ?? 0)} stays sealed.`}
