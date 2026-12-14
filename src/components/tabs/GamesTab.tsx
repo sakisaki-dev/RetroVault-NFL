@@ -180,8 +180,8 @@ const GAMES: GameDef[] = [
         {
           id: 'golf' as const,
           title: 'Gridiron Links',
-          pitch: 'Pick players whose numbers add up to the pin.',
-          rule: 'Nine holes a day: a stat, a target and a rule. Pick up to five players who fit and land on the target; par is the fewest picks that hole out, plus one.',
+          pitch: 'Five players, one career total, land on the pin.',
+          rule: 'Nine holes a day, each a career stat and a target. Pick five players whose totals add up to it: within 5% is par, closer is a birdie or an eagle, more than 10% over is out of bounds.',
           color: '#9be15d',
           record: () => {
             const v = loadGameStat(GOLF_BEST_KEY, -999);
@@ -558,7 +558,7 @@ const GamesTab = () => {
                 </span>
                 <span className="gamebar-t">{active.title}</span>
               </h2>
-              <GameToggles settings={gs.settings} onChange={gs.set} showRating={active.id !== 'grid'} note={poolNote} />
+              {active.id !== 'golf' && <GameToggles settings={gs.settings} onChange={gs.set} showRating={active.id !== 'grid'} note={poolNote} />}
             </div>
             <p id="arcade-game-rule" className="sr-only">
               {active.rule}
