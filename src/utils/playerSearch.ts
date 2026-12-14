@@ -168,7 +168,10 @@ const isInitialsQuery = (q: string) => /^[a-z]{2,4}$/.test(q);
 export const searchPlayersScored = (index: SearchIndex, query: string, limit = 20, keep?: (p: Player) => boolean): { e: SearchEntry; s: number }[] => {
   const q = foldText(query).trim();
   if (!q) return [];
-  const qWords = q.split(/\s+/);
+  // a hyphenated name (Smith-Schuster) is split the same way as the names are
+  const qWords = q.split(/[\s\-]+/).filter(Boolean);
+  if (!qWords.length) return [];
+  const qj = qWords.join(' ');
   const initials = qWords.length === 1 && isInitialsQuery(q);
   const scored: { e: SearchEntry; s: number }[] = [];
   for (const e of index.entries) {
@@ -184,8 +187,8 @@ export const searchPlayersScored = (index: SearchIndex, query: string, limit = 2
       s += ws;
     }
     if (ok) {
-      if (e.full.startsWith(q)) s += 400;
-      else if (e.last.startsWith(q)) s += 380;
+      if (e.full.startsWith(qj)) s += 400;
+      else if (e.last.startsWith(qj)) s += 380;
       else if (e.last.startsWith(qWords[0])) s += 60;
     } else if (initials && e.ini.includes(q)) {
       ok = true;
