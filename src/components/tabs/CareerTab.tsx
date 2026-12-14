@@ -105,7 +105,7 @@ const PhoneJumpChips = ({ current, onJump }: { current?: string; onJump: (id: st
     if (chip) row.scrollTo({ left: Math.max(0, chip.offsetLeft - row.clientWidth / 2 + chip.offsetWidth / 2), behavior });
   }, [spied]);
   return (
-    <nav aria-label="On this page" className="chrome-follow sticky z-30 -mx-4 !mt-4 border-b border-line/70 bg-night py-2" style={{ top: 'var(--site-header-h, 0px)' }}>
+    <nav aria-label="On this page" className="chrome-follow sticky z-30 -mx-4 -mt-6 border-b border-line/70 bg-night py-2" style={{ top: 'var(--site-header-h, 0px)' }}>
       <div ref={jumpRow} className="flex gap-1.5 overflow-x-auto px-4 scrollbar-none">
         {JUMPS.map((j) => (
           <a
@@ -177,10 +177,10 @@ const CareerTab = () => {
       {/* Each sub-tab cross-fades in with a short rise (.rv-view-in). The switch is a transition (hashRoute), and the
           Suspense below stays mounted, so the old sub-tab stays up until a lazy one has loaded. */}
       {sub === 'players' && (
-        <div ref={autoReveal} className="rv-view-in stats-arena container space-y-10 py-6 sm:py-8">
+        <div ref={autoReveal} className="rv-view-in stats-arena container flex flex-col gap-10 py-6 sm:py-8">
           {/* The opener: a night stadium (jumbotron counts, the record holders on the turf, the live chase) */}
           <StatsStadium data={careerData} book={book} headline={headline} onSelect={setSelectedPlayer} />
-          <nav aria-label="On this page" className="-mt-6 flex flex-wrap justify-center gap-x-3 gap-y-1 text-sm max-sm:hidden">
+          <nav aria-label="On this page" className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-sm max-sm:hidden">
             {JUMPS.map((j) => (
               <a
                 key={j.id}
