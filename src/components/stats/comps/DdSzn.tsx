@@ -37,11 +37,18 @@ export interface SznEntry {
  * mid-rank percentile among his position's season ratings, on the same S / A+ ... F scale as the skill grades
  * (skillGrades.ts GRADE_SCALE), so the two letters mean the same share of the position.
  */
-const useSznBoards = (players: Player[], ovrByKey: Record<string, number> | Map<string, number> | null, skills: Map<string, Overall>) =>
+const useSznBoards = (
+  players: Player[],
+  ovrByKey: Record<string, number> | Map<string, number> | null,
+  skills: Map<string, Overall>,
+  /** the season file's places (1 = best by the unrounded score): equal SZNs then keep their real order */
+  place?: Record<string, number>,
+) =>
   useMemo(() => {
     const out = new Map<Position, SznEntry[]>();
     if (!ovrByKey) return out;
     const get = (k: string): number | undefined => (ovrByKey instanceof Map ? ovrByKey.get(k) : ovrByKey[k]);
+    const byPlace = (a: string, b: string) => (place?.[a] != null && place?.[b] != null ? place[a] - place[b] : 0);
     const seasonOvr = { ovr: { } as Record<string, number> };
     players.forEach((p) => {
       const v = get(playerKey(p));
@@ -62,15 +69,16 @@ const useSznBoards = (players: Player[], ovrByKey: Record<string, number> | Map<
           const skill = skills.get(key);
           return { player: p, key, szn, pct, grade: gradeFor(pct), rank: 0, skill, gap: skill ? szn - skill.rating : null } as SznEntry;
         })
-        .sort((a, b) => b.szn - a.szn || b.pct - a.pct || a.player.name.localeCompare(b.player.name));
+        .sort((a, b) => b.szn - a.szn || byPlace(a.key, b.key) || b.pct - a.pct || a.player.name.localeCompare(b.player.name));
       rows.forEach((r, i) => {
-        // ties share the better place
-        r.rank = i > 0 && rows[i - 1].szn === r.szn ? rows[i - 1].rank : i + 1;
+        // ties share the better place, unless the unrounded score splits them
+        const tied = i > 0 && rows[i - 1].szn === r.szn && !byPlace(rows[i - 1].key, r.key);
+        r.rank = tied ? rows[i - 1].rank : i + 1;
       });
       out.set(pos, rows);
     });
     return out;
-  }, [players, ovrByKey, skills]);
+  }, [players, ovrByKey, skills, place]);
 
 const useNarrow = () => {
   const q = '(max-width: 640px)';
@@ -153,7 +161,7 @@ const DdSzn = ({ player, players, seasonOvr, careerOvr, onOpenPlayer, scope }: P
     scope === 'career'
       ? !player.isRealLegend && !!careerOvr
       : scope !== 'season' && !hasSznPanel(player, seasonOvr) && player.status !== 'Active' && !player.isRealLegend && !!careerOvr;
-  const boards = useSznBoards(players, career ? careerOvr! : seasonOvr?.ovr ?? null, skills);
+  const boards = useSznBoards(players, career ? careerOvr! : seasonOvr?.ovr ?? null, skills, career ? undefined : seasonOvr?.place);
   if (!career && (!seasonOvr || !hasSznPanel(player, seasonOvr))) return null;
   const key = playerKey(player);
   const list = boards.get(player.position);

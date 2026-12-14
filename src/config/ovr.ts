@@ -194,6 +194,8 @@ export interface SeasonOvrFile {
   /** true while the season is in progress (the save's season so far), false = the latest completed season */
   live: boolean;
   ovr: Record<string, number>;
+  /** "POS:Name" -> his place at his position (1 = best) by the unrounded score, so equal OVRs keep their real order */
+  place?: Record<string, number>;
   /** Where `lines` come from: the save's own season stats, or the change between two season-end snapshots (fewer stats) */
   linesFrom?: 'save' | 'history';
   /** "POS:Name" -> this season's stat line in Player fields (games, passYds...), everyone who played it */

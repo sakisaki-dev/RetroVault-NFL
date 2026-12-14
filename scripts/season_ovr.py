@@ -165,8 +165,9 @@ def _load():
     return _cache
 
 
-def rate_season(year):
-    """{key: (OVR, line)} for every player with a game in `year`."""
+def rate_season(year, places=None):
+    """{key: (OVR, line)} for every player with a game in `year`. `places`, when given, is filled with each rated
+    player's place at his position (1 = best), from the unrounded score, so two equal OVRs still have an order."""
     d = _load()
     rows = []
     for k, seasons in d["logs"].items():
@@ -194,6 +195,8 @@ def rate_season(year):
         for i, k in enumerate(order):
             pct = i / (n - 1) if n > 1 else 1
             out[k] = round(62 + 37 * pct ** 2.3)
+            if places is not None:
+                places[k] = n - i
     lines = {r[0]: r[2] for r in rows}
     res = {k: (v, lines[k]) for k, v in out.items()}
     res.update({k: (None, lines[k]) for k in lines if k.split(':')[0] in UNRATED})
@@ -207,8 +210,8 @@ def history_ratings():
     return {y: {k: v[0] for k, v in rate_season(y).items() if v[0] is not None} for y in years}
 
 
-def live_ratings():
-    r = rate_season(NOW)
+def live_ratings(places=None):
+    r = rate_season(NOW, places)
     return (NOW, {k: v[0] for k, v in r.items() if v[0] is not None}) if r else None
 
 
@@ -222,10 +225,11 @@ def lines_for_skills():
 
 
 def main():
-    y, ovr = live_ratings() or (NOW, {})
+    places = {}
+    y, ovr = live_ratings(places) or (NOW, {})
     source, lines = lines_for_skills()
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps({"season": y, "live": True, "shrinkGames": SHRINK_GAMES, "ovr": dict(sorted(ovr.items())), "linesFrom": source, "lines": lines}, ensure_ascii=False, separators=(",", ":")) + "\n")
+    OUT.write_text(json.dumps({"season": y, "live": True, "shrinkGames": SHRINK_GAMES, "ovr": dict(sorted(ovr.items())), "place": dict(sorted(places.items())), "linesFrom": source, "lines": lines}, ensure_ascii=False, separators=(",", ":")) + "\n")
     vals = sorted(ovr.values())
     print(f"season_ovr: {y}, {len(ovr)} players rated, {sum(1 for v in vals if v >= 90)} at 90+ ({100 * sum(1 for v in vals if v >= 90) / max(1, len(vals)):.0f}%)")
 
