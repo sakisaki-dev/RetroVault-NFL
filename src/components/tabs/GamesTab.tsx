@@ -15,6 +15,7 @@ import OverUnder from '../games/OverUnder';
 import BuildALegend from '../games/BuildALegend';
 import WarRoom from '../games/warroom/WarRoom';
 import FourDowns from '../games/fourDowns/FourDowns';
+import GridironLinks, { GOLF_BEST_KEY } from '../games/golf/GridironLinks';
 import ModeArt from '../games/ModeArt';
 import { ERAS, type Era } from '@/utils/gamePool';
 import GameToggles, { useGameSettings } from '../games/GameToggles';
@@ -28,7 +29,7 @@ import { useLeague } from '@/context/LeagueContext';
 import { CAREER_LABEL } from '@/config/ovr';
 import { reducedMotion } from '@/utils/motion';
 
-type GameId = 'rank' | 'perfect' | 'kc' | 'legend' | 'hol' | 'grid' | 'imposter' | 'sixdeg' | 'ou' | 'build' | 'warroom' | 'downs';
+type GameId = 'rank' | 'perfect' | 'kc' | 'legend' | 'hol' | 'grid' | 'imposter' | 'sixdeg' | 'ou' | 'build' | 'warroom' | 'downs' | 'golf';
 
 /** A personal best for the cabinet's score plate: a short label and the value. */
 interface Best {
@@ -174,6 +175,19 @@ const GAMES: GameDef[] = [
           color: '#ffc83d',
           record: best('fourdowns:best', 'Best streak', String),
           render: (players: GamePlayer[]) => <FourDowns players={players} />,
+        },
+        // NFL golf (games/golf): stat-total holes built by rules over the NFL data
+        {
+          id: 'golf' as const,
+          title: 'Gridiron Links',
+          pitch: 'Pick players whose numbers add up to the pin.',
+          rule: 'Nine holes a day: a stat, a target and a rule. Pick up to five players who fit and land on the target; par is the fewest picks that hole out, plus one.',
+          color: '#9be15d',
+          record: () => {
+            const v = loadGameStat(GOLF_BEST_KEY, -999);
+            return v > -999 ? { k: 'Best round', v: v === 0 ? 'E' : v > 0 ? `+${v}` : `−${-v}` } : null;
+          },
+          render: () => <GridironLinks />,
         },
       ]
     : []),
@@ -338,6 +352,12 @@ const GamesTab = () => {
   };
 
   useSectionRequest('games', (v) => { if (GAMES.some((x) => x.id === v)) open(v as GameId); });
+  // a direct link to one cabinet: #games?g=<id>
+  useEffect(() => {
+    const id = window.location.hash.match(/[?&]g=([\w-]+)/)?.[1];
+    if (id && GAMES.some((x) => x.id === id)) open(id as GameId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Records are read on each render of the landing, so a new best shows as soon as you come back.
   const records = GAMES.map((g) => g.record());

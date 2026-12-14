@@ -1,0 +1,185 @@
+/* Gridiron Links: a golf broadcast on the game's own field. Night palette, Barlow Condensed italic, pixel labels,
+   club-colour strips; the hole flyover is the game's field art laid down the screen in perspective.
+   Motion: transform / opacity only; keyframes use literals (Web Animations carry the per-shot numbers). */
+
+.arcade .gl { --gx-c1: #1d2a55; --gx-c2: #ffc83d; display: flex; flex-direction: column; gap: 10px; max-width: 760px; margin: 0 auto; }
+.arcade .gl .gx-k { display: block; font-family: var(--f-pixel); font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+/* top row: course toggle + the round's running score */
+.arcade .gx-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.arcade .gx-total { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-radius: 8px; background: #05070f; box-shadow: inset 0 0 0 1px var(--line); }
+.arcade .gx-total i { font-style: normal; font-family: var(--f-pixel); font-size: 9px; text-transform: uppercase; color: var(--muted); }
+.arcade .gx-total b { min-width: 44px; padding: 2px 8px; border-radius: 5px; text-align: center; font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 22px; line-height: 1.05; color: var(--chalk); background: #1b2440; }
+.arcade .gx-total b.is-under { color: #ff4f61; }
+.arcade .gx-total b.is-over { color: var(--sky); }
+
+/* the hole card: a broadcast lower third in the club's colours */
+.arcade .gx-board { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; border-radius: 12px; overflow: hidden; background: #0d1326; box-shadow: 0 0 0 2px #000, inset 0 0 0 1px #ffffff1a, 0 10px 24px #0008; }
+.arcade .gx-board::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, var(--gx-c1) 0 70%, var(--gx-c2) 70%); }
+.arcade .gx-board-hole { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 84px; padding: 10px 12px 14px; color: #fff; background: linear-gradient(160deg, var(--gx-c1), color-mix(in srgb, var(--gx-c1) 55%, #05070f)); box-shadow: inset -3px 0 0 var(--gx-c2); }
+.arcade .gx-board-hole .gx-k { color: #ffffffcc; }
+.arcade .gx-board-hole b { font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 46px; line-height: 0.85; text-shadow: 3px 3px 0 #0008; }
+.arcade .gx-par { font-family: var(--f-pixel); font-size: 10px; text-transform: uppercase; padding: 3px 6px; border-radius: 4px; background: #000a; color: var(--gold); }
+.arcade .gx-board-main { min-width: 0; padding: 10px 14px 14px; display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--gx-c1) 30%, transparent), transparent 60%), repeating-linear-gradient(0deg, #0000 0 3px, #ffffff06 3px 4px); }
+.arcade .gx-board-main .gx-k { color: var(--chalk); font-size: 10px; }
+.arcade .gx-target { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.arcade .gx-target .ax-led { height: 40px; width: auto; }
+.arcade .gx-unit { font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 18px; text-transform: uppercase; color: var(--gold); line-height: 1; padding-bottom: 3px; }
+
+/* rules: club strips, school plates, pixel tags */
+.arcade .gx-rules { display: flex; flex-wrap: wrap; gap: 6px; }
+.arcade .gx-rules > * { flex: 1 1 auto; justify-content: center; min-height: 32px; }
+.arcade .gx-rule { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; font-family: var(--f-display); font-weight: 800; font-size: 15px; text-transform: uppercase; letter-spacing: 0.02em; background: #1b2440; color: var(--chalk); box-shadow: inset 0 0 0 1px var(--line); }
+.arcade .gx-rule--school { background: var(--rc1); color: #fff; box-shadow: inset 0 0 0 2px var(--rc2); text-shadow: 1px 1px 0 #0008; }
+.arcade .gx-rule--spread { background: #2a1d05; color: var(--gold); box-shadow: inset 0 0 0 1px #6a5212; }
+
+/* ------------------------------------------------------------------ the flyover */
+.arcade .gx-stage { position: relative; }
+.arcade .gx-scene { position: relative; height: 360px; overflow: hidden; border-radius: 14px 14px 0 0; isolation: isolate; background: #0b1020; box-shadow: 0 0 0 2px #000; contain: layout paint; }
+@media (min-width: 640px) { .arcade .gx-scene { height: 430px; } }
+.arcade .gx-sky { position: absolute; inset: 0; background: radial-gradient(80% 60% at 50% 0%, #2a3a7a, transparent 70%), linear-gradient(#141b3a, #0b1020 60%); }
+.arcade .gx-sky::before { content: ''; position: absolute; left: 12%; right: 12%; top: 6px; height: 10px; background: repeating-linear-gradient(90deg, #fff7d6 0 6px, transparent 6px 40px); opacity: 0.55; filter: blur(0.5px); }
+.arcade .gx-stands, .arcade .gx-crowd { position: absolute; left: 0; right: 0; image-rendering: pixelated; }
+.arcade .gx-stands { top: 18px; height: 40px; background: #1e2a58; }
+.arcade .gx-crowd { top: 58px; height: 44px; background: radial-gradient(circle, rgb(255 255 255 / 0.5) 0 1.5px, transparent 1.5px) 0 0 / 14px 11px, #2b3460; }
+.arcade .gx-scene.has-art .gx-stands { background: var(--gx-stands) center / auto 100% repeat-x; }
+.arcade .gx-scene.has-art .gx-crowd { background: var(--gx-crowd) center / auto 100% repeat-x; }
+.arcade .gx-crowd::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; background: var(--gx-c2); }
+
+.arcade .gx-cam { position: absolute; inset: 0; transform-origin: 50% 40%; }
+.arcade .gx-floor, .arcade .gx-trails { position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.arcade .gx-trails { image-rendering: auto; }
+/* things standing on the field: placed at their ground point, scaled by distance (--s) */
+.arcade .gx-at { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.arcade .gx-cup { }
+.arcade .gx-cup::before { content: ''; position: absolute; left: calc(-9px * var(--s)); top: calc(-4px * var(--s)); width: calc(18px * var(--s)); height: calc(8px * var(--s)); border-radius: 50%; background: #05070f; box-shadow: 0 0 0 1.5px #ffffff66; }
+.arcade .gx-pin { pointer-events: none; }
+.arcade .gx-pin-pole { position: absolute; left: -1px; bottom: 0; width: 3px; height: calc(110px * var(--s)); background: linear-gradient(90deg, #fff, #c9d2ee); box-shadow: 1px 0 0 #0006; }
+.arcade .gx-pin-flag { position: absolute; left: 2px; bottom: calc(110px * var(--s) - 30px); display: grid; place-items: center; width: 44px; height: 30px; padding-right: 12px;
+  background: linear-gradient(135deg, var(--gx-c2), color-mix(in srgb, var(--gx-c2) 70%, #000)); clip-path: polygon(0 0, 100% 50%, 0 100%); transform-origin: 0 50%; animation: gx-wave 1.8s ease-in-out infinite; }
+.arcade .gx-pin-flag b { font-family: var(--f-display); font-weight: 800; font-style: italic; font-size: 17px; color: var(--gx-c1); }
+@keyframes gx-wave { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.86); } }
+
+.arcade .gx-man { animation: gx-land 0.42s ease-out both; }
+@keyframes gx-land { from { opacity: 0; } to { opacity: 1; } }
+.arcade .gx-man-hit { position: absolute; left: -22px; top: -50px; width: 44px; height: 54px; padding: 0; border: 0; background: none; }
+.arcade .gx-man-fig { position: absolute; left: 50%; bottom: 0; width: 64px; height: 64px; margin-left: -32px; transform-origin: 50% 100%; transform: scale(calc(var(--s) * 1.05)); pointer-events: none; }
+.arcade .gx-man-tag { position: absolute; left: 50%; top: calc(54px - 64px * var(--s) * 1.05 + 2px); transform: translate(-50%, -100%); min-width: 18px; height: 16px; padding: 0 4px; border-radius: 4px; display: grid; place-items: center; font-family: var(--f-pixel); font-size: 9px; color: var(--gold); background: #000c; box-shadow: 0 0 0 1px #ffffff33; pointer-events: none; }
+
+.arcade .gx-ball, .arcade .gx-shadow { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 400; will-change: transform; }
+.arcade .gx-ball i { position: absolute; left: -10px; top: -7px; width: 20px; height: 13px; border-radius: 50%;
+  background: radial-gradient(60% 60% at 35% 35%, #c9773a, #7a3a12 70%); box-shadow: 0 0 0 1.5px #2a1405, inset 0 -2px 0 #0004; }
+.arcade .gx-ball i::after { content: ''; position: absolute; left: 5px; right: 5px; top: 5px; height: 2px; background: repeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 3px); }
+.arcade .gx-shadow { z-index: 1; }
+.arcade .gx-shadow::before { content: ''; position: absolute; left: -10px; top: -4px; width: 20px; height: 8px; border-radius: 50%; background: #0008; }
+
+.arcade .gx-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(150% 120% at 50% 65%, transparent 62%, #05070fa6); }
+.arcade .gx-scene.is-done .gx-vignette { background: radial-gradient(120% 100% at 50% 60%, #05070f33 30%, #05070fcc); }
+
+/* yardage plate under the scene */
+.arcade .gx-yardage { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 0 0 14px 14px; background: #05070f; box-shadow: 0 0 0 2px #000, inset 0 1px 0 var(--gx-c2); }
+.arcade .gx-yardage .gx-k { color: var(--gold); }
+.arcade .gx-yardage b { flex: 1; font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 28px; line-height: 1; color: var(--chalk); }
+.arcade .gx-balls { display: inline-flex; gap: 5px; }
+.arcade .gx-balls i { width: 14px; height: 10px; border-radius: 50%; background: radial-gradient(60% 60% at 35% 35%, #c9773a, #7a3a12 70%); box-shadow: 0 0 0 1px #2a1405; transition: opacity 200ms, transform 200ms; }
+.arcade .gx-balls i.is-used { opacity: 0.22; transform: scale(0.8); }
+
+/* the hole result: a broadcast stinger over the flyover, on its own plate */
+.arcade .gx-result { position: absolute; left: 0; right: 0; top: 0; height: 360px; display: grid; place-items: center; pointer-events: none; z-index: 4; }
+@media (min-width: 640px) { .arcade .gx-result { height: 430px; } }
+.arcade .gx-result-plate { pointer-events: auto; outline: none; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64%; padding: 12px 22px 14px; border-radius: 12px; text-align: center;
+  background: linear-gradient(160deg, #141b30f2, #0b1020f2); box-shadow: 0 0 0 2px #000, inset 0 0 0 2px var(--gx-c2), 0 18px 40px #000c;
+  animation: gx-sting 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.25) both; }
+@keyframes gx-sting { 0% { opacity: 0; transform: scale(0.6) rotate(-4deg); } 60% { opacity: 1; transform: scale(1.06) rotate(1deg); } 100% { opacity: 1; transform: scale(1) rotate(0deg); } }
+.arcade .gx-result-plate strong { font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: clamp(40px, 13vw, 64px); line-height: 0.9; text-transform: uppercase; color: var(--chalk); text-shadow: 3px 3px 0 #000; }
+.arcade .gx-result-plate.is-under strong { color: var(--gold); }
+.arcade .gx-result-plate.is-holed { box-shadow: 0 0 0 2px #000, inset 0 0 0 2px var(--gold), 0 0 40px #ffc83d55, 0 18px 40px #000c; }
+.arcade .gx-result-plate.is-bust strong { color: var(--flag); }
+.arcade .gx-result-n { font-family: var(--f-display); font-weight: 800; font-size: 20px; color: var(--chalk); }
+.arcade .gx-result-n i { font-style: normal; font-weight: 600; color: var(--muted); }
+
+/* the shots: club-colour strips, one row each, filling the width */
+.arcade .gx-shots { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.arcade .gx-shots li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 48px; padding: 2px 10px 2px 2px; border-radius: 10px; background: #141b30; box-shadow: inset 0 0 0 1px var(--line); animation: gx-row 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes gx-row { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.arcade .gx-shots li.is-empty { background: transparent; box-shadow: inset 0 0 0 1px #2b376099; animation: none; }
+.arcade .gx-shot-slot { font-family: var(--f-pixel); font-size: 9px; text-transform: uppercase; color: #93a1c988; }
+.arcade .gx-shot-fig { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: #0b1020; overflow: hidden; }
+.arcade .gx-shot-name { justify-content: flex-start; width: 100%; }
+.arcade .gx-shot-n { font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 22px; color: var(--gold); }
+.arcade .gx-shots li.is-air .gx-shot-n { color: var(--muted); }
+
+/* the tee box: search + putt out */
+.arcade .gx-tee-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.arcade .gx-search { position: relative; }
+.arcade .gx-search input { width: 100%; height: 48px; padding: 0 14px; border-radius: 10px; border: 0; font: inherit; font-size: 17px; color: var(--chalk); background: #05070f; box-shadow: inset 0 0 0 2px var(--line); -webkit-appearance: none; appearance: none; }
+.arcade .gx-search input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--gold); }
+.arcade .btn.gx-putt { min-height: 48px; height: 48px; }
+.arcade .gx-suggest { position: absolute; z-index: 20; left: 0; right: 0; bottom: calc(100% + 6px); list-style: none; margin: 0; padding: 6px; display: grid; gap: 4px; border-radius: 12px; background: #0d1326f7; box-shadow: 0 0 0 2px #000, inset 0 0 0 1px var(--line), 0 -12px 30px #000a; }
+.arcade .gx-suggest button { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 2px 8px 2px 2px; border: 0; border-radius: 8px; background: transparent; text-align: left; }
+.arcade .gx-suggest button:hover, .arcade .gx-suggest button:focus-visible { background: #1b2440; }
+.arcade .gx-sug-fig { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; background: #141b30; overflow: hidden; }
+.arcade .gx-sug-strip { justify-content: flex-start; width: 100%; pointer-events: none; }
+.arcade .gx-sug-pos { font-family: var(--f-pixel); font-size: 10px; color: var(--muted); }
+
+/* after the hole: the book and the next tee */
+.arcade .gx-after { display: grid; gap: 10px; }
+.arcade .gx-book { padding: 10px 12px; border-radius: 12px; background: #141b30; box-shadow: inset 0 0 0 1px var(--line); }
+.arcade .gx-book .gx-k { color: var(--gold); margin-bottom: 8px; }
+.arcade .gx-book ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+.arcade .gx-book li { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 2px; border-radius: 8px; background: #0b1020; }
+.arcade .gx-book-fig { grid-row: span 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
+.arcade .gx-book-name { font-family: var(--f-display); font-weight: 800; font-size: 15px; line-height: 1.05; text-transform: uppercase; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arcade .gx-book b { font-family: var(--f-display); font-style: italic; font-weight: 800; color: var(--gold); font-size: 16px; }
+.arcade .btn.gx-next { min-height: 52px; }
+
+.arcade .gx-final { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px; border-radius: 14px; text-align: center;
+  background: radial-gradient(80% 120% at 50% 0%, color-mix(in srgb, var(--gx-c1) 45%, transparent), transparent 70%), #0d1326; box-shadow: 0 0 0 2px #000, inset 0 0 0 2px var(--gold); }
+.arcade .gx-final .gx-k { color: var(--gold); }
+.arcade .gx-final strong { font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 72px; line-height: 0.9; color: var(--chalk); text-shadow: 4px 4px 0 #000; animation: gx-sting 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.25) both; }
+.arcade .gx-final strong.is-under { color: #ff4f61; }
+.arcade .gx-final-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.arcade .gx-final-actions .btn { min-height: 48px; height: auto; }
+
+.arcade .gx-note { margin: 0; padding: 8px 12px; border-radius: 8px; background: #3d0d15; color: #ffd6db; font-size: 14px; box-shadow: inset 0 0 0 1px #ff4f6166; }
+
+/* the scorecard: a broadcast card, nine holes across, filling the width */
+.arcade .gx-card { display: grid; border-radius: 12px; overflow: hidden; background: #f4f1e6; color: #10162b; box-shadow: 0 0 0 2px #000, 0 10px 22px #0008; }
+.arcade .gx-card-row { display: grid; grid-template-columns: 52px repeat(9, minmax(0, 1fr)) 44px; }
+.arcade .gx-card-row > span { display: grid; place-items: center; min-height: 30px; border-right: 1px solid #10162b22; font-family: var(--f-display); font-weight: 800; font-size: 16px; }
+.arcade .gx-card-row > span:first-child { justify-content: start; padding-left: 8px; font-family: var(--f-pixel); font-weight: 400; font-size: 9px; text-transform: uppercase; }
+.arcade .gx-card-head { background: var(--gx-c1); color: #fff; }
+.arcade .gx-card-head > span { border-right-color: #ffffff22; }
+.arcade .gx-card-row + .gx-card-row { border-top: 1px solid #10162b22; }
+.arcade .gx-card-row > span.is-cur { background: #ffc83d55; }
+.arcade .gx-card-head > span.is-cur { background: var(--gx-c2); color: var(--gx-c1); }
+.arcade .gx-card-score > span { min-height: 38px; }
+.arcade .gx-card-tot { color: #c8102e; }
+.arcade .gx-mark { display: grid; place-items: center; width: 26px; height: 26px; font-size: 16px; animation: gx-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+@keyframes gx-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+.arcade .gx-mark.birdie { border-radius: 50%; box-shadow: 0 0 0 2px #c8102e; color: #c8102e; }
+.arcade .gx-mark.eagle { border-radius: 50%; box-shadow: 0 0 0 2px #c8102e, 0 0 0 4px #f4f1e6, 0 0 0 6px #c8102e; color: #c8102e; }
+.arcade .gx-mark.bogey { box-shadow: 0 0 0 2px #10162b; }
+.arcade .gx-mark.double { box-shadow: 0 0 0 2px #10162b, 0 0 0 4px #f4f1e6, 0 0 0 6px #10162b; }
+.arcade .gx-best { margin: 0; text-align: center; font-family: var(--f-pixel); font-size: 10px; text-transform: uppercase; color: var(--muted); }
+
+.gx-confetti { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .arcade .gx-pin-flag, .arcade .gx-man, .arcade .gx-result-plate, .arcade .gx-shots li, .arcade .gx-mark, .arcade .gx-final strong { animation: none; }
+}
+
+/* ------------------------------------------------------------------ cabinet art */
+.ma-golf { position: relative; width: 150px; height: 110px; }
+.ma-golf-field { position: absolute; left: 6px; right: 6px; top: 22px; bottom: 0; clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  background: linear-gradient(var(--mc, #9be15d) 0 12%, #fff 12% 13.5%, transparent 13.5%), repeating-linear-gradient(180deg, #2a7a37 0 9px, #24702f 9px 18px), #24702f;
+  box-shadow: inset 0 -6px 0 #0004; }
+.ma-golf-field::after { content: ''; position: absolute; inset: 13.5% 0 0; background: repeating-linear-gradient(180deg, transparent 0 17px, #ffffff99 17px 18px); }
+.ma-golf-arc { position: absolute; left: 0; top: 0; }
+.ma-golf-pole { position: absolute; left: 85px; top: 4px; width: 2px; height: 24px; background: #fff; }
+.ma-golf-flag { position: absolute; left: 87px; top: 4px; width: 18px; height: 12px; background: var(--mc, #9be15d); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.ma-golf-ball { position: absolute; left: 66px; top: 94px; width: 18px; height: 12px; border-radius: 50%; background: radial-gradient(60% 60% at 35% 35%, #c9773a, #7a3a12 70%); box-shadow: 0 0 0 1.5px #2a1405; }
+.ma-golf-card { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; padding: 3px 6px; border-radius: 5px; background: #05070f; box-shadow: 0 0 0 1px #ffffff33; }
+.ma-golf-card b { font-family: var(--f-pixel, monospace); font-weight: 400; font-size: 8px; color: var(--gold, #ffc83d); text-transform: uppercase; }
+.ma-golf-card i { font-style: italic; font-family: var(--f-display); font-weight: 800; font-size: 17px; line-height: 1; color: #fff; }
