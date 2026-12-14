@@ -222,13 +222,13 @@ const Gather = ({ lineup, holeNo, club, onGo }: { lineup: MpPlayer[]; holeNo: nu
       <PodiumStage team={club} className="pp-hand-stage">
         <div className="pp-hand-in" style={clubVars(club)}>
           <span className="pp-hand-k">Hole {holeNo} · Everyone&apos;s locked in</span>
-          <ol className="gx-gather-row" style={{ '--n': lineup.length } as CSSProperties}>
+          <ol className={`gx-gather-row${lineup.length === 4 ? ' is-four' : ''}`} style={{ '--n': lineup.length } as CSSProperties}>
             {lineup.map((p, i) => (
               <li key={i} style={{ ...clubVars(p.club), animationDelay: `${i * 120}ms` }}>
                 <SeatFigure player={p} seat={i} size="m" />
                 <span className="gx-gather-nm">
                   <TeamLogo team={p.club} size={18} decorative backed />
-                  {p.name}
+                  <span>{p.name}</span>
                 </span>
               </li>
             ))}

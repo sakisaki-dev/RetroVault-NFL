@@ -135,7 +135,7 @@ const PickTurn = ({
                 >
                   <GameSprite player={p} team={bannerTeamOf(p)} kind="figure" size="s" hoverName={false} eager />
                 </button>
-                <span className="gx-slot-nm" style={clubVars(bannerTeamOf(p))}>
+                <span className={cn('gx-slot-nm', displayName(p.name).split(' ').slice(-1)[0].length > 9 && 'is-long')} style={clubVars(bannerTeamOf(p))}>
                   {displayName(p.name).split(' ').slice(-1)[0]}
                 </span>
                 <button type="button" className="gx-slot-x" aria-label={`Take ${displayName(p.name)} off the bench`} onClick={() => drop(i)}>

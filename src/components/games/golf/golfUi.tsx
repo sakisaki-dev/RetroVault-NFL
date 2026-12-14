@@ -161,7 +161,7 @@ export const GolfCard = ({ golfers, scores, holes, cur, tones }: { golfers: Golf
         <div key={g.seat} className="gx-card-row gx-card-score" role="row" style={{ ...clubVars(g.club), ...(tones ? { ['--tone' as string]: tones[gi] } : {}) }}>
           <span role="rowheader" className="gx-card-nm">
             <i aria-hidden="true" />
-            {g.name}
+            <span>{g.name}</span>
           </span>
           {Array.from({ length: holes }, (_, i) => {
             const d = row[i];

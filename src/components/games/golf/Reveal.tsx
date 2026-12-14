@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import GameSprite from '../../GameSprite';
+import TeamLogo from '@/components/brand/TeamLogo';
 import { ClubStrip, clubVars } from '@/components/arcade';
 import { openPlayerPeek } from '@/components/peek/PlayerPeek';
 import { displayName } from '@/utils/displayName';
@@ -278,14 +279,16 @@ const Reveal = ({
             <span className="gx-live-kick">{phase === 'stand' ? 'Final on the hole' : 'The reveal'}</span>
           </div>
         )}
-        <ol className="gx-run" style={{ '--n': golfers.length } as CSSProperties} aria-label="Left to the pin">
+        <ol className={cn('gx-run', golfers.length === 4 && 'is-four')} style={{ '--n': golfers.length } as CSSProperties} aria-label="Left to the pin">
           {golfers.map((gf, g) => {
             const left = leftOf(g);
             const out = landed[g] > 0 && plan.cum[g][landed[g] - 1] > T * BUST_AT;
             return (
               <li key={g} className={cn('gx-run-chip', upG === g && 'is-up', out && 'is-out')} style={{ ...clubVars(gf.club), ['--tone' as string]: tones[g] } as CSSProperties}>
-                <i className="gx-dot" aria-hidden="true" />
-                <span className="gx-run-nm">{gf.name}</span>
+                <span className="gx-run-top">
+                  <TeamLogo team={gf.club} size={16} decorative />
+                  <span className="gx-run-nm">{gf.name}</span>
+                </span>
                 <span className="gx-run-v">
                   <b className="num">{out ? 'OB' : left == null ? '—' : fmtN(Math.abs(left))}</b>
                   {!out && left != null && <i>{left >= 0 ? 'to go' : 'past'}</i>}
@@ -363,7 +366,7 @@ const Reveal = ({
                         >
                           <GameSprite player={p} team={bannerTeamOf(p)} kind="bust" size="s" hoverName={false} />
                         </button>
-                        <span className="gx-stand-pnm">{displayName(p.name).split(' ').slice(-1)[0]}</span>
+                        <span className={cn('gx-stand-pnm', displayName(p.name).split(' ').slice(-1)[0].length > 9 && 'is-long')}>{displayName(p.name).split(' ').slice(-1)[0]}</span>
                         <b className="num">{fmtN(plan.vals[r.g][j])}</b>
                       </li>
                     );
