@@ -4,6 +4,7 @@ import App from "./App.tsx";
 import CrashScreen from "./components/CrashScreen";
 import "./index.css";
 import { installPressFeedback } from "./utils/motion";
+import { installScrollPause } from "./utils/scrollPause";
 import { initPinScroll } from "./utils/pinScroll";
 import { installNflStorage, IS_NFL } from "./config/edition";
 import { prewarmData } from "./utils/dataStore";
@@ -44,6 +45,7 @@ if (IS_NFL && /^#\/?fantasy/.test(hash)) void import("./components/fantasy/hub/F
 
 // Tap feedback for every button, chip, row and card (src/utils/motion.ts)
 installPressFeedback();
+installScrollPause();
 // Pinned table columns get their edge shadow once the table has scrolled sideways
 initPinScroll();
 

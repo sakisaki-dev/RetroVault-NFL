@@ -15,17 +15,45 @@ const INTERACTIONS = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
  * first, and then only in an idle slot (requestIdleCallback, 4 s at most). In a phone's first seconds the line and the
  * main thread belong to the tab's own data and render; nothing deferred here may compete with them. Returns a cancel.
  */
+// perf: the page's last scroll or wheel tick. A deferred load lands a stylesheet (every chunk's CSS), and a new
+// stylesheet restyles the whole document (~90 ms on a big page, three times over for the tab chunks): the first
+// wheel tick of a visit used to start exactly that, mid-scroll. So deferred work waits for the scroll to rest.
+let lastScroll = 0;
+let watching = false;
+const watchScroll = () => {
+  if (watching || typeof window === 'undefined') return;
+  watching = true;
+  const mark = () => {
+    lastScroll = performance.now();
+  };
+  window.addEventListener('wheel', mark, { capture: true, passive: true });
+  window.addEventListener('scroll', mark, { capture: true, passive: true });
+  window.addEventListener('touchmove', mark, { capture: true, passive: true });
+};
+const REST_MS = 350;
+const REST_MAX_MS = 8000;
+
 export const whenSettled = (fn: () => void, settleMs = SETTLE_MS): (() => void) => {
   let done = false;
   let idle = 0;
   let timer = 0;
+  watchScroll();
   const run = () => {
     if (done) return;
     done = true;
     off();
-    const ric = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    if (ric) idle = ric(fn, { timeout: 4000 });
-    else timer = window.setTimeout(fn, 200);
+    const began = performance.now();
+    const go = () => {
+      // still scrolling: look again once it has been still for a moment (never later than REST_MAX_MS in all)
+      if (performance.now() - lastScroll < REST_MS && performance.now() - began < REST_MAX_MS) {
+        timer = window.setTimeout(go, REST_MS);
+        return;
+      }
+      const ric = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (ric) idle = ric(fn, { timeout: 4000 });
+      else timer = window.setTimeout(fn, 200);
+    };
+    go();
   };
   const off = () => INTERACTIONS.forEach((e) => window.removeEventListener(e, run, true));
   INTERACTIONS.forEach((e) => window.addEventListener(e, run, { capture: true, passive: true, once: true }));

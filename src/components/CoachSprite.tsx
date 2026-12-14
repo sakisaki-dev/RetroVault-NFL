@@ -70,7 +70,7 @@ const CoachSprite = ({ who, team, kind = 'figure', size = 'm', className, style,
   if (kind === 'bust') {
     return (
       <span ref={boxRef} aria-hidden={!title} title={title} {...hov} className={cn(cls, 'overflow-hidden')} style={{ width: BUST.w * u, height: BUST.h * u, ...style }}>
-        {waiting && <SpritePlaceholder bust />}
+        {waiting && <SpritePlaceholder bust still={!near} />}
         {src && (
           <img
             onLoad={() => setLoadedSrc(src)}
@@ -90,7 +90,7 @@ const CoachSprite = ({ who, team, kind = 'figure', size = 'm', className, style,
   }
   return (
     <span ref={boxRef} aria-hidden={!title} title={title} {...hov} data-unit={u} className={cls} style={{ width: 64 * u, height: 64 * u, ...style }}>
-      {waiting && <SpritePlaceholder />}
+      {waiting && <SpritePlaceholder still={!near} />}
       {src && (
         <img
           onLoad={() => setLoadedSrc(src)}

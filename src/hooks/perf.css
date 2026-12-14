@@ -136,3 +136,12 @@
     opacity: 0;
   }
 }
+
+/* Scrolling: the marquees that animate background-position (main thread: a repaint and a new layer tree every frame, on
+   every title on the page) hold still for the length of a scroll (utils/scrollPause.ts marks <html data-scrolling>) and
+   carry on where they stopped */
+html[data-scrolling] .stats-arena .section-title::after,
+html[data-scrolling] .arcade .hall-marquee::before,
+html[data-scrolling] .arcade .hall-marquee::after {
+  animation-play-state: paused;
+}

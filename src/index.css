@@ -795,6 +795,7 @@
   opacity: 0;
   animation: sprite-ph-in 160ms ease-out 120ms forwards, sprite-ph-breathe 1.4s ease-in-out 280ms 7;
 }
+.sprite-ph--wait { animation: none; }
 @keyframes sprite-ph-in { to { opacity: 0.67; } }
 @keyframes sprite-ph-breathe { 0%, 100% { opacity: 0.67; } 25% { opacity: 1; } 75% { opacity: 0.47; } }
 @media (prefers-reduced-motion: reduce) {

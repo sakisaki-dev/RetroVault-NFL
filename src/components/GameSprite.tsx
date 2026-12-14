@@ -231,7 +231,7 @@ const GameSprite = (props: GameSpriteProps) => {
     if (kind === 'bust') {
       return (
         <span ref={boxRef} aria-hidden="true" {...peekAttrs} className={cn(cls, 'overflow-hidden')} style={{ width: BUST.w * u, height: BUST.h * u, ...style }}>
-          {!(src && loadedSrc === src) && <SpritePlaceholder bust />}
+          {!(src && loadedSrc === src) && <SpritePlaceholder bust still={!near} />}
           {src && (
             <img
               ref={onImg(src)}
@@ -251,7 +251,7 @@ const GameSprite = (props: GameSpriteProps) => {
     }
     return (
       <span ref={boxRef} aria-hidden="true" data-unit={u} {...peekAttrs} className={cls} style={{ width: 64 * u, height: 64 * u, ...style }}>
-        {!(src && loadedSrc === src) && <SpritePlaceholder />}
+        {!(src && loadedSrc === src) && <SpritePlaceholder still={!near} />}
         {src && (
           <img
             ref={onImg(src)}
@@ -276,11 +276,11 @@ const GameSprite = (props: GameSpriteProps) => {
     if (!(indexLoading || shardWaiting) || kind === 'helmet' || legend) return null;
     return kind === 'bust' ? (
       <span ref={boxRef} aria-hidden="true" {...peekAttrs} className={cn(cls, 'overflow-hidden')} style={{ width: BUST.w * u, height: BUST.h * u, ...style }}>
-        <SpritePlaceholder bust />
+        <SpritePlaceholder bust still={!near} />
       </span>
     ) : (
       <span ref={boxRef} aria-hidden="true" data-unit={u} {...peekAttrs} className={cls} style={{ width: 64 * u, height: 64 * u, ...style }}>
-        <SpritePlaceholder />
+        <SpritePlaceholder still={!near} />
       </span>
     );
   }
