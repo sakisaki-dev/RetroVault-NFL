@@ -7,9 +7,12 @@ import { usePlayerExtras } from '@/utils/playerExtras';
 
 const idle = (cb: () => void) => {
   const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
-  if (w.requestIdleCallback) w.requestIdleCallback(cb, { timeout: 3000 });
+  if (w.requestIdleCallback) w.requestIdleCallback(cb, { timeout: 8000 });
   else window.setTimeout(cb, 600);
 };
+/** The page's own opening (data, the first tab, its entrance) gets this long to itself before any warm-up starts: begun
+ * in the first idle slot, the ~0.4 s of lab building landed inside the opening and stuttered it */
+const QUIET_MS = 6000;
 
 /**
  * Builds the profiles Fantasy, Team Lab and live games share (useNflLab.ts) in an idle slot once the league is in, so
@@ -31,15 +34,8 @@ export const useWarmNflLab = () => {
         if (live) idle(() => live && jerseyIndexFor(getAllPlayers, dataVersion, extras));
         if (live && league.length) void m.warmNflBench(league, ovrMap, careerOvrMap, seasonOvr?.ovr, (cb) => idle(() => live && cb()));
       });
-    const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (h: number) => void };
-    if (w.requestIdleCallback) {
-      const h = w.requestIdleCallback(run, { timeout: 4000 });
-      return () => {
-        live = false;
-        w.cancelIdleCallback?.(h);
-      };
-    }
-    const t = window.setTimeout(run, 1200);
+    const wait = Math.max(0, QUIET_MS - performance.now());
+    const t = window.setTimeout(() => live && idle(() => live && run()), wait);
     return () => {
       live = false;
       window.clearTimeout(t);

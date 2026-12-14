@@ -81,19 +81,25 @@ const loadPos = (pos: string) => {
 };
 const ALL_POS = ['QB', 'RB', 'WR', 'TE', 'OL', 'LB', 'DB', 'DL', 'K'];
 
-export const useAdvanced = (pos?: string): AdvFile | null => {
+export const useAdvanced = (pos?: string, enabled = true): AdvFile | null => {
   const [, tick] = useState(0);
   useEffect(() => {
-    if (!IS_NFL) return;
+    if (!IS_NFL || !enabled) return;
+    // One update once this hook's files are in, then one per later landing: woken on each of the nine files, every
+    // grade computed from them (useSkillRatings) was rebuilt nine times in a row while the page opened
+    let live = true;
     const l = () => tick((n) => n + 1);
-    listeners.add(l);
-    void loadMeta();
-    (pos ? [pos] : ALL_POS).forEach((x) => void loadPos(x));
+    void Promise.allSettled([loadMeta(), ...(pos ? [pos] : ALL_POS).map(loadPos)]).then(() => {
+      if (!live) return;
+      listeners.add(l);
+      l();
+    });
     return () => {
+      live = false;
       listeners.delete(l);
     };
-  }, [pos]);
-  if (!IS_NFL) return null;
+  }, [pos, enabled]);
+  if (!IS_NFL || !enabled) return null;
   // the meta table with every loaded position's rows, rebuilt only when something landed
   if (merged && merged.at === version) return merged.file;
   const meta = metaLoaded();

@@ -7,6 +7,7 @@ import { advancedPcts, useAdvanced } from '@/utils/nflAdvanced';
  * One computation per league load and advanced-data load: the Stats page, the player card, quick search and the Deep
  * Dive all mount this hook, and each tab switch remounts them, so the map is kept at module level.
  */
+const NONE = new Map<string, Overall>();
 let cached: { data: unknown; version: number; adv: unknown; map: Map<string, Overall> } | null = null;
 
 /**
@@ -15,10 +16,12 @@ let cached: { data: unknown; version: number; adv: unknown; map: Map<string, Ove
  * with the same data coverage (config/skillGrades.ts careerSkillOveralls). The one number the table, search, cards and
  * the Deep Dive's Career scope all show.
  */
-export const useSkillRatings = (): Map<string, Overall> => {
+/** `enabled` false (a closed search window): nothing is downloaded or computed, and the map is empty. */
+export const useSkillRatings = (enabled = true): Map<string, Overall> => {
   const { getAllPlayers, dataVersion, careerData } = useLeague();
-  const adv = useAdvanced();
+  const adv = useAdvanced(undefined, enabled);
   return useMemo(() => {
+    if (!enabled) return NONE;
     if (cached && cached.data === careerData && cached.version === dataVersion && cached.adv === adv) return cached.map;
     const league = getAllPlayers().filter((p) => !(p as { isRealLegend?: boolean }).isRealLegend);
     const out = careerSkillOveralls(
@@ -30,5 +33,5 @@ export const useSkillRatings = (): Map<string, Overall> => {
     if (careerData) cached = { data: careerData, version: dataVersion, adv, map: out };
     return out;
     // dataVersion bumps when the league reloads or a player is edited
-  }, [getAllPlayers, dataVersion, careerData, adv]);
+  }, [getAllPlayers, dataVersion, careerData, adv, enabled]);
 };

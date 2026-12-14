@@ -111,9 +111,12 @@ export const StarStrip = ({ stars, week, away, home, lookup: _l }: { stars: Seas
 /* ---------------- Clickable players ---------------- */
 
 /** Name (+ position) → the site's player key, for names that come from game lines or Wikipedia award lists. */
+let finder: { source: unknown; version: number; find: (name: string, pos?: string) => string | null } | null = null;
 const useKeyFinder = () => {
   const { getAllPlayers, dataVersion } = useLeague();
   return useMemo(() => {
+    // every PlayerHit mounts this: one map per league load, not one per figure (dozens on the Season page)
+    if (finder && finder.source === getAllPlayers && finder.version === dataVersion) return finder.find;
     const by = new Map<string, Player[]>();
     const all = getAllPlayers();
     const full = all.map((p) => normalizeName(p.name.replace(/\s*\(.*\)$/, '')));
@@ -131,13 +134,15 @@ const useKeyFinder = () => {
       if (l) l.push(p);
       else by.set(bare, [p]);
     });
-    return (name: string, pos?: string): string | null => {
+    const find = (name: string, pos?: string): string | null => {
       const list = by.get(normalizeName(name)) ?? by.get(normalizeName(stripSuffix(name))) ?? [];
       if (!list.length) return null;
       const want = pos ? sitePos(pos) : null;
       const hit = (want && list.find((p) => p.position === want)) || list.reduce((a, b) => ((b.games ?? 0) > (a.games ?? 0) ? b : a));
       return keyOfPlayer(hit);
     };
+    if (all.length) finder = { source: getAllPlayers, version: dataVersion, find };
+    return find;
     // dataVersion: a new league load is a new player list
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getAllPlayers, dataVersion]);

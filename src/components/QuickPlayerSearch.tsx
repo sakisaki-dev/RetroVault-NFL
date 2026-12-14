@@ -275,7 +275,9 @@ const QuickSearchDialog = () => {
   }, []);
   const { league, legends, ovrMap } = useGamePool();
   const { numberFor } = useJerseyNumbers();
-  const skills = useSkillRatings();
+  // Only while open: closed, it downloaded every position's advanced file at page load and rebuilt every grade as
+  // each one landed (nine back-to-back stalls about three seconds in)
+  const skills = useSkillRatings(open);
   const extras = usePlayerExtras();
 
   useOpenTriggers(setOpen);
