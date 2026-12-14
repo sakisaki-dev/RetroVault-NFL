@@ -168,7 +168,7 @@ ol.en-list { list-style: decimal; }
 @media (prefers-reduced-motion: no-preference) {
   .ss-reader[data-state='open'] .fs-head__title, .ss-reader[data-state='open'] .fs-head__dek { animation: mo-rise var(--mo-dur) var(--ease-out) 90ms backwards; }
   .ss-reader[data-state='open'] .en-body > * { animation: mo-rise var(--mo-dur) var(--ease-out) 180ms backwards; }
-  @keyframes mo-rise { from { opacity: 0; translate: 0 var(--mo-rise, 14px); } to { opacity: 1; translate: 0 0; } }
+  @keyframes mo-rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
 }
 [data-perf='lite'] .ss-reader .fs-head__title, [data-perf='lite'] .ss-reader .fs-head__dek, [data-perf='lite'] .ss-reader .en-body > * { animation: none !important; }
 .en-body > p, .en-body > .en-list { max-width: 68ch; }

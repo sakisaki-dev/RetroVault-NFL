@@ -10,16 +10,24 @@ walk('src');
 files.splice(0, files.length, ...files.filter((f) => !f.includes('screensaver/scenes/eightScenes')));
 const defs = new Map();
 for (const f of files) {
-  const css = readFileSync(f, 'utf8');
+  const css = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[{}]/g, ' '));
   const re = /@keyframes\s+([\w-]+)\s*\{/g;
+  const found = [];
   let m;
   while ((m = re.exec(css))) {
     let i = re.lastIndex, depth = 1;
     while (depth && i < css.length) { if (css[i] === '{') depth++; else if (css[i] === '}') depth--; i++; }
     const body = css.slice(re.lastIndex, i - 1).replace(/\s+/g, '').replace(/var\(--[\w-]+,?/g, 'var(');
-    const nested = /@media[^{]*\{[^}]*$/.test(css.slice(Math.max(0, m.index - 400), m.index));
-    if (f.includes('screensaver') && nested) continue;
-    (defs.get(m[1]) ?? defs.set(m[1], []).get(m[1])).push({ f, body });
+    const before = css.slice(0, m.index);
+    const nested = (before.match(/\{/g) ?? []).length > (before.match(/\}/g) ?? []).length;
+    found.push({ name: m[1], body, nested });
+  }
+  // a copy inside an @media block beside a top-level one in the same file is a deliberate variant (phones, reduced
+  // motion), not a collision; a name defined only inside media queries is still compared
+  const top = new Set(found.filter((d) => !d.nested).map((d) => d.name));
+  for (const d of found) {
+    if (d.nested && (top.has(d.name) || f.includes('screensaver'))) continue;
+    (defs.get(d.name) ?? defs.set(d.name, []).get(d.name)).push({ f, body: d.body });
   }
 }
 let bad = 0;
