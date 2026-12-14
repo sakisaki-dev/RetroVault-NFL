@@ -232,3 +232,22 @@ button.wr-case-in:disabled { cursor: default; }
 .wr-rv-report li { position: relative; padding-left: 0.8rem; font-size: 12.5px; color: #e3e9ff; }
 .wr-rv-report li::before { content: ''; position: absolute; left: 0; top: 0.45em; width: 5px; height: 5px; background: var(--gold); }
 .wr-rv-tail .btn { min-height: 48px; width: 100%; }
+
+/* scouting reports: your case on claim / tap, both cases in the steal sheet */
+.wr-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 0.45rem; padding: 0.8rem 0.7rem 0.5rem; }
+.wr-pair .wr-vs { align-self: center; font-size: 1.3rem; }
+.wr-side { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; min-width: 0; height: 100%; }
+.wr-facts { flex: 1; width: 100%; margin: 0; padding: 0.45rem 0.55rem; list-style: none; border-radius: 8px; background: #05070c; border: 1px solid #2b3760; display: grid; align-content: start; gap: 0.3rem; }
+.wr-side.b .wr-facts { border-color: #5cc8ff66; }
+.wr-facts li { position: relative; padding-left: 0.75rem; font-size: 12px; line-height: 1.3; color: #e3e9ff; }
+.wr-facts li::before { content: ''; position: absolute; left: 0; top: 0.42em; width: 5px; height: 5px; background: var(--gold); }
+.wr-side.b .wr-facts li::before { background: var(--sky); }
+.wr-solo { padding: 0.8rem 0.8rem 0.5rem; }
+.wr-solo .wr-side { flex-direction: row; align-items: stretch; gap: 0.7rem; }
+.wr-solo .wr-minicase { flex: none; }
+.wr-solo .wr-facts li { font-size: 13px; }
+.wr-sheet-act.one { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) {
+  .wr-sheet { max-width: 36rem; }
+  .wr-facts li { font-size: 13px; }
+}

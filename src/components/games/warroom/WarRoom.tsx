@@ -19,7 +19,7 @@ import { useCaseBank } from './useCaseBank';
 import './warroom.css';
 
 /**
- * War Room: twelve sealed cases, each hiding a league player. Claim one, then take three blind steals: tap another
+ * War Room: twelve sealed cases, each hiding a league player. Claim one, then read its scouting report, then take three steals: tap another
  * case and, seeing only its number, swap (both stay sealed) or keep (the case you passed on opens: the one you
  * missed out on). After the third, your case opens. Values are the arcade's own rating (the official OVR, or SZN).
  * Each player's scouting facts (bank.ts, rules over the data) appear only once he is revealed, as his report.
@@ -95,7 +95,7 @@ const NamePlate = ({ p, small }: { p: GamePlayer; small?: boolean }) => {
   );
 };
 
-/** A sealed case door: vents over a dark interior (no silhouette: the choice is blind), the number plate, a handle */
+/** A sealed case door: vents over a dark interior (no silhouette: the player stays hidden until a reveal), the number plate, a handle */
 const Door = ({ no, tag, doorRef }: { no: number; tag?: ReactNode; doorRef?: Ref<HTMLSpanElement> }) => (
   <span ref={doorRef} className="wr-door" aria-hidden="true">
     <span className="wr-window" />
@@ -333,6 +333,47 @@ const RevealStage = ({ l, kind, verdict, line, won, onDone }: { l: Locker; kind:
   );
 };
 
+/** A sealed case and its scouting report (the player stays hidden) */
+const CaseFacts = ({ l, label, className, lit }: { l: Locker; label: string; className?: string; lit?: boolean }) => (
+  <div className={cn('wr-side', className)}>
+    <span className={cn('wr-minicase', lit && 'lit')}>
+      <b>{pad2(l.no)}</b>
+      <i>{label}</i>
+    </span>
+    <ul className="wr-facts" aria-label={`Case ${l.no} scouting report`}>
+      {l.bullets.map((b) => (
+        <li key={b.id}>{b.text}</li>
+      ))}
+    </ul>
+  </div>
+);
+
+/** Your case's report: on claiming it, or a tap on it later; slides down on close */
+const ReportSheet = ({ l, claimed, onClose }: { l: Locker; claimed: boolean; onClose: () => void }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const close = () => {
+    const el = ref.current;
+    if (!el || reducedMotion()) return onClose();
+    const a = el.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(110%)', opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
+    a.onfinish = () => startTransition(onClose);
+  };
+  return (
+    <div ref={ref} className="wr-sheet report">
+      <header className="wr-sheet-head">
+        <span>{claimed ? `Case ${pad2(l.no)} claimed · scouting report` : `Your case ${pad2(l.no)} · scouting report`}</span>
+      </header>
+      <div className="wr-solo">
+        <CaseFacts l={l} label="Yours" />
+      </div>
+      <div className="wr-sheet-act one">
+        <ArcadeButton tone="go" onClick={close} autoFocus>
+          {claimed ? 'Start stealing' : 'Back to the board'}
+        </ArcadeButton>
+      </div>
+    </div>
+  );
+};
+
 /** The decision sheet sits on the page body (the arcade section is transformed, which would pin a fixed sheet to it). */
 const Portal = ({ children }: { children: ReactNode }) => createPortal(<div className="arcade wr-portal">{children}</div>, document.body);
 
@@ -346,10 +387,13 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [best, setBest] = useState(() => loadGameStat(BEST_KEY, -1));
   const [confetti, setConfetti] = useState<number | false>(false);
+  // your case's scouting report, open over the wall (on claiming it, or a tap on it later)
+  const [view, setView] = useState<{ no: number; claimed: boolean } | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
 
   const deal = useCallback((b: Bank, kind: Board) => {
     setReveal(null);
+    setView(null);
     setGame({ id: Date.now(), board: dealBoard(b, 'scout', kind), mine: null, moves: [], opened: [], passed: [], looking: null, phase: 'pick' });
   }, []);
 
@@ -401,7 +445,15 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
   const tap = (l: Locker, el: HTMLElement) => {
     if (game.phase === 'pick') {
       rattle(el.querySelector('.wr-door'));
-      startTransition(() => setGame({ ...game, mine: l.no, phase: 'steal' }));
+      startTransition(() => {
+        setGame({ ...game, mine: l.no, phase: 'steal' });
+        setView({ no: l.no, claimed: true });
+      });
+      return;
+    }
+    if (game.phase === 'steal' && !reveal && l.no === game.mine) {
+      rattle(el.querySelector('.wr-door'));
+      startTransition(() => setView({ no: l.no, claimed: false }));
       return;
     }
     if (game.phase !== 'steal' || reveal || l.no === game.mine || opened.has(l.no) || game.passed.includes(l.no)) return;
@@ -492,7 +544,7 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
         id="warroom"
         steps={[
           <>Twelve sealed cases, each hiding a league player. Claim one.</>,
-          <>Three blind steals: tap another case, then swap (both stay sealed) or keep (it opens: the one you missed).</>,
+          <>Tap a case for its scouting report. Three steals: tap another case, then swap (both stay sealed) or keep (it opens: the one you missed).</>,
           <>After the third, your case opens. Beat everything you passed on.</>,
           <span className="wr-bankline">
             {bank.facts.length.toLocaleString('en-US')} scouting facts · {bank.templates} rules · {bank.pool.size.toLocaleString('en-US')} players
@@ -616,7 +668,7 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
       <ol className="wr-wall" aria-label="Cases">
         {game.board.map((l, i) => {
           const isOpen = opened.has(l.no);
-          const actionable = game.phase === 'pick' || (game.phase === 'steal' && !reveal && l.no !== game.mine && !isOpen && !game.passed.includes(l.no));
+          const actionable = game.phase === 'pick' || (game.phase === 'steal' && !reveal && !view && !isOpen && !game.passed.includes(l.no));
           return (
             <CaseCell
               key={`${game.id}-${l.no}`}
@@ -638,19 +690,13 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
             <div ref={sheetRef} className="wr-sheet">
               <header className="wr-sheet-head">
                 <span>
-                  Steal {game.moves.length + 1} of {CHANCES} · blind
+                  Steal {game.moves.length + 1} of {CHANCES} · scouting reports
                 </span>
               </header>
               <div className="wr-pair">
-                <span className="wr-minicase big a">
-                  <b>{pad2(mineL.no)}</b>
-                  <i>Yours</i>
-                </span>
+                <CaseFacts l={mineL} label="Yours" className="a" />
                 <span className="wr-vs">or</span>
-                <span className="wr-minicase big b lit">
-                  <b>{pad2(lookL.no)}</b>
-                  <i>Steal</i>
-                </span>
+                <CaseFacts l={lookL} label="Steal" className="b" lit />
               </div>
               <div className="wr-sheet-act">
                 <ArcadeButton tone="sky" onClick={() => decide('swap')}>
@@ -661,6 +707,18 @@ const WarRoom = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map<strin
                 </ArcadeButton>
               </div>
             </div>
+          </div>
+        </Portal>
+      )}
+
+      {view && byNo(view.no) && game.phase !== 'decide' && (
+        <Portal>
+          <div className="wr-sheet-wrap" role="dialog" aria-modal="false" aria-label="Your case">
+            <ReportSheet
+              l={byNo(view.no)!}
+              claimed={view.claimed}
+              onClose={() => setView(null)}
+            />
           </div>
         </Portal>
       )}
