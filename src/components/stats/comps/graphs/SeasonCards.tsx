@@ -179,7 +179,7 @@ const SeasonCard = ({ player, career, row, rank, thin, games, open, onToggle, to
                   <a href={gameHash(String(best.r.game ?? ''))} className="ss-link" onClick={(e) => !best.r.game && e.preventDefault()}>
                     {best.post ? best.round : `Week ${best.week}`} {best.home ? 'vs' : 'at'} {best.opp}
                   </a>{' '}
-                  · {best.win === true ? 'W' : best.win === false ? 'L' : 'T'} {best.pf}-{best.pa}
+                  · {best.live ? 'LIVE' : best.win === true ? 'W' : best.win === false ? 'L' : 'T'} {best.pf}-{best.pa}
                   {rule?.hasLine && <span className="ss-sub">{rule.line.slice(0, 4).map((c) => `${c.fmt ? c.fmt(best.r) : fmtFixed(c.get(best.r), 0)} ${c.label.toLowerCase()}`).join(' · ')} · {fmtDate(best.date)}</span>}
                 </Fact>
               )}

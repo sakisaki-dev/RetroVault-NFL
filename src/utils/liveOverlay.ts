@@ -51,6 +51,11 @@ export const overlayLog = (log: GameLog | null, key: string, layer: LiveLayer): 
     cols.push(k);
     games.forEach((r) => r.push(0));
   });
+  // a game still being played: its score is the score so far, not a result
+  if (mine.some(({ g }) => g.state === 'in') && !cols.includes('live')) {
+    cols.push('live');
+    games.forEach((r) => r.push(0));
+  }
   mine.forEach(({ g, p }) => {
     const [, , away, home] = g.gameId.split('_');
     const mineClub = p.side === 0 ? away : home;
@@ -59,6 +64,7 @@ export const overlayLog = (log: GameLog | null, key: string, layer: LiveLayer): 
     const fixed: Record<string, number | string | null> = {
       season: g.season, week: g.week, type: g.type, team: mineClub, opp: p.side === 0 ? home : away, game: g.gameId, date: g.date,
       home: p.side === 1 ? 1 : 0, pf: p.side === 0 ? g.awayScore : g.homeScore, pa: p.side === 0 ? g.homeScore : g.awayScore,
+      live: g.state === 'in' ? 1 : 0,
     };
     games.push(cols.map((c) => (c in fixed ? fixed[c] : NOT_STAT.has(c) ? null : c in s ? s[c] : null)));
   });

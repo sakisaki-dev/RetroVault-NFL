@@ -127,7 +127,7 @@ const Tile = ({ p, headline, note, onPlayer }: { p: Player; headline?: Headline;
   const bars = rows.map((r) => bar(p.position, r));
   const top = Math.max(1, ...bars);
   const num = numberFor(p);
-  const result = last ? (n(last, 'pf') > n(last, 'pa') ? 'W' : n(last, 'pf') < n(last, 'pa') ? 'L' : 'T') : '';
+  const result = last && last.live === 1 ? 'LIVE' : last ? (n(last, 'pf') > n(last, 'pa') ? 'W' : n(last, 'pf') < n(last, 'pa') ? 'L' : 'T') : '';
   return (
     <li>
       <button

@@ -28,8 +28,8 @@ const Logo = ({ abbr, size = 20 }: { abbr: string; size?: number }) => {
 };
 
 const Result = ({ g }: { g: Game }) => (
-  <span className={cn('gl-res', g.win === true ? 'gl-res--w' : g.win === false ? 'gl-res--l' : 'gl-res--t')}>
-    <b>{g.win === true ? 'W' : g.win === false ? 'L' : 'T'}</b> {g.pf}-{g.pa}
+  <span className={cn('gl-res', g.live ? 'gl-res--t' : g.win === true ? 'gl-res--w' : g.win === false ? 'gl-res--l' : 'gl-res--t')}>
+    <b>{g.live ? 'LIVE' : g.win === true ? 'W' : g.win === false ? 'L' : 'T'}</b> {g.pf}-{g.pa}
   </span>
 );
 
@@ -95,7 +95,7 @@ const DdGameLog = ({ player, header }: { player: Player; /** the live-season hea
   const record = useMemo(() => {
     const w = games.filter((g) => g.win === true).length;
     const l = games.filter((g) => g.win === false).length;
-    return { w, l, t: games.length - w - l };
+    return { w, l, t: games.filter((g) => g.win === null && !g.live).length };
   }, [games]);
 
   if (log === undefined) return <div className="gl space-y-3">{header}<PixelLoader what="the game log" minHeight={260} /></div>;
@@ -127,7 +127,7 @@ const DdGameLog = ({ player, header }: { player: Player; /** the live-season hea
     split === 'ha'
       ? groupBy((g) => ({ id: g.home ? 'h' : 'a', label: g.home ? 'Home' : 'Away', ord: g.home ? 0 : 1 }))
       : split === 'wl'
-        ? groupBy((g) => (g.win === null ? null : { id: g.win ? 'w' : 'l', label: g.win ? 'In wins' : 'In losses', ord: g.win ? 0 : 1 }))
+        ? groupBy((g) => (g.win === null || g.live ? null : { id: g.win ? 'w' : 'l', label: g.win ? 'In wins' : 'In losses', ord: g.win ? 0 : 1 }))
         : split === 'opp'
           ? groupBy((g) => ({ id: abbrOf(g.opp), label: teamOf(g.opp)?.name ?? g.opp, ord: 0, abbr: g.opp }))
           : groupBy((g) => ({ id: String(g.month), label: MONTHS[g.month], ord: (g.month + 3) % 12 }));
@@ -294,7 +294,7 @@ const DdGameLog = ({ player, header }: { player: Player; /** the live-season hea
                       type="button"
                       className={cn('gl-bar', g.win === true ? 'gl-bar--w' : g.win === false ? 'gl-bar--l' : 'gl-bar--t', g.post && 'gl-bar--post', shown?.i === g.i && 'is-sel', !reduced && 'gl-bar--anim')}
                       style={{ height: `${h}%`, animationDelay: `${k * 18}ms` }}
-                      aria-label={`${g.post ? g.round : `Week ${g.week}`}, ${g.home ? 'vs' : 'at'} ${abbrOf(g.opp)}, ${g.win === true ? 'win' : g.win === false ? 'loss' : 'tie'} ${g.pf} to ${g.pa}, ${rule.keyLabel} ${fmtN(g.key)}`}
+                      aria-label={`${g.post ? g.round : `Week ${g.week}`}, ${g.home ? 'vs' : 'at'} ${abbrOf(g.opp)}, ${g.live ? 'in progress' : g.win === true ? 'win' : g.win === false ? 'loss' : 'tie'} ${g.pf} to ${g.pa}, ${rule.keyLabel} ${fmtN(g.key)}`}
                       onMouseEnter={() => setSel(g.i)}
                       onFocus={() => setSel(g.i)}
                       onClick={() => setSel(g.i)}

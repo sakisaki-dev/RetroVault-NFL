@@ -7,6 +7,8 @@ import { kickPoints, rowFg } from '@/utils/kicking';
 /** Everything the Game log section computes from a per-player log: one parsed game, position rules, splits, streaks, consistency. */
 export interface Game {
   i: number;
+  /** still being played (the live layer): pf/pa are the score so far and win is null */
+  live: boolean;
   season: number;
   week: number;
   post: boolean;
@@ -189,9 +191,10 @@ export const parseGames = (log: GameLog | null | undefined, pos: Position): Game
     const pa = num(r, 'pa');
     const date = String(r.date ?? '');
     const score = scoreOf(pos, r);
+    const live = r.live === 1;
     return {
       i, season, week, post: r.type === 'POST', round: r.type === 'POST' ? roundOf(week) : '', team: String(r.team ?? ''), opp: String(r.opp ?? ''), date,
-      month: Number(date.slice(5, 7)) || 0, home: r.home === 1, pf, pa, win: pf === pa ? null : pf > pa, r,
+      month: Number(date.slice(5, 7)) || 0, home: r.home === 1, pf, pa, live, win: live || pf === pa ? null : pf > pa, r,
       key: pos === 'OL' ? pf : score, score: pos === 'OL' ? pf : score,
     };
   });
