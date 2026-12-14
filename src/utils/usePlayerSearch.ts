@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import type { Player } from '@/types/player';
-import { buildSearchIndex, keyOfPlayer, pooledIndex, readRecent, searchPlayers } from '@/utils/playerSearch';
+import { buildSearchIndex, type SearchIndex, keyOfPlayer, pooledIndex, readRecent, searchPlayers } from '@/utils/playerSearch';
 import { usePlayerExtras } from '@/utils/playerExtras';
 import { useGamePool, useOfficialOvr } from '@/utils/useOfficialOvr';
 
@@ -15,30 +15,34 @@ import { useGamePool, useOfficialOvr } from '@/utils/useOfficialOvr';
  *   const s = usePlayerSearch(players, { pos });
  *   <CommandInput value={s.query} onValueChange={s.setQuery} />   s.rows, s.more, s.recent, s.featured
  */
+const EMPTY_INDEX: SearchIndex = { entries: [], byKey: new Map() };
 export const SEARCH_LIMIT = 24;
 export const FEATURED_LIMIT = 24;
 
 export const usePlayerSearch = (
   players: Player[],
-  opts: { pos?: string; limit?: number; featuredLimit?: number; ovr?: Map<string, number> } = {},
+  opts: { pos?: string; limit?: number; featuredLimit?: number; ovr?: Map<string, number>; enabled?: boolean } = {},
 ) => {
-  const { pos = 'ALL', limit = SEARCH_LIMIT, featuredLimit = FEATURED_LIMIT } = opts;
+  const { pos = 'ALL', limit = SEARCH_LIMIT, featuredLimit = FEATURED_LIMIT, enabled = true } = opts;
   const shownOvr = useOfficialOvr();
   const ovr = opts.ovr ?? shownOvr;
   const extras = usePlayerExtras();
   const [query, setQuery] = useState('');
   const deferred = useDeferredValue(query);
-  const index = useMemo(() => buildSearchIndex(players, { ovr, formerNames: extras.formerNames }), [players, ovr, extras]);
+  // enabled=false (a picker that is closed): nothing is built or sorted. The Team Lab mounts 22 pickers, each over its own
+  // pool (a new array every render), and each built a whole index and sorted its pool on every render
+  const index = useMemo(() => (enabled ? buildSearchIndex(players, { ovr, formerNames: extras.formerNames }) : EMPTY_INDEX), [enabled, players, ovr, extras]);
   const inPos = (p: Player) => pos === 'ALL' || p.position === pos;
 
   const featured = useMemo(() => {
+    if (!enabled) return [];
     const rank = (p: Player) => ovr.get(keyOfPlayer(p)) ?? 0;
     return players
       .filter(inPos)
       .sort((a, b) => rank(b) - rank(a) || (b.careerLegacy || 0) - (a.careerLegacy || 0) || a.name.localeCompare(b.name))
       .slice(0, featuredLimit);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [players, ovr, pos, featuredLimit]);
+  }, [enabled, players, ovr, pos, featuredLimit]);
 
   const recent = useMemo(
     () => (deferred.trim() ? [] : readRecent().map((k) => index.byKey.get(k)?.p).filter((p): p is Player => !!p && inPos(p))),

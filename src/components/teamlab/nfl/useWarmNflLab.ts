@@ -2,6 +2,14 @@ import { useEffect } from 'react';
 import { useLeague } from '@/context/LeagueContext';
 import { useGamePool } from '@/utils/useOfficialOvr';
 import { IS_NFL } from '@/config/edition';
+import { jerseyIndexFor } from '@/utils/jerseys';
+import { usePlayerExtras } from '@/utils/playerExtras';
+
+const idle = (cb: () => void) => {
+  const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+  if (w.requestIdleCallback) w.requestIdleCallback(cb, { timeout: 3000 });
+  else window.setTimeout(cb, 600);
+};
 
 /**
  * Builds the profiles Fantasy, Team Lab and live games share (useNflLab.ts) in an idle slot once the league is in, so
@@ -9,7 +17,8 @@ import { IS_NFL } from '@/config/edition';
  * it stays out of the first-load bundle.
  */
 export const useWarmNflLab = () => {
-  const { careerData, getAllPlayers } = useLeague();
+  const { careerData, getAllPlayers, dataVersion } = useLeague();
+  const extras = usePlayerExtras();
   const { ovrMap, careerOvrMap, seasonOvr, loaded } = useGamePool();
   useEffect(() => {
     if (!IS_NFL || !careerData || !loaded || ovrMap.size === 0) return;
@@ -18,6 +27,9 @@ export const useWarmNflLab = () => {
       void import('@/components/teamlab/nfl/useNflLab').then((m) => {
         const league = getAllPlayers();
         if (live && league.length) m.warmNflCtx(league, ovrMap, careerOvrMap, seasonOvr?.ovr);
+        // the jersey index (a sort over 10,000 players) is the next stall in the lab's first open: its own idle slot
+        if (live) idle(() => live && jerseyIndexFor(getAllPlayers, dataVersion, extras));
+        if (live && league.length) void m.warmNflBench(league, ovrMap, careerOvrMap, seasonOvr?.ovr, (cb) => idle(() => live && cb()));
       });
     const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (h: number) => void };
     if (w.requestIdleCallback) {
@@ -32,5 +44,5 @@ export const useWarmNflLab = () => {
       live = false;
       window.clearTimeout(t);
     };
-  }, [careerData, loaded, getAllPlayers, ovrMap, careerOvrMap, seasonOvr]);
+  }, [careerData, loaded, getAllPlayers, dataVersion, extras, ovrMap, careerOvrMap, seasonOvr]);
 };

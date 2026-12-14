@@ -5,7 +5,7 @@ import { peekProps } from '@/components/peek/peekProps';
 import type { Player } from '@/types/player';
 import type { PlayerProfile } from '@/utils/teamLab';
 import type { InjuryCode } from '@/utils/injuries';
-import { activeSlots, clubAbbr, filledN, type NLineup, type NflCtx } from '@/utils/nflLab';
+import { activeSlots, clubPosPool, filledN, type NLineup, type NflCtx } from '@/utils/nflLab';
 import { GradeChip } from '../parts';
 
 const INJ_TEXT: Record<InjuryCode, string> = { IR: 'IR', Out: 'Out', Doubtful: 'Dbt', Questionable: 'Q' };
@@ -70,11 +70,13 @@ export const SlotRow = ({
 export const NflDepthChart = ({ ctx, lineup, onSlot, onOpen, club, injured }: { onOpen?: (key: string) => void; ctx: NflCtx; lineup: NLineup; onSlot: (id: string, key: string) => void; club: string; injured: Map<string, InjuryCode> }) => {
   const slots = activeSlots(lineup);
   const used = useMemo(() => new Set(Object.values(lineup.s).filter(Boolean)), [lineup]);
-  const poolFor = (positions: string[], value: string) =>
-    positions
-      .flatMap((pos) => ctx.byPos.get(pos as never) ?? [])
-      .filter((p) => (!used.has(p.key) || p.key === value) && (!club || clubAbbr(p) === club || p.key === value))
-      .map((p) => p.player);
+  const poolFor = (positions: string[], value: string) => {
+    const pool = positions.flatMap((pos) => (club ? clubPosPool(ctx, club, pos) : ctx.byPos.get(pos as never) ?? []));
+    // the slot's own player stays listed even when he is not from the club
+    const mine = club && value ? ctx.profiles.get(value) : undefined;
+    if (mine && positions.includes(mine.position) && !pool.includes(mine)) pool.push(mine);
+    return pool.filter((p) => !used.has(p.key) || p.key === value).map((p) => p.player);
+  };
   const group = (side: 'offense' | 'defense') => (
     <ul className="lab-rows">
       {slots

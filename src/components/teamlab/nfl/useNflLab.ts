@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLeague } from '@/context/LeagueContext';
 import { useGamePool } from '@/utils/useOfficialOvr';
 import { useInjuryList, type InjuryCode } from '@/utils/injuries';
-import { useNflLabData, type DepthFile } from '@/utils/nflLabData';
-import { createNflCtx, withStarters, type NLineup, type NflCtx } from '@/utils/nflLab';
+import { loadNflLabData, useNflLabData, type DepthFile } from '@/utils/nflLabData';
+import { createNflCtx, warmBench, withStarters, type NLineup, type NflCtx } from '@/utils/nflLab';
 import { buildSched, type FLineup, type Scoring, type ScoringId } from '@/utils/nflFantasy';
 import { NFL_TEAMS } from '@/utils/nflTeams';
 import type { Player } from '@/types/player';
@@ -28,6 +28,22 @@ const sharedStarters = (base: NflCtx, depth: DepthFile): NflCtx => {
 
 /** Warm-up entry (useWarmNflLab.ts loads this module lazily and calls it in an idle slot). */
 export const warmNflCtx = sharedCtx;
+
+/**
+ * The rest of the lab's first open, in idle slots (`idle` schedules one): the depth charts and numbers (shared with the lab's
+ * own load), the starters' profiles, and the two bases' 500-lineup benchmarks (4-3 and 3-4, 11 personnel, the default rating
+ * source) that the first scouting report waited on (~0.4 s of the lab's first open on a phone).
+ */
+export const warmNflBench = (league: Player[], ovr: Map<string, number>, car: Map<string, number>, szn: Record<string, number> | undefined, idle: (cb: () => void) => void) =>
+  loadNflLabData().then((d) => {
+    if (!d.depth) return;
+    const depth = d.depth;
+    idle(() => {
+      const ctx = sharedStarters(sharedCtx(league, ovr, car, szn), depth);
+      warmBench(ctx, '11', '4-3');
+      idle(() => warmBench(ctx, '11', '3-4'));
+    });
+  });
 
 /** Everything the NFL Team Lab reads: the profiles, the real data files, the injuries and the schedule. */
 export const useNflLab = () => {

@@ -265,10 +265,19 @@ export const usePlayerExtras = (): IndexedExtras => {
         return history?.franchises ?? NO_FRANCHISES;
       },
     });
+    CORE_OF.set(view, core);
     return view;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [core, historyIn]);
 };
+
+/**
+ * Every usePlayerExtras() caller gets its own view object over the same loaded file, so views never compare equal across
+ * components. A cache keyed on the view rebuilt per caller (the jersey index, a sort over the whole league, ran once per
+ * picker: 22 times on the Team Lab). This is the loaded file itself, the same object for every caller.
+ */
+const CORE_OF = new WeakMap<object, IndexedExtras>();
+export const extrasCoreOf = (view: IndexedExtras): IndexedExtras => CORE_OF.get(view) ?? view;
 
 /** A player's reconstructed stints, or undefined when none are on file. */
 export const getStints = (extras: IndexedExtras, playerName: string): PlayerStints | undefined => extras.stints[normalizeName(playerName)];

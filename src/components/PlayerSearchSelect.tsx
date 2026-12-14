@@ -130,18 +130,19 @@ const PlayerSearchSelect = ({
   const { numberFor } = useJerseyNumbers();
   const ovrMap = useOfficialOvr();
 
-  const search = usePlayerSearch(players, { pos, ovr: ovrMap });
+  const phone = usePhone();
+  // Only an open desktop picker searches (the phone's sheet builds its own): a Team Lab page mounts 22 of these
+  const search = usePlayerSearch(players, { pos, ovr: ovrMap, enabled: open && !phone });
 
   const selectedPlayer = value ? players.find((p) => playerKey(p) === value) ?? null : null;
 
   // The position chips: only positions present in the list
   const groups = useMemo(() => POSITION_ORDER.filter((k) => players.some((p) => p.position === k)).map((k) => ({ pos: k })), [players]);
-  const phone = usePhone();
   const suggestions = useMemo((): SheetGroup[] | undefined => {
-    if (!phone || !showOvr) return undefined;
+    if (!phone || !showOvr || !open) return undefined;
     const ovrOf = (p: Player) => ovrMap.get(playerKey(p)) ?? 0;
     return [{ id: 'top', label: 'Top rated', players: [...players].sort((a, b) => ovrOf(b) - ovrOf(a)).slice(0, 12) }];
-  }, [phone, showOvr, players, ovrMap]);
+  }, [phone, showOvr, open, players, ovrMap]);
 
   const trigger = (
     <Button

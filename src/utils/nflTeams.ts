@@ -149,8 +149,19 @@ const lookupCache = new Map<string, NFLTeam | null>();
  * Short strings are never substring-matched, so "CHI" can no longer resolve to the Chiefs
  * and "PHI" can no longer resolve to the Dolphins.
  */
+// Keyed on the string as given: players share ~35 club strings, and the regex normalize below ran once per call
+// (320,000 calls to score the 32 clubs' lineups on the NFL Team Lab)
+const rawCache = new Map<string, NFLTeam | null>();
 export const findNFLTeam = (teamName?: string | null): NFLTeam | null => {
   if (!teamName) return null;
+  const hit = rawCache.get(teamName);
+  if (hit !== undefined) return hit;
+  const found = findNFLTeamUncached(teamName);
+  rawCache.set(teamName, found);
+  return found;
+};
+
+const findNFLTeamUncached = (teamName: string): NFLTeam | null => {
   const normalized = normalize(teamName);
   if (!normalized) return null;
 

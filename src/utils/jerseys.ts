@@ -5,7 +5,7 @@ import { useLeague } from '@/context/LeagueContext';
 import { isHallOfFamer } from '@/config/stats';
 import { JERSEY_OVERRIDES, LEGEND_NUMBERS, RETIRED_OVERRIDES, type RetiredNumberEntry } from '@/config/jerseys';
 import { findNFLTeam, getNFLTeamById } from './nflTeams';
-import { retiringClubsOf, usePlayerExtras, type IndexedExtras } from './playerExtras';
+import { extrasCoreOf, retiringClubsOf, usePlayerExtras, type IndexedExtras } from './playerExtras';
 
 /**
  * Jersey numbers.
@@ -316,6 +316,25 @@ export const getRetiredNumbers = (team: string | null | undefined, players: Jers
 // One shared index per league load, so every table cell can call the hook cheaply.
 let cached: { source: unknown; version: number; extras: IndexedExtras; index: JerseyIndex } | null = null;
 
+/** The shared index for one league load (built once; the hook and the idle warm-up below both go through it). */
+export const jerseyIndexFor = (getAllPlayers: () => Player[], dataVersion: number, extras: IndexedExtras): JerseyIndex => {
+  if (cached && cached.source === getAllPlayers && cached.version === dataVersion && extrasCoreOf(cached.extras) === extrasCoreOf(extras)) return cached.index;
+  const homes = withHomeClubs(getAllPlayers(), extras);
+  // NFL edition: a real number overwrites the generated one below, so only the players WITHOUT a real number (and Hall
+  // of Famers, whose retired number comes out of the index) are assigned: at 10,000 players the hash-shuffled
+  // assignment for everyone was most of the jersey index's cost
+  const real = IS_NFL ? extras?.realNumbers : undefined;
+  const need = real ? homes.players.filter((p) => real[jerseyKey(p)] === undefined || isHallOfFamer({ careerLegacy: p.careerLegacy ?? 0, inducted: p.inducted })) : homes.players;
+  const built = buildJerseyIndexWithAlso(need, homes.also);
+  if (IS_NFL && extras?.realNumbers) {
+    const numbers = new Map(built.numbers);
+    Object.entries(extras.realNumbers).forEach(([k, n]) => numbers.set(k, n));
+    built.numbers = numbers;
+  }
+  cached = { source: getAllPlayers, version: dataVersion, extras, index: built };
+  return built;
+};
+
 /**
  * Jersey numbers for the current league. Recomputes when the league data changes.
  *
@@ -328,23 +347,7 @@ export const useJerseyNumbers = () => {
   const { getAllPlayers, dataVersion } = useLeague();
   const extras = usePlayerExtras();
 
-  const index = useMemo(() => {
-    if (cached && cached.source === getAllPlayers && cached.version === dataVersion && cached.extras === extras) return cached.index;
-    const homes = withHomeClubs(getAllPlayers(), extras);
-    // NFL edition: a real number overwrites the generated one below, so only the players WITHOUT a real number (and Hall
-    // of Famers, whose retired number comes out of the index) are assigned: at 10,000 players the hash-shuffled
-    // assignment for everyone was most of the jersey index's cost
-    const real = IS_NFL ? extras?.realNumbers : undefined;
-    const need = real ? homes.players.filter((p) => real[jerseyKey(p)] === undefined || isHallOfFamer({ careerLegacy: p.careerLegacy ?? 0, inducted: p.inducted })) : homes.players;
-    const built = buildJerseyIndexWithAlso(need, homes.also);
-    if (IS_NFL && extras?.realNumbers) {
-      const numbers = new Map(built.numbers);
-      Object.entries(extras.realNumbers).forEach(([k, n]) => numbers.set(k, n));
-      built.numbers = numbers;
-    }
-    cached = { source: getAllPlayers, version: dataVersion, extras, index: built };
-    return built;
-  }, [getAllPlayers, dataVersion, extras]);
+  const index = useMemo(() => jerseyIndexFor(getAllPlayers, dataVersion, extras), [getAllPlayers, dataVersion, extras]);
 
   const numberFor = useCallback(
     (p: Pick<Player, 'name' | 'position'> & { isRealLegend?: boolean }): number =>

@@ -244,6 +244,35 @@ const fits = (ctx: NflCtx, key: string, slot: NSlot) => {
   return !!p && slot.positions.includes(p.position);
 };
 
+// Each club's profiles, grouped once per context (loadClub ran a club test over all ~10,000 profiles for each of the 32 clubs
+// when the report scored the league; order within a club is the profile order, as before)
+const clubPools = new WeakMap<NflCtx, Map<string, PlayerProfile[]>>();
+const clubPoolOf = (ctx: NflCtx, abbr: string): PlayerProfile[] => {
+  let m = clubPools.get(ctx);
+  if (!m) {
+    m = new Map();
+    for (const p of ctx.profiles.values()) {
+      const a = clubAbbr(p);
+      const l = m.get(a);
+      if (l) l.push(p);
+      else m.set(a, [p]);
+    }
+    clubPools.set(ctx, m);
+  }
+  return m.get(abbr) ?? [];
+};
+
+/** One club's profiles at one position, in the context's own order for that position (memoised per context: the depth chart asked for it on every render) */
+const clubPosPools = new WeakMap<NflCtx, Map<string, PlayerProfile[]>>();
+export const clubPosPool = (ctx: NflCtx, abbr: string, pos: string): PlayerProfile[] => {
+  let m = clubPosPools.get(ctx);
+  if (!m) clubPosPools.set(ctx, (m = new Map()));
+  const k = `${abbr}|${pos}`;
+  let l = m.get(k);
+  if (!l) m.set(k, (l = (ctx.byPos.get(pos as never) ?? []).filter((p) => clubAbbr(p) === abbr)));
+  return l;
+};
+
 /** A club's real current starters in the formation: the depth chart, injured players (IR, Out, Doubtful) stepping aside. */
 export const loadClub = (ctx: NflCtx, depth: DepthFile, abbr: string, off: OffForm, def: DefForm | null, injured: Map<string, InjuryCode>): Loaded | null => {
   const dc = depth.clubs[abbr];
@@ -253,7 +282,7 @@ export const loadClub = (ctx: NflCtx, depth: DepthFile, abbr: string, off: OffFo
   const used = new Set<string>();
   const skipped: Skipped[] = [];
   const filled: string[] = [];
-  const clubPool = [...ctx.profiles.values()].filter((p) => clubAbbr(p) === abbr);
+  const clubPool = clubPoolOf(ctx, abbr);
   const ranked = (list: string[]) => list.filter((k) => ctx.profiles.has(k));
   const offOrder = ['qb', ...OL5, 'te1', 'te2', 'rb1', 'rb2', 'wr1', 'wr2', 'wr3'].filter((id) => OFF_SLOTS[off].includes(id));
   const baseChart = Object.values(dc.d).flat();
@@ -416,6 +445,9 @@ const benchFor = (ctx: NflCtx, off: OffForm, def: DefForm, src: RatingSource): B
   ctx.benchCache.set(k, b);
   return b;
 };
+
+/** Idle warm-up: builds one formation's 500-lineup benchmark (what the first report waits on) so the lab's first open finds it. */
+export const warmBench = (ctx: NflCtx, off: OffForm, def: DefForm, src: RatingSource = 'szn'): void => void benchFor(ctx, off, def, src);
 
 const spOf = (ctx: NflCtx, l: NLineup): SP | null => {
   const sp: SP = {};
