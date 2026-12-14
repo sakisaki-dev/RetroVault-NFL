@@ -412,12 +412,20 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
   const signal = (kind: 'first' | 'incomplete' | 'touchdown' | 'short', call: string) => {
     if (callRef.current) callRef.current.textContent = call;
     const el = refRef.current;
+    const long = kind === 'touchdown';
+    // he stands on the sideline all game: a hop into the signal, his call on a plate beside him
     void play(el, [
-      { transform: 'translateY(16px) scale(0.8)', opacity: 0 },
-      { transform: 'translateY(0px) scale(1)', opacity: 1, offset: 0.14 },
-      { transform: 'translateY(0px) scale(1)', opacity: 1, offset: 0.86 },
-      { transform: 'translateY(6px) scale(0.95)', opacity: 0 },
-    ], { duration: kind === 'touchdown' ? 1900 : 1300, easing: 'ease-out' });
+      { transform: 'translateY(0px)' },
+      { transform: 'translateY(-6px)', offset: 0.12 },
+      { transform: 'translateY(0px)', offset: 0.24 },
+      { transform: 'translateY(0px)' },
+    ], { duration: long ? 1700 : 1150, easing: 'ease-out' });
+    void play(callRef.current, [
+      { transform: 'translateX(10px)', opacity: 0 },
+      { transform: 'translateX(0px)', opacity: 1, offset: 0.14 },
+      { transform: 'translateX(0px)', opacity: 1, offset: 0.86 },
+      { transform: 'translateX(0px)', opacity: 0 },
+    ], { duration: long ? 1900 : 1400, easing: 'ease-out' });
     const l = el?.querySelector('.fd-ref-arm.l');
     const r = el?.querySelector('.fd-ref-arm.r');
     const arms = REF_SIGNALS[kind];
@@ -454,7 +462,7 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
       { transform: 'translate(-50%, -50%) scale(0.95) rotate(-8deg)', opacity: 1, offset: 0.16 },
       { transform: 'translate(-50%, -50%) scale(1) rotate(-8deg)', opacity: 1, offset: 0.8 },
       { transform: 'translate(-50%, -50%) scale(1) rotate(-8deg)', opacity: 0 },
-    ], { duration: 1300, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    ], { duration: 1000, easing: 'cubic-bezier(.2,.8,.3,1)' });
   };
 
   /** The penalty flag: thrown high, it drops with weight, bounces once and lies there. */
@@ -487,8 +495,8 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
       { transform: 'translateX(0%) skewX(-12deg)', opacity: 1, offset: 0.2 },
       { transform: 'translateX(0%) skewX(-12deg)', opacity: 1, offset: 0.82 },
       { transform: 'translateX(105%) skewX(-12deg)', opacity: 1 },
-    ], { duration: 2200, easing: 'cubic-bezier(.3,.8,.3,1)' });
-    void play(tdRef.current?.querySelector('.fd-td-word'), [{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(0.6)', opacity: 0, offset: 0.1 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.2 }, { transform: 'scale(1)', opacity: 1, offset: 0.28 }, { transform: 'scale(1)', opacity: 1 }], { duration: 2200, easing: 'ease-out' });
+    ], { duration: 1500, easing: 'cubic-bezier(.3,.8,.3,1)' });
+    void play(tdRef.current?.querySelector('.fd-td-word'), [{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(0.6)', opacity: 0, offset: 0.1 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.2 }, { transform: 'scale(1)', opacity: 1, offset: 0.28 }, { transform: 'scale(1)', opacity: 1 }], { duration: 1500, easing: 'ease-out' });
     const ez: Keyframe[] = [];
     for (let i = 0; i < 5; i++) ez.push({ opacity: 1 }, { opacity: 0.35 });
     ez.push({ opacity: 1 });
@@ -683,6 +691,14 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
           </span>
         </div>
 
+        {/* the sideline: the referee stands here, never over a player, and signals each call */}
+        <div className="fd-sideline" aria-hidden="true">
+          <span className="fd-ref-call" ref={callRef} />
+          <div className="fd-ref" ref={refRef}>
+            <RefIcon />
+          </div>
+        </div>
+
         <div ref={fieldRef} className={cn('fd-field', art.turf && 'has-art')} style={art.turf ? { backgroundImage: `url(${art.turf})` } : undefined}>
           {/* the beat layer: everything a snap draws on the line of scrimmage (moved there before each play) */}
           <div className="fd-beat" ref={beatRef} aria-hidden="true">
@@ -699,10 +715,6 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
               <FlagIcon />
             </span>
             <span className="fd-stamp" ref={stampRef} />
-            <div className="fd-ref" ref={refRef}>
-              <RefIcon />
-              <span className="fd-ref-call" ref={callRef} />
-            </div>
             <div className="fd-td" ref={tdRef} style={tintTeam ? ({ '--c1': `hsl(${tintTeam.primaryColor})`, '--c2': `hsl(${tintTeam.secondaryColor})` } as CSSProperties) : undefined}>
               {tintTeam && <img src={tintTeam.logoUrl} alt="" className="fd-td-logo" />}
               <b className="fd-td-word">Touchdown</b>

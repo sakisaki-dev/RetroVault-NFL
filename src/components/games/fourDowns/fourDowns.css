@@ -227,13 +227,14 @@
 .arcade .fd-flag { position: absolute; left: calc(50% - 22px); top: -30px; opacity: 0; filter: drop-shadow(0 8px 4px #0009); }
 .arcade .fd-stamp { position: absolute; left: 50%; top: 0; padding: 3px 12px; border: 3px solid currentColor; border-radius: 6px; background: #05070fe0; font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 28px; line-height: 1; text-transform: uppercase; white-space: nowrap; opacity: 0; color: #ffc83d; }
 .arcade .fd-stamp[data-tone='bad'] { color: #ff4f61; }
-.arcade .fd-ref { position: absolute; right: 2px; top: 6px; display: flex; flex-direction: column; align-items: center; opacity: 0; }
-.arcade .fd-ref-svg { filter: drop-shadow(0 4px 0 #0007); }
+.arcade .fd-sideline { position: relative; z-index: 3; display: flex; align-items: flex-end; justify-content: flex-end; gap: 8px; height: 40px; margin: 4px 2px 0; padding: 0 10px; border-radius: 5px; background: linear-gradient(180deg, #13361d 0%, #1b5f29 78%, #f1f4ff 78%, #f1f4ff 84%, #1b5f29 84%); box-shadow: 0 0 0 2px #000, inset 0 0 0 1px #ffffff22; }
+.arcade .fd-ref { flex: none; display: block; line-height: 0; }
+.arcade .fd-ref-svg { width: 24px; height: 36px; filter: drop-shadow(0 3px 0 #0007); }
 .arcade .fd-ref-arm { transform-box: fill-box; transform-origin: 50% 0%; }
-.arcade .fd-ref-call { margin-top: 2px; padding: 2px 6px; border-radius: 3px; background: #05070fe6; box-shadow: 0 0 0 1px #ffffff33; font-family: var(--f-pixel); font-size: 8px; text-transform: uppercase; color: #f1f4ff; white-space: nowrap; }
+.arcade .fd-ref-call { align-self: center; opacity: 0; padding: 2px 6px; border-radius: 3px; background: #05070fe6; box-shadow: 0 0 0 1px #ffffff33; font-family: var(--f-pixel); font-size: 8px; text-transform: uppercase; color: #f1f4ff; white-space: nowrap; }
 .arcade .fd-td { position: absolute; left: -10%; right: -10%; top: -50px; height: 100px; display: flex; align-items: center; justify-content: center; gap: 12px; opacity: 0; transform: translateX(-120%); background: linear-gradient(90deg, var(--c1, #ffc83d), var(--c2, #ff8a3d)); box-shadow: 0 0 0 3px #000, 0 0 40px #ffc83d88; }
 .arcade .fd-td-logo { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(2px 3px 0 #0008); }
 .arcade .fd-td-word { font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: clamp(38px, 11vw, 64px); line-height: 1; text-transform: uppercase; color: #fff; text-shadow: 3px 3px 0 #000b; }
 .arcade .fd-ball { position: absolute; z-index: 7; left: 0; top: 0; opacity: 0; pointer-events: none; filter: drop-shadow(0 6px 3px #0008); }
 .arcade .fd-ticker { display: block; }
-@media (min-width: 720px) { .arcade .fd-ref { right: 12px; } .arcade .fd-ref-svg { width: 64px; height: 96px; } }
+@media (min-width: 720px) { .arcade .fd-sideline { height: 48px; } .arcade .fd-ref-svg { width: 30px; height: 45px; } .arcade .fd-ref-call { font-size: 10px; } }
