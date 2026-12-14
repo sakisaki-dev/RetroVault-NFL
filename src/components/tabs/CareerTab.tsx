@@ -20,6 +20,15 @@ import { reducedMotion } from '@/utils/motion';
 import { usePhone } from '@/hooks/usePhone';
 import { cn } from '@/lib/utils';
 
+// The record book's top 10 per board, built once per league load: every visit to Stats re-sorted every board (~100 ms on a phone)
+const TOP_BOOKS = new WeakMap<object, ReturnType<typeof buildRecordBook>>();
+const topBook = (data: Parameters<typeof buildRecordBook>[0]) => {
+  if (!data) return buildRecordBook(data, 10);
+  let b = TOP_BOOKS.get(data);
+  if (!b) TOP_BOOKS.set(data, (b = buildRecordBook(data, 10)));
+  return b;
+};
+
 /**
  * In-page jumps on the Players sub-tab (each is linkable: #stats/players/<id>), in the page's top-to-bottom order so
  * the phone chip row's highlight moves steadily left to right while scrolling.
@@ -139,7 +148,7 @@ const CareerTab = () => {
   const phone = usePhone();
   const autoReveal = useAutoReveal<HTMLDivElement>();
 
-  const book = useMemo(() => buildRecordBook(careerData, 10), [careerData]);
+  const book = useMemo(() => topBook(careerData), [careerData]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const players = useMemo(() => getAllPlayers(), [getAllPlayers, careerData]);
 

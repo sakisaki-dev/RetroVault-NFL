@@ -64,6 +64,62 @@ const ZoomButton = ({ label, onClick, children, disabled }: { label: string; onC
   </button>
 );
 
+/**
+ * The selected dot's pulsing halo. It was three SVG <animate> elements (r, stroke-opacity, fill-opacity), which run on the
+ * main thread and repainted the whole map every frame for as long as the page was open, even scrolled far past (a Deep
+ * Dive paid ~30 ms of style + paint per frame on a phone). Now a Web Animation of transform and opacity (the compositor
+ * where the browser can), paused whenever the map is off screen or the tab is hidden. Same look: the ring grows from r + 6
+ * to r + 20 and fades out and back over 2 s.
+ */
+const PulseHalo = ({ cx, cy, r, still }: { cx: number; cy: number; r: number; still: boolean }) => {
+  const ref = useRef<SVGCircleElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || still || typeof el.animate !== 'function') return;
+    const grow = (r + 14) / r;
+    const anim = el.animate(
+      [
+        { transform: 'scale(1)', opacity: 1 },
+        { transform: `scale(${grow})`, opacity: 0 },
+        { transform: 'scale(1)', opacity: 1 },
+      ],
+      { duration: 2000, iterations: Infinity },
+    );
+    anim.pause();
+    let seen = true;
+    const sync = () => (seen && !document.hidden ? anim.play() : anim.pause());
+    const io = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver((entries) => {
+          seen = entries[entries.length - 1].isIntersecting;
+          sync();
+        })
+      : null;
+    io?.observe(el);
+    document.addEventListener('visibilitychange', sync);
+    sync();
+    return () => {
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+      anim.cancel();
+    };
+  }, [still, r]);
+  return (
+    <circle
+      ref={ref}
+      cx={cx}
+      cy={cy}
+      r={r}
+      fill={GOLD}
+      fillOpacity={0.18}
+      stroke={GOLD}
+      strokeOpacity={0.7}
+      strokeWidth={1.5}
+      vectorEffect="non-scaling-stroke"
+      style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+    />
+  );
+};
+
 /** 2-D similarity map of one position: dots that sit close together play alike. Drag to pan, pinch / ctrl+wheel / buttons to zoom. */
 const CompMap = ({ map, ovrMap, selectedKey, topComps, overlayKey, onPick, wide, focusZoom, zones: zonesProp = true, onOpenMember, nnLabel = 'Top comp' }: Props) => {
   const reduced = usePrefersReducedMotion();
@@ -434,15 +490,7 @@ const CompMap = ({ map, ovrMap, selectedKey, topComps, overlayKey, onPick, wide,
           {/* Selected: pulsing halo */}
           {sel && (
             <g aria-hidden="true" pointerEvents="none">
-              <circle cx={sx(sel.px)} cy={sy(sel.py)} r={sel.r + 9} fill={GOLD} fillOpacity={0.12} stroke={GOLD} strokeOpacity={0.5} strokeWidth={1.5}>
-                {!reduced && (
-                  <>
-                    <animate attributeName="r" values={`${sel.r + 6};${sel.r + 20};${sel.r + 6}`} dur="2s" repeatCount="indefinite" />
-                    <animate attributeName="stroke-opacity" values="0.7;0;0.7" dur="2s" repeatCount="indefinite" />
-                    <animate attributeName="fill-opacity" values="0.18;0;0.18" dur="2s" repeatCount="indefinite" />
-                  </>
-                )}
-              </circle>
+              <PulseHalo cx={sx(sel.px)} cy={sy(sel.py)} r={sel.r + 6} still={reduced} />
             </g>
           )}
 

@@ -25,6 +25,13 @@
   .stats-arena .section-title::after {
     animation: arena-bulbs 2.4s steps(2, start) infinite;
   }
+  /* A running main-thread animation makes the browser build a frame every 16 ms for as long as it runs (a phone's
+     style + paint, all day, for two blinking bulbs): on phones the bulbs blink five times, then rest lit. */
+  @media (max-width: 640px) {
+    .stats-arena .section-title::after {
+      animation-iteration-count: 5;
+    }
+  }
   @keyframes arena-bulbs {
     to {
       background-position: 6px 50%;

@@ -25,7 +25,7 @@ import { usePrefersReducedMotion } from '../analytics/viz';
 import { buildRecordBook, keyOf } from '../records';
 import CompMap from './CompMap';
 import NeighbourhoodChart from './NeighbourhoodChart';
-import { familiesFor, familyOfPlayer } from '@/config/families';
+import { familiesFor, familiesForAsync, familyOfPlayer } from '@/config/families';
 import { buildShapeMap } from '../visual/shapeMap';
 import DdAdvanced from './DdAdvanced';
 import DdAdvancedFactors from './DdAdvancedFactors';
@@ -423,7 +423,16 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
   // Families (k-means over every qualifier at his position, ~300 ms at 10,000 players) are built after the page's first
   // paint: the hero's family chip and the Families map option appear a moment later, nothing waits for them
   const [famsRaw, setFams] = useState<ReturnType<typeof familiesFor>>(null);
-  useEffect(() => afterPaint(() => setFams(familiesFor(players, position))), [players, position]);
+  useEffect(() => {
+    let alive = true;
+    const cancel = afterPaint(() => {
+      familiesForAsync(players, position).then((f) => alive && setFams(f));
+    });
+    return () => {
+      alive = false;
+      cancel();
+    };
+  }, [players, position]);
   const fams = famsRaw && famsRaw.position === position ? famsRaw : null;
   // The Families option and the hero's family link exist when the position has shaped families; the map itself is built
   // when the Neighbourhood section mounts (MapSection), the families map only once it is asked for

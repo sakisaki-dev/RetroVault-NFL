@@ -832,7 +832,7 @@ export const hasSimilarityData = (p: Player) =>
 const minFeatures = (pos: Position) => (pos === 'OL' ? 1 : Math.min(SIM_MIN_FEATURES, STYLE_FEATURES[pos].length));
 
 /** Scorer for one position: z-scores each style feature over the baseline, returns 0–100 level and style scores. */
-const similarityScorer = (players: Player[], position: Position) => {
+const buildScorer = (players: Player[], position: Position) => {
   const pool = players.filter((p) => p.position === position && !p.isRealLegend && p.games > 0 && hasSimilarityData(p));
   const baseline = similarityBaseline(players, position);
   const features = STYLE_FEATURES[position];
@@ -847,12 +847,22 @@ const similarityScorer = (players: Player[], position: Position) => {
     const st = stats[i];
     const v = st.mean + zi * st.sd;
     const n = st.sorted.length;
-    let below = 0;
-    let ties = 0;
-    st.sorted.forEach((x) => {
-      if (x < v) below += 1;
-      else if (x === v) ties += 1;
-    });
+    // Binary searches over the sorted values (this ran as a full scan per candidate per feature: ~150 ms per comps call on a phone)
+    let lo = 0;
+    let hi = n;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (st.sorted[m] < v) lo = m + 1;
+      else hi = m;
+    }
+    const below = lo;
+    hi = n;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (st.sorted[m] <= v) lo = m + 1;
+      else hi = m;
+    }
+    const ties = lo - below;
     const raw = n <= 1 ? 50 : ties > 0 ? (100 * (below + (ties - 1) / 2)) / (n - 1) : (100 * below) / n;
     return (st.sign < 0 ? 100 - raw : raw) - 50;
   };
@@ -893,7 +903,18 @@ const similarityScorer = (players: Player[], position: Position) => {
   return { pool, z, zv, level, style };
 };
 
-type Scorer = ReturnType<typeof similarityScorer>;
+type Scorer = ReturnType<typeof buildScorer>;
+
+// One scorer per league array and position: building it (the baseline filter, z-score stats, sorted columns) cost the same
+// on every comps call, and a Deep Dive makes several
+const SCORERS = new WeakMap<Player[], Map<Position, Scorer>>();
+const similarityScorer = (players: Player[], position: Position): Scorer => {
+  let byPos = SCORERS.get(players);
+  if (!byPos) SCORERS.set(players, (byPos = new Map()));
+  let sc = byPos.get(position);
+  if (!sc) byPos.set(position, (sc = buildScorer(players, position)));
+  return sc;
+};
 
 const compsAgainst = (sc: Scorer, zt: number[], candidates: Player[], mode: SimilarityMode): Comp[] =>
   candidates

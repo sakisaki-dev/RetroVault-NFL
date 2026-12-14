@@ -213,7 +213,14 @@ const kmeans = (xs: number[][], k: number, seed: number) => {
   // k-means++ seeding
   const cs: number[][] = [xs[Math.floor(r() * n)].slice()];
   while (cs.length < k) {
-    const ds = xs.map((x) => Math.min(...cs.map((c) => d2(x, c))));
+    const ds = xs.map((x) => {
+      let m = Infinity;
+      for (let j = 0; j < cs.length; j++) {
+        const d = d2(x, cs[j]);
+        if (d < m) m = d;
+      }
+      return m;
+    });
     const tot = ds.reduce((s, d) => s + d, 0);
     let pick = 0;
     if (tot > 0) {
@@ -226,41 +233,66 @@ const kmeans = (xs: number[][], k: number, seed: number) => {
     cs.push(xs[pick].slice());
   }
   let assign = xs.map((x) => nearest(x, cs));
+  const dim = xs[0].length;
   for (let it = 0; it < 100; it++) {
-    // Update; an empty cluster takes the point furthest from its own centroid.
-    for (let j = 0; j < k; j++) {
-      const mem = xs.filter((_, i) => assign[i] === j);
-      if (mem.length) cs[j] = mem[0].map((_, f) => mem.reduce((s, m) => s + m[f], 0) / mem.length);
-      else {
-        let far = 0;
-        let fd = -1;
-        xs.forEach((x, i) => {
-          const d = d2(x, cs[assign[i]]);
-          if (d > fd) {
-            fd = d;
-            far = i;
-          }
-        });
-        cs[j] = xs[far].slice();
-        assign[far] = j;
+    // Update, in one pass over the points (the sums add in the same order as per-cluster filters did, so the centroids are
+    // bit-identical); only when a cluster is empty does the slower per-cluster path below run
+    const sums: number[][] = Array.from({ length: k }, () => new Array<number>(dim).fill(0));
+    const cnt = new Array<number>(k).fill(0);
+    for (let i = 0; i < n; i++) {
+      const j = assign[i];
+      const x = xs[i];
+      const sj = sums[j];
+      cnt[j]++;
+      for (let f = 0; f < dim; f++) sj[f] += x[f];
+    }
+    if (cnt.every((c) => c > 0)) {
+      for (let j = 0; j < k; j++) cs[j] = sums[j].map((v) => v / cnt[j]);
+    } else {
+      // an empty cluster takes the point furthest from its own centroid
+      for (let j = 0; j < k; j++) {
+        const mem = xs.filter((_, i) => assign[i] === j);
+        if (mem.length) cs[j] = mem[0].map((_, f) => mem.reduce((s, m) => s + m[f], 0) / mem.length);
+        else {
+          let far = 0;
+          let fd = -1;
+          xs.forEach((x, i) => {
+            const d = d2(x, cs[assign[i]]);
+            if (d > fd) {
+              fd = d;
+              far = i;
+            }
+          });
+          cs[j] = xs[far].slice();
+          assign[far] = j;
+        }
       }
     }
-    const next = xs.map((x) => nearest(x, cs));
-    if (next.every((a, i) => a === assign[i])) break;
+    let same = true;
+    const next = new Array<number>(n);
+    for (let i = 0; i < n; i++) {
+      const c = nearest(xs[i], cs);
+      next[i] = c;
+      if (c !== assign[i]) same = false;
+    }
+    if (same) break;
     assign = next;
   }
   const inertia = xs.reduce((s, x, i) => s + d2(x, cs[assign[i]]), 0);
   return { assign, centroids: cs, inertia };
 };
 
-const bestKmeans = (xs: number[][], k: number) => {
+type Kmeans = ReturnType<typeof kmeans>;
+/** Best of RESTARTS runs; a generator so a caller can yield to the browser between runs (see familiesForAsync) */
+function* bestKmeansSteps(xs: number[][], k: number): Generator<void, Kmeans, void> {
   let best = kmeans(xs, k, 1);
   for (let s = 2; s <= RESTARTS; s++) {
+    yield;
     const r = kmeans(xs, k, s);
     if (r.inertia < best.inertia - 1e-9) best = r;
   }
   return best;
-};
+}
 
 const silhouette = (xs: number[][], assign: number[], k: number) => {
   const n = xs.length;
@@ -336,7 +368,7 @@ export const nameProfiles = (position: Position, profiles: Record<string, number
 // ---------- Build ----------
 
 /** Families at one position (null when the position has too few comparable players). */
-export const buildFamilies = (players: Player[], position: Position, opts: { k?: number } = {}): PositionFamilies | null => {
+function* buildFamiliesSteps(players: Player[], position: Position, opts: { k?: number } = {}): Generator<void, PositionFamilies | null, void> {
   const features = compFeatures(position);
   if (!features.length) return null;
   const baseline = similarityBaseline(players, position);
@@ -396,10 +428,12 @@ export const buildFamilies = (players: Player[], position: Position, opts: { k?:
   const big = xs.length >= BIG_POSITION;
   const minSize = big ? Math.max(3, Math.ceil(0.06 * xs.length)) : 2;
 
-  const tried: { k: number; sil: number; res: ReturnType<typeof bestKmeans> }[] = [];
+  const tried: { k: number; sil: number; res: Kmeans }[] = [];
   for (let k = FAMILY_K_MIN; k <= FAMILY_K_MAX; k++) {
     if (k * minSize > xs.length) break;
-    const res = bestKmeans(xs, k);
+    // a slice per task when run through familiesForAsync (all of the runs in one task froze a phone)
+    const res = yield* bestKmeansSteps(xs, k);
+    yield;
     const sizes = Array(k).fill(0);
     res.assign.forEach((a) => sizes[a]++);
     if (Math.min(...sizes) < minSize) continue;
@@ -448,6 +482,15 @@ export const buildFamilies = (players: Player[], position: Position, opts: { k?:
   const of = new Map<string, number>();
   families.forEach((f) => f.members.forEach((p) => of.set(keyOf(p), f.id)));
   return { position, k, silhouette: chosen.sil, features: used, families, of, pool, vectors: vecs, shaped: true };
+}
+
+/** Families at one position (null when the position has too few comparable players). */
+export const buildFamilies = (players: Player[], position: Position, opts: { k?: number } = {}): PositionFamilies | null => {
+  const steps = buildFamiliesSteps(players, position, opts);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
 };
 
 const CACHE = new WeakMap<Player[], Map<Position, PositionFamilies | null>>();
@@ -457,6 +500,33 @@ export const familiesFor = (players: Player[], position: Position) => {
   if (!byPos) CACHE.set(players, (byPos = new Map()));
   if (!byPos.has(position)) byPos.set(position, buildFamilies(players, position));
   return byPos.get(position) ?? null;
+};
+
+/**
+ * The same as familiesFor, built a slice per task (a macrotask between the k-means runs) so a page can fill it in without one
+ * long freeze. Resolves at once when already built; the result lands in the same cache.
+ */
+export const familiesForAsync = (players: Player[], position: Position): Promise<PositionFamilies | null> => {
+  let byPos = CACHE.get(players);
+  if (!byPos) CACHE.set(players, (byPos = new Map()));
+  if (byPos.has(position)) return Promise.resolve(byPos.get(position) ?? null);
+  return new Promise((resolve) => {
+    const steps = buildFamiliesSteps(players, position);
+    const run = () => {
+      const have = CACHE.get(players)?.get(position);
+      if (have !== undefined) return resolve(have);
+      const r = steps.next();
+      if (!r.done) {
+        window.setTimeout(run, 0);
+        return;
+      }
+      let m = CACHE.get(players);
+      if (!m) CACHE.set(players, (m = new Map()));
+      m.set(position, r.value);
+      resolve(r.value);
+    };
+    window.setTimeout(run, 0);
+  });
 };
 
 /** A player's family at his own position, or null. */
