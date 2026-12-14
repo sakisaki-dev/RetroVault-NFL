@@ -190,6 +190,8 @@ export const searchPlayersScored = (index: SearchIndex, query: string, limit = 2
       if (e.full.startsWith(qj)) s += 400;
       else if (e.last.startsWith(qj)) s += 380;
       else if (e.last.startsWith(qWords[0])) s += 60;
+      // the whole surname typed beats a longer one that starts the same ("lamb": Lamb before Lambert)
+      if (e.last === qj) s += 30;
     } else if (initials && e.ini.includes(q)) {
       ok = true;
       s = INITIALS_SCORE;
