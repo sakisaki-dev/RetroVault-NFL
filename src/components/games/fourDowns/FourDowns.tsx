@@ -29,6 +29,28 @@ const DOWNS = ['1st', '2nd', '3rd', '4th'];
 const TIER_COLOR = ['#5cc8ff', '#ff8a3d', '#ff4f61', '#ffc83d'];
 const TIER_SQUARE = ['🟦', '🟧', '🟥', '🟨'];
 const TIER_NAME = ['Short yardage', 'Midfield', 'Deep shot', 'Hail Mary'];
+/** Where the ball sits on the yard strip (percent of the field) after 0-4 groups: own 25, midfield, their 25, the goal line. */
+const SPOT = [25, 50, 75, 92, 100];
+/** The referee's arm angles over a signal (left arm, right arm; 0 hangs down, 180 straight up). */
+const REF_SIGNALS: Record<'first' | 'incomplete' | 'touchdown' | 'short', [number[], number[]]> = {
+  first: [[0, 0, 0, 0], [0, -95, -88, -95, -90, 0]],
+  incomplete: [[0, 90, 40, 120, 40, 90, 0], [0, -90, -40, -120, -40, -90, 0]],
+  touchdown: [[0, 175, 165, 175, 165, 175, 0], [0, -175, -165, -175, -165, -175, 0]],
+  short: [[0, 60, 60, 60, 0], [0, -60, -60, -60, 0]],
+};
+interface Offset {
+  dx: number;
+  dy: number;
+  s: number;
+}
+/** Drops an element's finished fill-forwards animations (the next one starts from the same spot). */
+const settle = (el: Element | null | undefined) => {
+  try {
+    (el as HTMLElement | null)?.getAnimations?.().forEach((a) => a.cancel());
+  } catch {
+    /* no Web Animations: nothing to drop */
+  }
+};
 
 // ---------------------------------------------------------------- data
 
@@ -207,6 +229,23 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
   const downRef = useRef<HTMLElement>(null);
   const huddlesRef = useRef<HTMLOListElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+  // game-day beats: all drawn by Web Animations on elements that are always mounted (no render needed to start them)
+  const crowdRef = useRef<HTMLDivElement>(null);
+  const flashRef = useRef<HTMLSpanElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const tickerRef = useRef<HTMLSpanElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const beatRef = useRef<HTMLDivElement>(null);
+  const ballRef = useRef<HTMLSpanElement>(null);
+  const chainsRef = useRef<HTMLDivElement>(null);
+  const stampRef = useRef<HTMLSpanElement>(null);
+  const goalRef = useRef<HTMLSpanElement>(null);
+  const refRef = useRef<HTMLDivElement>(null);
+  const callRef = useRef<HTMLSpanElement>(null);
+  const tdRef = useRef<HTMLDivElement>(null);
+  const yardBallRef = useRef<HTMLSpanElement>(null);
+  const endZoneRef = useRef<HTMLSpanElement>(null);
 
   const won = solved.length === 4 && mistakes < 4;
   const lost = mistakes >= 4;
@@ -255,7 +294,7 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
     saveGameStat(STREAK_KEY, streak);
     if (streak > loadGameStat(BEST_KEY, -1)) saveGameStat(BEST_KEY, streak);
     if (won && daily) awardPack('standard', `Four Downs, drive #${driveNumber()}`, { once: puzzle });
-    window.setTimeout(() => resultRef.current?.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }), 120);
+    window.setTimeout(() => resultRef.current?.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' }), won && !counted0.current && !still() ? 1900 : 120);
   }, [over, won, daily, puzzle]);
 
   const toggle = (t: number) => {
@@ -280,26 +319,189 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
   };
 
   /** A solved group leaves the field: each tile hops, then flies up into the huddle row and folds away. */
-  const flyOut = (tiles: number[]) => {
+  const flyOut = (tiles: number[], base?: Map<number, Offset>) => {
     const target = huddlesRef.current?.getBoundingClientRect();
     return Promise.all(
       tiles.map((t, i) => {
         const el = tileEls.current.get(t);
         if (!el) return Promise.resolve();
         const r = el.getBoundingClientRect();
-        const dx = target ? Math.round(target.left + target.width / 2 - (r.left + r.width / 2)) : 0;
-        const dy = target ? Math.round(target.bottom - r.top - r.height / 2) : -120;
+        const o = base?.get(t) ?? { dx: 0, dy: 0, s: 1 };
+        const dx = o.dx + (target ? Math.round(target.left + target.width / 2 - (r.left + r.width / 2)) : 0);
+        const dy = o.dy + (target ? Math.round(target.bottom - r.top - r.height / 2) : -120);
+        settle(el);
         return play(
           el,
           [
-            { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
-            { transform: 'translate(0px, -14px) scale(1.08)', opacity: 1, offset: 0.28 },
+            { transform: `translate(${o.dx}px, ${o.dy}px) scale(${o.s})`, opacity: 1 },
+            { transform: `translate(${o.dx}px, ${o.dy - 14}px) scale(1.1)`, opacity: 1, offset: 0.28 },
             { transform: `translate(${dx}px, ${dy}px) scale(0.35)`, opacity: 0 },
           ],
           { duration: 560, delay: i * 55, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' },
         );
       }),
     );
+  };
+
+  /** The snap: the four picked step up to one line of scrimmage and the ball is snapped to them. */
+  const lineUp = (tiles: number[]) => {
+    const offsets = new Map<number, Offset>();
+    const field = fieldRef.current?.getBoundingClientRect();
+    const grid = gridRef.current?.getBoundingClientRect();
+    const els = tiles.map((t) => [t, tileEls.current.get(t)] as const).filter((x): x is readonly [number, HTMLElement] => !!x[1]);
+    if (!field || !grid || els.length !== 4) return { offsets, line: 0, h: 0 };
+    const rects = els.map(([t, el]) => ({ t, el, r: el.getBoundingClientRect() }));
+    const w = rects[0].r.width;
+    const h = rects[0].r.height;
+    const gap = (grid.width - 4 * w) / 3;
+    // the line: where the four stand on average, kept on screen (under the site header, over the action bar)
+    const avg = rects.reduce((a, x) => a + x.r.top + x.r.height / 2, 0) / 4;
+    const lo = Math.max(field.top + h / 2 + 4, 120 + h / 2);
+    const hi = Math.min(field.bottom - h / 2 - 4, window.innerHeight - 150 - h / 2);
+    const line = Math.round(Math.min(Math.max(avg, lo), Math.max(lo, hi)));
+    rects
+      .sort((a, b) => a.r.left - b.r.left || a.r.top - b.r.top)
+      .forEach(({ t, el, r }, i) => {
+        const o = { dx: Math.round(grid.left + i * (w + gap) - r.left), dy: Math.round(line - (r.top + r.height / 2)), s: 1.04 };
+        offsets.set(t, o);
+        settle(el);
+        void play(el, [{ transform: 'translate(0px, 0px) scale(1)' }, { transform: `translate(${o.dx}px, ${o.dy}px) scale(${o.s})` }], { duration: 300, delay: i * 30, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'forwards' });
+      });
+    // the beat layer sits on the line
+    const top = line - field.top;
+    if (beatRef.current) beatRef.current.style.top = `${top}px`;
+    if (chainsRef.current) chainsRef.current.style.top = `${Math.round(h / 2 + 6)}px`;
+    // the snap: from under centre, a spiral up to the line
+    const fromY = Math.min(field.bottom, window.innerHeight - 110) - field.top;
+    const x = field.width / 2 - 12;
+    void play(ballRef.current, [
+      { transform: `translate(${x}px, ${Math.round(fromY)}px) rotate(0deg) scale(1.3)`, opacity: 1 },
+      { transform: `translate(${x + 18}px, ${Math.round((fromY + top) / 2 - 60)}px) rotate(330deg) scale(1.1)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${x}px, ${Math.round(top - 8)}px) rotate(700deg) scale(0.8)`, opacity: 1, offset: 0.92 },
+      { transform: `translate(${x}px, ${Math.round(top - 8)}px) rotate(720deg) scale(0.6)`, opacity: 0 },
+    ], { duration: 460, delay: 150, easing: 'cubic-bezier(.3,.1,.4,1)' });
+    return { offsets, line: top, h };
+  };
+
+  /** Tiles back to their spots after a miss. */
+  const stepBack = (tiles: number[], offsets: Map<number, Offset>) =>
+    Promise.all(
+      tiles.map((t) => {
+        const el = tileEls.current.get(t);
+        const o = offsets.get(t);
+        if (!el || !o) return Promise.resolve();
+        settle(el);
+        return play(el, [{ transform: `translate(${o.dx}px, ${o.dy}px) scale(${o.s})` }, { transform: 'translate(0px, 0px) scale(1)' }], { duration: 240, easing: 'cubic-bezier(.4,0,.2,1)' });
+      }),
+    );
+
+  /** The crowd on its feet: the stands bounce and flash in the club's colour. */
+  const roar = (long = false) => {
+    const n = long ? 6 : 3;
+    const lift: Keyframe[] = [];
+    for (let i = 0; i < n; i++) lift.push({ transform: 'translateY(0px)' }, { transform: `translateY(${i % 2 ? -3 : -5}px)` });
+    lift.push({ transform: 'translateY(0px)' });
+    void play(crowdRef.current, lift, { duration: long ? 1400 : 700, easing: 'steps(1, end)' });
+    const flash: Keyframe[] = [];
+    for (let i = 0; i < n; i++) flash.push({ opacity: 0 }, { opacity: i % 2 ? 0.35 : 0.6 });
+    flash.push({ opacity: 0 });
+    void play(flashRef.current, flash, { duration: long ? 1400 : 700, easing: 'linear' });
+  };
+
+  /** The referee's signal, with his call on a plate. */
+  const signal = (kind: 'first' | 'incomplete' | 'touchdown' | 'short', call: string) => {
+    if (callRef.current) callRef.current.textContent = call;
+    const el = refRef.current;
+    void play(el, [
+      { transform: 'translateY(16px) scale(0.8)', opacity: 0 },
+      { transform: 'translateY(0px) scale(1)', opacity: 1, offset: 0.14 },
+      { transform: 'translateY(0px) scale(1)', opacity: 1, offset: 0.86 },
+      { transform: 'translateY(6px) scale(0.95)', opacity: 0 },
+    ], { duration: kind === 'touchdown' ? 1900 : 1300, easing: 'ease-out' });
+    const l = el?.querySelector('.fd-ref-arm.l');
+    const r = el?.querySelector('.fd-ref-arm.r');
+    const arms = REF_SIGNALS[kind];
+    void play(l, arms[0].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: kind === 'touchdown' ? 1700 : 1150, easing: 'ease-in-out' });
+    void play(r, arms[1].map((d) => ({ transform: `rotate(${d}deg)` })), { duration: kind === 'touchdown' ? 1700 : 1150, easing: 'ease-in-out' });
+  };
+
+  /** Chains out: the measurement for a first down. */
+  const measure = () => {
+    void play(chainsRef.current, [
+      { transform: 'scaleX(0.1)', opacity: 0 },
+      { transform: 'scaleX(1.04)', opacity: 1, offset: 0.2 },
+      { transform: 'scaleX(1)', opacity: 1, offset: 0.3 },
+      { transform: 'scaleX(1)', opacity: 1, offset: 0.85 },
+      { transform: 'scaleX(1)', opacity: 0 },
+    ], { duration: 1100, easing: 'ease-out' });
+    void play(chainsRef.current?.querySelector('.fd-chains-call'), [
+      { transform: 'scale(0.4) rotate(-8deg)', opacity: 0 },
+      { transform: 'scale(0.4) rotate(-8deg)', opacity: 0, offset: 0.18 },
+      { transform: 'scale(1.15) rotate(-3deg)', opacity: 1, offset: 0.3 },
+      { transform: 'scale(1) rotate(-3deg)', opacity: 1, offset: 0.4 },
+      { transform: 'scale(1) rotate(-3deg)', opacity: 1 },
+    ], { duration: 1100, easing: 'ease-out' });
+  };
+
+  /** A stamp across the line (Inches short, Turnover). */
+  const stamp = (text: string, tone: 'warn' | 'bad') => {
+    const el = stampRef.current;
+    if (!el) return;
+    el.textContent = text;
+    el.dataset.tone = tone;
+    void play(el, [
+      { transform: 'translate(-50%, -50%) scale(2.2) rotate(-12deg)', opacity: 0 },
+      { transform: 'translate(-50%, -50%) scale(0.95) rotate(-8deg)', opacity: 1, offset: 0.16 },
+      { transform: 'translate(-50%, -50%) scale(1) rotate(-8deg)', opacity: 1, offset: 0.8 },
+      { transform: 'translate(-50%, -50%) scale(1) rotate(-8deg)', opacity: 0 },
+    ], { duration: 1300, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  };
+
+  /** The penalty flag: thrown high, it drops with weight, bounces once and lies there. */
+  const throwFlag = () => {
+    void play(flagRef.current, [
+      { transform: 'translate(-150px, -230px) rotate(-320deg) scale(0.7)', opacity: 0 },
+      { transform: 'translate(-90px, -170px) rotate(-200deg) scale(0.85)', opacity: 1, offset: 0.16 },
+      { transform: 'translate(-30px, -60px) rotate(-60deg) scale(1)', opacity: 1, offset: 0.34 },
+      { transform: 'translate(0px, 0px) rotate(14deg) scale(1.05)', opacity: 1, offset: 0.44 },
+      { transform: 'translate(4px, -16px) rotate(22deg) scale(1)', opacity: 1, offset: 0.52 },
+      { transform: 'translate(6px, 0px) rotate(16deg) scale(1)', opacity: 1, offset: 0.6 },
+      { transform: 'translate(6px, 0px) rotate(16deg) scale(1)', opacity: 1, offset: 0.9 },
+      { transform: 'translate(6px, 4px) rotate(16deg) scale(1)', opacity: 0 },
+    ], { duration: 1500, easing: 'cubic-bezier(.45,.05,.55,.95)' });
+    // the landing thud
+    window.setTimeout(() => void play(stageRef.current, [{ transform: 'translateY(0px)' }, { transform: 'translateY(3px)' }, { transform: 'translateY(-1px)' }, { transform: 'translateY(0px)' }], { duration: 220, easing: 'ease-out' }), 660);
+  };
+
+  /** Short of the goal line: the line glows, the ball on the yard strip creeps up and is pushed back. */
+  const goalLine = () => {
+    void play(goalRef.current, [{ transform: 'scaleX(0.2)', opacity: 0 }, { transform: 'scaleX(1)', opacity: 1, offset: 0.2 }, { transform: 'scaleX(1)', opacity: 1, offset: 0.8 }, { transform: 'scaleX(1)', opacity: 0 }], { duration: 1300, easing: 'ease-out' });
+    void play(yardBallRef.current, [{ transform: 'translateX(0px)' }, { transform: 'translateX(16px)', offset: 0.45 }, { transform: 'translateX(12px)', offset: 0.6 }, { transform: 'translateX(0px)' }], { duration: 1100, easing: 'ease-in-out' });
+  };
+
+  /** Touchdown: the end zone lights, a club banner sweeps the field, the crowd roars. */
+  const touchdown = () => {
+    void play(tdRef.current, [
+      { transform: 'translateX(-105%) skewX(-12deg)', opacity: 1 },
+      { transform: 'translateX(3%) skewX(-12deg)', opacity: 1, offset: 0.14 },
+      { transform: 'translateX(0%) skewX(-12deg)', opacity: 1, offset: 0.2 },
+      { transform: 'translateX(0%) skewX(-12deg)', opacity: 1, offset: 0.82 },
+      { transform: 'translateX(105%) skewX(-12deg)', opacity: 1 },
+    ], { duration: 2200, easing: 'cubic-bezier(.3,.8,.3,1)' });
+    void play(tdRef.current?.querySelector('.fd-td-word'), [{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(0.6)', opacity: 0, offset: 0.1 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.2 }, { transform: 'scale(1)', opacity: 1, offset: 0.28 }, { transform: 'scale(1)', opacity: 1 }], { duration: 2200, easing: 'ease-out' });
+    const ez: Keyframe[] = [];
+    for (let i = 0; i < 5; i++) ez.push({ opacity: 1 }, { opacity: 0.35 });
+    ez.push({ opacity: 1 });
+    void play(endZoneRef.current, ez, { duration: 1500, easing: 'steps(1, end)' });
+    roar(true);
+    signal('touchdown', 'Touchdown');
+  };
+
+  /** Turnover: the crowd sits down and the lights dim; the scoreboard turns over. */
+  const turnover = () => {
+    void play(crowdRef.current, [{ opacity: 1 }, { opacity: 0.32 }], { duration: 900, easing: 'ease-in', fill: 'forwards' });
+    void play(boardRef.current, [{ transform: 'perspective(600px) rotateX(0deg)' }, { transform: 'perspective(600px) rotateX(-90deg)', offset: 0.45 }, { transform: 'perspective(600px) rotateX(-90deg)', offset: 0.55 }, { transform: 'perspective(600px) rotateX(0deg)' }], { duration: 700, easing: 'ease-in-out' });
+    stamp('Turnover', 'bad');
   };
 
   const snap = () => {
@@ -311,47 +513,67 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
     }
     const gi = puzzle.groups.findIndex((g) => sel.every((t) => g.members.includes(t)));
     const guess = sel.slice();
+    setBusy(true);
+    // motion first, the render after it: line up, snap, then the call
+    const { offsets } = lineUp(guess);
+    const call = still() ? 0 : 640;
     if (gi >= 0) {
-      setBusy(true);
-      // motion first, the render after it
-      void punch(stageRef.current);
-      flyOut(guess).then(() => {
-        startTransition(() => {
-          setGuesses((g) => [...g, guess]);
-          setSolved((s) => [...s, gi]);
-          setFresh(gi);
-          setSel([]);
-          setBusy(false);
-          const done = solved.length + 1 === 4;
-          setNote({ text: done ? 'Touchdown!' : `Huddle up: ${puzzle.groups[gi].cat.label}`, tone: 'good' });
-        });
-      });
+      const done = solved.length + 1 === 4;
+      window.setTimeout(() => {
+        void punch(stageRef.current);
+        measure();
+        roar();
+        signal('first', done ? 'Into the end zone' : 'First down');
+        window.setTimeout(() => {
+          flyOut(guess, offsets).then(() => {
+            if (done) touchdown();
+            startTransition(() => {
+              setGuesses((g) => [...g, guess]);
+              setSolved((s) => [...s, gi]);
+              setFresh(gi);
+              setSel([]);
+              setBusy(false);
+              setNote({ text: done ? 'Touchdown!' : `First down: ${puzzle.groups[gi].cat.label}`, tone: 'good' });
+            });
+          });
+        }, still() ? 0 : 420);
+      }, call);
       return;
     }
-    // a miss: the tiles shake, a flag flies, the down marker turns
+    // a miss: a flag, the ref's call, the tiles walk back and shake, the down marker turns
     const near = puzzle.groups.some((g, i) => !solved.includes(i) && guess.filter((t) => g.members.includes(t)).length === 3);
     const next = mistakes + 1;
-    setBusy(true);
-    guess.forEach((t) => play(tileEls.current.get(t), [0, -8, 8, -6, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 380, easing: 'ease-out' }));
-    void play(flagRef.current, [
-      { transform: 'translate(-120px, -160px) rotate(-260deg) scale(0.6)', opacity: 0 },
-      { transform: 'translate(0px, 0px) rotate(12deg) scale(1)', opacity: 1, offset: 0.45 },
-      { transform: 'translate(0px, 0px) rotate(12deg) scale(1)', opacity: 1, offset: 0.85 },
-      { transform: 'translate(0px, 6px) rotate(12deg) scale(1)', opacity: 0 },
-    ], { duration: 1300, easing: 'cubic-bezier(.2,.7,.3,1)' });
-    void play(downRef.current, [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }], { duration: 420, easing: 'ease-in-out' });
     window.setTimeout(() => {
-      startTransition(() => {
-        setGuesses((g) => [...g, guess]);
-        setMistakes(next);
-        setBusy(false);
-        if (next >= 4) {
-          setSel([]);
-          setNote({ text: 'Turnover on downs', tone: 'bad' });
-        } else setNote({ text: near ? `One off. ${DOWNS[next]} down.` : `Flag on the play. ${DOWNS[next]} down.`, tone: near ? 'warn' : 'bad' });
-      });
-    }, 400);
+      throwFlag();
+      if (next >= 4) signal('incomplete', 'Turnover on downs');
+      else if (near) {
+        goalLine();
+        stamp('Inches short', 'warn');
+        signal('short', 'Short of the line');
+      } else signal('incomplete', 'Incomplete');
+      stepBack(guess, offsets).then(() =>
+        guess.forEach((t) => play(tileEls.current.get(t), [0, -8, 8, -6, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 380, easing: 'ease-out' })),
+      );
+      void play(downRef.current, [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }], { duration: 420, easing: 'ease-in-out' });
+      if (next >= 4) window.setTimeout(turnover, 300);
+      window.setTimeout(() => {
+        startTransition(() => {
+          setGuesses((g) => [...g, guess]);
+          setMistakes(next);
+          setBusy(false);
+          if (next >= 4) {
+            setSel([]);
+            setNote({ text: 'Turnover on downs', tone: 'bad' });
+          } else setNote({ text: near ? `Inches short. ${DOWNS[next]} down.` : `Flag on the play. ${DOWNS[next]} down.`, tone: near ? 'warn' : 'bad' });
+        });
+      }, still() ? 0 : 640);
+    }, call);
   };
+
+  // The LED ticker rolls over to each new line
+  useEffect(() => {
+    void play(tickerRef.current, [{ transform: 'translateY(9px)', opacity: 0 }, { transform: 'translateY(0px)', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  }, [note.text]);
 
   // Turnover: the groups still on the field are shown one at a time
   useEffect(() => {
@@ -390,16 +612,17 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
   };
 
   return (
-    <div className={cn('fd-drive', over && (won ? 'is-won' : 'is-lost'))}>
+    <div className={cn('fd-drive', over && won && 'is-won', lost && 'is-lost')}>
       <ClubConfetti fire={won && !counted0.current} colors={confettiColors} />
       <div className="fd-stage nsx-stage" ref={stageRef} style={{ ['--nsx-tint' as string]: tint }}>
-        <div className={cn('nsx-stage__crowd', art.crowd && 'nsx-stage__crowd--art')} style={art.crowd ? { backgroundImage: `url(${art.crowd})` } : undefined} aria-hidden="true" />
+        <div ref={crowdRef} className={cn('nsx-stage__crowd', art.crowd && 'nsx-stage__crowd--art')} style={art.crowd ? { backgroundImage: `url(${art.crowd})` } : undefined} aria-hidden="true" />
+        <span ref={flashRef} className="fd-crowd-flash" aria-hidden="true" />
         {art.stands && <div className="nsx-stage__stands" style={{ backgroundImage: `url(${art.stands})` }} aria-hidden="true" />}
         <span className="nsx-stage__beam nsx-stage__beam--l" aria-hidden="true" />
         <span className="nsx-stage__beam nsx-stage__beam--r" aria-hidden="true" />
 
         {/* the scoreboard: drive, the board's name and its ticker, down and distance */}
-        <div className="fd-board" role="group" aria-label="Scoreboard">
+        <div className="fd-board" ref={boardRef} role="group" aria-label="Scoreboard">
           <div className="fd-board-cell">
             <i>{daily ? 'Drive' : 'Level'}</i>
             <b>{daily ? `#${driveNumber()}` : LEVELS[puzzle.level].name}</b>
@@ -408,7 +631,7 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
             <span className="fd-led" aria-hidden="true">
               Four Downs
             </span>
-            <span className={cn('fd-ticker', note.tone)} role="status" aria-live="polite">
+            <span ref={tickerRef} className={cn('fd-ticker', note.tone)} role="status" aria-live="polite">
               {note.text}
             </span>
           </div>
@@ -439,9 +662,54 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
           ))}
         </div>
 
-        <div className={cn('fd-field', art.turf && 'has-art')} style={art.turf ? { backgroundImage: `url(${art.turf})` } : undefined}>
-          <span className="fd-flag" ref={flagRef} aria-hidden="true">
-            <FlagIcon />
+        {/* the drive on a strip of field: the ball moves 25 yards a first down, the end zone in the stadium's colours */}
+        <div className="fd-yards" aria-hidden="true">
+          <span className="fd-yards-ez own" />
+          <span className="fd-yards-field">
+            {[10, 20, 30, 40, 50, 40, 30, 20, 10].map((y, i) => (
+              <i key={i} style={{ left: `${(i + 1) * 10}%` }}>
+                {y}
+              </i>
+            ))}
+            <span className="fd-yards-pos" style={{ transform: `translateX(${SPOT[Math.min(solved.length, 4)]}%)` }}>
+              <span className="fd-yards-ball" ref={yardBallRef}>
+                <BallIcon />
+              </span>
+            </span>
+            <span className="fd-yards-goal" />
+          </span>
+          <span className="fd-yards-ez" ref={endZoneRef} style={{ background: tint }}>
+            {tintTeam?.abbreviation ?? 'TD'}
+          </span>
+        </div>
+
+        <div ref={fieldRef} className={cn('fd-field', art.turf && 'has-art')} style={art.turf ? { backgroundImage: `url(${art.turf})` } : undefined}>
+          {/* the beat layer: everything a snap draws on the line of scrimmage (moved there before each play) */}
+          <div className="fd-beat" ref={beatRef} aria-hidden="true">
+            <span className="fd-goalline" ref={goalRef}>
+              <i>Goal line</i>
+            </span>
+            <div className="fd-chains" ref={chainsRef}>
+              <span className="fd-chains-pole" />
+              <span className="fd-chains-link" />
+              <span className="fd-chains-pole" />
+              <b className="fd-chains-call">1st down</b>
+            </div>
+            <span className="fd-flag" ref={flagRef}>
+              <FlagIcon />
+            </span>
+            <span className="fd-stamp" ref={stampRef} />
+            <div className="fd-ref" ref={refRef}>
+              <RefIcon />
+              <span className="fd-ref-call" ref={callRef} />
+            </div>
+            <div className="fd-td" ref={tdRef} style={tintTeam ? ({ '--c1': `hsl(${tintTeam.primaryColor})`, '--c2': `hsl(${tintTeam.secondaryColor})` } as CSSProperties) : undefined}>
+              {tintTeam && <img src={tintTeam.logoUrl} alt="" className="fd-td-logo" />}
+              <b className="fd-td-word">Touchdown</b>
+            </div>
+          </div>
+          <span className="fd-ball" ref={ballRef} aria-hidden="true">
+            <BallIcon />
           </span>
           <ol className="fd-huddles" ref={huddlesRef} aria-label="Groups found">
             {solved.map((gi, n) => (
@@ -449,7 +717,7 @@ const Drive = ({ puzzle, prepared, byKey, daily, onNext }: { puzzle: Puzzle; pre
             ))}
           </ol>
           {left.length > 0 && (
-            <div className="fd-grid" role="group" aria-label="Players">
+            <div className="fd-grid" ref={gridRef} role="group" aria-label="Players">
               {left.map((t) => {
                 const p = playerOf(t);
                 if (!p) return null;
@@ -654,6 +922,38 @@ const FlagIcon = () => (
     <path fill="#ffd400" d="M5 2h12v10H7v8H5z" />
     <path fill="#c9a400" d="M7 10h10v2H7z" />
     <path fill="#fff6b0" d="M7 3h2v1H7z" />
+  </svg>
+);
+
+const BallIcon = () => (
+  <svg width="24" height="16" viewBox="0 0 12 8" shapeRendering="crispEdges" aria-hidden="true">
+    <path fill="#3a1d08" d="M3 0h6v1h2v2h1v2h-1v2H9v1H3V7H1V5H0V3h1V1h2z" />
+    <path fill="#8a4a1c" d="M3 1h6v1h1v1h1v2h-1v1H9v1H3V6H2V5H1V3h1V2h1z" />
+    <path fill="#f1f4ff" d="M4 3h4v1H4zM5 2h1v3H5zM7 2h1v3H7z" opacity=".9" />
+  </svg>
+);
+
+/** The referee: white cap, striped shirt; his arms are their own groups so a signal can swing them. */
+const RefIcon = () => (
+  <svg className="fd-ref-svg" width="48" height="72" viewBox="0 0 16 24" shapeRendering="crispEdges" aria-hidden="true">
+    <path fill="#000" opacity=".35" d="M4 23h8v1H4z" />
+    <path fill="#f1f4ff" d="M5 1h6v2H5zM4 3h8v1H4z" />
+    <path fill="#c68642" d="M5 4h6v4H5z" />
+    <path fill="#1a1a1a" d="M6 5h1v1H6zM9 5h1v1H9z" />
+    <path fill="#f1f4ff" d="M4 9h8v7H4z" />
+    <path fill="#111" d="M5 9h1v7H5zM7 9h1v7H7zM9 9h1v7H9zM11 9h1v7h-1z" />
+    <path fill="#e8e8e8" d="M4 16h8v3H4z" />
+    <path fill="#111" d="M4 19h3v3H4zM9 19h3v3H9z" />
+    <g className="fd-ref-arm l">
+      <path fill="#f1f4ff" d="M2 9h2v4H2z" />
+      <path fill="#111" d="M2 10h2v1H2zM2 12h2v1H2z" />
+      <path fill="#c68642" d="M2 13h2v2H2z" />
+    </g>
+    <g className="fd-ref-arm r">
+      <path fill="#f1f4ff" d="M12 9h2v4h-2z" />
+      <path fill="#111" d="M12 10h2v1h-2zM12 12h2v1h-2z" />
+      <path fill="#c68642" d="M12 13h2v2h-2z" />
+    </g>
   </svg>
 );
 

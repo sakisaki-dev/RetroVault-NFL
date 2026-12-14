@@ -202,3 +202,38 @@
 .arcade .ma-fd-grid i { height: 24px; border-radius: 4px; background: linear-gradient(170deg, color-mix(in srgb, var(--mc) 70%, #000), #0d1326); box-shadow: 0 0 0 1px #000; transition: transform 160ms ease-out; }
 .arcade .ma-fd-grid i.on { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ffc83d; transform: translateY(-2px); }
 .arcade :is(.cab, .hall-feature):hover .ma-fd-grid i.on { transform: translateY(-5px); }
+
+/* ---- game day: the crowd's flash, the drive strip and the beats a snap draws on the line ---- */
+.arcade .fd-crowd-flash { position: absolute; inset: 0 0 auto 0; height: 4.8rem; z-index: 1; background: var(--nsx-tint); mix-blend-mode: screen; opacity: 0; pointer-events: none; }
+.arcade .fd-drive.is-lost .fd-stage .nsx-stage__crowd { opacity: 0.32; }
+
+.arcade .fd-yards { position: relative; z-index: 2; display: grid; grid-template-columns: 30px minmax(0, 1fr) 34px; height: 24px; margin: 7px 2px 0; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 2px #000, inset 0 0 0 1px #ffffff22; }
+.arcade .fd-yards-ez { display: grid; place-items: center; font-family: var(--font-pixel-art); font-size: 8px; color: #fff; text-shadow: 1px 1px 0 #000; }
+.arcade .fd-yards-ez.own { background: #0d1326; }
+.arcade .fd-yards-field { position: relative; background: repeating-linear-gradient(90deg, #1f6b2e 0 10%, #1b5f29 10% 20%); }
+.arcade .fd-yards-field i { position: absolute; top: 0; bottom: 0; border-left: 1px solid #ffffff59; font-style: normal; font-family: var(--font-pixel-art); font-size: 6px; line-height: 24px; color: #ffffffa6; padding-left: 1px; }
+@media (max-width: 380px) { .arcade .fd-yards-field i { font-size: 0; } }
+.arcade .fd-yards-goal { position: absolute; right: 0; top: 0; bottom: 0; width: 2px; background: #fff; }
+.arcade .fd-yards-pos { position: absolute; inset: 0; pointer-events: none; transition: transform 900ms cubic-bezier(.2,.8,.2,1); }
+.arcade .fd-yards-ball { position: absolute; left: -12px; top: 4px; display: block; filter: drop-shadow(0 0 4px #ffc83d); }
+
+.arcade .fd-beat { position: absolute; z-index: 6; left: 0; right: 0; top: 40%; height: 0; pointer-events: none; }
+.arcade .fd-goalline { position: absolute; left: 4px; right: 4px; top: -2px; height: 4px; border-radius: 2px; background: #fff; box-shadow: 0 0 12px #fff, 0 0 26px #ffc83d; opacity: 0; }
+.arcade .fd-goalline i { position: absolute; right: 4px; top: -16px; font-style: normal; font-family: var(--f-pixel); font-size: 8px; text-transform: uppercase; color: #05070f; background: #fff; padding: 1px 4px; border-radius: 2px; }
+.arcade .fd-chains { position: absolute; left: 5%; right: 5%; top: 60px; height: 30px; display: flex; align-items: center; opacity: 0; }
+.arcade .fd-chains-pole { flex: none; width: 7px; height: 30px; border-radius: 2px; background: repeating-linear-gradient(180deg, #ff8a3d 0 6px, #1a1a1a 6px 9px); box-shadow: 0 0 0 1px #000, 0 4px 6px #0008; }
+.arcade .fd-chains-link { flex: 1; height: 4px; background: repeating-linear-gradient(90deg, #e6e6e6 0 5px, #6b6b6b 5px 8px); box-shadow: 0 1px 0 #000; }
+.arcade .fd-chains-call { position: absolute; left: 0; right: 0; top: -40px; width: max-content; margin: 0 auto; padding: 3px 12px; border-radius: 4px; background: #05070f; box-shadow: 0 0 0 2px #ffc83d, 0 0 22px #ffc83d88; font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 26px; line-height: 1; text-transform: uppercase; color: #ffc83d; }
+.arcade .fd-flag { position: absolute; left: calc(50% - 22px); top: -30px; opacity: 0; filter: drop-shadow(0 8px 4px #0009); }
+.arcade .fd-stamp { position: absolute; left: 50%; top: 0; padding: 3px 12px; border: 3px solid currentColor; border-radius: 6px; background: #05070fe0; font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 28px; line-height: 1; text-transform: uppercase; white-space: nowrap; opacity: 0; color: #ffc83d; }
+.arcade .fd-stamp[data-tone='bad'] { color: #ff4f61; }
+.arcade .fd-ref { position: absolute; right: 2px; top: 6px; display: flex; flex-direction: column; align-items: center; opacity: 0; }
+.arcade .fd-ref-svg { filter: drop-shadow(0 4px 0 #0007); }
+.arcade .fd-ref-arm { transform-box: fill-box; transform-origin: 50% 0%; }
+.arcade .fd-ref-call { margin-top: 2px; padding: 2px 6px; border-radius: 3px; background: #05070fe6; box-shadow: 0 0 0 1px #ffffff33; font-family: var(--f-pixel); font-size: 8px; text-transform: uppercase; color: #f1f4ff; white-space: nowrap; }
+.arcade .fd-td { position: absolute; left: -10%; right: -10%; top: -50px; height: 100px; display: flex; align-items: center; justify-content: center; gap: 12px; opacity: 0; transform: translateX(-120%); background: linear-gradient(90deg, var(--c1, #ffc83d), var(--c2, #ff8a3d)); box-shadow: 0 0 0 3px #000, 0 0 40px #ffc83d88; }
+.arcade .fd-td-logo { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(2px 3px 0 #0008); }
+.arcade .fd-td-word { font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: clamp(38px, 11vw, 64px); line-height: 1; text-transform: uppercase; color: #fff; text-shadow: 3px 3px 0 #000b; }
+.arcade .fd-ball { position: absolute; z-index: 7; left: 0; top: 0; opacity: 0; pointer-events: none; filter: drop-shadow(0 6px 3px #0008); }
+.arcade .fd-ticker { display: block; }
+@media (min-width: 720px) { .arcade .fd-ref { right: 12px; } .arcade .fd-ref-svg { width: 64px; height: 96px; } }
