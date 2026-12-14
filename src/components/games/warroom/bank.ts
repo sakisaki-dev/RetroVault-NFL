@@ -46,6 +46,8 @@ export interface Bank {
   byPlayer: Map<string, Fact[]>;
   /** eligible players by key */
   pool: Map<string, GamePlayer>;
+  /** recognisability 0..1 (rating, legacy, honours, games), for ALL */
+  recog: Map<string, number>;
   templates: number;
   /** the lowest value in the pool */
   floor: number;
@@ -202,6 +204,12 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
     return N ? lo / N : 0;
   };
   const fame = new Map(keys.map((k) => [k, pct(values.get(k) ?? 0)]));
+  // recognisability for ALL: honours (AP awards, rings, black ink), legacy, rating and games, as pool percentiles
+  const honoursOf = new Map<string, number>();
+  const gamesOf = new Map<string, number>();
+  const draftFame = new Map<string, number>();
+  const clubsOf = new Map<string, number>();
+  const headline = new Map<string, number>();
 
   // ---------- collect facts ----------
   const raw = new Map<string, { template: string; family: string; text: string; holders: Set<string> }>();
@@ -212,6 +220,7 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
     let f = raw.get(id);
     if (!f) raw.set(id, (f = { template, family, text, holders: new Set() }));
     f.holders.add(key);
+    if (template === 'season-peak' || template === 'streak' || template === 'ink-stat') headline.set(key, (headline.get(key) ?? 0) + 1);
   };
 
   // stars for "teammate of" and "same school as": the top 150 of the pool by value
@@ -274,6 +283,7 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
     let draftAbbr: string | null = null;
     if (drafted && d) {
       const [, year, round, pick, club] = d as [string | null, number, number, number, string | null];
+      draftFame.set(key, pick === 1 ? 1 : pick <= 5 ? 0.92 : pick <= 10 ? 0.85 : round === 1 ? 0.6 : round === 2 ? 0.3 : 0.1);
       add(key, 'draft', 'draft-round', String(round), round === 1 ? '1st-round pick' : `${nth(round)}-round pick`);
       if (pick === 1) add(key, 'draft', 'draft-slot', 'no1', 'No. 1 overall pick');
       if (pick <= 5) add(key, 'draft', 'draft-slot', 'top5', 'Top-5 pick');
@@ -322,6 +332,7 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
     const rings = typeof p.rings === 'number' ? p.rings : 0;
     if (rings >= 1) add(key, 'honours', 'rings', '1', 'Won a Super Bowl');
     if (rings >= 2) add(key, 'honours', 'rings', '2', '2+ Super Bowl rings');
+    honoursOf.set(key, [...(awards.get(key)?.values() ?? [])].reduce((a, ys) => a + ys.length, 0) + rings);
     if (!awards.has(key) && !rings && prof.last - prof.first >= 7) add(key, 'honours', 'no-hardware', 'yes', '8+ seasons, no ring or AP award');
 
     // black ink
@@ -330,6 +341,7 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
       let led = 0;
       for (const [stat, years] of Object.entries(ink)) {
         led += years.length;
+        honoursOf.set(key, (honoursOf.get(key) ?? 0) + years.length * 0.5);
         add(key, 'ink', 'ink-stat', stat, `Led the league in ${(files.ink?.stats[stat] ?? stat).toLowerCase()}`);
       }
       if (led >= 3) add(key, 'ink', 'ink-count', '3', 'Led the league 3+ times');
@@ -354,6 +366,7 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
       }
     }
     const nClubs = clubs.size;
+    clubsOf.set(key, nClubs);
     add(
       key,
       'clubs',
@@ -390,6 +403,7 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
     const span = prof.last - prof.first + 1;
     for (const b of [5, 10, 15]) if (span >= b) add(key, 'era', 'span', String(b), `${b}+ seasons in the league`);
     const games = prof.seasons.reduce((a, s) => a + (s.row.g ?? 0), 0);
+    gamesOf.set(key, games);
     for (const b of [100, 150, 200]) if (games >= b) add(key, 'era', 'games', String(b), `${b}+ games played`);
 
     // jersey
@@ -478,7 +492,39 @@ export const buildBank = (players: GamePlayer[], values: Map<string, number>, fi
     }
   }
 
-  return { facts, byPlayer, pool, templates: templates.size, floor: sortedVals[0] ?? 0, value: (k) => values.get(k) ?? 0 };
+  const pctOf = (m: Map<string, number>) => {
+    const sorted = keys.map((k) => m.get(k) ?? 0).sort((a, b) => a - b);
+    return (v: number) => {
+      let lo = 0;
+      let hi = sorted.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (sorted[mid] < v) lo = mid + 1;
+        else hi = mid;
+      }
+      return N ? lo / N : 0;
+    };
+  };
+  const legacy = new Map(keys.map((k) => [k, Number(pool.get(k)!.careerLegacy) || 0]));
+  const legacyPct = pctOf(legacy);
+  const gamesPct = pctOf(gamesOf);
+  // Recognisable is not the same as good: a high draft slot, hardware, headline seasons or a long legacy each make a
+  // name known on their own (a top-10 bust counts), so half the score is the strongest single signal and half a blend.
+  const recog = new Map(
+    keys.map((k) => {
+      const draft = draftFame.get(k) ?? 0;
+      const hon = Math.min(1, (honoursOf.get(k) ?? 0) / 4);
+      const head = Math.min(1, (headline.get(k) ?? 0) / 8);
+      const leg = legacyPct(legacy.get(k) ?? 0);
+      const val = fame.get(k) ?? 0;
+      const gms = gamesPct(gamesOf.get(k) ?? 0);
+      const clubs = Math.min(1, ((clubsOf.get(k) ?? 1) - 1) / 5);
+      const blend = 0.22 * draft + 0.16 * hon + 0.16 * head + 0.14 * leg + 0.12 * val + 0.12 * gms + 0.08 * clubs;
+      return [k, 0.5 * Math.max(draft, hon, head, leg) + 0.5 * blend];
+    }),
+  );
+
+  return { facts, byPlayer, pool, recog, templates: templates.size, floor: sortedVals[0] ?? 0, value: (k) => values.get(k) ?? 0 };
 };
 
 // ---------- building a board ----------
@@ -506,10 +552,11 @@ const shuffleArr = <T>(a: T[]) => {
   return o;
 };
 
-const countMatches = (bullets: Fact[]) => {
+/** How many players fit every bullet (only players at `pos` when a position board is being dealt). */
+const countMatches = (bank: Bank, bullets: Fact[], pos?: Position) => {
   const [first, ...rest] = [...bullets].sort((a, b) => a.holders.size - b.holders.size);
   let n = 0;
-  for (const k of first.holders) if (rest.every((f) => f.holders.has(k))) n++;
+  for (const k of first.holders) if ((!pos || bank.pool.get(k)?.position === pos) && rest.every((f) => f.holders.has(k))) n++;
   return n;
 };
 
@@ -518,8 +565,9 @@ const countMatches = (bullets: Fact[]) => {
  * different families. Every set must fit 2+ pool players; a star (top 10% by value) needs 4+ on Scout so the
  * easy bullet can't name him outright. The best of a few tries is the set whose match count is nearest the target.
  */
-export const bulletsFor = (bank: Bank, key: string, mode: Mode, star: boolean): { bullets: Fact[]; matches: number } | null => {
-  const facts = (bank.byPlayer.get(key) ?? []).filter((f) => f.template !== 'debut-year');
+export const bulletsFor = (bank: Bank, key: string, mode: Mode, star: boolean, pos?: Position): { bullets: Fact[]; matches: number } | null => {
+  // a position board: every case is that position, so "plays X" says nothing and matches count within the position
+  const facts = (bank.byPlayer.get(key) ?? []).filter((f) => f.template !== 'debut-year' && !(pos && f.template === 'position'));
   const tiers: Tier[][] =
     mode === 'scout'
       ? [[1], [2], [3, 2]]
@@ -541,7 +589,7 @@ export const bulletsFor = (bank: Bank, key: string, mode: Mode, star: boolean): 
       bullets.push(f);
     }
     if (bullets.length !== tiers.length) continue;
-    const matches = countMatches(bullets);
+    const matches = countMatches(bank, bullets, pos);
     if (matches < need) continue;
     const score = Math.abs(Math.log((matches + 1) / (target + 1)));
     if (!best || score < best.score) best = { bullets, matches, score };
@@ -559,23 +607,45 @@ const BANDS: [number, number, number][] = [
   [0.3, 0.8, 5],
 ];
 
-export const dealBoard = (bank: Bank, mode: Mode): Locker[] => {
-  const ranked = [...bank.pool.keys()].filter((k) => (bank.byPlayer.get(k)?.length ?? 0) >= 5).sort((a, b) => bank.value(b) - bank.value(a));
-  const starCut = bank.value(ranked[Math.floor(ranked.length * 0.1)] ?? '') || Infinity;
+export type Board = 'ALL' | Position;
+export const BOARDS: Board[] = ['ALL', 'QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB', 'K'];
+
+/** The boards this pool can deal: ALL plus every position with enough eligible players (the arcade pool may have no kickers). */
+export const boardsFor = (bank: Bank): Board[] =>
+  BOARDS.filter((b) => b === 'ALL' || [...bank.pool.keys()].filter((k) => bank.pool.get(k)!.position === b && (bank.byPlayer.get(k)?.length ?? 0) >= 5).length >= 30);
+
+/** ALL: [share of the pool by recognisability from, to, how many]: mostly names you know (stars, busts, journeymen), a few deep cuts */
+const ALL_BANDS: [number, number, number][] = [
+  [0, 0.03, 4],
+  [0.03, 0.1, 5],
+  [0.25, 1, 3],
+];
+
+/**
+ * Twelve cases. A position board takes that position only, spread over rating bands (a few stars, many depth
+ * players); ALL leans on recognisable names (nine from the top 10% by recognisability) with three deep cuts.
+ */
+export const dealBoard = (bank: Bank, mode: Mode, board: Board = 'ALL'): Locker[] => {
+  const pos = board === 'ALL' ? undefined : board;
+  const eligible = [...bank.pool.keys()].filter((k) => (bank.byPlayer.get(k)?.length ?? 0) >= 5 && (!pos || bank.pool.get(k)!.position === pos));
+  const byValue = [...eligible].sort((a, b) => bank.value(b) - bank.value(a));
+  const ranked = pos ? byValue : [...eligible].sort((a, b) => (bank.recog.get(b) ?? 0) - (bank.recog.get(a) ?? 0));
+  const starCut = bank.value(byValue[Math.floor(byValue.length * 0.1)] ?? '') || Infinity;
   const picked: Locker[] = [];
   const usedPos = new Map<string, number>();
   const usedVals = new Set<number>();
-  for (const [from, to, count] of BANDS) {
-    const slice = shuffleArr(ranked.slice(Math.floor(ranked.length * from), Math.floor(ranked.length * to)));
+  for (const [from, to, count] of pos ? BANDS : ALL_BANDS) {
+    const a = Math.floor(ranked.length * from);
+    const slice = shuffleArr(ranked.slice(a, Math.max(Math.floor(ranked.length * to), a + count)));
     let got = 0;
-    // first pass: a new value and at most three per position; second pass fills what's missing without those limits
+    // first pass: a new value and (ALL) at most three per position; second pass fills what's missing without those limits
     for (const strict of [true, false]) {
       for (const k of slice) {
         if (got >= count) break;
         const p = bank.pool.get(k)!;
         if (picked.some((x) => x.key === k)) continue;
-        if (strict && ((usedPos.get(p.position) ?? 0) >= 3 || usedVals.has(bank.value(k)))) continue;
-        const b = bulletsFor(bank, k, mode, bank.value(k) >= starCut);
+        if (strict && ((!pos && (usedPos.get(p.position) ?? 0) >= 3) || usedVals.has(bank.value(k)))) continue;
+        const b = bulletsFor(bank, k, mode, bank.value(k) >= starCut, pos);
         if (!b) continue;
         usedPos.set(p.position, (usedPos.get(p.position) ?? 0) + 1);
         usedVals.add(bank.value(k));
@@ -587,25 +657,5 @@ export const dealBoard = (bank: Bank, mode: Mode): Locker[] => {
   return shuffleArr(picked).map((l, i) => ({ ...l, no: i + 1 }));
 };
 
-/** Opening rounds: lockers to open before each front-office call (12 lockers, 1 yours, 2 left at the end) */
-export const ROUNDS = [3, 3, 2, 1, 1];
-/** The offer as a share of the average value still sealed: low early, near even late (the show's banker averaged ~76% mid-game) */
-const OFFER_SHARE = [0.74, 0.8, 0.87, 0.93, 0.98];
-
-/** Ratings start at a floor (the pool's lowest), so the share applies to the part above it. */
-export const offerTarget = (sealed: number[], round: number, floor: number) => {
-  const avg = sealed.reduce((a, b) => a + b, 0) / Math.max(1, sealed.length);
-  const share = OFFER_SHARE[Math.min(round, OFFER_SHARE.length - 1)] * (0.97 + Math.random() * 0.06);
-  return floor + Math.max(0, avg - floor) * share;
-};
-
-/** The player the front office offers: a pool player outside the lockers whose value is nearest the target (one of the 5 nearest, at random) */
-export const offerPlayer = (bank: Bank, target: number, exclude: Set<string>): { key: string; player: GamePlayer; value: number } | null => {
-  const near = [...bank.pool.keys()]
-    .filter((k) => !exclude.has(k))
-    .map((k) => ({ k, d: Math.abs(bank.value(k) - target) }))
-    .sort((a, b) => a.d - b.d)
-    .slice(0, 5);
-  const c = pickOne(near);
-  return c ? { key: c.k, player: bank.pool.get(c.k)!, value: bank.value(c.k) } : null;
-};
+/** Steals: chances to look at another case and swap or keep */
+export const CHANCES = 3;
