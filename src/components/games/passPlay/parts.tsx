@@ -95,8 +95,8 @@ export const SetupSheet = ({ format, title, onStart, onExit }: { format: MpForma
         </div>
         {format.rounds.length > 1 && (
           <div className="pp-opt-row">
-            <span className="pp-opt-k">Rounds</span>
-            <ArcadeToggle<number> label="Rounds" size="md" value={rounds} onChange={setRounds} options={[...format.rounds].sort((a, b) => a - b).map((n) => ({ value: n, label: String(n) }))} />
+            <span className="pp-opt-k">{format.noun ?? 'Round'}s</span>
+            <ArcadeToggle<number> label={`${format.noun ?? 'Round'}s`} size="md" value={rounds} onChange={setRounds} options={[...format.rounds].sort((a, b) => a - b).map((n) => ({ value: n, label: String(n) }))} />
           </div>
         )}
       </div>
@@ -170,7 +170,7 @@ export const ScoreStrip = ({
     <div className="pp-strip" aria-label="Scoreboard">
       <div className="pp-strip-top">
         <span className="lamp">
-          Round <b className="num">{Math.min(round + 1, rounds)}</b>/{rounds}
+          {format.noun ?? 'Round'} <b className="num">{Math.min(round + 1, rounds)}</b>/{rounds}
         </span>
         <span className="pp-strip-unit">{format.lowerWins ? `${format.unit} · fewest wins` : format.unit}</span>
         <button type="button" className={cn('pp-end', arm && 'armed')} onClick={() => (arm ? onEnd() : setArm(true))}>
@@ -203,7 +203,7 @@ const animateOut = (el: HTMLElement | null, then: () => void, frames: Keyframe[]
 };
 
 /** "Pass to <name>": the board is gone; the next player's club fills the stage until they tap. */
-export const Handoff = ({ player, seat, round, rounds, first, onReveal }: { player: MpPlayer; seat: number; round: number; rounds: number; first: boolean; onReveal: () => void }) => {
+export const Handoff = ({ player, seat, round, rounds, first, onReveal, noun = 'Round', note = 'The board stays hidden until you tap.' }: { player: MpPlayer; seat: number; round: number; rounds: number; first: boolean; onReveal: () => void; noun?: string; note?: string }) => {
   const ref = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const busy = useRef(false);
@@ -221,7 +221,7 @@ export const Handoff = ({ player, seat, round, rounds, first, onReveal }: { play
       <PodiumStage team={player.club} className="pp-hand-stage">
         <div className="pp-hand-in" style={clubVars(player.club)}>
           <span className="pp-hand-k">
-            {first ? 'First up' : 'Pass to'} · Round {round + 1} of {rounds}
+            {first ? 'First up' : 'Pass to'} · {noun} {round + 1} of {rounds}
           </span>
           <div className="pp-hand-fig">
             <SeatFigure player={player} seat={seat} size="l" />
@@ -233,7 +233,7 @@ export const Handoff = ({ player, seat, round, rounds, first, onReveal }: { play
           <button ref={btn} type="button" className="btn go wide pp-hand-go" onClick={go}>
             I&apos;m {player.name} · Tap to play
           </button>
-          <span className="pp-hand-note">The board stays hidden until you tap.</span>
+          <span className="pp-hand-note">{note}</span>
         </div>
       </PodiumStage>
     </div>

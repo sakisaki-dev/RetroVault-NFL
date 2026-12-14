@@ -184,8 +184,8 @@ const GAMES: GameDef[] = [
         {
           id: 'golf' as const,
           title: 'Gridiron Links',
-          pitch: 'Five players, one career total, land on the pin.',
-          rule: 'Nine holes a day, each a career stat and a target. Pick five players whose totals add up to it: within 5% is par, closer is a birdie or an eagle, more than 10% over is out of bounds.',
+          pitch: 'Pick five blind, then watch the shots land. 2–4 players.',
+          rule: 'Each hole is a career stat and a target. Everyone picks five players in secret; nobody sees a number until the reveal, where the shots fly one at a time. Within 5% is par, closer is a birdie or an eagle, more than 10% over is out of bounds. Pass and play for 2–4, or solo nine a day.',
           color: '#9be15d',
           record: () => {
             const v = loadGameStat(GOLF_BEST_KEY, -999);
@@ -351,7 +351,8 @@ const GamesTab = () => {
   };
 
   const open = (id: GameId | null) => {
-    setMulti(false);
+    // Gridiron Links is a pass-and-play game first (owner: "this is mainly a PVP game")
+    setMulti(id === 'golf');
     setMpLive(false);
     if (id) {
       writeLast(id);
@@ -567,7 +568,7 @@ const GamesTab = () => {
                 </span>
                 <span className="gamebar-t">{active.title}</span>
               </h2>
-              {MP_FORMATS[active.id] && !mpLive && (
+              {(MP_FORMATS[active.id] || active.id === 'golf') && !mpLive && (
                 <ArcadeToggle
                   label="Players: 1, or pass and play for 2 to 4"
                   size="sm"
@@ -588,7 +589,9 @@ const GamesTab = () => {
             {/* Wait for legends.json / exclusions so OVRs are final, and re-mount on data / legends changes */}
             {legendsLoaded ? (
               <ArcadeRatingContext.Provider value={effRating}>
-                {multi && MP_FORMATS[active.id] ? (
+                {active.id === 'golf' ? (
+                  <GridironLinks key={dataVersion} multi={multi} onExitMulti={() => setMulti(false)} onLive={setMpLive} />
+                ) : multi && MP_FORMATS[active.id] ? (
                   <PassPlayHost key={active.id} format={MP_FORMATS[active.id]} title={active.title} onExit={() => setMulti(false)} onLive={setMpLive} renderTurn={(turn) => active.render(players, ovrMap, turn)} />
                 ) : (
                   <div key={`${active.id}-${dataVersion}-${effRating}-${wantActive && !widened ? 'a' : 'p'}-${era}-${includeLegends ? legends.length : 0}`}>{active.render(players, ovrMap)}</div>

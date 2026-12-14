@@ -35,6 +35,8 @@ export interface MpFormat {
   unit: string;
   /** Golf-style games: fewest wins */
   lowerWins?: boolean;
+  /** What a round is called on the setup sheet, scoreboard and handoff (default 'Round'; golf says 'Hole') */
+  noun?: string;
   /** How a score prints (default: whole number) */
   format?: (n: number) => string;
 }
