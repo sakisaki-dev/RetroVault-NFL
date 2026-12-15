@@ -45,6 +45,8 @@ export { QUICK_SEARCH_EVENT, openQuickSearch };
 
 /** Rows rendered for a query (the rest is "keep typing") */
 const RESULT_LIMIT = 24;
+/** Typing pause after which the results move */
+const SETTLE_MS = 240;
 const EMPTY_SEARCH: SearchIndex = { entries: [], byKey: new Map() };
 
 const POSITIONS: Position[] = ['QB', 'RB', 'WR', 'TE', 'OL', 'LB', 'DB', 'DL', 'K'];
@@ -294,7 +296,21 @@ const QuickSearchDialog = () => {
 
   // Our own ranked matching (utils/playerSearch.ts): cmdk's filter would score every one of ~3,000 players on each
   // keystroke and render them all. The query is deferred, at most RESULT_LIMIT rows render, and the rest is "keep typing".
-  const deferredQuery = useDeferredValue(query);
+  // Pause, then glide (as the phone sheet; owner, 2026-12-14): the list holds still, dimmed, while you type and moves
+  // once you pause; the first letter and a cleared field switch at once. Enter on a list still catching up takes the
+  // live query's top result (onKeyDown)
+  const [settledQuery, setSettledQuery] = useState(query);
+  useEffect(() => {
+    if (query === settledQuery) return;
+    if (!query.trim() || !settledQuery.trim()) {
+      setSettledQuery(query);
+      return;
+    }
+    const t = window.setTimeout(() => setSettledQuery(query), SETTLE_MS);
+    return () => window.clearTimeout(t);
+  }, [query, settledQuery]);
+  const deferredQuery = useDeferredValue(settledQuery);
+  const stale = query !== deferredQuery;
   // Closed, nothing is built until the page has been quiet (utils/quiet.ts; the header's warm-up builds the same index then):
   // the host mounts ~2.5 s in, inside the page's opening, and built the index and the empty-query lists right there
   const quiet = useQuiet();
@@ -351,7 +367,10 @@ const QuickSearchDialog = () => {
   const toTop = () => {
     if (listRef.current) listRef.current.scrollTop = 0;
   };
+  // Arrow keys used since the last keystroke: only then is a highlighted row the one Enter should take
+  const arrowed = useRef(false);
   const onQuery = (v: string) => {
+    arrowed.current = false;
     typedAt.current = performance.now();
     setActive('');
     setQuery(v);
@@ -363,25 +382,14 @@ const QuickSearchDialog = () => {
   }, [deferredQuery, meetings.length, clubs.length, schools.length, pos]);
   // Results drop in one after another and glide to their new places as the query changes (as on phones)
   usePlaces(listRef, { sel: '[cmdk-item]', keyOf: (el) => el.getAttribute('data-value') ?? '', openDelay: 200 });
-  // The window grows out of the header's search button and shrinks back into it (quickSearch.css .qs-root):
-  // its scale origin is that button's centre, measured once per open against the window's untransformed box
+  // The window drops in from the top and lifts back out (quickSearch.css .qs-root; owner, 2026-12-15: "fade in from the
+  // top instead of the top right"; it used to grow out of the header's search button)
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const placed = useRef(false);
-  const originRef = useRef((node: HTMLDivElement | null) => {
-    if (!node) {
-      placed.current = false;
-      return;
-    }
-    if (placed.current) return;
-    placed.current = true;
-    const btn = [...document.querySelectorAll<HTMLElement>('[data-qs-origin]')].map((b) => b.getBoundingClientRect()).find((r) => r.width > 0);
-    const left = node.offsetLeft - node.offsetWidth / 2; // left: 50% with translate-x -50%
-    const ox = btn ? btn.left + btn.width / 2 - left : node.offsetWidth / 2;
-    const oy = btn ? btn.top + btn.height / 2 - node.offsetTop : -40;
-    node.style.transformOrigin = `${Math.round(ox)}px ${Math.round(oy)}px`;
-  }).current;
 
-  const activePlayer = active.startsWith('team ') || active.startsWith('game ') || active.startsWith('school ') ? null : byKey.get(active)?.p ?? groups[0]?.players[0] ?? null;
+  // The highlighted row, only while it is still in the list: cmdk can hold the key of a row the list no longer shows
+  // (it highlights the old list's first row as you type), and Enter opened that player ("mahomes" opened Tom Brady)
+  const shownKeys = useMemo(() => new Set(groups.flatMap((g) => g.players.map((p) => playerKey(p)))), [groups]);
+  const activePlayer = active.startsWith('team ') || active.startsWith('game ') || active.startsWith('school ') ? null : (shownKeys.has(active) ? byKey.get(active)?.p : undefined) ?? groups[0]?.players[0] ?? null;
 
   const choose = (p: Player, deepDive = false) => {
     pushRecent(playerKey(p));
@@ -530,7 +538,6 @@ const QuickSearchDialog = () => {
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          ref={originRef}
           hideClose
           // The close button now leads the header: open on the field, not on it
           onOpenAutoFocus={(e) => {
@@ -549,6 +556,20 @@ const QuickSearchDialog = () => {
             onValueChange={setActive}
             className="bg-transparent"
             onKeyDown={(e) => {
+              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') arrowed.current = true;
+              // The list is a pause behind what was typed and no row was picked with the arrows (cmdk highlights the
+              // old list's first row by itself): the live query's top result
+              if (e.key === 'Enter' && stale && query.trim() && !arrowed.current) {
+                e.preventDefault();
+                const hit = searchPlayersScored(index, query, 1, pos === 'ALL' ? undefined : (p) => p.position === pos)[0]?.e.p;
+                const club = pos === 'ALL' ? clubsOfQuery(query)[0] : undefined;
+                if (hit) choose(hit, e.shiftKey);
+                else if (club) {
+                  setOpen(false);
+                  openTeamPage(club.name);
+                } else setSettledQuery(query);
+                return;
+              }
               if (e.key === 'Enter' && e.shiftKey && activePlayer && !active.startsWith('team ') && !active.startsWith('game ') && !active.startsWith('school ')) {
                 e.preventDefault();
                 choose(activePlayer, true);
@@ -604,7 +625,7 @@ const QuickSearchDialog = () => {
             </div>
 
             <div>
-              <CommandList ref={listRef} onScroll={() => performance.now() - typedAt.current < 600 && toTop()} className="max-h-[min(26rem,calc(var(--dvh)*0.55))] overscroll-contain p-1.5">
+              <CommandList ref={listRef} onScroll={() => performance.now() - typedAt.current < 600 && toTop()} className={cn('qs-list max-h-[min(26rem,calc(var(--dvh)*0.55))] overscroll-contain p-1.5', stale && 'qs-stale')}>
                 <CommandEmpty className="py-10 text-center text-sm text-muted-foreground">No players, clubs, colleges or games match <b>{query.trim()}</b>.</CommandEmpty>
                 {order.map((id) => (
                   <Fragment key={id}>{blocks[id]}</Fragment>
