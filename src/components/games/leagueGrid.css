@@ -145,3 +145,16 @@
 @media (prefers-reduced-motion: reduce) {
   .arcade .lg2 *, .arcade .lg2 *::before, .arcade .lg2 *::after { animation: none !important; transition: none !important; }
 }
+
+/* Desktop (owner: "go with your pick"): the scout search docks beside the board and stays open, so the square being
+   filled stays in sight while you type; the result takes its place when the grid ends. */
+@media (min-width: 1100px) {
+  .arcade .lg2 { max-width: none; display: grid; grid-template-columns: minmax(0, 2fr) minmax(360px, 1fr); column-gap: 22px; align-items: start; }
+  .arcade .lg2 > * { grid-column: 1; }
+  .arcade .lg2 > .lg2-sheet, .arcade .lg2 > .lg2-result { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: 90px; margin: 0; }
+  .arcade .lg2-sheet { z-index: 1; left: auto; right: auto; width: auto; transform: none; min-height: min(540px, calc(100vh - 110px)); max-height: calc(100vh - 110px); animation-name: lg2-drop; }
+  .arcade .lg2-sheet-head { padding-right: 0; }
+  .arcade .lg2-result { grid-template-columns: auto 1fr; }
+  .arcade .lg2-recap { justify-self: end; }
+  .arcade .lg2-result-side { grid-column: 1 / -1; }
+}

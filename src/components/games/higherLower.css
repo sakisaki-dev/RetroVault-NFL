@@ -131,3 +131,36 @@
 .arcade .hl-card:has(.hl-card-sprite) .hl-card-logo { left: auto; right: 8px; top: 8px; width: 30px; height: 30px; opacity: 1; z-index: 2; }
 .arcade .hl-card:has(.hl-card-sprite) :is(.hl-card-name, .hl-card-club) { z-index: 2; }
 @media (min-width: 640px) { .arcade .hl-card:has(.hl-card-sprite) { min-height: 280px; } }
+
+/* Desktop (owner: "go with option A"): a full-width arena under a short crowd band, bigger cards side by side. The card
+   height follows the window height so the More / Fewer calls and the verdict stay above the fold at 1280x800; the wide,
+   short card puts the player on its right and the name on its left. */
+@media (min-width: 1100px) {
+  .arcade .hl { max-width: none; --hl-card-h: clamp(168px, calc(100vh - 650px), 330px); }
+  .arcade .hl-arena { padding: 0 22px 18px; }
+  .arcade .hl-crowd { position: relative; height: 40px; margin: 0 -22px 6px; background: radial-gradient(circle, rgb(255 255 255 / 0.45) 0 1.5px, transparent 2px) 0 0 / 14px 11px, linear-gradient(180deg, #232b55, #151b3a); box-shadow: 0 6px 14px #0007; }
+  .arcade .hl-crowd--art { background-size: auto 100%; background-repeat: repeat-x; background-position: center bottom; image-rendering: pixelated; }
+  .arcade .hl-crowd-rail { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(180deg, #ffffff55, #0b2a1a); }
+  .arcade .hl-q { max-width: none; margin: 4px auto 10px; }
+  .arcade .hl-stage, .arcade .hl-calls { max-width: 1180px; }
+  .arcade .hl-stage { column-gap: 112px; }
+  .arcade .hl-card, .arcade .hl-card:has(.hl-card-sprite) { aspect-ratio: auto; min-height: 0; height: var(--hl-card-h); }
+  .arcade .hl-card-sprite { left: 70%; bottom: 14px; }
+  .arcade .hl-card:has(.hl-card-sprite)::after {
+    background:
+      radial-gradient(22% 6% at 70% calc(100% - 16px), #000b, transparent 100%),
+      linear-gradient(180deg, transparent 50%, #000a 100%);
+  }
+  .arcade .hl-card:has(.hl-card-sprite) .hl-card-num { left: 70%; top: 10px; }
+  .arcade .hl-card:has(.hl-card-sprite) .hl-card-name { max-width: 52%; }
+  .arcade .hl-calls { margin-top: 12px; }
+}
+@media (min-width: 1100px) and (max-height: 860px) {
+  .arcade .hl-plate { padding: 6px 6px 8px; }
+  .arcade .hl-plate-v { font-size: 46px; }
+  .arcade .hl-plate-v.sealed i { width: 36px; height: 46px; font-size: 22px; }
+  .arcade .hl-cat-v { font-size: 26px; }
+}
+@media (min-width: 1100px) and (min-height: 1000px) {
+  .arcade .hl-crowd { height: 60px; }
+}

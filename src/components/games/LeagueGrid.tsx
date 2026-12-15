@@ -13,6 +13,7 @@ import { STAT_KEYS, awardPack, isDefender, isLegend, loadGameStat, playerKey, ty
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { ClubLogo, clubLook, playerClub, splitName, useReducedMotion } from './stageKit';
 import HowToStrip from './HowToStrip';
+import { useMedia } from '@/components/teamlab/useMedia';
 import './leagueGrid.css';
 import { displayName } from '@/utils/displayName';
 
@@ -251,6 +252,8 @@ const ScoutSheet = ({
   guessesLeft,
   onPick,
   onClose,
+  docked = false,
+  focusTick = 0,
 }: {
   players: GamePlayer[];
   row: Criterion;
@@ -261,23 +264,30 @@ const ScoutSheet = ({
   guessesLeft: number;
   onPick: (key: string) => void;
   onClose: () => void;
+  /** Desktop: docked beside the board and always open (no scrim, no close) */
+  docked?: boolean;
+  /** Bumped on every square tap, so the search takes the keyboard again */
+  focusTick?: number;
 }) => {
   const search = usePlayerSearch(players, { limit: 7 }); // the one fast path (utils/usePlayerSearch.ts)
   const q = search.query;
   const setQ = search.setQuery;
   const [hi, setHi] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => inputRef.current?.focus({ preventScroll: true }), []);
+  // a wrong pick remounts the field (the shake), so the docked panel takes the keyboard back too
+  const refocus = docked ? wrong : 0;
+  useEffect(() => inputRef.current?.focus({ preventScroll: true }), [row.id, col.id, focusTick, refocus]);
   const results = search.rows as GamePlayer[];
   useEffect(() => setHi(0), [q]);
-  // Escape closes from anywhere in the sheet
+  // Escape closes from anywhere in the sheet (the docked desktop panel stays)
   useEffect(() => {
+    if (docked) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, docked]);
   const rowLook = row.logo ? clubLook(row.label) : null;
   const pick = (p: GamePlayer) => {
     onPick(playerKey(p));
@@ -287,8 +297,13 @@ const ScoutSheet = ({
   const listId = 'lg2-results';
   return (
     <>
-      <div className="lg2-scrim" onClick={onClose} aria-hidden="true" />
-      <div className="lg2-sheet" role="dialog" aria-modal="true" aria-label={`Pick a player who fits ${row.label} and ${col.label}`}>
+      {!docked && <div className="lg2-scrim" onClick={onClose} aria-hidden="true" />}
+      <div
+        className={cn('lg2-sheet', docked && 'docked')}
+        role={docked ? 'region' : 'dialog'}
+        aria-modal={docked ? undefined : true}
+        aria-label={`Pick a player who fits ${row.label} and ${col.label}`}
+      >
         <div className="lg2-sheet-grab" aria-hidden="true" />
         <div className="lg2-sheet-head">
           <span className="lg2-crit team" style={rowLook?.vars}>
@@ -302,9 +317,11 @@ const ScoutSheet = ({
             <CritGlyph icon={col.icon} />
             {col.label}
           </span>
-          <button type="button" className="lg2-close" onClick={onClose} aria-label="Close the search">
-            ✕
-          </button>
+          {!docked && (
+            <button type="button" className="lg2-close" onClick={onClose} aria-label="Close the search">
+              ✕
+            </button>
+          )}
         </div>
         <div key={wrong} className={cn('lg2-search', feedback && wrong > 0 && 'shake')}>
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -402,6 +419,9 @@ const LeagueGrid = ({ players, mp }: { players: Player[]; ovrMap: Map<string, nu
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the franchise history changes
   }, [teamsOf]);
   const [activeCell, setActiveCell] = useState<[number, number] | null>(null);
+  const [focusTick, setFocusTick] = useState(0);
+  // Desktop: the search sits docked beside the board and stays open on the square being filled
+  const wide = useMedia('(min-width: 1100px)');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [wrong, setWrong] = useState(0);
   const [missFlash, setMissFlash] = useState(0);
@@ -416,6 +436,13 @@ const LeagueGrid = ({ players, mp }: { players: Player[]; ovrMap: Map<string, nu
   const usedKeys = useMemo(() => new Set(Object.values(filled).map(playerKey)), [filled]);
   const score = Object.keys(filled).length;
   const finished = revealed || guessesLeft === 0 || score === 9;
+  const docked = wide && !finished;
+  // The square the search fills: the tapped one, or (docked, nothing tapped) the first open square
+  const firstOpen = (): [number, number] | null => {
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) if (!filled[`${r}-${c}`]) return [r, c];
+    return null;
+  };
+  const cell = activeCell ?? (docked ? firstOpen() : null);
 
   // Answers for missed squares: a maximum matching, so as many squares as possible show a DIFFERENT player
   // (never one already on the board). Squares whose every valid player is used elsewhere stay empty and say so.
@@ -492,8 +519,8 @@ const LeagueGrid = ({ players, mp }: { players: Player[]; ovrMap: Map<string, nu
   };
 
   const submit = (pickedKey: string) => {
-    if (!puzzle || !activeCell || !pickedKey) return;
-    const [r, c] = activeCell;
+    if (!puzzle || !cell || !pickedKey) return;
+    const [r, c] = cell;
     const guess = players.find((p) => playerKey(p) === pickedKey);
     if (!guess) return;
     if (usedKeys.has(pickedKey)) {
@@ -529,7 +556,7 @@ const LeagueGrid = ({ players, mp }: { players: Player[]; ovrMap: Map<string, nu
   }
 
   const fits = (r: number, c: number) => puzzle.answers[r][c].length;
-  const [ar, ac] = activeCell ?? [-1, -1];
+  const [ar, ac] = cell ?? [-1, -1];
   const rarest = Object.entries(filled)
     .map(([id, p]) => ({ p, n: fits(+id[0], +id[2]) }))
     .sort((a, b) => a.n - b.n)[0];
@@ -624,10 +651,11 @@ const LeagueGrid = ({ players, mp }: { players: Player[]; ovrMap: Map<string, nu
                     type="button"
                     className={cn('lg2-cell open', active && 'active')}
                     style={rowLook?.vars}
-                    aria-haspopup="dialog"
+                    aria-haspopup={docked ? undefined : 'dialog'}
                     aria-label={`${row.label} and ${col.label}. Empty square, choose a player.`}
                     onClick={() => {
                       setActiveCell([r, c]);
+                      setFocusTick((t) => t + 1);
                       setFeedback(null);
                     }}
                   >
@@ -643,7 +671,7 @@ const LeagueGrid = ({ players, mp }: { players: Player[]; ovrMap: Map<string, nu
         ))}
       </div>
 
-      {activeCell && !finished && (
+      {cell && !finished && (
         <ScoutSheet
           players={players as GamePlayer[]}
           row={puzzle.rows[ar]}
@@ -654,6 +682,8 @@ const LeagueGrid = ({ players, mp }: { players: Player[]; ovrMap: Map<string, nu
           guessesLeft={guessesLeft}
           onPick={submit}
           onClose={closeSheet}
+          docked={docked}
+          focusTick={focusTick}
         />
       )}
 

@@ -111,3 +111,22 @@
   .arcade .sd-tok-last { font-size: 26px; }
   .arcade .sd-result { max-width: 560px; margin-left: auto; margin-right: auto; }
 }
+
+/* Desktop (owner: "go with your pick"): the chain runs wide on the left; start, target, par and strokes ride a sticky
+   scorecard rail on the right while the chain scrolls. */
+@media (min-width: 1100px) {
+  .arcade .sd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 0.42fr); column-gap: 22px; align-items: start; }
+  .arcade .sd > * { grid-column: 1; }
+  .arcade .sd > .sd-route { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: 90px; max-width: none; margin: 0; }
+  .arcade .sd-route-ends { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 56px auto; gap: 4px; }
+  .arcade .sd-route-arrow i { left: 50%; right: auto; top: 0; bottom: 0; width: 18px; height: auto; margin: 0 0 0 -9px; background: none; animation: none; overflow: hidden; opacity: 0.8; }
+  .arcade .sd-route-arrow i::before { content: ''; position: absolute; left: 7px; width: 4px; top: -14px; bottom: 9px; background: repeating-linear-gradient(180deg, var(--gold) 0 8px, transparent 8px 14px); animation: sd-march-y 0.9s linear infinite; }
+  .arcade .sd-route-arrow i::after { left: 2px; right: auto; top: auto; bottom: 0; border: 7px solid transparent; border-top: 9px solid var(--gold); border-bottom: 0; }
+  .arcade .sd-tok { padding: 12px 14px 13px; }
+  .arcade .sd-tok-logo { width: 96px; height: 96px; }
+  .arcade .sd-card { flex-direction: column; align-items: stretch; }
+  .arcade .sd-chain { max-width: none; margin: 14px 0 0; }
+  .arcade .sd-chip { max-width: min(100%, 640px); }
+  .arcade .sd-result { max-width: none; margin-left: 0; margin-right: 0; }
+}
+@keyframes sd-march-y { from { transform: translateY(0); } to { transform: translateY(14px); } }
