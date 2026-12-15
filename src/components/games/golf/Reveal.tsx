@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import GameSprite from '../../GameSprite';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { ClubStrip, clubVars } from '@/components/arcade';
@@ -8,7 +8,7 @@ import { bannerTeamOf } from '@/utils/playerExtras';
 import { reducedMotion } from '@/utils/motion';
 import { cn } from '@/lib/utils';
 import { BUST_AT, PAR, PICKS, scoreHole, scoreName, statById, toParLabel, valueOf, yardsOf, type Course, type Hole, type HoleScore } from './course';
-import { Jumbotron, burst, clubColors, fmtN, lanesFor, markOf, type Golfer } from './golfUi';
+import { Jumbotron, burst, clubColors, fmtN, lanesFor, markOf, useWide, type Golfer } from './golfUi';
 import LinksScene, { type Man, type SceneHandle } from './LinksScene';
 
 /**
@@ -65,6 +65,7 @@ const Reveal = ({
   top?: ReactNode;
 }) => {
   const stat = statById(hole.stat);
+  const wide = useWide();
   const T = hole.target;
   const lanes = lanesFor(golfers.length);
   const scene = useRef<SceneHandle>(null);
@@ -253,168 +254,187 @@ const Reveal = ({
     [golfers, plan],
   );
 
-  return (
-    <div className={cn('gx-reveal', `is-${phase}`)}>
-      {top}
-      <Jumbotron hole={hole} stat={stat} holeNo={holeNo} holes={holes} club={hole.club}>
-        {phase === 'shots' && shot && upPick ? (
-          <div className="gx-live" key={step} style={{ ...clubVars(golfers[shot.g].club), ['--tone' as string]: tones[shot.g] } as CSSProperties}>
-            <span className="gx-live-who">
-              <i className="gx-dot" aria-hidden="true" />
-              {golfers[shot.g].name}
-              <em>
-                Shot {shot.k + 1}/{PICKS}
-              </em>
+  const peek = (k: string) => (e: MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    openPlayerPeek(k, r.left + r.width / 2, r.top + r.height / 2);
+  };
+  const rankOf = (strokes: number) => `${standings.filter((x) => x.score.strokes === strokes).length > 1 ? 'T' : ''}${standings.findIndex((x) => x.score.strokes === strokes) + 1}`;
+
+  /**
+   * One golfer's five. At the standings beat: his rank, verdict and every number. On a wide screen the same card sits
+   * in the dock through the shots, each pick turning over only once his ball has landed (nothing shows before that).
+   */
+  const block = (g: number, i: number, final: boolean) => {
+    const gf = golfers[g];
+    const score = plan.scores[g];
+    const sum = plan.sums[g];
+    return (
+      <li key={g} className={cn('gx-stand', !final && 'is-live', !final && upG === g && 'is-up')} style={{ ...clubVars(gf.club), ['--tone' as string]: tones[g], animationDelay: instant || !final ? '0ms' : `${i * 160}ms` } as CSSProperties}>
+        <div className="gx-stand-head">
+          {golfers.length > 1 && <span className="gx-stand-rank">{final ? rankOf(score.strokes) : <i className="gx-dot" aria-hidden="true" />}</span>}
+          <ClubStrip club={gf.club} size="sm" className="gx-stand-nm">
+            {gf.name}
+          </ClubStrip>
+          {final ? (
+            <span className={cn('gx-stand-v', `is-${score.finish}`, score.toPar < 0 && 'is-under')}>
+              <em>{verdictOf(score)}</em>
+              <b className={cn('gx-mark', markOf(score.toPar))}>{score.strokes}</b>
             </span>
-            <span className="gx-live-fig" aria-hidden="true">
-              <GameSprite player={upPick} kind="bust" size="s" hoverName={false} eager />
+          ) : (
+            <span className="gx-stand-v">
+              <em className="num">{landed[g] ? fmtN(plan.cum[g][landed[g] - 1]) : '—'}</em>
             </span>
-            <span className="gx-live-nm">{displayName(upPick.name)}</span>
-            <span ref={led} className="ax-num gx-live-n" aria-live="off">
-              +0
-            </span>
-          </div>
-        ) : (
-          <div className="gx-live gx-live--title">
-            <span className="gx-live-kick">{phase === 'stand' ? 'Final on the hole' : 'The reveal'}</span>
-          </div>
-        )}
-        <ol className={cn('gx-run', golfers.length === 4 && 'is-four')} style={{ '--n': golfers.length } as CSSProperties} aria-label="Left to the pin">
-          {golfers.map((gf, g) => {
-            const left = leftOf(g);
-            const out = landed[g] > 0 && plan.cum[g][landed[g] - 1] > T * BUST_AT;
+          )}
+        </div>
+        <ul className="gx-stand-picks">
+          {picks[g].map((k, j) => {
+            const p = course.byKey.get(k);
+            if (!p) return null;
+            const shown = final || j < landed[g];
+            const flying = !final && !shown && upG === g && shot?.k === j;
+            if (!shown && !flying)
+              return (
+                <li key={k} className="is-hidden" aria-label={`Shot ${j + 1}, not yet`}>
+                  <span className="gx-stand-ghost" aria-hidden="true">
+                    {j + 1}
+                  </span>
+                </li>
+              );
+            const last = displayName(p.name).split(' ').slice(-1)[0];
             return (
-              <li key={g} className={cn('gx-run-chip', upG === g && 'is-up', out && 'is-out')} style={{ ...clubVars(gf.club), ['--tone' as string]: tones[g] } as CSSProperties}>
-                <span className="gx-run-top">
-                  <TeamLogo team={gf.club} size={16} decorative />
-                  <span className="gx-run-nm">{gf.name}</span>
-                </span>
-                <span className="gx-run-v">
-                  <b className="num">{out ? 'OB' : left == null ? '—' : fmtN(Math.abs(left))}</b>
-                  {!out && left != null && <i>{left >= 0 ? 'to go' : 'past'}</i>}
-                </span>
+              <li key={k} className={cn(final && j > plan.lastK[g] && 'is-after', flying && 'is-flying')}>
+                <button type="button" className="gx-stand-fig" aria-label={`${displayName(p.name)}, quick look`} data-player-key={k} onClick={peek(k)}>
+                  <GameSprite player={p} team={bannerTeamOf(p)} kind="bust" size="m" hoverName={false} eager />
+                </button>
+                <span className={cn('gx-stand-pnm', last.length > 8 && 'is-long')}>{last}</span>
+                <b className="num">{flying ? '···' : fmtN(plan.vals[g][j])}</b>
               </li>
             );
           })}
-        </ol>
-      </Jumbotron>
-
-      <div className="gx-stage">
-        <LinksScene ref={scene} club={hole.club} holeNo={holeNo} label={`Hole ${holeNo} reveal`} men={men} roar={roar} dim={phase === 'stand'}>
-          {phase === 'intro' && (
-            <div className="gx-open" aria-hidden="true">
-              <span className="gx-open-k">Hole {holeNo} · The reveal</span>
-              <div className="gx-open-row">
-                {golfers.map((gf, g) => (
-                  <span key={g} className="gx-open-chip" style={{ ...clubVars(gf.club), animationDelay: `${120 + g * 140}ms` }}>
-                    {gf.name}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-          {stamp && (
-            <div key={stamp.id} className={cn('gx-stamp', `is-${stamp.kind}`)} style={{ ['--tone' as string]: stamp.tone } as CSSProperties} role="status">
-              <span className="gx-stamp-sub">{stamp.sub}</span>
-              <strong>{stamp.text}</strong>
-            </div>
-          )}
-        </LinksScene>
-        {phase !== 'stand' && (
-          <button type="button" className="gx-skip" onClick={skip}>
-            Skip ▸▸
-          </button>
+        </ul>
+        {final && (
+          <div className="gx-stand-sum">
+            <span>
+              <b className="num">{fmtN(sum)}</b> of {fmtN(T)}
+            </span>
+            <i>{score.finish === 'albatross' ? 'dead on the pin' : `${score.off < 0.01 ? fmtN(Math.abs(sum - T)) : `${(score.off * 100).toFixed(1)}%`} ${sum > T ? 'past' : 'short'}`}</i>
+            <em>{toParLabel(score.toPar)}</em>
+          </div>
         )}
-      </div>
+      </li>
+    );
+  };
 
-      {phase === 'stand' && (
-        <div className="gx-standings">
-          <ol className="gx-stand-list">
-            {standings.map((r, i) => (
-              <li key={r.g} className="gx-stand" style={{ ...clubVars(r.gf.club), ['--tone' as string]: tones[r.g], animationDelay: instant ? '0ms' : `${i * 160}ms` } as CSSProperties}>
-                <div className="gx-stand-head">
-                  {golfers.length > 1 && (
-                    <span className="gx-stand-rank">
-                      {standings.filter((x) => x.score.strokes === r.score.strokes).length > 1 ? 'T' : ''}
-                      {standings.findIndex((x) => x.score.strokes === r.score.strokes) + 1}
-                    </span>
-                  )}
-                  <ClubStrip club={r.gf.club} size="sm" className="gx-stand-nm">
-                    {r.gf.name}
-                  </ClubStrip>
-                  <span className={cn('gx-stand-v', `is-${r.score.finish}`, r.score.toPar < 0 && 'is-under')}>
-                    <em>{verdictOf(r.score)}</em>
-                    <b className={cn('gx-mark', markOf(r.score.toPar))}>{r.score.strokes}</b>
-                  </span>
-                </div>
-                <ul className="gx-stand-picks">
-                  {picks[r.g].map((k, j) => {
-                    const p = course.byKey.get(k);
-                    if (!p) return null;
-                    const wasted = j > plan.lastK[r.g];
-                    return (
-                      <li key={k} className={cn(wasted && 'is-after')}>
-                        <button
-                          type="button"
-                          className="gx-stand-fig"
-                          aria-label={`${displayName(p.name)}, quick look`}
-                          data-player-key={k}
-                          onClick={(e) => {
-                            const rc = e.currentTarget.getBoundingClientRect();
-                            openPlayerPeek(k, rc.left + rc.width / 2, rc.top + rc.height / 2);
-                          }}
-                        >
-                          <GameSprite player={p} team={bannerTeamOf(p)} kind="bust" size="s" hoverName={false} />
-                        </button>
-                        <span className={cn('gx-stand-pnm', displayName(p.name).split(' ').slice(-1)[0].length > 9 && 'is-long')}>{displayName(p.name).split(' ').slice(-1)[0]}</span>
-                        <b className="num">{fmtN(plan.vals[r.g][j])}</b>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <div className="gx-stand-sum">
-                  <span>
-                    <b className="num">{fmtN(r.sum)}</b> of {fmtN(T)}
-                  </span>
-                  <i>{r.score.finish === 'albatross' ? 'dead on the pin' : `${r.score.off < 0.01 ? fmtN(Math.abs(r.sum - T)) : `${(r.score.off * 100).toFixed(1)}%`} ${r.sum > T ? 'past' : 'short'}`}</i>
-                  <em>{toParLabel(r.score.toPar)}</em>
-                </div>
-              </li>
-            ))}
-          </ol>
-          {showBook && (
-            <div className="gx-book">
-              <span className="gx-k">
-                The book · {fmtN(hole.bookSum)} {stat.unit}
+  const standingsEl = phase === 'stand' && (
+    <div className="gx-standings">
+      <ol className="gx-stand-list">{standings.map((r, i) => block(r.g, i, true))}</ol>
+      {showBook && (
+        <div className="gx-book">
+          <span className="gx-k">
+            The book · {fmtN(hole.bookSum)} {stat.unit}
+          </span>
+          <ul>
+            {hole.book.map((k) => {
+              const p = course.byKey.get(k);
+              if (!p) return null;
+              return (
+                <li key={k}>
+                  <button type="button" className="gx-book-fig" aria-label={`${displayName(p.name)}, quick look`} data-player-key={k} onClick={peek(k)}>
+                    <GameSprite player={p} team={bannerTeamOf(p)} kind="bust" size="m" hoverName={false} />
+                  </button>
+                  <span className="gx-book-name">{displayName(p.name)}</span>
+                  <b className="num">{fmtN(valueOf(course, hole.stat, k))}</b>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      {after}
+    </div>
+  );
+
+  return (
+    <div className={cn('gx-reveal', `is-${phase}`, wide && 'is-wide')}>
+      <div className="gx-main">
+        {top}
+        <Jumbotron hole={hole} stat={stat} holeNo={holeNo} holes={holes} club={hole.club}>
+          {phase === 'shots' && shot && upPick ? (
+            <div className="gx-live" key={step} style={{ ...clubVars(golfers[shot.g].club), ['--tone' as string]: tones[shot.g] } as CSSProperties}>
+              <span className="gx-live-who">
+                <i className="gx-dot" aria-hidden="true" />
+                {golfers[shot.g].name}
+                <em>
+                  Shot {shot.k + 1}/{PICKS}
+                </em>
               </span>
-              <ul>
-                {hole.book.map((k) => {
-                  const p = course.byKey.get(k);
-                  if (!p) return null;
-                  return (
-                    <li key={k}>
-                      <button
-                        type="button"
-                        className="gx-book-fig"
-                        aria-label={`${displayName(p.name)}, quick look`}
-                        data-player-key={k}
-                        onClick={(e) => {
-                          const r = e.currentTarget.getBoundingClientRect();
-                          openPlayerPeek(k, r.left + r.width / 2, r.top + r.height / 2);
-                        }}
-                      >
-                        <GameSprite player={p} kind="bust" size="s" hoverName={false} />
-                      </button>
-                      <span className="gx-book-name">{displayName(p.name)}</span>
-                      <b className="num">{fmtN(valueOf(course, hole.stat, k))}</b>
-                    </li>
-                  );
-                })}
-              </ul>
+              <span className="gx-live-fig" aria-hidden="true">
+                <GameSprite player={upPick} kind="bust" size="s" hoverName={false} eager />
+              </span>
+              <span className="gx-live-nm">{displayName(upPick.name)}</span>
+              <span ref={led} className="ax-num gx-live-n" aria-live="off">
+                +0
+              </span>
+            </div>
+          ) : (
+            <div className="gx-live gx-live--title">
+              <span className="gx-live-kick">{phase === 'stand' ? 'Final on the hole' : 'The reveal'}</span>
             </div>
           )}
-          {after}
+          <ol className={cn('gx-run', golfers.length === 4 && 'is-four')} style={{ '--n': golfers.length } as CSSProperties} aria-label="Left to the pin">
+            {golfers.map((gf, g) => {
+              const left = leftOf(g);
+              const out = landed[g] > 0 && plan.cum[g][landed[g] - 1] > T * BUST_AT;
+              return (
+                <li key={g} className={cn('gx-run-chip', upG === g && 'is-up', out && 'is-out')} style={{ ...clubVars(gf.club), ['--tone' as string]: tones[g] } as CSSProperties}>
+                  <span className="gx-run-top">
+                    <TeamLogo team={gf.club} size={16} decorative />
+                    <span className="gx-run-nm">{gf.name}</span>
+                  </span>
+                  <span className="gx-run-v">
+                    <b className="num">{out ? 'OB' : left == null ? '—' : fmtN(Math.abs(left))}</b>
+                    {!out && left != null && <i>{left >= 0 ? 'to go' : 'past'}</i>}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </Jumbotron>
+        <div className="gx-stage">
+          <LinksScene ref={scene} club={hole.club} holeNo={holeNo} label={`Hole ${holeNo} reveal`} men={men} roar={roar} dim={phase === 'stand'}>
+            {phase === 'intro' && (
+              <div className="gx-open" aria-hidden="true">
+                <span className="gx-open-k">Hole {holeNo} · The reveal</span>
+                <div className="gx-open-row">
+                  {golfers.map((gf, g) => (
+                    <span key={g} className="gx-open-chip" style={{ ...clubVars(gf.club), animationDelay: `${120 + g * 140}ms` }}>
+                      {gf.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {stamp && (
+              <div key={stamp.id} className={cn('gx-stamp', `is-${stamp.kind}`)} style={{ ['--tone' as string]: stamp.tone } as CSSProperties} role="status">
+                <span className="gx-stamp-sub">{stamp.sub}</span>
+                <strong>{stamp.text}</strong>
+              </div>
+            )}
+          </LinksScene>
+          {phase !== 'stand' && (
+            <button type="button" className="gx-skip" onClick={skip}>
+              Skip ▸▸
+            </button>
+          )}
         </div>
+
+        {!wide && standingsEl}
+      </div>
+      {/* wide screens: everyone's five in the dock, turning over shot by shot, then the standings */}
+      {wide && (
+        <aside className="gx-dock is-reveal" aria-label="The picks">
+          {phase === 'stand' ? standingsEl : <ol className="gx-stand-list">{golfers.map((_, g) => block(g, g, false))}</ol>}
+        </aside>
       )}
     </div>
   );

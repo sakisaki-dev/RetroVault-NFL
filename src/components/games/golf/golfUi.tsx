@@ -1,11 +1,67 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import GameSprite from '../../GameSprite';
 import { LedDigits } from '@/components/arcade/LedBoard';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { clubVars } from '@/components/arcade';
 import { findNFLTeam } from '@/utils/nflTeams';
+import { displayName } from '@/utils/displayName';
+import { bannerTeamOf } from '@/utils/playerExtras';
+import type { Player } from '@/types/player';
 import { reducedMotion } from '@/utils/motion';
 import { cn } from '@/lib/utils';
 import { PAR, toParLabel, type Hole, type StatDef } from './course';
+
+/**
+ * Desktop and tablet (owner: "the player views are too small, use something similar to the full screen view for the
+ * league grid with the players showing up on the right side as a column"): from 1100 px the field sits left and the
+ * players dock in a tall column on the right.
+ */
+const WIDE = '(min-width: 1100px)';
+export const useWide = () => {
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(WIDE).matches);
+  useEffect(() => {
+    const mq = window.matchMedia?.(WIDE);
+    if (!mq) return;
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return wide;
+};
+
+/**
+ * One player, big enough to read: his bust, his name, his club's badge and nickname, his position. No number: values
+ * stay hidden until the reveal.
+ */
+export const PlayerRow = ({ p, eager = false }: { p: Player; eager?: boolean }) => {
+  const club = bannerTeamOf(p);
+  const team = findNFLTeam(club);
+  const words = displayName(p.name).split(' ');
+  const cut = words.length > 2 && /^(jr\.?|sr\.?|ii|iii|iv|v)$/i.test(words[words.length - 1]) ? -2 : -1;
+  return (
+    <span className="gx-prow" style={clubVars(club)}>
+      <span className="gx-prow-fig" aria-hidden="true">
+        <GameSprite player={p} team={club} kind="bust" size="m" hoverName={false} eager={eager} />
+      </span>
+      <span className="gx-prow-id">
+        <span className="gx-prow-nm">
+          <span className="gx-prow-first">{words.slice(0, cut).join(' ')} </span>
+          {words.slice(cut).join(' ')}
+        </span>
+        {team && (
+          <span className="gx-prow-club">
+            <span className="gx-prow-badge">
+              <TeamLogo team={club} size={18} decorative />
+            </span>
+            {team.name}
+          </span>
+        )}
+      </span>
+      <span className="gx-prow-pos">{p.position}</span>
+    </span>
+  );
+};
 
 export const fmtN = (n: number) => (Number.isInteger(n) ? n : Math.round(n * 10) / 10).toLocaleString('en-US');
 
