@@ -7,7 +7,6 @@ import { openPlayerPeek } from '@/components/peek/PlayerPeek';
 import GameSprite from '../../GameSprite';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { useJerseyNumbers } from '@/utils/jerseys';
-import { drawnAsSilhouette, useGameSprites } from '@/utils/gameSprites';
 import { ArcadeButton } from '../ArcadeUI';
 import HowToStrip from '../HowToStrip';
 import { awardPack, loadGameStat, playerKey, saveGameStat, useGamePlayers, type GamePlayer } from '../gameUtils';
@@ -925,7 +924,7 @@ const HuddleRow = ({ group, playerOf, fresh, missed }: { group: Group; playerOf:
             <li key={t} className="fd-mate" style={look.vars}>
               <button type="button" onClick={peek(key)} aria-label={`${displayName(p.name)}, quick look`} data-player-key={key}>
                 <span className="fd-mate-fig" aria-hidden="true">
-                  <GameSprite player={p} kind="bust" size="s" hoverName={false} action={fresh ? 'celebrate' : 'idle'} />
+                  <GameSprite player={p} kind="bust" size="s" hoverName={false} action={fresh ? 'celebrate' : 'idle'} helmeted />
                 </span>
                 <span className="fd-mate-name">{firstAndLast(displayName(p.name)).last}</span>
               </button>
@@ -940,22 +939,11 @@ const HuddleRow = ({ group, playerOf, fresh, missed }: { group: Group; playerOf:
 // ---------------------------------------------------------------- a card's portrait
 
 /**
- * His head and shoulders (GameSprite's bust) when he has a sprite of his own. A player drawn as the silhouette (no face
- * art; never an invented face) wears the game's helmet in his club's shell and stripes instead, facemask on, at a
- * whole-pixel scale: at card size the blacked-out head read as a blob.
+ * His head and shoulders (GameSprite's bust). A player with no sprite of his own (the silhouette; never an invented
+ * face) wears his club's helmet instead of the blacked-out head: the same sprite, on its own pixel grid (GameSprite
+ * `helmeted`, utils/silhouetteHelmet.ts), so at card size he reads as a player in uniform, helmet on.
  */
-const CardFace = ({ player, wide }: { player: GamePlayer; wide: boolean }) => {
-  const sprites = useGameSprites();
-  if (sprites?.regular && drawnAsSilhouette(sprites.nfl, `${player.position ?? ''}:${player.name}`))
-    // no face art: his jersey (number and all) with the club helmet on, never an invented face
-    return (
-      <span className="fd-tile-suited">
-        <GameSprite player={player} kind="bust" size={wide ? 'l' : 'm'} hoverName={false} />
-        <GameSprite player={player} kind="helmet" size="s" hoverName={false} className="fd-tile-helmet" />
-      </span>
-    );
-  return <GameSprite player={player} kind="bust" size={wide ? 'l' : 'm'} hoverName={false} />;
-};
+const CardFace = ({ player, wide }: { player: GamePlayer; wide: boolean }) => <GameSprite player={player} kind="bust" size={wide ? 'l' : 'm'} hoverName={false} helmeted />;
 
 // ---------------------------------------------------------------- touchdown confetti, in the stadium's colours
 

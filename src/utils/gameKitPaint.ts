@@ -1,6 +1,7 @@
 import { requestSpriteImage, type SpriteImage } from '@/utils/spriteLoader';
 import { kitColorsOf, numberTables, sockTemplate } from '@/utils/kitColorTable';
 import { homeUniform, pantsBands, sleeveBands, sockBands } from '@/components/collection/art/sprite/uniforms';
+import { helmetize, helmetOf } from '@/utils/silhouetteHelmet';
 
 /**
  * The kit painter for the owner's private NFL Retro Bowl sprites (gameSprites.ts; loaded only on this Mac when a
@@ -467,6 +468,11 @@ export const kitPixels = (px: Uint8ClampedArray, w: number, h: number, file: str
 export interface SpriteJob {
   /** NFL edition: draw the figure as a silhouette with this game face template's head outline (a file URL; silhouetteize) */
   silhouette?: string;
+  /**
+   * NFL edition, a silhouette figure only (runtime or baked): take the blacked-out head off and draw this club's helmet
+   * in its place ("Eagles", "Patriots|era", "Training"; silhouetteHelmet.ts)
+   */
+  helmet?: string;
   /** Paint the neutral kit into this club's home kit */
   paint?: string;
   /** Paint a coach's white polo: a CSS colour and his outfit mask (paintPolo) */
@@ -485,6 +491,30 @@ export interface SpriteJob {
   cx?: number;
   foot?: number;
 }
+
+/**
+ * Every pixel pass of a sprite job on raw RGBA (in place, no canvas): kit and number, the silhouette head (`headAlpha`:
+ * the face template's alpha, rows 0-26 x columns 16-47, for a runtime silhouette), the helmet, the coach's polo, the
+ * mirror, the body reshape. processSprite runs it on a decoded file; scripts can run it on raw pixels.
+ */
+export const spritePixels = (px: Uint8ClampedArray, w: number, h: number, src: string, job: SpriteJob, headAlpha?: Uint8ClampedArray) => {
+  const rows = job.rows ?? 0;
+  const cols = job.cols ?? 0;
+  const num = job.number !== undefined && job.numberClub ? job.number : undefined;
+  const inkHint = kitPixels(px, w, h, src, job.paint, num, job.numberClub);
+  if (job.silhouette && headAlpha) silhouetteize(px, w, h, headAlpha, job.paint === 'Training');
+  // the helmet is symmetric: drawn before the mirror, it is the same either way
+  if (job.helmet) helmetize(px, w, h, helmetOf(job.helmet), rgbOf);
+  if (job.polo) paintPolo(px, w, h, job.polo.color, job.polo.mask);
+  if (job.flip) {
+    const kc = inkHint === undefined && job.kit ? numberTables()?.kit[job.kit]?.nc : undefined;
+    mirrorKeepNumber(px, w, h, inkHint ?? (kc ? (kc[0] << 16) | (kc[1] << 8) | kc[2] : undefined));
+  }
+  if (rows || cols) {
+    const shaped = reshape(new Uint32Array(px.buffer, px.byteOffset, px.length / 4), w, h, job.flip ? w - 1 - (job.cx ?? 31.5) : job.cx ?? 31.5, job.foot ?? 58, rows, cols);
+    px.set(new Uint8ClampedArray(shaped.buffer));
+  }
+};
 
 interface Slot {
   promise: Promise<string>;
@@ -536,8 +566,8 @@ const slotFor = (src: string, job: SpriteJob): Slot | null => {
   const rows = job.rows ?? 0;
   const cols = job.cols ?? 0;
   const num = job.number !== undefined && job.numberClub ? job.number : undefined;
-  if (!job.paint && !job.polo && !rows && !cols && num === undefined && !job.silhouette && !job.flip) return null;
-  const key = `${src}|${job.paint ?? ''}|${job.polo?.color ?? ''}|${rows},${cols}|${num ?? ''}|${job.silhouette ?? ''}|${job.flip ? `f${job.kit ?? ''}` : ''}`;
+  if (!job.paint && !job.polo && !rows && !cols && num === undefined && !job.silhouette && !job.flip && !job.helmet) return null;
+  const key = `${src}|${job.paint ?? ''}|${job.polo?.color ?? ''}|${rows},${cols}|${num ?? ''}|${job.silhouette ?? ''}|${job.flip ? `f${job.kit ?? ''}` : ''}|${job.helmet ?? ''}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const reqs = [requestSpriteImage(src), job.silhouette ? requestSpriteImage(job.silhouette) : null];
@@ -551,7 +581,7 @@ const slotFor = (src: string, job: SpriteJob): Slot | null => {
     if (!ctx) return src;
     ctx.drawImage(img, 0, 0);
     const data = ctx.getImageData(0, 0, w, h);
-    const inkHint = kitPixels(data.data, w, h, src, job.paint, num, job.numberClub);
+    let headAlpha: Uint8ClampedArray | undefined;
     if (job.silhouette && headImg) {
       const hc = document.createElement('canvas');
       hc.width = 64;
@@ -560,20 +590,11 @@ const slotFor = (src: string, job: SpriteJob): Slot | null => {
       if (hx) {
         hx.drawImage(headImg, 0, 0);
         const hd = hx.getImageData(16, 0, 32, 27).data;
-        const alpha = new Uint8ClampedArray(32 * 27);
-        for (let i = 0; i < alpha.length; i++) alpha[i] = hd[i * 4 + 3];
-        silhouetteize(data.data, w, h, alpha, job.paint === 'Training');
+        headAlpha = new Uint8ClampedArray(32 * 27);
+        for (let i = 0; i < headAlpha.length; i++) headAlpha[i] = hd[i * 4 + 3];
       }
     }
-    if (job.polo) paintPolo(data.data, w, h, job.polo.color, job.polo.mask);
-    if (job.flip) {
-      const kc = inkHint === undefined && job.kit ? numberTables()?.kit[job.kit]?.nc : undefined;
-      mirrorKeepNumber(data.data, w, h, inkHint ?? (kc ? (kc[0] << 16) | (kc[1] << 8) | kc[2] : undefined));
-    }
-    if (rows || cols) {
-      const shaped = reshape(new Uint32Array(data.data.buffer), w, h, job.flip ? w - 1 - (job.cx ?? 31.5) : job.cx ?? 31.5, job.foot ?? 58, rows, cols);
-      data.data.set(new Uint8ClampedArray(shaped.buffer));
-    }
+    spritePixels(data.data, w, h, src, { ...job, number: num }, headAlpha);
     ctx.putImageData(data, 0, 0);
     return c.toDataURL('image/png');
   });

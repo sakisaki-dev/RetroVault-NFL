@@ -6,7 +6,7 @@ import { reducedMotion } from '@/utils/motion';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { bodyFor, rolePose } from '@/config/bodyTypes';
-import { freeAgentClub, realNumberOf, REGULAR_POSE, SPRITE_BASELINE, SPRITE_BUST, faceFor, nflSpriteFor, spritePending, useGameSprites, useSpritesLoading, type BodyPose, type FaceSubject, type SpriteAction } from '@/utils/gameSprites';
+import { HELMETED_SILHOUETTES, freeAgentClub, realNumberOf, REGULAR_POSE, SPRITE_BASELINE, SPRITE_BUST, faceFor, nflSpriteFor, spritePending, useGameSprites, useSpritesLoading, type BodyPose, type FaceSubject, type SpriteAction } from '@/utils/gameSprites';
 import { displayName } from '@/utils/displayName';
 import { resolveSpriteKey } from '@/utils/spriteKey';
 
@@ -68,6 +68,12 @@ export interface GameSpriteProps {
    * (gameKitPaint.ts mirrorKeepNumber); the regular recolour has no number and just flips.
    */
   flip?: boolean;
+  /**
+   * NFL edition: a player with no sprite of his own (the silhouette) wears his club's helmet, front view, in place of the
+   * blacked-out head (silhouetteHelmet.ts); players with their own sprite are untouched. Default: the site-wide switch
+   * (gameSprites.ts HELMETED_SILHOUETTES).
+   */
+  helmeted?: boolean;
   className?: string;
   style?: CSSProperties;
   // ---- v1 props, still read (other pages use them): kind 'face' = bust, 'body' = figure; pose → action; scale /
@@ -113,12 +119,12 @@ const useTicker = (on: boolean, fps: number) => {
  * (config/bodyTypes.ts) pixel for pixel (gameKitPaint.ts processSprite, cached per file x club x body). Null until
  * ready; the plain file when there is nothing to do.
  */
-const useProcessed = (src: string | undefined, paint: string | undefined, rows: number, cols: number, cx: number, foot: number, number?: number, numberClub?: string, silhouette?: string, flip?: boolean, kit?: string, near = true): string | null => {
+const useProcessed = (src: string | undefined, paint: string | undefined, rows: number, cols: number, cx: number, foot: number, number?: number, numberClub?: string, silhouette?: string, flip?: boolean, kit?: string, near = true, helmet?: string): string | null => {
   const [out, setOut] = useState<{ key: string; url: string } | null>(null);
   // a failed load (a dropped request, a network blip, a decode error) tries again, a little later each time
   const [attempt, setAttempt] = useState(0);
-  const plain = !!src && !paint && !rows && !cols && !silhouette && !flip && !(number !== undefined && numberClub);
-  const key = src && !plain ? `${src}|${paint ?? ''}|${rows},${cols}|${cx},${foot}|${number ?? ''}|${numberClub ?? ''}|${silhouette ?? ''}|${flip ? `f${kit ?? ''}` : ''}` : '';
+  const plain = !!src && !paint && !rows && !cols && !silhouette && !flip && !helmet && !(number !== undefined && numberClub);
+  const key = src && !plain ? `${src}|${paint ?? ''}|${rows},${cols}|${cx},${foot}|${number ?? ''}|${numberClub ?? ''}|${silhouette ?? ''}|${flip ? `f${kit ?? ''}` : ''}|${helmet ?? ''}` : '';
   useEffect(() => {
     // not near the screen yet (a long list, a collapsed panel): its files are not asked for until it is
     if (!key || !near) return;
@@ -128,7 +134,7 @@ const useProcessed = (src: string | undefined, paint: string | undefined, rows: 
     import('@/utils/gameKitPaint')
       .then((m) => {
         if (!live) return undefined;
-        const h = m.processSpriteHeld(src!, { paint, rows, cols, cx, foot, number, numberClub, silhouette, flip, kit });
+        const h = m.processSpriteHeld(src!, { paint, rows, cols, cx, foot, number, numberClub, silhouette, flip, kit, helmet });
         release = h.release;
         return h.promise;
       })
@@ -141,7 +147,7 @@ const useProcessed = (src: string | undefined, paint: string | undefined, rows: 
       window.clearTimeout(retry);
       release?.();
     };
-  }, [key, near, src, paint, rows, cols, cx, foot, attempt, number, numberClub, silhouette, flip, kit]);
+  }, [key, near, src, paint, rows, cols, cx, foot, attempt, number, numberClub, silhouette, flip, kit, helmet]);
   if (plain) return src;
   return out && out.key === key ? out.url : null;
 };
@@ -153,7 +159,7 @@ const useProcessed = (src: string | undefined, paint: string | undefined, rows: 
 const px = (extra?: CSSProperties): CSSProperties => ({ imageRendering: 'pixelated', ...extra });
 
 const GameSprite = (props: GameSpriteProps) => {
-  const { player, team, season, legend = false, showKit = false, peek = false, flip = false, className, style } = props;
+  const { player, team, season, legend = false, showKit = false, peek = false, flip = false, helmeted = HELMETED_SILHOUETTES, className, style } = props;
   const kind = props.kind === 'face' ? 'bust' : props.kind === 'body' || !props.kind ? 'figure' : props.kind;
   const size: SpriteSize = props.size ?? (kind === 'bust' ? sizeOf(props.scale) : sizeOf(props.nflScale ?? props.scale)) ?? 'm';
   const action: SpriteAction = props.action ?? (props.pose ? LEGACY_ACTION[props.pose] ?? 'idle' : 'idle');
@@ -171,9 +177,9 @@ const GameSprite = (props: GameSpriteProps) => {
       const tone = typeof locked === 'string' ? locked : spriteSkin;
       // playstyle: a figure standing idle holds his role's pose (bodyTypes.ts rolePose); busts stand
       const role = kind === 'figure' ? rolePose(position) : 1;
-      return nflSpriteFor(sprites?.nfl ?? null, `${position ?? ''}:${name}`, club, current, kind === 'bust' ? 'idle' : action, legend, tone, role, season);
+      return nflSpriteFor(sprites?.nfl ?? null, `${position ?? ''}:${name}`, club, current, kind === 'bust' ? 'idle' : action, legend, tone, role, season, helmeted);
     },
-    [sprites, kind, position, name, club, current, action, legend, spriteSkin, season],
+    [sprites, kind, position, name, club, current, action, legend, spriteSkin, season, helmeted],
   );
   // his body (bodyTypes.ts): the stable roll for his position, or his locked look (sprites.json)
   const body = useMemo(
@@ -182,7 +188,7 @@ const GameSprite = (props: GameSpriteProps) => {
   );
   const [boxRef, nearSeen] = useNearViewport();
   const near = !!props.eager || nearSeen;
-  const shaped = useProcessed(nfl?.src, nfl?.paint, nfl ? body.rows : 0, nfl ? body.cols : 0, nfl?.cx ?? 31.5, nfl?.foot ?? 58, nfl?.numberClub ? realNumberOf(sprites?.nfl ? resolveSpriteKey(sprites.nfl.players, `${position ?? ''}:${name}`) : `${position ?? ''}:${name}`) : undefined, nfl?.numberClub, nfl?.silhouette, flip, nfl?.kit, near);
+  const shaped = useProcessed(nfl?.src, nfl?.paint, nfl ? body.rows : 0, nfl ? body.cols : 0, nfl?.cx ?? 31.5, nfl?.foot ?? 58, nfl?.numberClub ? realNumberOf(sprites?.nfl ? resolveSpriteKey(sprites.nfl.players, `${position ?? ''}:${name}`) : `${position ?? ''}:${name}`) : undefined, nfl?.numberClub, nfl?.silhouette, flip, nfl?.kit, near, nfl?.helmet);
   // the indexes (or his shard) are still loading: his box stands with its placeholder rather than collapsing, or showing a stand-in he doesn't wear
   const indexLoading = useSpritesLoading();
   const shardWaiting = useMemo(() => {

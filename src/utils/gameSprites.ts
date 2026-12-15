@@ -328,6 +328,9 @@ export interface NflPick {
   pose: number;
   /** NFL edition: a runtime silhouette: the game face template file whose head outline replaces the donor's head (gameKitPaint.ts) */
   silhouette?: string;
+  /** NFL edition, helmeted silhouette (HELMETED_SILHOUETTES): the club whose helmet replaces the silhouette head ("Eagles",
+   * "Patriots|era", "Training"; silhouetteHelmet.ts) */
+  helmet?: string;
   /** NFL edition: the club's era kit this file is drawn in (its label, e.g. "2001 Patriots"); the number is already his */
   era?: string;
   /** NFL edition: the club whose number colours to draw his real number in, set when the drawn number must be redone */
@@ -390,6 +393,22 @@ const withNumber = (pick: NflPick | null, key: string, legend: boolean): NflPick
   return pick;
 };
 
+/**
+ * HELMETED SILHOUETTES, the site-wide switch. A player with no sprite of his own (drawnAsSilhouette) is drawn by default
+ * with the blacked-out head outline; helmeted, the head comes off and his club's helmet goes on, front view, on the
+ * sprite's own pixel grid (silhouetteHelmet.ts). Off site-wide for now: Four Downs turns it on per sprite (GameSprite
+ * `helmeted`). Setting this true helmets every silhouette on the site; a `helmeted={false}` prop still opts out.
+ */
+export const HELMETED_SILHOUETTES = false;
+
+/** The helmet a silhouette pick wears: the club whose kit is drawn (an era kit's own helmet), or the training one. */
+const helmetSpec = (pick: Omit<NflPick, 'cx' | 'foot'>): string => {
+  const club = pick.paint ? pick.paint.split('<')[0] : pick.kit;
+  if (!club || club === 'neutral' || club === 'Training') return 'Training';
+  const team = findNFLTeam(club)?.name ?? club;
+  return pick.era ? `${team}|era` : team;
+};
+
 export const nflSpriteFor = (
   nfl: NflSprites | null,
   key: string,
@@ -400,6 +419,7 @@ export const nflSpriteFor = (
   tone?: string,
   role = 1,
   season?: number,
+  helmeted = HELMETED_SILHOUETTES,
 ): NflPick | null => {
   if (!nfl) return null;
   // a name from a game line, ESPN or an award list has no suffix: "RB:James Cook" is "RB:James Cook III" (his own sprite)
@@ -415,7 +435,10 @@ export const nflSpriteFor = (
       if (found.length === 1) key = found[0];
     }
   }
-  return withNumber(withAnchor(nfl, pickNfl(nfl, key, (!legend && freeAgentClub(key)) || club, current, action, legend, tone, role, season)), key, legend);
+  let pick = pickNfl(nfl, key, (!legend && freeAgentClub(key)) || club, current, action, legend, tone, role, season);
+  // a silhouette (no entry: the runtime one; a baked `silhouette` entry) can wear his club's helmet instead of the head outline
+  if (pick && helmeted && IS_NFL && !legend && (!nfl.players[key] || (nfl.players[key] as { silhouette?: boolean }).silhouette)) pick = { ...pick, helmet: helmetSpec(pick) };
+  return withNumber(withAnchor(nfl, pick), key, legend);
 };
 
 const STANDIN_SKINS: Record<string, number[]> = { pale: [2], light: [2], tan: [2, 1], medium: [1, 0], brown: [0], deep: [0] };
