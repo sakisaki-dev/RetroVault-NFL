@@ -358,7 +358,9 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
     const ql = query.trim().toLowerCase();
     const scored = [
       { id: 'teams', s: clubs.length ? clubsScore(query, clubs) : -1 },
-      { id: 'schools', s: schools.length ? (schools.some((c) => [c.name, c.s].some((n) => n.toLowerCase().startsWith(ql))) ? 600 : 300) : -1 },
+      // a college named exactly what was typed leads; one that only starts with it ("lamb": Lambuth) stays under a player
+      // whose surname or name starts with it (480+), so CeeDee Lamb comes first
+      { id: 'schools', s: schools.length ? (schools.some((c) => [c.name, c.s].some((n) => n.toLowerCase() === ql)) ? 600 : schools.some((c) => [c.name, c.s].some((n) => n.toLowerCase().startsWith(ql))) ? 450 : 300) : -1 },
       { id: 'games', s: meetings.length ? gamesScore(gameQuery) : -1 },
       { id: 'players', s: groups.length ? (query.trim() ? topScore : 0) : -1 },
     ];
