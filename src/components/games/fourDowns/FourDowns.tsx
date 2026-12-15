@@ -5,11 +5,13 @@ import { displayName, firstAndLast } from '@/utils/displayName';
 import { useFieldArt } from '@/components/teamlab/fieldArt';
 import { openPlayerPeek } from '@/components/peek/PlayerPeek';
 import GameSprite from '../../GameSprite';
+import TeamLogo from '@/components/brand/TeamLogo';
+import { useJerseyNumbers } from '@/utils/jerseys';
 import { ArcadeButton } from '../ArcadeUI';
 import HowToStrip from '../HowToStrip';
 import { awardPack, loadGameStat, playerKey, saveGameStat, useGamePlayers, type GamePlayer } from '../gameUtils';
 import type { MpTurn } from '../passPlay/types';
-import { teamLook } from '../rosterKit';
+import { teamLook, useMedia } from '../rosterKit';
 import { dailyPuzzle, dayKey, driveNumber, hashSeed, LEVELS, makePuzzle, prepare, type Bank, type Group, type Level, type Prepared, type Puzzle } from './puzzle';
 import '@/components/season/nflPodium.css';
 import './fourDowns.css';
@@ -230,6 +232,9 @@ const Drive = ({ puzzle, prepared, byKey, daily, mp, onNext }: { puzzle: Puzzle;
   const [fresh, setFresh] = useState<number | null>(null);
   const [revealing, setRevealing] = useState(false);
   const tileEls = useRef(new Map<number, HTMLElement>());
+  // the cards: his number on the back, the bust a size up on wide screens (whole-pixel scales only)
+  const { numberFor } = useJerseyNumbers();
+  const wide = useMedia('(min-width: 720px)');
   const stageRef = useRef<HTMLDivElement>(null);
   const flagRef = useRef<HTMLSpanElement>(null);
   const downRef = useRef<HTMLElement>(null);
@@ -580,7 +585,11 @@ const Drive = ({ puzzle, prepared, byKey, daily, mp, onNext }: { puzzle: Puzzle;
         signal('short', 'Short of the line');
       } else signal('incomplete', 'Incomplete');
       stepBack(guess, offsets).then(() =>
-        guess.forEach((t) => play(tileEls.current.get(t), [0, -8, 8, -6, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 380, easing: 'ease-out' })),
+        guess.forEach((t) => {
+          const el = tileEls.current.get(t);
+          void play(el, [0, -8, 8, -6, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 380, easing: 'ease-out' });
+          void play(el?.querySelector('.fd-tile-miss'), [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' });
+        }),
       );
       void play(downRef.current, [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }], { duration: 420, easing: 'ease-in-out' });
       if (next >= 4) window.setTimeout(turnover, 300);
@@ -774,17 +783,25 @@ const Drive = ({ puzzle, prepared, byKey, daily, mp, onNext }: { puzzle: Puzzle;
                     disabled={lost || over}
                   >
                     <span className="fd-tile-band" aria-hidden="true" />
-                    <span className="fd-tile-chalk" aria-hidden="true" />
+                    <span className="fd-tile-no" aria-hidden="true">
+                      {numberFor(p)}
+                    </span>
                     <span className="fd-tile-fig" aria-hidden="true">
-                      <GameSprite player={p} kind="figure" size="s" hoverName={false} />
+                      <GameSprite player={p} kind="bust" size={wide ? 'l' : 'm'} hoverName={false} />
+                    </span>
+                    <span className="fd-tile-top" aria-hidden="true">
+                      <span className="fd-tile-pos">{p.position}</span>
+                      {look.team && (
+                        <span className="fd-tile-logo">
+                          <TeamLogo team={look.team} size={wide ? 30 : 17} decorative />
+                        </span>
+                      )}
                     </span>
                     <span className="fd-tile-plate">
                       <small>{first}</small>
                       <span>{last}</span>
                     </span>
-                    <span className="fd-tile-pos" aria-hidden="true">
-                      {p.position}
-                    </span>
+                    <span className="fd-tile-miss" aria-hidden="true" />
                   </button>
                 );
               })}

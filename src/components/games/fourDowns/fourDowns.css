@@ -79,37 +79,57 @@
 /* ---- the sixteen ---- */
 .arcade .fd-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
 @media (min-width: 720px) { .arcade .fd-grid { gap: 12px; } }
+/* each card: the club's colours with a band of the second colour, his number on the back, his head and shoulders big
+   enough to read, the position chip and the club's logo up top, and the name on a plate nothing ever sits over */
 .arcade .fd-tile {
-  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; min-width: 0; min-height: 102px; padding: 0;
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; min-width: 0; min-height: 112px; padding: 0;
   border: 0; border-radius: 9px; overflow: hidden; color: #fff; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
   background:
-    radial-gradient(90% 55% at 50% 30%, #ffffff26, transparent 70%),
-    linear-gradient(118deg, transparent 0 62%, var(--c2) 62% 66%, transparent 66%),
-    linear-gradient(170deg, color-mix(in srgb, var(--c1) 85%, #000), color-mix(in srgb, var(--c1) 35%, #05070f));
+    radial-gradient(70% 52% at 50% 46%, #ffffff30, transparent 72%),
+    linear-gradient(118deg, transparent 0 70%, color-mix(in srgb, var(--c2) 75%, transparent) 70% 73%, transparent 73% 76%, color-mix(in srgb, var(--c2) 45%, transparent) 76% 77.5%, transparent 77.5%),
+    linear-gradient(170deg, color-mix(in srgb, var(--c1) 88%, #000), color-mix(in srgb, var(--c1) 38%, #05070f));
   box-shadow: 0 0 0 2px #000, inset 0 1px 0 #ffffff33, 0 6px 14px #000a;
   transition: transform 150ms cubic-bezier(.2,.9,.3,1.3), box-shadow 150ms ease-out, filter 150ms ease-out;
   touch-action: manipulation;
 }
-@media (min-width: 720px) { .arcade .fd-tile { min-height: 150px; } }
+@media (min-width: 720px) { .arcade .fd-tile { min-height: 204px; } }
 .arcade .fd-tile::after { content: ''; position: absolute; z-index: -1; inset: 0; background: repeating-linear-gradient(0deg, #0000 0 3px, #0000001a 3px 4px); }
-.arcade .fd-tile-band { position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--c1), var(--c2)); }
-.arcade .fd-tile-fig { position: absolute; left: 0; right: 0; top: 4px; bottom: 31px; display: grid; place-items: end center; pointer-events: none; }
-.arcade .fd-tile-fig > * { transform-origin: 50% 100%; }
-@media (min-width: 720px) { .arcade .fd-tile-fig > * { transform: scale(1.35); } }
-.arcade .fd-tile-chalk { position: absolute; left: 14%; right: 14%; bottom: 25px; height: 14px; border-radius: 50%; background: radial-gradient(closest-side, #0008, transparent); }
-.arcade .fd-tile-plate { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 1px; padding: 4px 3px 5px; background: #05070fe6; box-shadow: 0 -1px 0 #ffffff1f; }
+.arcade .fd-tile > span { pointer-events: none; }
+.arcade .fd-tile-band { position: absolute; z-index: 1; inset: 0 0 auto; height: 5px; background: linear-gradient(180deg, var(--c2) 0 3px, #0008 3px); }
+/* the number on his back, outlined, behind him */
+.arcade .fd-tile-no {
+  position: absolute; z-index: -1; right: 1px; top: 12px; font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 46px; line-height: 0.8; letter-spacing: -0.04em;
+  color: color-mix(in srgb, var(--c2) 22%, transparent); -webkit-text-stroke: 1px #ffffff40; font-variant-numeric: tabular-nums;
+}
+@media (min-width: 720px) { .arcade .fd-tile-no { right: 6%; top: 50px; font-size: 112px; -webkit-text-stroke-width: 2px; } }
+/* head and shoulders: GameSprite's bust (the same crop for everyone, whole-pixel scale), stood on the name plate */
+.arcade .fd-tile-fig { flex: 1 1 auto; display: flex; align-items: flex-end; justify-content: center; min-height: 72px; padding-top: 10px; overflow: hidden; }
+.arcade .fd-tile-fig { filter: drop-shadow(0 0 6px #0007); }
+/* wide cards: the 3x bust drawn at 4x (still whole pixels), so he fills the card */
+@media (min-width: 720px) { .arcade .fd-tile-fig { min-height: 144px; padding-top: 14px; } .arcade .fd-tile-fig > * { transform: scale(1.33334); transform-origin: 50% 100%; } }
+.arcade .fd-tile-top { position: absolute; z-index: 2; left: 4px; right: 4px; top: 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; }
+.arcade .fd-tile-pos { padding: 2px 4px; border-radius: 3px; font-family: var(--f-pixel); font-size: 7px; line-height: 1.1; background: #000c; color: var(--chalk); box-shadow: inset 2px 0 0 var(--c2); padding-left: 5px; }
+.arcade .fd-tile-logo { display: grid; place-items: center; width: 21px; height: 21px; margin: -2px -1px 0 0; border-radius: 50%; background: #05070fb8; box-shadow: 0 0 0 1px #ffffff2e; }
+@media (min-width: 720px) {
+  .arcade .fd-tile-top { left: 8px; right: 8px; top: 12px; }
+  .arcade .fd-tile-pos { font-size: 9px; padding: 3px 6px 3px 7px; box-shadow: inset 3px 0 0 var(--c2); }
+  .arcade .fd-tile-logo { width: 40px; height: 40px; margin: -3px -2px 0 0; }
+}
+.arcade .fd-tile-plate { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 1px; padding: 4px 3px 5px; background: #05070fe6; box-shadow: 0 -2px 0 var(--c2), 0 -3px 0 #000; }
 .arcade .fd-tile-plate small { font-family: var(--f-pixel); font-size: 7px; line-height: 1.1; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arcade .fd-tile-plate span { font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 15px; line-height: 0.95; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arcade .fd-tile.long .fd-tile-plate span { font-size: 12px; }
-@media (min-width: 720px) { .arcade .fd-tile-plate span { font-size: 19px; } .arcade .fd-tile.long .fd-tile-plate span { font-size: 15px; } .arcade .fd-tile-plate small { font-size: 8px; } }
-.arcade .fd-tile-pos { position: absolute; z-index: 1; left: 4px; top: 8px; padding: 2px 4px; border-radius: 3px; font-family: var(--f-pixel); font-size: 7px; line-height: 1.1; background: #000c; color: var(--chalk); }
+@media (min-width: 720px) { .arcade .fd-tile-plate { padding: 5px 4px 7px; } .arcade .fd-tile-plate span { font-size: 21px; } .arcade .fd-tile.long .fd-tile-plate span { font-size: 17px; } .arcade .fd-tile-plate small { font-size: 8px; } }
+/* a flag on the play: a red rim on the four, drawn round the edge so the name stays clear */
+.arcade .fd-tile-miss { position: absolute; z-index: 3; inset: 0; border-radius: inherit; opacity: 0; box-shadow: inset 0 0 0 3px #ff4f61, inset 0 0 22px #ff4f6199; }
 .arcade .fd-tile:disabled { cursor: default; }
 @media (hover: hover) { .arcade .fd-tile:hover:not(:disabled):not(.on) { transform: translateY(-2px); box-shadow: 0 0 0 2px #000, 0 0 0 4px #ffffff40, 0 10px 18px #000a; } }
 
-/* picked: lifted, a gold rim, and the playbook's chalk circle round his feet */
+/* picked: lifted, a gold rim, his number and name in gold */
 .arcade .fd-tile.on { transform: translateY(-5px); box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--gold), 0 0 22px #ffc83d77, 0 12px 20px #000b; }
-.arcade .fd-tile.on .fd-tile-chalk { background: none; border: 2px dashed #fffbe8; box-shadow: 0 0 8px #fff8; }
-.arcade .fd-tile.on .fd-tile-plate { background: linear-gradient(180deg, #3a2a00f2, #1a1300f2); }
+.arcade .fd-tile.on .fd-tile-no { color: #ffc83d33; -webkit-text-stroke-color: #ffc83dcc; }
+.arcade .fd-tile.on .fd-tile-band { background: linear-gradient(180deg, var(--gold) 0 3px, #0008 3px); }
+.arcade .fd-tile.on .fd-tile-plate { background: linear-gradient(180deg, #3a2a00f2, #1a1300f2); box-shadow: 0 -2px 0 var(--gold), 0 -3px 0 #000; }
 .arcade .fd-tile.on .fd-tile-plate span { color: var(--gold); }
 
 /* ---- the penalty flag ---- */
