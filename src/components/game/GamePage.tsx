@@ -24,6 +24,9 @@ import {
 import { toneOf, NameStrip, SpriteOf, QbDuel, GroundGame, AirAttack, PassRush, Efficiency, Fantasy, SpecialTeams, matchupTabs, type Linker } from './gameSections';
 import { clubVars, clubPlate, SectionHeader, Marquee, PixelPanel, PixelChip, ClubBadge, ArcadeToggle, CrowdDivider, ClubStrip } from '@/components/arcade';
 import { Performers } from './GamePerformers';
+import { GameStats, type JumpTo } from './GameStats';
+import { PlayerJumpProvider, type PlayerJump } from './playerJump';
+import { useLiveSlice } from '@/utils/liveLayer';
 import { useLiveForGame } from './live/useLiveForGame';
 import { PixelCup } from '../frontoffice/PixelCup';
 import { leadsOf } from './concept/leads';
@@ -48,6 +51,7 @@ const LiveGameView = lazy(() => import('./live/LiveGameView'));
  * (scripts/nfl/game_detail.py), loaded for this game's season only.
  */
 
+const INFER_POS: Record<string, string> = { qb: 'QB', bf: 'RB', rec: 'WR', ol: 'OL', dl: 'DL', lb: 'LB', db: 'DB', st: 'K' };
 const abbrOf = (a: string) => findNFLTeam(a)?.abbreviation ?? a;
 const fx = (x: number | undefined, d = 0) => (x === undefined || Number.isNaN(x) ? '–' : d ? x.toFixed(d) : String(Math.round(x)));
 const sgn = (x: number, d = 1) => (x > 0 ? `+${x.toFixed(d)}` : x < 0 ? `−${Math.abs(x).toFixed(d)}` : (0).toFixed(d));
@@ -660,6 +664,9 @@ const GameView = ({ g }: { g: GameDetail }) => {
     return m;
   }, [getAllPlayers]);
   const link: Linker = (p) => {
+    // an ESPN line (live, or a final the data hasn't caught up with) carries the site key when espn_ids.json knows him
+    const espn = p.gsis.startsWith('espn:') ? p.gsis.slice(5) : '';
+    if (/^[A-Z]+:/.test(espn) && pool.has(espn)) return pool.get(espn) ?? null;
     if (!hasCardPos(p.pos)) return null;
     const full = `${sitePos(p.pos)}:${displayName(p.name)}`;
     // and the other way: the game line carries a suffix the sheet doesn't ("Deebo Samuel Sr.")
@@ -671,6 +678,29 @@ const GameView = ({ g }: { g: GameDetail }) => {
   // in progress right now (ESPN's feed): the live view stands in for the stadium header, the pre-game sections stay below it
   const { live, ended } = useLiveForGame(g, done);
   // over on ESPN, not yet in the data: the header shows the final score until the refresh brings the box score
+  // Player stats: the box score's lines; live, the live view's own summary poll (the live layer's copy until it lands)
+  const prov = useLiveSlice('games');
+  const liveSrc = live ? (live.detail?.players ?? prov.find((x) => x.gameId === g.id && x.state === 'in')?.players ?? null) : null;
+  const statPlayers = useMemo<GamePlayer[]>(
+    () => (done ? g.players : (liveSrc ?? []).map((x) => {
+      const p: GamePlayer = { name: x.name, gsis: `espn:${x.key ?? x.name}`, pos: x.pos, side: x.side, s: x.s };
+      // no site key (espn_ids.json not read yet, or a newcomer): his position from his lines, so the name can still find his card
+      if (!p.pos) p.pos = x.s.pt_att && !x.s.fg_att ? 'P' : INFER_POS[unitOf(p)];
+      return p;
+    })),
+    [done, g.players, liveSrc],
+  );
+  const [jumpTo, setJumpTo] = useState<JumpTo | null>(null);
+  const jumpCtx = useMemo<PlayerJump | null>(
+    () => (statPlayers.length ? { players: statPlayers, clubs: [g.away, g.home], jump: (id) => setJumpTo((j) => ({ id, n: (j?.n ?? 0) + 1 })) } : null),
+    [statPlayers, g.away, g.home],
+  );
+  const liveScores: [number, number] | null = live ? [live.lg.away.score, live.lg.home.score] : done ? [g.awayScore!, g.homeScore!] : null;
+  const statsSection = statPlayers.length > 0 && (
+    <Section g={g} id="gm-pstats" icon={Users} title="Player stats" kicker={live ? 'Live · every player' : 'Every player'}>
+      <GameStats g={g} players={statPlayers} link={link} live={!!live} scores={liveScores} focus={jumpTo} />
+    </Section>
+  );
   const head = useMemo(() => (ended ? { ...g, awayScore: ended.away, homeScore: ended.home, ot: ended.ot } : g), [g, ended?.away, ended?.home, ended?.ot]);
   const sb = g.type === 'SB' && done;
   const advOk = hasPfr(g) || hasNgs(g);
@@ -704,6 +734,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
   );
 
   return (
+    <PlayerJumpProvider value={jumpCtx}>
     <div ref={swipeRef} className="container gm space-y-7 py-5 sm:py-7">
       {swipeHint}
       <nav aria-label="Game navigation" className="flex flex-wrap items-center gap-2 text-sm">
@@ -722,6 +753,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
           {done && <FinalFaceOff g={g} link={link} />}
         </>
       )}
+      {live && statsSection}
 
       {done ? (
         <>
@@ -769,6 +801,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
               <Performers g={g} link={link} />
             </Section>
           )}
+          {statsSection}
 
           {tabs.length > 0 && (
             <section id="gm-deeper" aria-label="More of the game's data" className="space-y-3">
@@ -824,6 +857,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
         <MoreGames g={g} />
       </Suspense>
     </div>
+    </PlayerJumpProvider>
   );
 };
 

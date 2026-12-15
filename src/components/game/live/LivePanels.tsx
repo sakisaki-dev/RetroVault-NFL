@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { PlayText } from '../playerJump';
 import { cn } from '@/lib/utils';
 import TeamLogo from '@/components/timeline/TeamLogo';
 import { PixelBall } from '@/components/ui/PixelLoader';
@@ -250,7 +251,7 @@ const PlayRow = ({ p, g, fresh }: { p: LivePlayRow; g: LiveGame; fresh: boolean 
       <span className="lv-pl__t">{p.abbr && <TeamLogo team={p.abbr} decorative className="lv-lg lv-lg--sm" />}{periodTag(p.period)}<b>{p.clock}</b></span>
       <span className="lv-pl__x">
         {tone !== 'plain' && <em>{tone === 'td' ? 'Touchdown' : tone === 'to' ? 'Turnover' : tone === 'fg' ? 'Score' : `${p.yds} yds`}</em>}
-        {p.text}
+        <PlayText text={p.text} />
         {p.dd && tone === 'plain' && <small>{p.dd}</small>}
       </span>
     </li>

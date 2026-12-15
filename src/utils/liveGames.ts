@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { findNFLTeam } from '@/utils/nflTeams';
+import { espnIdsNow, normSummary, type ProvPlayer } from '@/utils/liveLayer';
 
 /**
  * Live NFL games for the screensaver (owner: "for when games are happening also default the screensaver to show the score").
@@ -140,6 +141,8 @@ export interface LiveDetail {
   stats?: Record<string, Record<string, string>>;
   /** the whole play-by-play, oldest first */
   plays?: LivePlayRow[];
+  /** every player with a line in the box score so far (liveLayer.ts normSummary: the site's stat columns, side 0 = away) */
+  players?: ProvPlayer[];
 }
 /** One play of the game's play-by-play (the summary's drives, in order) */
 export interface LivePlayRow {
@@ -358,10 +361,17 @@ export const normDetail = (d: Record<string, any>): LiveDetail => {
   });
   const prev = arr<any>(d.drives?.previous).filter((x) => x.id !== cur?.id);
   const drives = [...prev.map((x) => driveOf(x, false)), ...(cur ? [driveOf(cur, true)] : [])].filter((x) => x.abbr);
+  let players: ProvPlayer[] | undefined;
+  try {
+    players = arr<any>(d.boxscore?.players).length ? normSummary(d, espnIdsNow()).players : undefined;
+  } catch {
+    /* a box score in a shape we can't read: the rest of the detail still stands */
+  }
   return {
     lastPlay,
     drives,
     plays: playRows,
+    players,
     stats,
     wp: wp.map((x) => ({ id: String(x.playId ?? ''), h: num(x.homeWinPercentage) ?? 0.5 })),
     scoreLog: arr<any>(d.scoringPlays).map((p) => ({

@@ -1,0 +1,96 @@
+/* Player stats (GameStats.tsx): a block a club, like Top performers; one row a player, sprite on a club-colour floor, the
+   name strip, and his line in role groups. Animations are transform/opacity only. */
+.gs { display: grid; gap: 0.75rem; }
+
+.gs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; }
+.gs-find { flex: 1 1 15rem; display: flex; align-items: center; gap: 0.45rem; min-width: 0; height: 2.5rem; padding: 0 0.4rem 0 0.75rem; border-radius: 12px;
+  background: hsl(var(--panel) / 0.9); border: 2px solid hsl(var(--gold) / 0.35); color: hsl(var(--muted-foreground)); transition: border-color 0.15s; }
+.gs-find:focus-within { border-color: hsl(var(--gold)); color: hsl(var(--gold)); }
+.gs-find input { flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: 0; color: hsl(var(--chalk)); font-size: 16px; font-weight: 600; }
+.gs-find input:focus, .gs-find input:focus-visible { outline: none !important; box-shadow: none; }
+.gs-find input::placeholder { color: hsl(var(--muted-foreground)); font-weight: 500; }
+.gs-find input::-webkit-search-cancel-button { display: none; }
+.gs-find__x { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 8px; color: hsl(var(--muted-foreground)); }
+.gs-find__x:hover { color: hsl(var(--chalk)); background: hsl(0 0% 100% / 0.06); }
+
+/* two clubs share the row; one club (a filter) takes all of it */
+.gs-clubs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
+.gs-clubs.is-one { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1023px) { .gs-clubs { grid-template-columns: minmax(0, 1fr); } }
+.gs-club { min-width: 0; overflow: hidden; border-radius: 16px; background: hsl(var(--panel) / 0.8); border: 1px solid hsl(var(--tc) / 0.45); }
+
+.gs-band { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.9rem; background: var(--ax-c1); color: var(--ax-ink); border-bottom: 3px solid var(--ax-c2); }
+.gs-band__logo { flex: none; width: 2.2rem; height: 2.2rem; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35)); }
+.gs-band__name { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.05; font-family: 'Barlow Condensed', inherit; font-weight: 800; font-size: 1.25rem; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-band__name small { font-family: Inter, inherit; font-weight: 600; font-size: 10px; letter-spacing: 0.12em; opacity: 0.78; }
+.gs-band__sc { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0.7rem; border-radius: 999px; background: rgb(0 0 0 / 0.32); color: #fff;
+  font-family: 'Barlow Condensed', inherit; font-weight: 800; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.gs-band__sc.is-W { color: hsl(var(--gold)); }
+.gs-band__sc i { width: 7px; height: 7px; border-radius: 50%; background: hsl(0 84% 60%); animation: gs-blink 1.4s steps(2, jump-none) infinite; }
+@keyframes gs-blink { 50% { opacity: 0.25; } }
+
+/* rows: one column in a half, more when a club has the whole width */
+.gs-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; padding: 0.55rem; }
+.gs-clubs.is-one .gs-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); }
+
+.gs-row { position: relative; display: grid; grid-template-columns: 3.4rem minmax(7.5rem, 10.5rem) minmax(0, 1fr); align-items: center; gap: 0.3rem 0.65rem; min-width: 0;
+  padding: 0.3rem 0.6rem 0.3rem 0.3rem; border-radius: 12px; background: hsl(var(--tc) / 0.08); border: 1px solid hsl(var(--tc) / 0.22);
+  animation: gs-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 22ms); }
+@keyframes gs-in { from { opacity: 0; transform: translateY(6px); } }
+.gs-row.has-link { cursor: pointer; }
+@media (hover: hover) { .gs-row.has-link:hover { border-color: hsl(var(--tc) / 0.6); } }
+/* a fresh line and a jumped-to row: an overlay that fades (no colour transitions on the row itself) */
+.gs-row::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 2px hsl(var(--gold)), inset 0 0 16px hsl(var(--gold) / 0.35); background: hsl(var(--gold) / 0.1); }
+.gs-row.is-fresh::after { animation: gs-glow 2.4s ease-out; }
+.gs-row.is-hit::after { animation: gs-glow 2.2s ease-out 0.25s both; }
+.gs-row.is-hit { animation: gs-hit 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.2s both; }
+@keyframes gs-glow { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes gs-hit { 40% { transform: scale(1.025); } }
+
+.gs-floor { position: relative; align-self: stretch; display: flex; align-items: flex-end; justify-content: center; min-height: 3.6rem; border-radius: 9px; overflow: hidden;
+  background: radial-gradient(120% 70% at 50% 100%, hsl(var(--tc) / 0.7), hsl(var(--tc) / 0.15) 62%, transparent 74%); }
+.gs-floor::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: 3px; height: 6px; border-radius: 50%; background: rgb(0 0 0 / 0.35); }
+.gs-lazy { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; min-height: 3.2rem; }
+.gs-floor .game-sprite { transform: scale(0.92); transform-origin: bottom center; margin-bottom: 1px; }
+
+.gs-who { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; min-width: 0; }
+.gs-n.gs-strip { max-width: 100%; border-radius: 999px; padding: 0 0.6rem; background: var(--ax-c1); color: var(--ax-ink); text-shadow: none; box-shadow: inset 0 0 0 1px var(--ax-c2); }
+.gs-pos { padding: 0 0.45rem; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: hsl(var(--muted-foreground)); background: hsl(0 0% 100% / 0.06); }
+
+.gs-lines { display: flex; flex-wrap: wrap; gap: 0.3rem; min-width: 0; }
+.gs-g { flex: 1 1 auto; display: flex; align-items: stretch; min-width: 0; border-radius: 9px; overflow: hidden; background: hsl(var(--panel) / 0.95); border: 1px solid hsl(0 0% 100% / 0.07); }
+.gs-gl { display: grid; place-items: center; padding: 0 0.4rem; font: 8px/1 var(--font-pixel); letter-spacing: 0.08em; text-transform: uppercase; writing-mode: vertical-rl; transform: rotate(180deg);
+  color: var(--ax-ink); background: var(--ax-c1); }
+.gs-c { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 2.4rem; padding: 0.15rem 0.35rem; line-height: 1.05; }
+.gs-c + .gs-c { border-left: 1px solid hsl(0 0% 100% / 0.06); }
+.gs-c b { font-family: 'Barlow Condensed', inherit; font-weight: 800; font-size: 1.12rem; color: hsl(var(--chalk)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs-c small { font-size: 9px; font-weight: 700; letter-spacing: 0.06em; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.gs-c.is-0 b { color: hsl(var(--muted-foreground) / 0.7); }
+.gs-c.is-lead:not(.is-0) b { color: var(--tl); }
+
+.gs-empty { padding: 0.75rem 0.25rem; font-size: 13px; color: hsl(var(--muted-foreground)); }
+.gs-more { display: flex; justify-content: center; }
+
+/* the play feed's names: a small club strip inside the sentence */
+.gs-inl { display: inline; padding: 0 0.3rem; margin: 0 0.05rem; border-radius: 5px; font: inherit; font-weight: 700; line-height: 1.25; color: var(--ax-ink); background: var(--ax-c1);
+  box-shadow: inset 0 0 0 1px var(--ax-c2); -webkit-box-decoration-break: clone; box-decoration-break: clone; cursor: pointer; }
+@media (hover: hover) { .gs-inl:hover { box-shadow: inset 0 0 0 2px var(--ax-c2); } }
+.gs-inl:focus-visible { outline: 2px solid hsl(var(--gold)); outline-offset: 1px; }
+
+@media (max-width: 639px) {
+  .gs-band { padding: 0.5rem 0.7rem; } .gs-band__name { font-size: 1.05rem; } .gs-band__logo { width: 1.9rem; height: 1.9rem; }
+  .gs-list { padding: 0.4rem; gap: 0.35rem; }
+  .gs-row { grid-template-columns: 3rem minmax(0, 1fr); padding: 0.3rem 0.4rem 0.35rem 0.3rem; gap: 0.3rem 0.5rem; }
+  .gs-who { flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .gs-lines { grid-column: 1 / -1; }
+  .gs-floor { grid-row: 1; min-height: 3rem; }
+  .gs-lazy { min-height: 2.8rem; }
+  .gs-floor .game-sprite { transform: scale(0.8); }
+  .gs-tg { display: flex; width: 100%; }
+  .gs-tg .ax-seg { flex: 1 1 0; justify-content: center; text-align: center; min-width: fit-content; }
+  .gs-c { min-width: 2.1rem; padding: 0.12rem 0.25rem; }
+  .gs-c b { font-size: 1.02rem; }
+}
+@media (prefers-reduced-motion: reduce) { .gs-row { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gs-row.is-hit { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gs-band__sc i { animation: none; } }

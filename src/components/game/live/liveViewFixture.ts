@@ -1,5 +1,6 @@
 import { advanceFixture, loadFixture, type FieldSpot, type LiveDetail, type LiveDrive, type LiveGame, type LiveLeader, type LivePlayRow, type LiveScore } from '@/utils/liveGames';
 import { findNFLTeam } from '@/utils/nflTeams';
+import type { ProvPlayer } from '@/utils/liveLayer';
 
 /**
  * Dev fixture for the live game view (`?liveFixture=1` on the game page or the Season page's Next up, honoured only in
@@ -9,7 +10,7 @@ import { findNFLTeam } from '@/utils/nflTeams';
  * (`who`), so the spotlight and the leaders open real player cards. `&liveAdvance=1` moves it on after 8 s (an away
  * touchdown), through the same detection a poll uses, to watch the in-place update.
  */
-export type Who = (abbr: string, pos: 'QB' | 'RB' | 'WR' | 'TE') => string | undefined;
+export type Who = (abbr: string, pos: 'QB' | 'RB' | 'WR' | 'TE' | 'DL' | 'LB' | 'DB' | 'K') => string | undefined;
 
 const spot = (away: string, home: string, abs: number): FieldSpot => (abs === 50 ? { side: '', yd: 50 } : abs < 50 ? { side: away, yd: abs } : { side: home, yd: 100 - abs });
 let advanced = false;
@@ -56,6 +57,26 @@ export const installLiveViewFixture = (awayIn: string, homeIn: string, kick: num
   const log = (abbr: string, period: number, clock: string, a: number, h: number, kind: string, text: string): LiveScore => ({ abbr, period, clock, away: a, home: h, kind, text });
   const names = { aQb, aWr, aRb, hQb, hRb, hWr };
   const built = buildPlays(away, home, names, false);
+  // the box score so far (the player stats section), in the site's columns as liveLayer.ts normSummary gives them
+  const pl = (name: string | undefined, pos: string, side: 0 | 1, s: Record<string, number>): ProvPlayer[] => (name ? [{ key: `${pos}:${name}`, name, pos, side, s }] : []);
+  const players: ProvPlayer[] = [
+    ...pl(aQb, 'QB', 0, { completions: 24, attempts: 33, passing_yards: 286, passing_tds: 2, passing_interceptions: 1, sacks_suffered: 2, carries: 3, rushing_yards: 9 }),
+    ...pl(aRb, 'RB', 0, { carries: 14, rushing_yards: 61, rushing_tds: 1, receptions: 3, targets: 4, receiving_yards: 22 }),
+    ...pl(aWr, 'WR', 0, { receptions: 9, targets: 12, receiving_yards: 131, receiving_tds: 1 }),
+    ...pl(who(away, 'TE'), 'TE', 0, { receptions: 5, targets: 6, receiving_yards: 48 }),
+    ...pl(who(away, 'LB'), 'LB', 0, { def_tackles_solo: 7, def_tackle_assists: 3, def_sacks: 1, def_tackles_for_loss: 2 }),
+    ...pl(who(away, 'DB'), 'DB', 0, { def_tackles_solo: 4, def_tackle_assists: 1, def_pass_defended: 2 }),
+    ...pl(who(away, 'DL'), 'DL', 0, { def_tackles_solo: 2, def_tackle_assists: 2, def_sacks: 1, def_qb_hits: 3 }),
+    ...pl(who(away, 'K'), 'K', 0, { fg_made: 1, fg_att: 1, fg_long: 48, pat_made: 3, pat_att: 3 }),
+    ...pl(hQb, 'QB', 1, { completions: 21, attempts: 29, passing_yards: 243, passing_tds: 1, passing_interceptions: 0, sacks_suffered: 2 }),
+    ...pl(hRb, 'RB', 1, { carries: 17, rushing_yards: 88, rushing_tds: 2, receptions: 2, targets: 2, receiving_yards: 14 }),
+    ...pl(hWr, 'WR', 1, { receptions: 7, targets: 9, receiving_yards: 88, receiving_tds: 1 }),
+    ...pl(who(home, 'TE'), 'TE', 1, { receptions: 4, targets: 5, receiving_yards: 39 }),
+    ...pl(who(home, 'LB'), 'LB', 1, { def_tackles_solo: 6, def_tackle_assists: 4, def_tackles_for_loss: 1 }),
+    ...pl(who(home, 'DB'), 'DB', 1, { def_tackles_solo: 5, def_interceptions: 1, def_pass_defended: 2 }),
+    ...pl(who(home, 'DL'), 'DL', 1, { def_tackles_solo: 3, def_sacks: 2, def_qb_hits: 4, def_tackles_for_loss: 2 }),
+    ...pl(who(home, 'K'), 'K', 1, { fg_made: 2, fg_att: 2, fg_long: 44, pat_made: 3, pat_att: 3 }),
+  ];
   const detail: LiveDetail = {
     winHome: built.wp[built.wp.length - 1].h,
     drive: '9 plays, 47 yards, 3:41',
@@ -79,6 +100,7 @@ export const installLiveViewFixture = (awayIn: string, homeIn: string, kick: num
       log(home, 4, '6:02', 24, 27, 'FG', `${home} 44-yard field goal`),
     ],
     cur: { plays: 9, yards: 47, time: '3:41', from: spot(away, home, 35) },
+    players,
   };
   // `&liveBare=1`: what ESPN gives before the summary fills in (no plays, drives, stats or win chance), to check the calm fallback
   const bare = new URLSearchParams(window.location.search).has('liveBare');
@@ -110,6 +132,12 @@ export const installLiveViewFixture = (awayIn: string, homeIn: string, kick: num
               wp: b2.wp,
               scoreLog: [...detail.scoreLog!, log(away, 4, '1:58', 31, 27, 'TD', `${aWr ?? 'Receiver'} 18-yard pass from ${aQb ?? 'the QB'}`)],
               cur: { plays: 0, yards: 0, time: '0:00', from: spot(away, home, 75) },
+              // the touchdown moves the passer's and the receiver's lines
+              players: players.map((p) =>
+                p.name === aQb && p.side === 0 ? { ...p, s: { ...p.s, completions: 25, attempts: 34, passing_yards: 304, passing_tds: 3 } }
+                : p.name === aWr && p.side === 0 ? { ...p, s: { ...p.s, receptions: 10, targets: 13, receiving_yards: 149, receiving_tds: 2 } }
+                : p,
+              ),
             };
           })(),
         },

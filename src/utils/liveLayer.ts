@@ -257,8 +257,9 @@ const SUM_KEYS = [
   'pt_att', 'pt_yards', 'punt_returns', 'punt_return_yards', 'kickoff_returns', 'kickoff_return_yards', 'special_teams_tds', 'targets',
 ];
 
-/** ESPN's summary -> players and the two clubs' team lines (away first) */
-const normSummary = (d: any, ids: Record<string, string>) => {
+/** ESPN's summary -> players and the two clubs' team lines (away first). Also read by the live view's own summary poll
+ * (liveGames.ts normDetail), so the game page's player stats move with the play feed. */
+export const normSummary = (d: any, ids: Record<string, string>) => {
   const comps = arr<any>(d.header?.competitions?.[0]?.competitors);
   const homeAbbr = siteAbbr(comps.find((c) => c.homeAway === 'home')?.team?.abbreviation ?? '');
   const sideOf = (abbr: string): 0 | 1 => (siteAbbr(abbr) === homeAbbr ? 1 : 0);
@@ -349,7 +350,13 @@ const near = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) <
 const ESPN_WEEK: Record<string, [number, number]> = { REG: [2, 0], WC: [3, 1], DIV: [3, 2], CON: [3, 3], SB: [3, 5] };
 
 let idsJob: Promise<Record<string, string>> | null = null;
-const loadIds = () => (idsJob ??= dataJson<Record<string, string>>('data/nfl/espn_ids.json').then((d) => d ?? {}));
+let idsNow: Record<string, string> = {};
+const loadIds = () => (idsJob ??= dataJson<Record<string, string>>('data/nfl/espn_ids.json').then((d) => (idsNow = d ?? {})));
+/** ESPN id -> site key as loaded so far (empty until the first refresh has read espn_ids.json; asks for it if nobody has) */
+export const espnIdsNow = (): Record<string, string> => {
+  if (IS_NFL && !idsJob && typeof window !== 'undefined') void loadIds();
+  return idsNow;
+};
 
 /** finals are read once a session; the games in progress on every refresh */
 const finals = new Map<string, ProvGame>();
