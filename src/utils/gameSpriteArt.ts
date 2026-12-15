@@ -1,4 +1,4 @@
-import { homeUniform, helmetWith, sleeveBands } from '@/components/collection/art/sprite/uniforms';
+import { homeUniform, helmetWith, kitsOf, sleeveBands, type Uniform } from '@/components/collection/art/sprite/uniforms';
 import { helmetFor } from '@/components/collection/art/sprite/helmets';
 import { faceRow, type BodyPose, type GameFace, type RegularSprites } from './gameSprites';
 
@@ -50,8 +50,8 @@ const SKIN_BY_SHEET: Record<0 | 1 | 2, [string, string]> = { 0: ['#74412b', '#5d
 
 type Palette = Map<number, RGB>;
 
-const kitColors = (team: string) => {
-  const u = homeUniform(team);
+const kitColors = (team: string, kit?: Uniform) => {
+  const u = kit ?? homeUniform(team);
   const hel = helmetWith(helmetFor(team), u);
   return { u, hel };
 };
@@ -92,8 +92,8 @@ const bodyPalette = (s: RegularSprites, team: string, skin: [string, string]): P
 /** The two greys the helmet sheet dithers its face opening in (helmet.png: #2d2d2d / #404040, inside the grey facemask) */
 const HELMET_INSIDE = [0x2d2d2d, 0x404040];
 
-const helmetPalette = (s: RegularSprites, team: string): { pal: Palette; frame: number } => {
-  const { hel } = kitColors(team);
+const helmetPalette = (s: RegularSprites, team: string, kit?: Uniform): { pal: Palette; frame: number } => {
+  const { hel } = kitColors(team, kit);
   const k = s.index.helmet.keys;
   const shell = rgbOf(hel.shell);
   const striped = hel.stripe !== 'none';
@@ -230,10 +230,15 @@ export const bodyFrames = (s: RegularSprites, face: GameFace, team: string, pose
   }));
 };
 
-/** The big helmet in the club's shell and stripes (the striped frame, or the plain one for a stripeless shell). */
-export const helmetImage = (s: RegularSprites, team: string): SpriteImage => {
+/**
+ * The big helmet in the club's shell and stripes (the striped frame, or the plain one for a stripeless shell). `kit`: the
+ * `era`: he is drawn in the club's era kit, which wears its own shell and stripes (uniforms.ts ERAS `helmet`); a club
+ * with no era kit falls back to its home helmet.
+ */
+export const helmetImage = (s: RegularSprites, team: string, era = false): SpriteImage => {
+  const kit: Uniform | undefined = era ? kitsOf(team).era : undefined;
   const { w, h } = s.index.helmet;
-  const { pal, frame } = helmetPalette(s, team);
-  return { src: recolor(s.helmet, frame * w, 0, w, h, pal, `helmet2|${frame}|${team}`), w, h };
+  const { pal, frame } = helmetPalette(s, team, kit);
+  return { src: recolor(s.helmet, frame * w, 0, w, h, pal, `helmet2|${frame}|${team}|${kit?.id ?? 'home'}`), w, h };
 };
 

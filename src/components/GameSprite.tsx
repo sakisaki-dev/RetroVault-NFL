@@ -190,7 +190,10 @@ const GameSprite = (props: GameSpriteProps) => {
   // no helmet (he stays the plain silhouette)
   const helmetSrc = useMemo(() => {
     const r = sprites?.regular;
-    return nfl?.helmet !== undefined && r ? r.art.helmetImage(r, nfl.helmet).src || undefined : undefined;
+    if (nfl?.helmet === undefined || !r) return undefined;
+    // the kit drawn: an era kit wears its own helmet (uniforms.ts), else the club's home one
+    const [hClub, era] = nfl.helmet.split('|');
+    return r.art.helmetImage(r, hClub, !!era).src || undefined;
   }, [sprites, nfl]);
   const [boxRef, nearSeen] = useNearViewport();
   const near = !!props.eager || nearSeen;
