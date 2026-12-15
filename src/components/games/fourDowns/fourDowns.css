@@ -101,14 +101,21 @@
   position: absolute; z-index: -1; right: 1px; top: 12px; font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 46px; line-height: 0.8; letter-spacing: -0.04em;
   color: color-mix(in srgb, var(--c2) 22%, transparent); -webkit-text-stroke: 1px #ffffff40; font-variant-numeric: tabular-nums;
 }
-@media (min-width: 720px) { .arcade .fd-tile-no { right: 6%; top: 50px; font-size: 112px; -webkit-text-stroke-width: 2px; } }
+@media (min-width: 720px) { .arcade .fd-tile-no { right: auto; left: 5%; top: 50px; font-size: 112px; -webkit-text-stroke-width: 2px; } }
+/* wide cards: the club logo, big and faint, bleeding off the top-right corner (as on the Six Degrees route cards) */
+.arcade .fd-tile-crest { position: absolute; z-index: -1; right: -26px; top: -22px; width: 150px; height: 150px; opacity: 0.3; }
+.arcade .fd-tile-crest > * { width: 100%; height: 100%; object-fit: contain; }
+.arcade .fd-tile.on .fd-tile-crest { opacity: 0.38; }
 /* head and shoulders: GameSprite's bust (the same crop for everyone, whole-pixel scale), stood on the name plate */
 .arcade .fd-tile-fig { flex: 1 1 auto; display: flex; align-items: flex-end; justify-content: center; min-height: 72px; padding-top: 10px; overflow: hidden; }
 .arcade .fd-tile-fig { filter: drop-shadow(0 0 6px #0007); }
 /* wide cards: the 3x bust drawn at 4x (still whole pixels), so he fills the card */
 @media (min-width: 720px) { .arcade .fd-tile-fig { min-height: 144px; padding-top: 14px; } .arcade .fd-tile-fig > :not(.fd-tile-helmet) { transform: scale(1.33334); transform-origin: 50% 100%; } }
 /* no face art: the club's helmet (60 px at 1x, 120 at 2x), its shadow resting on the plate */
-.arcade .fd-tile-fig > .fd-tile-helmet { margin-bottom: 2px; }
+.arcade .fd-tile-suited { position: relative; display: block; }
+.arcade .fd-tile-suited > .fd-tile-helmet { position: absolute; left: 50%; top: -2px; transform: translateX(-50%) scale(0.75); transform-origin: 50% 0; }
+/* wide cards: the 4x jersey takes the full 60 px helmet */
+@media (min-width: 720px) { .arcade .fd-tile-suited > .fd-tile-helmet { top: 0; transform: translateX(-50%); } }
 .arcade .fd-tile-top { position: absolute; z-index: 2; left: 4px; right: 4px; top: 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; }
 .arcade .fd-tile-pos { padding: 2px 4px; border-radius: 3px; font-family: var(--f-pixel); font-size: 7px; line-height: 1.1; background: #000c; color: var(--chalk); box-shadow: inset 2px 0 0 var(--c2); padding-left: 5px; }
 .arcade .fd-tile-logo { display: grid; place-items: center; width: 21px; height: 21px; margin: -2px -1px 0 0; border-radius: 50%; background: #05070fb8; box-shadow: 0 0 0 1px #ffffff2e; }

@@ -784,6 +784,11 @@ const Drive = ({ puzzle, prepared, byKey, daily, mp, onNext }: { puzzle: Puzzle;
                     disabled={lost || over}
                   >
                     <span className="fd-tile-band" aria-hidden="true" />
+                    {wide && look.team && (
+                      <span className="fd-tile-crest" aria-hidden="true">
+                        <TeamLogo team={look.team} size={150} decorative />
+                      </span>
+                    )}
                     <span className="fd-tile-no" aria-hidden="true">
                       {numberFor(p)}
                     </span>
@@ -792,7 +797,7 @@ const Drive = ({ puzzle, prepared, byKey, daily, mp, onNext }: { puzzle: Puzzle;
                     </span>
                     <span className="fd-tile-top" aria-hidden="true">
                       <span className="fd-tile-pos">{p.position}</span>
-                      {look.team && (
+                      {look.team && !wide && (
                         <span className="fd-tile-logo">
                           <TeamLogo team={look.team} size={wide ? 30 : 17} decorative />
                         </span>
@@ -942,7 +947,13 @@ const HuddleRow = ({ group, playerOf, fresh, missed }: { group: Group; playerOf:
 const CardFace = ({ player, wide }: { player: GamePlayer; wide: boolean }) => {
   const sprites = useGameSprites();
   if (sprites?.regular && drawnAsSilhouette(sprites.nfl, `${player.position ?? ''}:${player.name}`))
-    return <GameSprite player={player} kind="helmet" size={wide ? 'm' : 's'} hoverName={false} className="fd-tile-helmet" />;
+    // no face art: his jersey (number and all) with the club helmet on, never an invented face
+    return (
+      <span className="fd-tile-suited">
+        <GameSprite player={player} kind="bust" size={wide ? 'l' : 'm'} hoverName={false} />
+        <GameSprite player={player} kind="helmet" size="s" hoverName={false} className="fd-tile-helmet" />
+      </span>
+    );
   return <GameSprite player={player} kind="bust" size={wide ? 'l' : 'm'} hoverName={false} />;
 };
 
