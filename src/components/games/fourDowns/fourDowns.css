@@ -82,7 +82,7 @@
 /* each card: the club's colours with a band of the second colour, his number on the back, his head and shoulders big
    enough to read, the position chip and the club's logo up top, and the name on a plate nothing ever sits over */
 .arcade .fd-tile {
-  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; min-width: 0; min-height: 112px; padding: 0;
+  position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; min-width: 0; min-height: 114px; padding: 0;
   border: 0; border-radius: 9px; overflow: hidden; color: #fff; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
   background:
     radial-gradient(70% 52% at 50% 46%, #ffffff30, transparent 72%),
@@ -106,7 +106,9 @@
 .arcade .fd-tile-fig { flex: 1 1 auto; display: flex; align-items: flex-end; justify-content: center; min-height: 72px; padding-top: 10px; overflow: hidden; }
 .arcade .fd-tile-fig { filter: drop-shadow(0 0 6px #0007); }
 /* wide cards: the 3x bust drawn at 4x (still whole pixels), so he fills the card */
-@media (min-width: 720px) { .arcade .fd-tile-fig { min-height: 144px; padding-top: 14px; } .arcade .fd-tile-fig > * { transform: scale(1.33334); transform-origin: 50% 100%; } }
+@media (min-width: 720px) { .arcade .fd-tile-fig { min-height: 144px; padding-top: 14px; } .arcade .fd-tile-fig > :not(.fd-tile-helmet) { transform: scale(1.33334); transform-origin: 50% 100%; } }
+/* no face art: the club's helmet (60 px at 1x, 120 at 2x), its shadow resting on the plate */
+.arcade .fd-tile-fig > .fd-tile-helmet { margin-bottom: 2px; }
 .arcade .fd-tile-top { position: absolute; z-index: 2; left: 4px; right: 4px; top: 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; }
 .arcade .fd-tile-pos { padding: 2px 4px; border-radius: 3px; font-family: var(--f-pixel); font-size: 7px; line-height: 1.1; background: #000c; color: var(--chalk); box-shadow: inset 2px 0 0 var(--c2); padding-left: 5px; }
 .arcade .fd-tile-logo { display: grid; place-items: center; width: 21px; height: 21px; margin: -2px -1px 0 0; border-radius: 50%; background: #05070fb8; box-shadow: 0 0 0 1px #ffffff2e; }

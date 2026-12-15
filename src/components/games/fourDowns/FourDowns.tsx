@@ -7,6 +7,7 @@ import { openPlayerPeek } from '@/components/peek/PlayerPeek';
 import GameSprite from '../../GameSprite';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { useJerseyNumbers } from '@/utils/jerseys';
+import { drawnAsSilhouette, useGameSprites } from '@/utils/gameSprites';
 import { ArcadeButton } from '../ArcadeUI';
 import HowToStrip from '../HowToStrip';
 import { awardPack, loadGameStat, playerKey, saveGameStat, useGamePlayers, type GamePlayer } from '../gameUtils';
@@ -787,7 +788,7 @@ const Drive = ({ puzzle, prepared, byKey, daily, mp, onNext }: { puzzle: Puzzle;
                       {numberFor(p)}
                     </span>
                     <span className="fd-tile-fig" aria-hidden="true">
-                      <GameSprite player={p} kind="bust" size={wide ? 'l' : 'm'} hoverName={false} />
+                      <CardFace player={p} wide={wide} />
                     </span>
                     <span className="fd-tile-top" aria-hidden="true">
                       <span className="fd-tile-pos">{p.position}</span>
@@ -929,6 +930,20 @@ const HuddleRow = ({ group, playerOf, fresh, missed }: { group: Group; playerOf:
       </ul>
     </li>
   );
+};
+
+// ---------------------------------------------------------------- a card's portrait
+
+/**
+ * His head and shoulders (GameSprite's bust) when he has a sprite of his own. A player drawn as the silhouette (no face
+ * art; never an invented face) wears the game's helmet in his club's shell and stripes instead, facemask on, at a
+ * whole-pixel scale: at card size the blacked-out head read as a blob.
+ */
+const CardFace = ({ player, wide }: { player: GamePlayer; wide: boolean }) => {
+  const sprites = useGameSprites();
+  if (sprites?.regular && drawnAsSilhouette(sprites.nfl, `${player.position ?? ''}:${player.name}`))
+    return <GameSprite player={player} kind="helmet" size={wide ? 'm' : 's'} hoverName={false} className="fd-tile-helmet" />;
+  return <GameSprite player={player} kind="bust" size={wide ? 'l' : 'm'} hoverName={false} />;
 };
 
 // ---------------------------------------------------------------- touchdown confetti, in the stadium's colours

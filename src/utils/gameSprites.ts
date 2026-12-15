@@ -262,6 +262,16 @@ const entryReady = (nfl: NflSprites, key: string): boolean => {
   return false;
 };
 
+/**
+ * NFL edition: he has no sprite of his own and is drawn as the silhouette (a baked `silhouette` entry, or no entry at
+ * all: the runtime one). False while his entry is still loading.
+ */
+export const drawnAsSilhouette = (nfl: NflSprites | null, key: string): boolean => {
+  if (!IS_NFL || !nfl || spritePending(nfl, key)) return false;
+  const e = nfl.players[resolveSpriteKey(nfl.players, key)];
+  return !e || !!(e as { silhouette?: boolean }).silhouette;
+};
+
 /** The key's shard is still loading (draw nothing yet rather than a stand-in he doesn't wear). */
 export const spritePending = (nfl: NflSprites | null, key: string): boolean => {
   if (!nfl) return false;
