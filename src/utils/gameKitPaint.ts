@@ -1,7 +1,7 @@
 import { requestSpriteImage, type SpriteImage } from '@/utils/spriteLoader';
 import { kitColorsOf, numberTables, sockTemplate } from '@/utils/kitColorTable';
 import { homeUniform, pantsBands, sleeveBands, sockBands } from '@/components/collection/art/sprite/uniforms';
-import { helmetize, helmetOf } from '@/utils/silhouetteHelmet';
+import { helmetPixels, placeHelmet, removeHead } from '@/utils/silhouetteHelmet';
 
 /**
  * The kit painter for the owner's private NFL Retro Bowl sprites (gameSprites.ts; loaded only on this Mac when a
@@ -469,8 +469,8 @@ export interface SpriteJob {
   /** NFL edition: draw the figure as a silhouette with this game face template's head outline (a file URL; silhouetteize) */
   silhouette?: string;
   /**
-   * NFL edition, a silhouette figure only (runtime or baked): take the blacked-out head off and draw this club's helmet
-   * in its place ("Eagles", "Patriots|era", "Training"; silhouetteHelmet.ts)
+   * NFL edition, a silhouette figure only (runtime or baked): take the blacked-out head off and put this helmet on in its
+   * place: the URL of the regular sheet's helmet recoloured to his club (gameSpriteArt.ts helmetImage; silhouetteHelmet.ts)
    */
   helmet?: string;
   /** Paint the neutral kit into this club's home kit */
@@ -497,14 +497,17 @@ export interface SpriteJob {
  * the face template's alpha, rows 0-26 x columns 16-47, for a runtime silhouette), the helmet, the coach's polo, the
  * mirror, the body reshape. processSprite runs it on a decoded file; scripts can run it on raw pixels.
  */
-export const spritePixels = (px: Uint8ClampedArray, w: number, h: number, src: string, job: SpriteJob, headAlpha?: Uint8ClampedArray) => {
+export const spritePixels = (px: Uint8ClampedArray, w: number, h: number, src: string, job: SpriteJob, headAlpha?: Uint8ClampedArray, helmet?: { px: Uint8ClampedArray; w: number; h: number }) => {
   const rows = job.rows ?? 0;
   const cols = job.cols ?? 0;
   const num = job.number !== undefined && job.numberClub ? job.number : undefined;
   const inkHint = kitPixels(px, w, h, src, job.paint, num, job.numberClub);
   if (job.silhouette && headAlpha) silhouetteize(px, w, h, headAlpha, job.paint === 'Training');
-  // the helmet is symmetric: drawn before the mirror, it is the same either way
-  if (job.helmet) helmetize(px, w, h, helmetOf(job.helmet), rgbOf);
+  // the helmet is symmetric: put on before the mirror, it is the same either way
+  if (job.helmet && helmet) {
+    const head = removeHead(px, w, h);
+    if (head) placeHelmet(px, w, h, helmet.px, helmet.w, helmet.h, head);
+  }
   if (job.polo) paintPolo(px, w, h, job.polo.color, job.polo.mask);
   if (job.flip) {
     const kc = inkHint === undefined && job.kit ? numberTables()?.kit[job.kit]?.nc : undefined;
@@ -562,6 +565,15 @@ export const processSpriteHeld = (src: string, job: SpriteJob = {}): { promise: 
 
 const sizeOf = (i: SpriteImage) => ('naturalWidth' in i ? [i.naturalWidth, i.naturalHeight] : [i.width, i.height]);
 
+/** The recoloured helmet (a data URL made on this page: no fetch queue, no cache) as a decoded image. */
+const loadHelmet = (src: string): Promise<HTMLImageElement | null> =>
+  new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+
 const slotFor = (src: string, job: SpriteJob): Slot | null => {
   const rows = job.rows ?? 0;
   const cols = job.cols ?? 0;
@@ -571,7 +583,7 @@ const slotFor = (src: string, job: SpriteJob): Slot | null => {
   const hit = cache.get(key);
   if (hit) return hit;
   const reqs = [requestSpriteImage(src), job.silhouette ? requestSpriteImage(job.silhouette) : null];
-  const job2 = Promise.all(reqs.map((r) => r?.promise ?? null)).then(([img, headImg]) => {
+  const job2 = Promise.all([...reqs.map((r) => r?.promise ?? null), job.helmet ? loadHelmet(job.helmet) : null]).then(([img, headImg, helmetImg]) => {
     if (!img) return src;
     const c = document.createElement('canvas');
     const [iw, ih] = sizeOf(img);
@@ -594,7 +606,19 @@ const slotFor = (src: string, job: SpriteJob): Slot | null => {
         for (let i = 0; i < headAlpha.length; i++) headAlpha[i] = hd[i * 4 + 3];
       }
     }
-    spritePixels(data.data, w, h, src, { ...job, number: num }, headAlpha);
+    let helmet: { px: Uint8ClampedArray; w: number; h: number } | undefined;
+    if (helmetImg) {
+      const [fw, fh] = sizeOf(helmetImg);
+      const hc = document.createElement('canvas');
+      hc.width = fw;
+      hc.height = fh;
+      const hx = hc.getContext('2d');
+      if (hx) {
+        hx.drawImage(helmetImg, 0, 0);
+        helmet = helmetPixels(hx.getImageData(0, 0, fw, fh).data, fw, fh);
+      }
+    }
+    spritePixels(data.data, w, h, src, { ...job, number: num }, headAlpha, helmet);
     ctx.putImageData(data, 0, 0);
     return c.toDataURL('image/png');
   });

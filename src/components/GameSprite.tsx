@@ -186,9 +186,15 @@ const GameSprite = (props: GameSpriteProps) => {
     () => bodyFor(`${position ?? ''}:${name}`, (sprites?.looks ?? sprites?.regular?.skins)?.[name]),
     [sprites, position, name],
   );
+  // helmeted silhouette: the game's own helmet (the regular sheet, recoloured to his club) replaces his head; no sheet here,
+  // no helmet (he stays the plain silhouette)
+  const helmetSrc = useMemo(() => {
+    const r = sprites?.regular;
+    return nfl?.helmet !== undefined && r ? r.art.helmetImage(r, nfl.helmet).src || undefined : undefined;
+  }, [sprites, nfl]);
   const [boxRef, nearSeen] = useNearViewport();
   const near = !!props.eager || nearSeen;
-  const shaped = useProcessed(nfl?.src, nfl?.paint, nfl ? body.rows : 0, nfl ? body.cols : 0, nfl?.cx ?? 31.5, nfl?.foot ?? 58, nfl?.numberClub ? realNumberOf(sprites?.nfl ? resolveSpriteKey(sprites.nfl.players, `${position ?? ''}:${name}`) : `${position ?? ''}:${name}`) : undefined, nfl?.numberClub, nfl?.silhouette, flip, nfl?.kit, near, nfl?.helmet);
+  const shaped = useProcessed(nfl?.src, nfl?.paint, nfl ? body.rows : 0, nfl ? body.cols : 0, nfl?.cx ?? 31.5, nfl?.foot ?? 58, nfl?.numberClub ? realNumberOf(sprites?.nfl ? resolveSpriteKey(sprites.nfl.players, `${position ?? ''}:${name}`) : `${position ?? ''}:${name}`) : undefined, nfl?.numberClub, nfl?.silhouette, flip, nfl?.kit, near, helmetSrc);
   // the indexes (or his shard) are still loading: his box stands with its placeholder rather than collapsing, or showing a stand-in he doesn't wear
   const indexLoading = useSpritesLoading();
   const shardWaiting = useMemo(() => {

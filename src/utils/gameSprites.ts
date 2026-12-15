@@ -328,8 +328,8 @@ export interface NflPick {
   pose: number;
   /** NFL edition: a runtime silhouette: the game face template file whose head outline replaces the donor's head (gameKitPaint.ts) */
   silhouette?: string;
-  /** NFL edition, helmeted silhouette (HELMETED_SILHOUETTES): the club whose helmet replaces the silhouette head ("Eagles",
-   * "Patriots|era", "Training"; silhouetteHelmet.ts) */
+  /** NFL edition, helmeted silhouette (HELMETED_SILHOUETTES): the club whose helmet replaces the silhouette head (its
+   * name, or '' for no club: the default helmet); GameSprite recolours the sheet's helmet to it (silhouetteHelmet.ts) */
   helmet?: string;
   /** NFL edition: the club's era kit this file is drawn in (its label, e.g. "2001 Patriots"); the number is already his */
   era?: string;
@@ -401,12 +401,11 @@ const withNumber = (pick: NflPick | null, key: string, legend: boolean): NflPick
  */
 export const HELMETED_SILHOUETTES = false;
 
-/** The helmet a silhouette pick wears: the club whose kit is drawn (an era kit's own helmet), or the training one. */
+/** The club whose helmet a silhouette pick wears: the club whose kit is drawn, or '' (no club: the default helmet). */
 const helmetSpec = (pick: Omit<NflPick, 'cx' | 'foot'>): string => {
   const club = pick.paint ? pick.paint.split('<')[0] : pick.kit;
-  if (!club || club === 'neutral' || club === 'Training') return 'Training';
-  const team = findNFLTeam(club)?.name ?? club;
-  return pick.era ? `${team}|era` : team;
+  if (!club || club === 'neutral' || club === 'Training') return '';
+  return findNFLTeam(club)?.name ?? club;
 };
 
 export const nflSpriteFor = (

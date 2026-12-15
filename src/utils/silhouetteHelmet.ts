@@ -1,83 +1,39 @@
-import { DEFAULT_HELMET, SHELL_DESIGNS, helmetFor, type Helmet } from '@/components/collection/art/sprite/helmets';
-import { helmetWith, homeUniform, kitsOf } from '@/components/collection/art/sprite/uniforms';
-
 /**
  * NFL edition HELMETED SILHOUETTE (gameKitPaint.ts runs it when a sprite job carries `helmet`; GameSprite `helmeted`):
  * a player with no sprite of his own is drawn as the silhouette (a real player's neutral body, his head the blacked-out
- * outline of a game face template). Helmeted, that head is taken off and a front-view helmet drawn in its place, on
- * the sprite's own 64 x 64 pixel grid: the club's shell, crown stripe and facemask, the face opening behind the bars
- * left in the silhouette's own shadow colour, so no face is ever invented (owner's rule).
+ * outline of a game face template). Helmeted, that head is taken off and the game's own helmet put on in its place: the
+ * regular sheet's helmet (helmet.png, recoloured to the club by gameSpriteArt.ts helmetImage, the art Four Downs layered
+ * on before). The sheet draws it at 3 screen pixels per pixel on a 20 x 20 grid, so it is read back at one pixel per
+ * helmet pixel and set into the sprite at one sprite pixel each: the same grid and scale as the body, whole pixels at
+ * every size. Its 13-pixel shell is the head's own width (the face templates' heads are 13 wide), so it sits where the
+ * head was without widening the figure; its soft ground shadow (the translucent pixels) is left out.
  *
- * Every save pose faces out (the body template is front-on in all five poses; only the arms and the ball move), so one
- * front view fits every pose and the bust: the helmet is symmetric, so a mirrored figure wears the same one. The head
- * outline is found, not assumed: the opaque pixels above the shoulders (rows above 27) joined to the middle of the head,
- * which keeps a raised arm (pose 3) beside it. The helmet is centred on that head and stands on its last row, the row
- * above the shoulder pads, so it sits on the neck at every body roll (bodyTypes.ts reshapes afterwards, as a piece).
- *
- * Whole pixels only, no randomness: the same player, club and pose always give the same pixels.
+ * Every save pose faces out (only the arms and the ball move), so the front-view helmet fits the bust and every pose;
+ * it is symmetric, so a mirrored figure wears the same one. No face is ever drawn: the facemask is the sheet's own.
  */
 
-type RGB = [number, number, number];
+type Head = { cx: number; bottom: number; night: number };
+
+/** The rows above the shoulder pads: the body template starts at row 27 for every pose (gameKitPaint.ts BODY_TOP). */
+const NECK = 27;
 
 /**
- * The helmet, 15 wide (centred on the head's middle column) x 17 rows (its last row on the head's last row, just above
- * the shoulders). O outline, H shell, l gloss, D shell in shade, N the face opening (shadow), M facemask.
+ * Takes the silhouette head off (in place): the opaque pixels above the shoulders joined to the middle of the head,
+ * kept within its own columns, so an arm raised beside it (pose 3) stays. Returns its middle column and last row, or
+ * null when there is no head there.
  */
-const FRONT = [
-  '....OOOOOOO....',
-  '..OOHHHHHHHOO..',
-  '.OHHHHHHHHHHHO.',
-  '.OHllHHHHHHHHO.',
-  'OHHlHHHHHHHHHHO',
-  'OHHHHHHHHHHHHHO',
-  'OHHHHHHHHHHHHHO',
-  'OHHHHHHHHHHHHHO',
-  'OHHNNNNNNNNNHHO',
-  'OHHNNNNNNNNNHHO',
-  'ODHMMMMMMMMMHDO',
-  'ODHNNNNMNNNNHDO',
-  'ODHNNNNMNNNNHDO',
-  'ODHMMMMMMMMMHDO',
-  '.ODNNNNMNNNNDO.',
-  '.ODDMMMMMMMDDO.',
-  '..OO.MMMMM.OO..',
-];
-const HW = 15;
-const HH = FRONT.length;
-/** The crown stripe runs over these rows (the dome, down to the face opening) */
-const STRIPE_ROWS = [1, 7] as const;
-/** Shell designs (Bengals tiger stripes, Rams horn) from the 18-wide front view: drop its outer columns and one of the
- * middle pair, so it stays symmetric about the 15-wide shell's middle column */
-const DESIGN_COLS = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16];
-const DESIGN_TOP = 1;
-
-/** A helmet spec ("Eagles", "Patriots|era", "Training") → the club's helmet as its kit wears it. */
-export const helmetOf = (spec: string): Helmet => {
-  const [club, era] = spec.split('|');
-  if (!club || club === 'Training' || club === 'neutral') return DEFAULT_HELMET;
-  const kit = era ? kitsOf(club).era ?? homeUniform(club) : homeUniform(club);
-  return helmetWith(helmetFor(club), kit);
-};
-
-const lum = ([r, g, b]: RGB) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-const mix = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as RGB;
-const BLACK: RGB = [0, 0, 0];
-const WHITE: RGB = [255, 255, 255];
-
-/**
- * Takes the silhouette head off (in place) and draws the helmet in its place. `rgb` parses a CSS colour. Returns false
- * (pixels untouched) when no head is found above the shoulders.
- */
-export const helmetize = (px: Uint8ClampedArray, w: number, h: number, hel: Helmet, rgb: (c: string) => RGB): boolean => {
-  if (w < 48 || h < 40) return false;
-  const NECK = 27;
+export const removeHead = (px: Uint8ClampedArray, w: number, h: number): Head | null => {
+  if (w < 48 || h < 40) return null;
   const at = (x: number, y: number) => (y * w + x) * 4;
   const solid = (x: number, y: number) => x >= 0 && x < w && y >= 0 && y < NECK && px[at(x, y) + 3] > 0;
-  // the head: opaque pixels above the shoulders joined to its middle, kept within its own columns (an arm raised beside it stays)
   let seed: [number, number] | null = null;
   for (let d = 0; d < 8 && !seed; d++)
-    for (const [x, y] of [[31 - d, 18], [32 + d, 18], [31, 18 - d], [31, 18 + d]] as [number, number][]) if (solid(x, y)) { seed = [x, y]; break; }
-  if (!seed) return false;
+    for (const [x, y] of [[31 - d, 18], [32 + d, 18], [31, 18 - d], [31, 18 + d]] as [number, number][])
+      if (solid(x, y)) {
+        seed = [x, y];
+        break;
+      }
+  if (!seed) return null;
   const X0 = 22;
   const X1 = 41;
   const seen = new Uint8Array(w * NECK);
@@ -104,51 +60,79 @@ export const helmetize = (px: Uint8ClampedArray, w: number, h: number, hel: Helm
     const i = at(x, y);
     const k = (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
     votes.set(k, (votes.get(k) ?? 0) + 1);
+    px[i + 3] = 0;
   }
-  // the silhouette's own shadow colour (the head's fill), for the face behind the bars
-  const nk = [...votes].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
-  const night: RGB = [(nk >> 16) & 255, (nk >> 8) & 255, nk & 255];
-  for (const [x, y] of head) px[at(x, y) + 3] = 0;
+  // the silhouette's shadow colour (the head's fill), which also blacked out his neck below it
+  const night = [...votes].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+  return { cx: (lo + hi) / 2, bottom, night };
+};
 
-  const shell = rgb(hel.shell);
-  const dark = lum(shell) < 0.1;
-  // a near-black shell keeps its edge with a lifted outline (else it melts into the shadow and the page)
-  const C: Record<string, RGB> = {
-    O: dark ? mix(shell, WHITE, 0.3) : mix(shell, BLACK, 0.55),
-    H: shell,
-    l: mix(shell, WHITE, dark ? 0.3 : 0.5),
-    D: dark ? mix(shell, WHITE, 0.12) : mix(shell, BLACK, 0.22),
-    N: night,
-    // a near-black facemask is drawn in graphite (helmets.ts cageColour): the bars must read over the shadow
-    M: lum(rgb(hel.mask)) < 0.12 ? [74, 79, 88] : rgb(hel.mask),
-  };
-  const left = Math.round((lo + hi) / 2) - (HW - 1) / 2;
-  const top = bottom - (HH - 1);
-  const cells = FRONT.map((r) => [...r]);
-  // crown stripes down the middle of the dome, on shell cells only
-  const mid = (HW - 1) / 2;
-  const stripe: Array<[number, RGB]> =
-    hel.stripe === 'single' ? [[mid, rgb(hel.stripes[0])]]
-    : hel.stripe === 'double' ? [[mid - 1, rgb(hel.stripes[0])], [mid + 1, rgb(hel.stripes[0])]]
-    : hel.stripe === 'triple' ? [[mid - 1, rgb(hel.stripes[1])], [mid, rgb(hel.stripes[0])], [mid + 1, rgb(hel.stripes[1])]]
-    : [];
-  const over = new Map<number, RGB>();
-  const isShell = (ch: string | undefined) => ch === 'H' || ch === 'l' || ch === 'D';
-  for (let j = STRIPE_ROWS[0]; j <= STRIPE_ROWS[1]; j++) for (const [i, c] of stripe) if (isShell(cells[j][i])) over.set(j * HW + i, c);
-  if (hel.pattern) {
-    const design = SHELL_DESIGNS[hel.pattern].front;
-    const c = rgb(hel.colors[0] ?? hel.mask);
-    design.forEach((row, j) => DESIGN_COLS.forEach((sx, i) => row[sx] === '1' && isShell(cells[DESIGN_TOP + j]?.[i]) && over.set((DESIGN_TOP + j) * HW + i, c)));
-  }
-  for (let j = 0; j < HH; j++)
-    for (let i = 0; i < HW; i++) {
-      const ch = cells[j][i];
-      const x = left + i;
-      const y = top + j;
-      if (ch === '.' || x < 0 || x >= w || y < 0 || y >= h) continue;
-      const c = over.get(j * HW + i) ?? C[ch];
-      const k = at(x, y);
-      [px[k], px[k + 1], px[k + 2], px[k + 3]] = [c[0], c[1], c[2], 255];
+/**
+ * Sets the helmet (`hp`: the sheet helmet read back at one pixel per helmet pixel, `hw` x `hh`) into the sprite: its
+ * solid pixels only (the ground shadow is translucent), centred on the head's middle column, its chin bar on the row
+ * below the head's last one, over the top of the neck. The rest of the blacked-out neck between the shoulder pads (the
+ * shadow colour, and the dark warm outline the donor's skin had) becomes the jersey's own shade: a neckline in shadow,
+ * so no black neck shows under the facemask.
+ */
+export const placeHelmet = (px: Uint8ClampedArray, w: number, h: number, hp: Uint8ClampedArray, hw: number, hh: number, head: Head) => {
+  let lo = hw;
+  let hi = -1;
+  let bottom = -1;
+  for (let y = 0; y < hh; y++)
+    for (let x = 0; x < hw; x++)
+      if (hp[(y * hw + x) * 4 + 3] === 255) {
+        lo = Math.min(lo, x);
+        hi = Math.max(hi, x);
+        bottom = Math.max(bottom, y);
+      }
+  if (hi < 0) return;
+  const dx = Math.round(head.cx - (lo + hi) / 2);
+  const dy = head.bottom + 1 - bottom;
+  for (let y = 0; y < hh; y++)
+    for (let x = 0; x < hw; x++) {
+      const s = (y * hw + x) * 4;
+      if (hp[s + 3] !== 255) continue;
+      const tx = x + dx;
+      const ty = y + dy;
+      if (tx < 0 || tx >= w || ty < 0 || ty >= h) continue;
+      const t = (ty * w + tx) * 4;
+      px[t] = hp[s];
+      px[t + 1] = hp[s + 1];
+      px[t + 2] = hp[s + 2];
+      px[t + 3] = 255;
     }
-  return true;
+  // the neckline: rows below the helmet, between the pads
+  const at = (x: number, y: number) => (y * w + x) * 4;
+  const votes = new Map<number, number>();
+  for (let y = 36; y < 40; y++)
+    for (let x = 26; x < 38; x++) {
+      const i = at(x, y);
+      if (px[i + 3] === 255) votes.set((px[i] << 16) | (px[i + 1] << 8) | px[i + 2], (votes.get((px[i] << 16) | (px[i + 1] << 8) | px[i + 2]) ?? 0) + 1);
+    }
+  const jk = [...votes].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
+  if (jk === undefined) return;
+  const shade = [((jk >> 16) & 255) * 0.55, ((jk >> 8) & 255) * 0.55, (jk & 255) * 0.55].map(Math.round);
+  const cx = Math.round(head.cx);
+  for (let y = head.bottom + 1; y <= Math.min(h - 1, head.bottom + 3); y++)
+    for (let x = cx - 5; x <= cx + 5; x++) {
+      const i = at(x, y);
+      if (x < 0 || x >= w || px[i + 3] !== 255) continue;
+      const [r, g, b] = [px[i], px[i + 1], px[i + 2]];
+      const k = (r << 16) | (g << 8) | b;
+      const warmDark = r >= b && r + g + b < 120;
+      if (k === head.night || warmDark) [px[i], px[i + 1], px[i + 2]] = shade;
+    }
+};
+
+/** The sheet helmet (drawn at `cell` screen pixels per helmet pixel) read back at one pixel per helmet pixel. */
+export const helmetPixels = (full: Uint8ClampedArray, fw: number, fh: number, cell = 3): { px: Uint8ClampedArray; w: number; h: number } => {
+  const w = Math.floor(fw / cell);
+  const h = Math.floor(fh / cell);
+  const px = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const s = (y * cell * fw + x * cell) * 4;
+      px.set(full.subarray(s, s + 4), (y * w + x) * 4);
+    }
+  return { px, w, h };
 };
