@@ -399,7 +399,7 @@ const withNumber = (pick: NflPick | null, key: string, legend: boolean): NflPick
  * sprite's own pixel grid (silhouetteHelmet.ts). Off site-wide for now: Four Downs turns it on per sprite (GameSprite
  * `helmeted`). Setting this true helmets every silhouette on the site; a `helmeted={false}` prop still opts out.
  */
-export const HELMETED_SILHOUETTES = false;
+export const HELMETED_SILHOUETTES = true;
 
 /**
  * The helmet a silhouette pick wears, for the kit drawn: the club ("Eagles"), its era kit ("Patriots|era": that kit's own
