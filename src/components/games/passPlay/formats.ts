@@ -16,7 +16,7 @@ export const MP_FORMATS: Record<string, MpFormat> = {
   grid: { rounds: [1, 2], turn: 'Same grid for everyone. Most squares wins.', unit: 'squares' },
   sixdeg: { rounds: [1, 3], turn: 'Same start and target for everyone. Fewest strokes wins.', unit: 'strokes', lowerWins: true },
   // NFL edition games (keyed by their Arcade id)
-  warroom: { rounds: [1, 3], turn: 'Same twelve cases for everyone. Cases stay sealed until the podium. Best case wins.', unit: 'OVR', blind: true },
+  warroom: { rounds: [1, 3], turn: 'Same twelve cards for everyone. Cards stay sealed until the podium. Best pick wins.', unit: 'OVR', blind: true },
   downs: { rounds: [1, 2, 3], turn: 'Same sixteen players for everyone. 10 a group, 1 a down left.', unit: 'pts' },
 };
 
