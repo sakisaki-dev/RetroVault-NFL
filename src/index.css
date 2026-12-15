@@ -151,6 +151,15 @@
 #root {
   pointer-events: auto;
 }
+/* html's overflow-x: clip keeps <body>'s overflow from reaching the viewport, so a modal's scroll lock left the page
+   scrollable and its 15px scrollbar in place while still adding a 15px margin for it: every desktop dialog nudged the
+   page sideways (owner: "the whole screen shifts to the right slightly everytime the search is opened"). With a mouse
+   pointer the lock now holds the page itself, so the scrollbar goes and the margin stands in for it exactly. */
+@media (hover: hover) and (pointer: fine) {
+  html:has(> body[data-scroll-locked]) {
+    overflow: hidden;
+  }
+}
 
 @layer base {
   * {
