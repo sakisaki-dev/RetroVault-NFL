@@ -89,17 +89,24 @@ const bodyPalette = (s: RegularSprites, team: string, skin: [string, string]): P
   return m;
 };
 
+/** The two greys the helmet sheet dithers its face opening in (helmet.png: #2d2d2d / #404040, inside the grey facemask) */
+const HELMET_INSIDE = [0x2d2d2d, 0x404040];
+
 const helmetPalette = (s: RegularSprites, team: string): { pal: Palette; frame: number } => {
   const { hel } = kitColors(team);
   const k = s.index.helmet.keys;
   const shell = rgbOf(hel.shell);
   const striped = hel.stripe !== 'none';
+  // the face opening behind the facemask: the sheet dithers it in two greys (a checkerboard); it is one solid shadow, a
+  // very dark shade of the shell (owner: "the inside of the helmets is a checkered pattern can we change that?")
+  const inside: RGB = shell.map((v) => Math.round(v * 0.16 + 10)) as RGB;
   return {
     frame: striped ? 0 : 1,
     pal: new Map([
       [toInt(hex(k.shell)), shell],
       [toInt(hex(k.stripe)), striped ? rgbOf(hel.stripes[0]) : shell],
       [toInt(hex(k.stripe2)), rgbOf(hel.stripes[1] ?? hel.shell)],
+      ...HELMET_INSIDE.map((c): [number, RGB] => [c, inside]),
     ]),
   };
 };
@@ -227,6 +234,6 @@ export const bodyFrames = (s: RegularSprites, face: GameFace, team: string, pose
 export const helmetImage = (s: RegularSprites, team: string): SpriteImage => {
   const { w, h } = s.index.helmet;
   const { pal, frame } = helmetPalette(s, team);
-  return { src: recolor(s.helmet, frame * w, 0, w, h, pal, `helmet|${frame}|${team}`), w, h };
+  return { src: recolor(s.helmet, frame * w, 0, w, h, pal, `helmet2|${frame}|${team}`), w, h };
 };
 
