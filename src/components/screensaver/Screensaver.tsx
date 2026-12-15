@@ -16,7 +16,7 @@ import { useRafters } from '@/utils/rafters';
 import { useCollection } from '@/utils/collection';
 import { isLite, usePerfMode } from '@/hooks/usePerfMode';
 import { useMarket } from '@/utils/useMarket';
-import { fetchSaverWeather, isNightRest, useSaverFx, useSaverNight, useSaverPlace, useSaverSleep, weatherKind, windForce, windLabel, type SaverWeather } from '@/utils/screensaver';
+import { fetchSaverWeather, isNightRest, useSaverFx, useSaverNight, useSaverPlace, useSaverSleep, weatherKind, windForce, windLabel, type SaverWeather, fullscreenAskedAt } from '@/utils/screensaver';
 import { Music, Flame, Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, Moon, Sun } from 'lucide-react';
 import { useFieldArt } from '@/components/teamlab/fieldArt';
 import { useCardPool, type CardInfo } from '@/components/collection/useCardPool';
@@ -2692,7 +2692,8 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
 
   // Full screen when the browser allows it (the header button's click)
   useEffect(() => {
-    rootRef.current?.requestFullscreen?.().catch(() => {});
+    // already full screen (the start asked for it inside the click), or asking now
+    if (!document.fullscreenElement && Date.now() - fullscreenAskedAt() > 3000) rootRef.current?.requestFullscreen?.().catch(() => {});
     const prevOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
     return () => {

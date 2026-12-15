@@ -52,6 +52,8 @@ const playOut = (root: HTMLElement | null): Animation | null => {
   // pill rectangle is in layout-viewport coordinates: drop the keyboard-up offset first (not the height: changing it
   // re-laid out every result row mid-shrink)
   root.style.transform = '';
+  // Taps reach the page as soon as the window starts to go, not only once React has unmounted it
+  root.style.pointerEvents = 'none';
   document.documentElement.dataset.searchClosing = kb ? 'kb' : '';
   const a = kb
     ? m.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.97)' }], { duration: 260, easing: MORPH_EASE, fill: 'forwards' })
@@ -683,19 +685,47 @@ const Sheet = ({
   }, [ready]);
 
   // The page under the sheet doesn't scroll
-  // Counted, so two sheets open at once can never leave the page locked: the last one out always clears it
+  // Counted, so two sheets open at once can never leave the page locked: the last one out always clears it. Released
+  // once (the close's end, or the unmount, whichever comes first)
+  const lockHeld = useRef(false);
+  const unlock = useRef(() => {
+    if (!lockHeld.current) return;
+    lockHeld.current = false;
+    sheetLocks = Math.max(0, sheetLocks - 1);
+    if (sheetLocks === 0) {
+      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
+    }
+  }).current;
   useEffect(() => {
     sheetLocks += 1;
+    lockHeld.current = true;
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
-    return () => {
-      sheetLocks = Math.max(0, sheetLocks - 1);
-      if (sheetLocks === 0) {
-        document.documentElement.style.overflow = '';
-        document.body.style.overflow = '';
-      }
-    };
+    return unlock;
   }, []);
+
+  // Opened again during its close: take the window back (taps, paint, the scroll lock), stop the shrink
+  useEffect(() => {
+    if (!open) return;
+    const r = rootRef.current;
+    if (!r) return;
+    r.style.pointerEvents = '';
+    r.style.visibility = '';
+    const m = r.querySelector<HTMLElement>('.ss-morph');
+    const out = m ? outAnims.get(m) : undefined;
+    if (m && out) {
+      out.cancel();
+      outAnims.delete(m);
+      delete document.documentElement.dataset.searchClosing;
+    }
+    if (!lockHeld.current) {
+      sheetLocks += 1;
+      lockHeld.current = true;
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+    }
+  }, [open]);
 
   // A quick-look action (open card, Deep Dive...) takes over: close
   useEffect(() => {
@@ -717,8 +747,22 @@ const Sheet = ({
     // A long fallback: Safari can start an animation late while the keyboard drops
     const a = playOut(rootRef.current);
     let live = true;
+    // The page is itself again the moment the shrink ends (owner: the search "still gets stuck on closing"): the
+    // finished window stops painting and the scroll lock lifts on that frame, and React's unmount (a long task on a
+    // phone) follows in a transition, after the page already scrolls
     const gone = () => {
-      if (live) onGone();
+      if (!live) return;
+      live = false;
+      const r = rootRef.current;
+      if (r) r.style.visibility = 'hidden';
+      unlock();
+      requestAnimationFrame(() => {
+        // reopened in that frame: keep the window
+        if (r?.dataset.state === 'open') {
+          r.style.visibility = '';
+          r.style.pointerEvents = '';
+        } else startTransition(onGone);
+      });
     };
     const t = window.setTimeout(gone, 1100);
     a?.finished.then(gone, () => {});

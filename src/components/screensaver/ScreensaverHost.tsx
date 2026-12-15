@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { completeSpotifyLogin } from '@/utils/spotify';
 import { liveFixtureScene } from '@/utils/liveGames';
-import { isNightRest, onScreensaverStart, saverDebug, saverSupported, useSaverIdle, useSaverNight } from '@/utils/screensaver';
+import { fullscreenAskedAt, isNightRest, onScreensaverStart, saverDebug, saverSupported, useSaverIdle, useSaverNight } from '@/utils/screensaver';
 
 const Screensaver = lazy(() => import('./Screensaver'));
 
@@ -18,7 +18,37 @@ const ScreensaverHost = () => {
   const last = useRef(Date.now());
 
   // Start now (the menu's button) works on any screen; only the idle start checks for a big screen
-  useEffect(() => onScreensaverStart(() => setOn(true)), []);
+  useEffect(
+    () =>
+      onScreensaverStart(() => {
+        // full screen was just asked for: the show waits on black until the screen has grown, so it opens at full size
+        if (Date.now() - fullscreenAskedAt() < 1000 && !document.fullscreenElement) setFitting(true);
+        setOn(true);
+      }),
+    [],
+  );
+  const [fitting, setFitting] = useState(false);
+  useEffect(() => {
+    if (!fitting) return;
+    let quiet = 0;
+    const done = () => setFitting(false);
+    // once the screen stops resizing; never longer than 1.5 s (a refused or slow full screen)
+    const cap = window.setTimeout(done, 1500);
+    const settle = () => {
+      window.clearTimeout(quiet);
+      quiet = window.setTimeout(done, 180);
+    };
+    window.addEventListener('resize', settle);
+    document.addEventListener('fullscreenchange', settle);
+    document.addEventListener('fullscreenerror', done);
+    return () => {
+      window.clearTimeout(cap);
+      window.clearTimeout(quiet);
+      window.removeEventListener('resize', settle);
+      document.removeEventListener('fullscreenchange', settle);
+      document.removeEventListener('fullscreenerror', done);
+    };
+  }, [fitting]);
   // dev only: ?saverScene=<kind> starts the show at once on that scene kind
   useEffect(() => {
     if (saverDebug() && new URLSearchParams(window.location.search).get('saverScene')) setOn(true);
@@ -47,6 +77,7 @@ const ScreensaverHost = () => {
 
   const close = useCallback(() => setOn(false), []);
   if (!on) return null;
+  if (fitting) return <div className="fixed inset-0 z-[200] bg-black" aria-hidden="true" />;
   return (
     <Suspense fallback={<div className="fixed inset-0 z-[200] bg-black" aria-hidden="true" />}>
       <Screensaver onClose={close} />

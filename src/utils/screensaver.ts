@@ -128,8 +128,24 @@ export const isNightRest = (d = new Date()) => {
   return h >= NIGHT_FROM || h < NIGHT_TO;
 };
 
-/** Start it now (the header button). Called inside the click, so it can go full screen. */
-export const startScreensaver = () => window.dispatchEvent(new Event(START));
+let fullscreenAsked = 0;
+/** When the last start asked for full screen (0: it didn't, or the browser refused) */
+export const fullscreenAskedAt = () => fullscreenAsked;
+/**
+ * Start it now (the header button). Called inside the click: full screen is asked for here, before the show's code
+ * loads, so the show first draws at the screen's size. Asked for later, it drew at the window's size and then jumped
+ * to fill the screen (owner, 2026-12-14: "starts out in a certain resolution then quickly snaps to fill").
+ */
+export const startScreensaver = () => {
+  const d = document.documentElement;
+  if (!document.fullscreenElement && typeof d.requestFullscreen === 'function') {
+    fullscreenAsked = Date.now();
+    d.requestFullscreen().catch(() => {
+      fullscreenAsked = 0;
+    });
+  }
+  window.dispatchEvent(new Event(START));
+};
 export const onScreensaverStart = (fn: () => void) => {
   window.addEventListener(START, fn);
   return () => window.removeEventListener(START, fn);
