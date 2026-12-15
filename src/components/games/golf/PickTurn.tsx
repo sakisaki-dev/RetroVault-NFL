@@ -7,6 +7,7 @@ import { displayName } from '@/utils/displayName';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { usePlayerSearch } from '@/utils/usePlayerSearch';
 import { reducedMotion } from '@/utils/motion';
+import { drawnAsSilhouette, useGameSprites, HELMETED_SILHOUETTES } from '@/utils/gameSprites';
 import { cn } from '@/lib/utils';
 import type { Player } from '@/types/player';
 import { ArcadeButton } from '../ArcadeUI';
@@ -52,6 +53,9 @@ const PickTurn = ({
   const lockRef = useRef<HTMLButtonElement>(null);
   const holders = useMemo(() => getAllPlayers().filter((p) => !p.isRealLegend && stat.pos.includes(p.position)), [getAllPlayers, stat]);
   const wide = useWide();
+  // a player the NFL edition would draw as the black silhouette stands on the bench as his club's helmet (HelmetOrBust)
+  const sprites = useGameSprites();
+  const silhouette = (p: Player) => !HELMETED_SILHOUETTES && !!sprites?.regular && drawnAsSilhouette(sprites.nfl, keyOf(p));
   const search = usePlayerSearch(holders, { limit: wide ? 6 : 5 });
   const rows = search.searching ? search.rows : [];
   // a wide screen types straight into the docked search
@@ -180,7 +184,7 @@ const PickTurn = ({
                 return (
                   <li key={key} className="gx-slot">
                     <button type="button" className="gx-slot-fig" aria-label={`${displayName(p.name)}, quick look`} data-player-key={key} onClick={peek(key)}>
-                      <GameSprite player={p} team={bannerTeamOf(p)} kind="figure" size="m" hoverName={false} eager />
+                      {silhouette(p) ? <GameSprite player={p} team={bannerTeamOf(p)} kind="helmet" size="s" hoverName={false} className="is-helmet" /> : <GameSprite player={p} team={bannerTeamOf(p)} kind="figure" size="m" hoverName={false} eager />}
                     </button>
                     <span className={cn('gx-slot-nm', last.length > 8 && 'is-long')} style={clubVars(bannerTeamOf(p))}>
                       {last}

@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import GameSprite from '../../GameSprite';
+import HelmetOrBust from '../../HelmetOrBust';
 import { LedDigits } from '@/components/arcade/LedBoard';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { clubVars } from '@/components/arcade';
@@ -42,7 +42,7 @@ export const PlayerRow = ({ p, eager = false }: { p: Player; eager?: boolean }) 
   return (
     <span className="gx-prow" style={clubVars(club)}>
       <span className="gx-prow-fig" aria-hidden="true">
-        <GameSprite player={p} team={club} kind="bust" size="m" hoverName={false} eager={eager} />
+        <HelmetOrBust player={p} team={club} size="m" hoverName={false} eager={eager} />
       </span>
       <span className="gx-prow-id">
         <span className="gx-prow-nm">

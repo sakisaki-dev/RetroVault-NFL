@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import GameSprite from '../../GameSprite';
+import HelmetOrBust from '../../HelmetOrBust';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { ClubStrip, clubVars } from '@/components/arcade';
 import { openPlayerPeek } from '@/components/peek/PlayerPeek';
@@ -304,7 +304,7 @@ const Reveal = ({
             return (
               <li key={k} className={cn(final && j > plan.lastK[g] && 'is-after', flying && 'is-flying')}>
                 <button type="button" className="gx-stand-fig" aria-label={`${displayName(p.name)}, quick look`} data-player-key={k} onClick={peek(k)}>
-                  <GameSprite player={p} team={bannerTeamOf(p)} kind="bust" size="m" hoverName={false} eager />
+                  <HelmetOrBust player={p} team={bannerTeamOf(p)} size="m" hoverName={false} eager />
                 </button>
                 <span className={cn('gx-stand-pnm', last.length > 8 && 'is-long')}>{last}</span>
                 <b className="num">{flying ? '···' : fmtN(plan.vals[g][j])}</b>
@@ -340,7 +340,7 @@ const Reveal = ({
               return (
                 <li key={k}>
                   <button type="button" className="gx-book-fig" aria-label={`${displayName(p.name)}, quick look`} data-player-key={k} onClick={peek(k)}>
-                    <GameSprite player={p} team={bannerTeamOf(p)} kind="bust" size="m" hoverName={false} />
+                    <HelmetOrBust player={p} team={bannerTeamOf(p)} size="m" hoverName={false} />
                   </button>
                   <span className="gx-book-name">{displayName(p.name)}</span>
                   <b className="num">{fmtN(valueOf(course, hole.stat, k))}</b>
@@ -369,7 +369,7 @@ const Reveal = ({
                 </em>
               </span>
               <span className="gx-live-fig" aria-hidden="true">
-                <GameSprite player={upPick} kind="bust" size="s" hoverName={false} eager />
+                <HelmetOrBust player={upPick} team={bannerTeamOf(upPick)} size="m" hoverName={false} eager />
               </span>
               <span className="gx-live-nm">{displayName(upPick.name)}</span>
               <span ref={led} className="ax-num gx-live-n" aria-live="off">

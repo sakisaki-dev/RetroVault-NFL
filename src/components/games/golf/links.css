@@ -39,7 +39,7 @@
 
 /* the live line under the screen */
 .arcade .gx-jumbo-live { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-.arcade .gx-live { display: grid; grid-template-columns: auto 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 52px; padding: 4px 12px 4px 8px; border-radius: 8px; background: #05070f;
+.arcade .gx-live { display: grid; grid-template-columns: auto 60px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 64px; padding: 4px 12px 4px 8px; border-radius: 8px; background: #05070f;
   box-shadow: inset 0 0 0 1px #ffffff14, inset 3px 0 0 var(--tone, var(--gold)); animation: gx-live 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes gx-live { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .arcade .gx-live--title { display: flex; justify-content: center; }
@@ -48,7 +48,7 @@
 .arcade .gx-live-who { display: inline-flex; flex-direction: column; gap: 2px; font-family: var(--f-display); font-weight: 800; font-size: 16px; text-transform: uppercase; color: var(--chalk); line-height: 1; max-width: 90px; overflow: hidden; }
 .arcade .gx-live-who em { font-style: normal; font-family: var(--f-pixel); font-weight: 400; font-size: 8px; color: var(--muted); }
 .arcade .gx-live-who .gx-dot { margin-bottom: 2px; }
-.arcade .gx-live-fig { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; background: #141b30; overflow: hidden; }
+.arcade .gx-live-fig { display: grid; place-items: start center; width: 60px; height: 60px; border-radius: 8px; background: #141b30; overflow: hidden; }
 .arcade .gx-live-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--f-display); font-weight: 800; font-size: 18px; text-transform: uppercase; color: var(--chalk); }
 .arcade .gx-live-n { font-size: 34px; font-style: italic; color: #ffb21e; text-shadow: 0 0 12px #ffb21e88; min-width: 4ch; text-align: right; }
 .arcade .gx-live-tee { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px 4px 4px; border-radius: 8px; background: #05070f; box-shadow: inset 0 0 0 1px #ffffff14; }
@@ -170,6 +170,9 @@
 .arcade .gx-slot-fig { position: relative; display: block; width: 100%; height: 110px; margin-bottom: -8px; padding: 0; border: 0; background: none; animation: gx-hop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
 /* his 128 px figure box, centred on the slot (wider than a phone's slot; the man inside is not) */
 .arcade .gx-slot-fig > * { position: absolute; left: 50%; bottom: 0; margin-left: -64px; }
+/* no face art: his club's helmet instead of the black silhouette (HelmetOrBust), centred in whatever frame holds it */
+.arcade .gx-slot-fig > .is-helmet { left: 0; right: 0; bottom: 18px; margin: 0 auto; }
+.arcade .gx-live-fig:has(> .is-helmet), .arcade .gx-prow-fig:has(> .is-helmet), .arcade .gx-stand-fig:has(> .is-helmet), .arcade .gx-book-fig:has(> .is-helmet) { place-items: center; }
 @keyframes gx-hop { 0% { opacity: 0; transform: translateY(-18px); } 60% { opacity: 1; transform: translateY(2px); } 100% { opacity: 1; transform: none; } }
 .arcade .gx-slot-nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 5px; border-radius: 4px; font-family: var(--f-display); font-weight: 800; font-size: 15px; text-transform: uppercase; line-height: 1.2;
   color: var(--ax-ink, #fff); background: var(--ax-c1, #1d2a55); box-shadow: inset 0 0 0 1px var(--ax-c2, #fff); margin-bottom: 12px; position: relative; z-index: 1; }
@@ -342,7 +345,7 @@
   .arcade .gx-five.is-tight .gx-five-ghost { justify-self: center; margin: 0; width: 36px; height: 44px; }
   .arcade .gx-five.is-tight .gx-five-row { padding: 0; }
   .arcade .gx-five.is-tight .gx-prow { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; }
-  .arcade .gx-five.is-tight .gx-prow-fig { width: 56px; height: 56px; }
+  .arcade .gx-five.is-tight .gx-prow-fig { width: 60px; height: 60px; }
   .arcade .gx-five.is-tight .gx-prow-id { align-items: center; max-width: 100%; }
   .arcade .gx-five.is-tight .gx-prow-nm { font-size: 14px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
   .arcade .gx-five.is-tight .gx-prow-first, .arcade .gx-five.is-tight .gx-prow-club, .arcade .gx-five.is-tight .gx-prow-pos { display: none; }
