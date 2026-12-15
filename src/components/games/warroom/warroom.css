@@ -62,7 +62,7 @@
 .arcade .wrd-chip[aria-pressed='true'] { background: #0b1020; color: var(--gold); }
 
 .wrd-cards { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.wrd-card { position: relative; min-width: 0; min-height: 0; aspect-ratio: 4 / 3.4; display: flex; flex-direction: column; border-radius: 7px; overflow: hidden; background: #fbfaf5;
+.wrd-card { position: relative; container-type: inline-size; min-width: 0; min-height: 0; aspect-ratio: 4 / 3.9; display: flex; flex-direction: column; border-radius: 7px; overflow: hidden; background: #fbfaf5;
   box-shadow: 0 3px 0 #0003, 0 0 0 1px #0002; animation: wrd-pop 0.4s ease-out both; }
 .wrd-card-in { display: flex; flex-direction: column; flex: 1; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: default; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .wrd-card.can .wrd-card-in { cursor: pointer; }
@@ -72,10 +72,15 @@
 .wrd-band { flex: none; display: flex; align-items: center; justify-content: space-between; height: 26%; min-height: 22px; padding: 0 8px; background: linear-gradient(180deg, #c9d0dd, #b5bdcc);
   font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: clamp(16px, 2.2vw, 26px); line-height: 1; color: #0b1020; }
 .wrd-band small { font-family: var(--f-display); font-style: normal; font-weight: 700; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #56618a; }
-.wrd-cbody { position: relative; flex: 1; min-height: 0; overflow: hidden; background: repeating-linear-gradient(180deg, transparent 0 13px, #1b244014 13px 14px); }
-.wrd-cfig { position: absolute; left: 50%; bottom: -6px; display: flex; transform: translateX(-50%); zoom: 0.62; }
-.wrd-cfig.anon { filter: brightness(0); opacity: 0.32; pointer-events: none; }
-.wrd-q { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); font-family: var(--f-display); font-weight: 800; font-size: clamp(16px, 2.2vw, 24px); color: #fff; text-shadow: 0 2px 0 #0b1020; }
+.wrd-cbody { position: relative; flex: 1; min-height: 0; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; isolation: isolate;
+  background: repeating-linear-gradient(180deg, transparent 0 13px, #1b244014 13px 14px), linear-gradient(180deg, #fbfaf5, #efe6cc); }
+/* head and shoulders: GameSprite's bust drawn at 3x, or at 2x on a narrow card (whole pixels either way), stood on the name strip */
+.wrd-bust { position: relative; z-index: 1; display: flex; flex: none; margin-bottom: -1px; transform-origin: 50% 100%; filter: drop-shadow(0 0 6px #0007); }
+@container (max-width: 137px) { .wrd-bust { transform: scale(0.66667); } }
+/* sealed: one blacked-out bust (the same on every card), a big gold ? on his chest */
+.wrd-bust.anon { filter: brightness(0); opacity: 0.86; pointer-events: none; }
+
+.wrd-q { position: absolute; left: 50%; bottom: 12%; z-index: 2; transform: translateX(-50%); font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 34cqw; line-height: 1; color: var(--gold); -webkit-text-stroke: 1px #0b1020; text-shadow: 0 3px 0 #0b1020; }
 .wrd-mag { position: absolute; top: 5px; left: 50%; z-index: 3; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff7, transparent 40%), var(--gold); box-shadow: 0 2px 0 #0006; }
 .wrd-rib { flex: none; padding: 3px 4px; font-family: var(--f-display); font-weight: 800; font-size: clamp(10px, 1.1vw, 12px); line-height: 1.1; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
 .wrd-card.m-mine { box-shadow: 0 0 0 3px var(--gold), 0 3px 0 #0003; }
@@ -87,16 +92,21 @@
 .wrd-card.m-passed .wrd-card-in { opacity: 0.62; }
 .wrd-stamp-traded { position: absolute; left: 4px; right: 4px; top: 30%; padding: 2px 0; border: 3px solid var(--flag); border-radius: 4px; background: #fff9; color: var(--flag); transform: rotate(-8deg);
   font-family: var(--f-display); font-weight: 800; font-size: clamp(12px, 1.5vw, 17px); line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; }
-/* an open card: the club's colours, his rating, the player, his name strip */
+/* an open card: the club's colours, his crest bleeding off the corner, his number, his bust on the name strip */
 .wrd-card.open { background: linear-gradient(180deg, color-mix(in srgb, var(--c1) 88%, #fff), var(--c1)); color: #fff; }
-.wrd-card.open .wrd-band { background: #0006; color: #fff; font-size: clamp(14px, 1.7vw, 18px); }
-.wrd-card.open .wrd-band b { font-style: normal; font-size: clamp(16px, 2vw, 22px); color: var(--gold); }
-.wrd-card.open .wrd-cbody { background: radial-gradient(70% 60% at 50% 60%, #ffffff33, transparent); }
-.wrd-cbody-logo { position: absolute; left: 50%; top: 50%; width: 70%; height: 70%; object-fit: contain; transform: translate(-50%, -50%); opacity: 0.18; }
+.wrd-card.open .wrd-cbody { background: radial-gradient(70% 60% at 50% 70%, #ffffff33, transparent); }
+.wrd-crest { position: absolute; z-index: -1; right: -16cqw; top: -14cqw; width: 90cqw; height: 90cqw; opacity: 0.3; }
+.wrd-crest > * { width: 100% !important; height: 100% !important; object-fit: contain; }
+.wrd-jno { position: absolute; z-index: -1; left: 5%; top: 22%; font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 56cqw; line-height: 0.8; letter-spacing: -0.04em;
+  color: color-mix(in srgb, var(--c2) 22%, transparent); -webkit-text-stroke: 1px #ffffff40; }
+.wrd-ctop { position: absolute; z-index: 2; left: 5px; right: 5px; top: 5px; display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; }
+.wrd-cpos { padding: 2px 5px; border-radius: 3px; font-family: var(--f-pixel); font-size: 8px; line-height: 1.1; background: #000c; color: var(--chalk); box-shadow: inset 2px 0 0 var(--c2); }
+.wrd-cval { padding: 0 6px; border-radius: 5px; font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: clamp(15px, 14cqw, 24px); line-height: 1.15; background: #05070fd9; color: var(--gold); box-shadow: 0 2px 0 #0006; }
 .wrd-card.open > .wrd-strip { position: relative; z-index: 2; display: flex; max-width: none; border-radius: 0; }
 .wrd-card.open.m-mine { box-shadow: 0 0 0 3px var(--gold), 0 0 18px #ffc83d88; }
 .wrd-card.open.m-mine > .wrd-strip { box-shadow: inset 0 -3px 0 var(--gold); }
-.wrd-tag { position: absolute; top: 4px; right: 4px; z-index: 3; padding: 1px 5px; border-radius: 3px; background: var(--sky); color: #04131c; font-family: var(--f-pixel); font-size: 7px; letter-spacing: 0.1em; text-transform: uppercase; }
+.wrd-card.open .wrd-mag { left: auto; right: 50%; }
+.wrd-tag { position: absolute; top: 26%; right: 4px; z-index: 3; padding: 1px 5px; border-radius: 3px; background: var(--sky); color: #04131c; font-family: var(--f-pixel); font-size: 7px; letter-spacing: 0.1em; text-transform: uppercase; }
 .wrd-tag.missed { background: var(--flag); color: #250006; }
 
 /* the ratings in play: struck through as they open */
@@ -251,10 +261,11 @@
   .wrd-bb-h { flex-direction: column; align-items: stretch; }
   .wrd-chips { max-width: none; }
   .wrd-cards { gap: 6px; }
-  .wrd-card { aspect-ratio: 4 / 4.6; }
+  .wrd-card { aspect-ratio: 4 / 5; }
   .wrd-band { padding: 0 5px; }
   .wrd-band small { display: none; }
-  .wrd-cfig { zoom: 0.5; }
+  .wrd-cpos { font-size: 7px; padding: 1px 3px; }
+  .wrd-ctop { left: 3px; right: 3px; top: 3px; }
   .wrd-card.open > .wrd-strip img { display: none; }
   .wrd-vals { gap: 2px; }
   .wrd-vals li { height: 22px; font-size: 12px; }

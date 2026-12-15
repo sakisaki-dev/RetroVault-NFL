@@ -8,7 +8,9 @@ import ShareImageButton from '@/components/share/ShareImageButton';
 import SharePosterFrame from '@/components/share/SharePosterFrame';
 import PixelLoader from '@/components/ui/PixelLoader';
 import { IS_NFL } from '@/config/edition';
+import TeamLogo from '@/components/brand/TeamLogo';
 import { useCurrentClub } from '@/utils/club';
+import { useJerseyNumbers } from '@/utils/jerseys';
 import { displayName, firstAndLast } from '@/utils/displayName';
 import { reducedMotion } from '@/utils/motion';
 import { NFL_TEAMS, findNFLTeam } from '@/utils/nflTeams';
@@ -88,7 +90,10 @@ const NamePlate = ({ p, small }: { p: GamePlayer; small?: boolean }) => {
 type Mark = 'mine' | 'look' | 'passed' | 'missed' | 'swapped' | null;
 const MARK_LABEL: Record<Exclude<Mark, null>, string> = { mine: 'Your guy', look: 'On the line', passed: 'Traded', missed: 'Missed', swapped: 'Traded' };
 
-/** One prospect card on the magnetic board: sealed (number, an unlit figure), or open (club colours, the player, his rating) */
+/** His head and shoulders: GameSprite's plain bust for everyone, whole-pixel scaled (a faceless player's helmet comes from the sprite itself) */
+const CardBust = ({ player }: { player: GamePlayer }) => <GameSprite player={player} kind="bust" size="l" hoverName={false} />;
+
+/** One prospect card on the magnetic board: sealed (number, a blacked-out bust, a big ?), or open (club colours and crest, his bust, rating, number) */
 const Card = ({
   l,
   idx,
@@ -97,6 +102,7 @@ const Card = ({
   actionable,
   revealDelay,
   anon,
+  number,
   onTap,
 }: {
   l: Locker;
@@ -105,8 +111,10 @@ const Card = ({
   mark: Mark;
   actionable: boolean;
   revealDelay: number;
-  /** the one unlit figure every sealed card shows (the same on all twelve, so it gives nothing away) */
+  /** the one blacked-out bust every sealed card shows (the same on all twelve, so it gives nothing away) */
   anon: GamePlayer | null;
+  /** his jersey number, for the watermark */
+  number: number | null;
   onTap: (l: Locker) => void;
 }) => {
   const ref = useRef<HTMLLIElement>(null);
@@ -133,16 +141,25 @@ const Card = ({
   if (open)
     return (
       <li ref={ref} className={cls} style={style} data-no={l.no}>
-        <span className="wrd-band">
-          <span>{l.player.position}</span>
-          <b className="num">{l.value}</b>
-        </span>
         <span className="wrd-cbody">
-          {look.team && <img className="wrd-cbody-logo" src={look.team.logoUrl} alt="" aria-hidden="true" loading="lazy" />}
-          <span className="wrd-cfig">
+          {look.team && (
+            <span className="wrd-crest" aria-hidden="true">
+              <TeamLogo team={look.team} size={150} decorative />
+            </span>
+          )}
+          {number != null && (
+            <span className="wrd-jno num" aria-hidden="true">
+              {number}
+            </span>
+          )}
+          <span className="wrd-bust">
             <SpriteHit k={l.key} name={l.player.name}>
-              <GameSprite player={l.player} kind="figure" size="m" hoverName={false} />
+              <CardBust player={l.player} />
             </SpriteHit>
+          </span>
+          <span className="wrd-ctop" aria-hidden="true">
+            <span className="wrd-cpos">{l.player.position}</span>
+            <b className="wrd-cval num">{l.value}</b>
           </span>
           {mark === 'mine' && <span className="wrd-mag" aria-hidden="true" />}
           {mark === 'missed' && <span className="wrd-tag missed">Missed</span>}
@@ -160,8 +177,8 @@ const Card = ({
         </span>
         <span className="wrd-cbody">
           {anon && (
-            <span className="wrd-cfig anon" aria-hidden="true">
-              <GameSprite player={anon} kind="figure" size="m" hoverName={false} />
+            <span className="wrd-bust anon" aria-hidden="true">
+              <GameSprite player={anon} kind="bust" size="l" hoverName={false} />
             </span>
           )}
           <span className="wrd-q" aria-hidden="true">?</span>
@@ -499,6 +516,7 @@ const PickPodium = ({
 
 const WarRoom = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap: Map<string, number>; mp?: MpTurn }) => {
   const bank = useCaseBank(players, ovrMap);
+  const { numberFor } = useJerseyNumbers();
   const ownClub = useCurrentClub();
   // the projected first round of the next draft (scripts/nfl/playoff_odds.py), by average slot
   const odds = usePlayoffOdds(IS_NFL);
@@ -786,6 +804,7 @@ const WarRoom = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap: Map<s
                     actionable={actionable}
                     revealDelay={done ? (l.no === game.mine ? 0 : 200 + i * 70) : 0}
                     anon={anon}
+                    number={isOpen ? numberFor(l.player) : null}
                     onTap={tap}
                   />
                 );
