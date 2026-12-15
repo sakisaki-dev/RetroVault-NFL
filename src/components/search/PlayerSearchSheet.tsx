@@ -42,6 +42,8 @@ const pillTransform = (root: HTMLElement) => {
   return `translate3d(${v('--m-x', '0px')}, ${v('--m-y', '100vh')}, 0) scale(${v('--m-sx', '1')}, ${v('--m-sy', '0.06')})`;
 };
 const outAnims = new WeakMap<HTMLElement, Animation>();
+/** Typing pause after which the results move (a dimmed list until then) */
+const SETTLE_MS = 240;
 /** Start the close on the GPU (once): shrink into the pill, or, with the keyboard up, fade where it is. */
 const playOut = (root: HTMLElement | null): Animation | null => {
   const m = root?.querySelector<HTMLElement>('.ss-morph');
@@ -292,16 +294,20 @@ export const usePlaces = (
       const was = prev.current?.get(k);
       if (was == null) {
         const i = fresh++;
-        if (i < 14)
-          li.animate([{ opacity: 0, transform: 'translate3d(0, -12px, 0)' }, { opacity: 1, transform: 'none' }], {
-            duration: 420,
-            delay: (opening ? openDelay : 0) + i * 55,
-            easing: 'cubic-bezier(0.3, 0.1, 0.1, 1)',
-            fill: 'backwards',
-          });
+        // On open the rows still drop in one after another; after that a newcomer just fades in while the rows that
+        // stay glide (owner picked "Pause, then glide", 2026-12-14: results "flying in all the time" was distracting)
+        if (opening) {
+          if (i < 14)
+            li.animate([{ opacity: 0, transform: 'translate3d(0, -12px, 0)' }, { opacity: 1, transform: 'none' }], {
+              duration: 420,
+              delay: openDelay + i * 55,
+              easing: 'cubic-bezier(0.3, 0.1, 0.1, 1)',
+              fill: 'backwards',
+            });
+        } else li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 90, easing: 'ease-out', fill: 'backwards' });
       } else if (was !== top) {
         li.getAnimations().forEach((a) => a.cancel());
-        li.animate([{ transform: `translate3d(0, ${was - top}px, 0)` }, { transform: 'none' }], { duration: 400, easing: 'cubic-bezier(0.3, 0.1, 0.1, 1)' });
+        li.animate([{ transform: `translate3d(0, ${was - top}px, 0)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0.3, 0.1, 0.1, 1)' });
       }
     });
     prev.current = now;
@@ -586,7 +592,19 @@ const Sheet = ({
     setQuery('');
     inputRef.current?.focus({ preventScroll: true });
   }, [mode]);
-  const deferredQuery = useDeferredValue(query);
+  // Pause, then glide: the list holds still while you type and moves once you pause (SETTLE_MS); leaving or returning
+  // to the suggestions (the first letter, a cleared field) goes at once. Enter still takes the live query's first result
+  const [settledQuery, setSettledQuery] = useState(query);
+  useEffect(() => {
+    if (query === settledQuery) return;
+    if (!query.trim() || !settledQuery.trim()) {
+      setSettledQuery(query);
+      return;
+    }
+    const t = window.setTimeout(() => setSettledQuery(query), SETTLE_MS);
+    return () => window.clearTimeout(t);
+  }, [query, settledQuery]);
+  const deferredQuery = useDeferredValue(settledQuery);
   const deferredPos = useDeferredValue(pos);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);

@@ -97,6 +97,16 @@ html[data-search-open][data-search-closing='kb'] .bnav__search {
    (PlayerSearchSheet.tsx usePlaces); offsetTop is measured against this box */
 .ss-results {
   position: relative;
+  transition: opacity 160ms ease-out;
+}
+/* typing: the list it shows is a step behind, so it dims until the pause moves it */
+.ss-scroll.is-stale .ss-results {
+  opacity: 0.62;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-results {
+    transition: none;
+  }
 }
 
 /* ---- Top: grab bar, field + Cancel, position chips (plain: no marquee, no glow) ---- */
