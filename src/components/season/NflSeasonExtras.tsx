@@ -2,7 +2,7 @@ import { spritePosGroup } from '@/utils/spriteKey';
 import { openPlayerCard } from '@/utils/playerCardLink';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { openGame, regularGameId, useGameIds } from '@/utils/nflGames';
-import { Flame, Gauge, Medal, Swords, Target, Zap } from 'lucide-react';
+import { Film, Star, Flame, Gauge, Medal, Swords, Target, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Player } from '@/types/player';
 import GameSprite, { type SpriteSize } from '@/components/GameSprite';
@@ -185,7 +185,7 @@ export const HighlightReel = ({ season, stars }: { season: SeasonView; stars: Se
   if (!items.length) return null;
   return (
     <div className="sx-block">
-      <SectionTitle kicker="Games that stood out" club={items[0].g.winner}>Highlight reel</SectionTitle>
+      <SectionTitle kicker="Games that stood out" glyph={Film}>Highlight reel</SectionTitle>
       <Reveal as="ul" className="sx-games" style={{ listStyle: 'none' }}>
         {items.map(({ key, kicker, icon: Icon, g, caption }, ii) => {
           const aw = abbrOf(season, g.away);
@@ -331,7 +331,7 @@ export const Podiums = ({ season, stars, lookup, inProgress }: { season: SeasonV
     <div className="sx-block">
       <SectionTitle
         kicker={inProgress ? 'Projected by the season so far' : 'Final standings'}
-        club={rows[0]?.team}
+        glyph={Star}
         right={<ArcadeToggle label="Podium" size="sm" value={shown?.id ?? ''} onChange={(v) => setTab(String(v))} options={tabs.map((t) => ({ value: t.id, label: t.label }))} />}
       >
         {inProgress ? 'Award race and leaders' : 'Season leaders'}

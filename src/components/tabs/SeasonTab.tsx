@@ -202,7 +202,7 @@ const SeasonTab = () => {
       <section aria-labelledby="season-heading" className="sx-sec">
         <SectionHeader
           className={IS_NFL ? 'sx-titlerow' : undefined}
-          club={seasonLead(season)}
+          icon={Flag}
           kicker={IS_NFL && season && !season.superBowl ? (scoredWeeks ? `In progress · after week ${scoredWeeks}` : 'In progress') : isLive ? 'Live from the save' : 'Season'}
           title={<span id="season-heading">Season {shown ?? ''}</span>}
           right={
@@ -259,7 +259,7 @@ const SeasonTab = () => {
                   {!isLive && live && shown === seasonLabel(live.season) && <LiveSections.Players s={live} lookup={lookup} final />}
                   {season.league && (
                     <div className="sx-block">
-                      <SectionTitle kicker="League scoring" club={season.superBowl?.winner}>{season.season} by the numbers</SectionTitle>
+                      <SectionTitle kicker="League scoring" glyph={BarChart3}>{season.season} by the numbers</SectionTitle>
                       <NumbersStrip season={season} />
                       <WeeklyChart season={season} />
                     </div>
@@ -310,7 +310,7 @@ const SeasonTab = () => {
                 {!isLive && live && shown === seasonLabel(live.season) && <LiveSections.Players s={live} lookup={lookup} final />}
                 {season.league && (
                   <div className="sx-block">
-                    <SectionTitle kicker="League scoring" club={season.superBowl?.winner}>{season.season} by the numbers</SectionTitle>
+                    <SectionTitle kicker="League scoring" glyph={BarChart3}>{season.season} by the numbers</SectionTitle>
                     <NumbersStrip season={season} />
                     <WeeklyChart season={season} />
                   </div>

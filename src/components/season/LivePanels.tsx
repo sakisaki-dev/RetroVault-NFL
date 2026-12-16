@@ -398,7 +398,7 @@ export const NflInjuryReport = ({ lookup, season }: { lookup: PlayerLookup; seas
   const total = list.entries.filter((e) => lookup(e.key)).length;
   return (
     <div className="sx-block">
-      <SectionTitle kicker="Locker room" club={rows[0] ? rows[0].p!.bannerTeam || rows[0].p!.team : undefined}>Injury report · week {list.week}</SectionTitle>
+      <SectionTitle kicker="Locker room" glyph={HeartPulse}>Injury report · week {list.week}</SectionTitle>
       <div className="sx-locker" role="region" aria-label="Injury report">
         <div className="sx-locker__banner">
           <PixelIcon name="whistle" size={22} color="#fff" />

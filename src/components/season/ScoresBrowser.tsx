@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Moon, Radio } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Moon, Radio } from 'lucide-react';
 import { ClubPicker, PillScroller } from '@/components/controls';
 import { cn } from '@/lib/utils';
 import TeamLogo from '@/components/timeline/TeamLogo';
@@ -149,7 +149,7 @@ const ScoresBrowser = () => {
   return (
     <section id="scores" aria-labelledby="scores-heading" className="sx-sec scroll-mt-20">
       <SectionHeader
-        club={club ?? undefined}
+        icon={CalendarDays}
         kicker={`Every game since ${FIRST}`}
         title={<span id="scores-heading">Scores</span>}
       />

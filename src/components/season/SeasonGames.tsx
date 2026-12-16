@@ -3,7 +3,7 @@ import LiveDot from '@/components/LiveDot';
 import { InfoTip } from '@/components/ui/InfoTip';
 import './gameRecords.css';
 import { useMemo, useState, type ReactNode } from 'react';
-import { CalendarX2, ListOrdered, Trophy } from 'lucide-react';
+import { CalendarX2, ListOrdered, Trophy, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { GameRecord } from '@/utils/schedule';
 import type { LogGame, SeasonTableRow, SeasonView } from '@/utils/seasonLive';
@@ -126,8 +126,8 @@ type TableView = 'power' | 'standings';
 /** Phones show one column set at a time; wider screens show both. */
 type ColumnSet = 'stats' | 'form';
 
-export const SectionTitle = ({ children, kicker, club, right }: { icon?: unknown; children: ReactNode; kicker?: ReactNode; club?: string | null; right?: ReactNode }) => (
-  <SectionHeader as="h3" title={children} kicker={kicker} club={club} right={right} />
+export const SectionTitle = ({ children, kicker, club, glyph, right }: { icon?: unknown; glyph?: LucideIcon; children: ReactNode; kicker?: ReactNode; club?: string | null; right?: ReactNode }) => (
+  <SectionHeader as="h3" title={children} kicker={kicker} club={club} icon={glyph} right={right} />
 );
 
 export const Toggle = <T extends string>({

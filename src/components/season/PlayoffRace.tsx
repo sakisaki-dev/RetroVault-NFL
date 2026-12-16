@@ -1,3 +1,4 @@
+import { Trophy } from 'lucide-react';
 import { Fragment, useMemo, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import { useLeague } from '@/context/LeagueContext';
@@ -75,7 +76,7 @@ const PlayoffRace = ({ odds }: { odds: PlayoffOdds }) => {
     <div className="sx-block po" id="playoff-race">
       <SectionTitle
         kicker={kicker}
-        club={lead ? nickOf(lead[0]) : undefined}
+        glyph={Trophy}
         right={<ArcadeToggle<'AFC' | 'NFC'> label="Conference" size="sm" value={conf} onChange={setConf} options={[{ value: 'NFC', label: 'NFC' }, { value: 'AFC', label: 'AFC' }]} />}
       >
         {final ? 'Playoff field' : 'Playoff race'}
