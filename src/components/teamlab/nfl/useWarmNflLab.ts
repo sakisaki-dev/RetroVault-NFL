@@ -29,10 +29,15 @@ export const useWarmNflLab = () => {
     const run = () =>
       void import('@/components/teamlab/nfl/useNflLab').then((m) => {
         const league = getAllPlayers();
-        if (live && league.length) m.warmNflCtx(league, ovrMap, careerOvrMap, seasonOvr?.ovr);
-        // the jersey index (a sort over 10,000 players) is the next stall in the lab's first open: its own idle slot
-        if (live) idle(() => live && jerseyIndexFor(getAllPlayers, dataVersion, extras));
-        if (live && league.length) void m.warmNflBench(league, ovrMap, careerOvrMap, seasonOvr?.ovr, (cb) => idle(() => live && cb()));
+        const slot = (cb: () => void) => idle(() => live && cb());
+        const rest = () => {
+          // the jersey index (a sort over 10,000 players) is the next stall in the lab's first open: its own idle slot
+          if (live) idle(() => live && jerseyIndexFor(getAllPlayers, dataVersion, extras));
+          if (live && league.length) void m.warmNflBench(league, ovrMap, careerOvrMap, seasonOvr?.ovr, slot);
+        };
+        // the profile build runs a slice per idle slot (it was one ~0.4 s task at 4x slowdown)
+        if (live && league.length) m.warmNflCtx(league, ovrMap, careerOvrMap, seasonOvr?.ovr, slot, rest);
+        else rest();
       });
     const wait = Math.max(0, QUIET_MS - performance.now());
     const t = window.setTimeout(() => live && idle(() => live && run()), wait);

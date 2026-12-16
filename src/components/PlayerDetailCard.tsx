@@ -69,6 +69,25 @@ interface PlayerDetailCardProps {
   career?: boolean;
 }
 
+// The Value / Game board per position, kept for every later open of a card (until the league changes)
+const valueBoards = new WeakMap<object, Map<string, ReturnType<typeof evaluateMetric>>>();
+const pools = new WeakMap<object, Player[]>();
+const leaguePoolOf = (getAllPlayers: () => Player[]) => {
+  let pool = pools.get(getAllPlayers);
+  if (!pool) pools.set(getAllPlayers, (pool = getAllPlayers().filter((p) => !p.isRealLegend)));
+  return pool;
+};
+const valueBoardAt = (getAllPlayers: () => Player[], metric: (typeof ADV_METRICS)[number], position: Player['position']) => {
+  let byPos = valueBoards.get(getAllPlayers);
+  if (!byPos) valueBoards.set(getAllPlayers, (byPos = new Map()));
+  let board = byPos.get(position);
+  if (!board) {
+    const pool = leaguePoolOf(getAllPlayers);
+    byPos.set(position, (board = evaluateMetric(pool, metric, position, buildContext(pool))));
+  }
+  return board;
+};
+
 const fmt = (v: number | null, decimals = 0) => (v == null || !Number.isFinite(v) ? '—' : formatDecimal(v, decimals));
 
 /** Columns that split `n` tiles into even rows (6 → 3+3, 7 → 4+3) with at most `max` per row. */
@@ -192,12 +211,11 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
     return live ? ({ ...live, team: live.team || selected.team } as Player) : selected;
   }, [selected, getAllPlayers]);
 
-  const leaguePool = useMemo(() => getAllPlayers().filter((p) => !p.isRealLegend), [getAllPlayers]);
   // Value / Game board at his position, so the card can show the rate beside the career totals
   const valueBoard = useMemo(() => {
     const metric = ADV_METRICS.find((m) => m.id === 'scorePerGame');
-    return player && metric ? evaluateMetric(leaguePool, metric, player.position, buildContext(leaguePool)) : null;
-  }, [leaguePool, player]);
+    return player && metric ? valueBoardAt(getAllPlayers, metric, player.position) : null;
+  }, [getAllPlayers, player]);
   const photo = useLegendPhoto(player);
 
   // Where focus was when the card opened (the tapped card). iOS Safari doesn't focus buttons on tap, so Radix's
@@ -654,7 +672,7 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
           {/* ---------- Advanced ---------- */}
           <TabsPrimitive.Content value="advanced" className="rv-view-in p-4 focus-visible:outline-none sm:p-6">
             <h3 className="sr-only">Advanced metrics</h3>
-            <AdvancedPanel player={player} players={leaguePool} onSelect={setJumpTo} />
+            <AdvancedPanel player={player} players={leaguePoolOf(getAllPlayers)} onSelect={setJumpTo} />
             <CareerGraphsPreview player={player} onNavigate={onClose} />
           </TabsPrimitive.Content>
 
@@ -739,7 +757,7 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
               <SectionTitle icon={Users} id={`${headingId}-comps`}>
                 Similar careers
               </SectionTitle>
-              <CompsPanel player={player} players={leaguePool} numberFor={numberFor} onSelect={setJumpTo} onNavigate={onClose} />
+              <CompsPanel player={player} players={leaguePoolOf(getAllPlayers)} numberFor={numberFor} onSelect={setJumpTo} onNavigate={onClose} />
             </section>
           </TabsPrimitive.Content>
 

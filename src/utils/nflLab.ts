@@ -9,7 +9,7 @@ const pctOf = (sorted: number[], v: number) => {
   return Number.isFinite(x) ? Math.min(99, Math.max(1, x)) : x;
 };
 import { findNFLTeam } from '@/utils/nflTeams';
-import { DEFENSE_TERMS, OFFENSE_TERMS, OFFENSE_UNITS, DEFENSE_UNITS, ALL_UNITS, UNIT_LABELS, UNIT_WEIGHTS, buildProfiles, pickDistinct, rng, ordinal, type PlayerProfile, type UnitId } from '@/utils/teamLab';
+import { DEFENSE_TERMS, OFFENSE_TERMS, OFFENSE_UNITS, DEFENSE_UNITS, ALL_UNITS, UNIT_LABELS, UNIT_WEIGHTS, buildProfiles, buildProfilesSteps, pickDistinct, rng, ordinal, type PlayerProfile, type UnitId } from '@/utils/teamLab';
 import type { DepthFile, LabFile } from '@/utils/nflLabData';
 import type { InjuryCode } from '@/utils/injuries';
 import { CAREER_LABEL } from '@/config/ovr';
@@ -201,20 +201,33 @@ export interface NflCtx {
 }
 const groupByPos = (list: PlayerProfile[]) => {
   const m = new Map<Position, PlayerProfile[]>();
-  list.forEach((p) => m.set(p.position, [...(m.get(p.position) ?? []), p]));
+  list.forEach((p) => {
+    const arr = m.get(p.position);
+    if (arr) arr.push(p);
+    else m.set(p.position, [p]);
+  });
   m.forEach((arr) => arr.sort((a, b) => b.ovr - a.ovr || b.overallPct - a.overallPct || a.name.localeCompare(b.name)));
   return m;
 };
-export const createNflCtx = (league: Player[], ovrMap: Map<string, number>, ratings?: { car: Map<string, number>; szn: Record<string, number> }): NflCtx => {
+/** Steps of the context build (the profiles in slices, then the grouping); `createNflCtx` runs them straight through. */
+export function* createNflCtxSteps(league: Player[], ovrMap: Map<string, number>, ratings?: { car: Map<string, number>; szn: Record<string, number> }): Generator<void, NflCtx, void> {
   const players = league.filter((p) => !p.isRealLegend);
-  const profiles = buildProfiles(players, players, ovrMap);
+  const profiles = yield* buildProfilesSteps(players, players, ovrMap);
+  yield;
   // the two ratings (owner, 2026-11-23): SZN only for an active player who played this season; CAR for everyone
   profiles.forEach((pr, key) => {
     pr.car = ratings?.car.get(key) ?? pr.ovr;
     pr.szn = pr.player.status === 'Active' ? ratings?.szn[key] ?? null : null;
   });
   const all = [...profiles.values()];
-  return { league: players, profiles, byPos: groupByPos(all), regulars: groupByPos(all.filter((p) => p.player.games >= 16)), benchCache: new Map() };
+  yield;
+  const byPos = groupByPos(all);
+  yield;
+  return { league: players, profiles, byPos, regulars: groupByPos(all.filter((p) => p.player.games >= 16)), benchCache: new Map() };
+}
+export const createNflCtx = (league: Player[], ovrMap: Map<string, number>, ratings?: { car: Map<string, number>; szn: Record<string, number> }): NflCtx => {
+  const steps = createNflCtxSteps(league, ovrMap, ratings);
+  for (let r = steps.next(); ; r = steps.next()) if (r.done) return r.value;
 };
 /** Benchmark pool = the players on today's depth charts (the first two deep at every slot): "better than X% of lineups of real starters". */
 export const withStarters = (ctx: NflCtx, depth: DepthFile): NflCtx => {
@@ -409,7 +422,9 @@ const rollTeam = (o: number, d: number, star: number) => UNIT_WEIGHTS.team.offen
 
 export const BENCH_SIZE = 500;
 const BENCH_SEED = 2026;
-const benchFor = (ctx: NflCtx, off: OffForm, def: DefForm, src: RatingSource): Bench => {
+/** Steps of one benchmark build: yields every BENCH_SLICE lineups (the draws run in the same order, so the result is the same). */
+const BENCH_SLICE = 100;
+function* benchSteps(ctx: NflCtx, off: OffForm, def: DefForm, src: RatingSource): Generator<void, Bench, void> {
   const k = `${off}|${def}|${src}`;
   const hit = ctx.benchCache.get(k);
   if (hit) return hit;
@@ -420,6 +435,7 @@ const benchFor = (ctx: NflCtx, off: OffForm, def: DefForm, src: RatingSource): B
   // each slot's candidates in their fixed order, joined once (not per lineup)
   const bases = slots.map((s) => s.positions.flatMap((pos) => ctx.regulars.get(pos) ?? []));
   for (let i = 0; i < BENCH_SIZE; i += 1) {
+    if (i > 0 && i % BENCH_SLICE === 0) yield;
     const used = new Set<string>();
     const sp: SP = {};
     let ok = true;
@@ -436,6 +452,7 @@ const benchFor = (ctx: NflCtx, off: OffForm, def: DefForm, src: RatingSource): B
     }
     if (ok) rows.push(unitRaws({ ...form, s: {} }, sp, src));
   }
+  yield;
   const sorted = (xs: number[]) => xs.filter(Number.isFinite).sort((a, b) => a - b);
   const units = Object.fromEntries(ALL_UNITS.map((u) => [u, sorted(rows.map((x) => x[u]))])) as Record<UnitId, number[]>;
   const scored = rows.map((raws) => Object.fromEntries(ALL_UNITS.map((u) => [u, pctOf(units[u], raws[u])])) as Record<UnitId, number>);
@@ -447,10 +464,36 @@ const benchFor = (ctx: NflCtx, off: OffForm, def: DefForm, src: RatingSource): B
   const b = { units, offense, defense, team };
   ctx.benchCache.set(k, b);
   return b;
+}
+const benchFor = (ctx: NflCtx, off: OffForm, def: DefForm, src: RatingSource): Bench => {
+  const steps = benchSteps(ctx, off, def, src);
+  for (let r = steps.next(); ; r = steps.next()) if (r.done) return r.value;
 };
+
 
 /** Idle warm-up: builds one formation's 500-lineup benchmark (what the first report waits on) so the lab's first open finds it. */
 export const warmBench = (ctx: NflCtx, off: OffForm, def: DefForm, src: RatingSource = 'szn'): void => void benchFor(ctx, off, def, src);
+
+/** Runs `steps` a few at a time per idle slot (about SLOT_MS of work each); `stop` ends it early. Returns the final value. */
+const SLOT_MS = 10;
+export const runSliced = <T,>(steps: Generator<void, T, void>, idle: (cb: () => void) => void, stop: () => boolean, done: (v: T | undefined) => void): void => {
+  const slot = () => {
+    if (stop()) return done(undefined);
+    const t0 = performance.now();
+    do {
+      const r = steps.next();
+      if (r.done) return done(r.value);
+    } while (performance.now() - t0 < SLOT_MS);
+    idle(slot);
+  };
+  slot();
+};
+
+/** The same warm-up in slices (a lab open in between just builds it whole). */
+export const warmBenchSliced = (ctx: NflCtx, off: OffForm, def: DefForm, src: RatingSource, idle: (cb: () => void) => void, done?: () => void): void => {
+  const k = `${off}|${def}|${src}`;
+  runSliced(benchSteps(ctx, off, def, src), idle, () => ctx.benchCache.has(k), () => done?.());
+};
 
 const spOf = (ctx: NflCtx, l: NLineup): SP | null => {
   const sp: SP = {};

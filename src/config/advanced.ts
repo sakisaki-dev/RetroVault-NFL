@@ -81,9 +81,17 @@ export const quantile = (values: number[], pct: number) => {
 
 export const buildContext = (players: Player[]): AdvContext => {
   const replacement: Partial<Record<Position, number>> = {};
+  // One pass over the players (was one filter per position)
+  const byPos = new Map<Position, number[]>();
+  for (const p of players) {
+    if (p.isRealLegend) continue;
+    const list = byPos.get(p.position);
+    if (list) list.push(leagueScore(p));
+    else byPos.set(p.position, [leagueScore(p)]);
+  }
   POSITIONS.forEach((pos) => {
-    const scores = players.filter((p) => p.position === pos && !p.isRealLegend).map(leagueScore);
-    if (scores.length > 0) replacement[pos] = quantile(scores, REPLACEMENT_PERCENTILE);
+    const scores = byPos.get(pos);
+    if (scores && scores.length > 0) replacement[pos] = quantile(scores, REPLACEMENT_PERCENTILE);
   });
   return { replacement };
 };

@@ -240,9 +240,18 @@ const yieldToMain = (): Promise<void> => {
   return sch?.yield ? sch.yield() : new Promise((r) => setTimeout(r, 0));
 };
 
+/*
+ * The properties copied onto every cloned node: the engine's whole computed-style list minus what never reaches a
+ * picture (logical twins of the physical sides, transitions, animations, scrolling, input and print hints). Copying
+ * all ~360 per node was most of the main-thread time of a draw.
+ */
+const SKIP_PROPS = /^(?:(?:-webkit-)?(transition|animation|scroll|overscroll|view-|container|contain|counter|page|ruby|speak|caret|cursor|touch-action|user-(select|modify|drag)|-webkit-user|pointer-events|will-change|interactivity|interpolate|print-color|tap-highlight|-webkit-tap|resize|text-size-adjust|forced-color|accent-color|app-region|-webkit-app|orphans|widows|quotes|math-|position-|anchor|inset-(block|inline)|margin-(block|inline)|padding-(block|inline)|border-(block|inline|start|end)|(min-|max-)?(block|inline)-size|offset|timeline|field-sizing|reading-|-webkit-locale|speech|-internal|-webkit-rtl|-webkit-line-grid|-webkit-line-snap|-webkit-nbsp|-webkit-text-security|-webkit-svg-shadow|-webkit-print|corner-|column-(rule|height|wrap|fill|count|width|span)|row-rule|rule-overlap|interest-|trigger-scope|frame-sizing|border-shape|baseline-|flex-line-count|dynamic-range|text-box|text-spacing|text-autospace|text-fit|overlay|window-drag|object-view-box|initial-letter|hyphen|font-synthesis|font-palette|font-language|shape-|marker-|flood-|lighting-|stop-|color-interpolation|color-rendering|buffered-rendering|break-|caption-side|empty-cells|image-orientation|overflow-anchor|overflow-clip|overflow-block|overflow-inline|border-image|-webkit-border-image|-webkit-mask-box|-webkit-box-decoration|-webkit-line-break|-webkit-text-decorations|-webkit-text-orientation|-webkit-text-combine|text-combine|text-orientation|text-justify|text-align-last|font-variant-east|font-variant-alternates|font-variant-position|font-variant-emoji|font-optical|font-size-adjust|font-kerning|line-break|unicode-bidi|margin-trim|content-visibility|clip-rule|vector-effect|alignment-baseline|dominant-baseline)|(cx|cy|rx|ry|r|x|y|d)$)/;
+const styleList = (): string[] =>
+  Array.from(getComputedStyle(document.documentElement)).filter((n) => !SKIP_PROPS.test(n));
+
 /** Draw a poster element to a PNG blob. */
 export const capturePoster = async (node: HTMLElement, { width = 1080, background = '#090d1a' }: CaptureOptions = {}): Promise<Blob> => {
-  const log = (m: string) => import.meta.env.DEV && console.info(`[share] ${m}`);
+  const log = (m: string) => import.meta.env.DEV && console.info(`[share] ${Math.round(performance.now())} ${m}`);
   const h2i = await import('html-to-image');
   await (document.fonts?.ready ?? Promise.resolve());
   await frame();
@@ -261,6 +270,7 @@ export const capturePoster = async (node: HTMLElement, { width = 1080, backgroun
   const t0 = performance.now();
   const base = {
     pixelRatio,
+    includeStyleProperties: styleList(),
     backgroundColor: background,
     // the poster's root is positioned by its stage; the picture starts at its own corner
     style: { margin: '0', transform: 'none' },
