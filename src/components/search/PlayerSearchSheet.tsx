@@ -658,6 +658,15 @@ const Sheet = ({
     },
     enabled: open,
     backdrop: () => backdropRef.current,
+    // Released to close: the keyboard drops now, alongside the slide out, not after it (owner's recording: the
+    // keyboard sat on screen while the sheet slid away behind it). The sheet keeps its size while it leaves, and the
+    // pill fades back in with it.
+    onRelease: () => {
+      const r = rootRef.current;
+      if (r) r.dataset.leaving = '';
+      document.documentElement.dataset.searchClosing = '';
+      inputRef.current?.blur();
+    },
   });
 
   // Phones: the system Back (the edge swipe) closes the sheet like Cancel, as every other sheet does
@@ -710,7 +719,7 @@ const Sheet = ({
     const apply = () => {
       raf = 0;
       // Closing: keep the size it has. Refitting while the keyboard drops grew the sheet under its own slide down
-      if (el.dataset.state === 'closed') return;
+      if (el.dataset.state === 'closed' || 'leaving' in el.dataset) return;
       // Keyboard up: the close fades in place instead of shrinking down under the keyboard as it drops
       const kb = window.innerHeight - vv.height > 120;
       if (kb !== ('kb' in el.dataset)) {
@@ -762,6 +771,7 @@ const Sheet = ({
     if (!r) return;
     r.style.pointerEvents = '';
     r.style.visibility = '';
+    delete r.dataset.leaving;
     const m = r.querySelector<HTMLElement>('.ss-morph');
     const out = m ? outAnims.get(m) : undefined;
     if (m && out) {
