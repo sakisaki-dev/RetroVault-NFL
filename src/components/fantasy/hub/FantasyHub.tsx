@@ -12,6 +12,7 @@ import { useNflLab, usePrefs, type NflLabReady } from '@/components/teamlab/nfl/
 import type { Turf } from '@/components/teamlab/fieldArt';
 import { useTradeEnv } from '@/components/trade/useTrade';
 import { SCORING_LABELS } from '@/utils/nflFantasy';
+import { useInjuriesSettled } from '@/utils/injuries';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { hcVars } from './hubParts';
 import { bannerTeamOf } from '@/utils/playerExtras';
@@ -163,8 +164,10 @@ const Ready = ({ nl }: { nl: NflLabReady }) => {
 /** The Fantasy page (#fantasy): lineup, start / sit, head-to-head and trade, with one shared lineup and league format. */
 const FantasyHub = () => {
   const nl = useNflLab();
-  // (the lab files too: the page rendered once on the bare league and again when they landed)
-  if (!nl.ctx || !nl.data) return <div className="container"><FootballLoader ready={false} minHeight="60dvh" what="the league" label="Fantasy" /></div>;
+  // (the lab files too: the page rendered once on the bare league and again when they landed; and the injury file, which
+  // changes projections and the best lineup: one page, one answer whichever file lands first)
+  const injuries = useInjuriesSettled();
+  if (!nl.ctx || !nl.data || !injuries) return <div className="container"><FootballLoader ready={false} minHeight="60dvh" what="the league" label="Fantasy" /></div>;
   return <Ready nl={nl as NflLabReady} />;
 };
 

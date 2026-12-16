@@ -400,6 +400,7 @@ const HeadToHead = ({ data, onSelect }: { data: LeagueData; onSelect: Select }) 
   const sorted = useMemo(() => [...choosable].sort((a, b) => b.careerLegacy - a.careerLegacy || a.name.localeCompare(b.name)), [choosable]);
   const byKey = useMemo(() => new Map(choosable.map((p) => [keyOf(p), p])), [choosable]);
 
+  const { route, navigate } = useHubRoute();
   // Opens with two players loaded (UX audit 5.5): the last two picked, else the stars of the latest completed game
   const [k1, setK1] = useState('');
   const [k2, setK2] = useState('');
@@ -423,6 +424,17 @@ const HeadToHead = ({ data, onSelect }: { data: LeagueData; onSelect: Select }) 
     return onHeadToHeadRequest(apply);
   }, []);
 
+  // A shared link (#stats/h2h?a=QB:Tom Brady&b=QB:Peyton Manning) opens that matchup (STATS-6)
+  useEffect(() => {
+    if (handed.current || byKey.size < 2) return;
+    const a = route.q?.a;
+    const b = route.q?.b;
+    if (!a || !b || a === b || !byKey.has(a) || !byKey.has(b)) return;
+    handed.current = true;
+    setK1(a);
+    setK2(b);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [byKey.size > 1]);
   useEffect(() => {
     if (byKey.size < 2) return;
     const apply = (a: string, b: string, remember: boolean) => {
@@ -460,13 +472,20 @@ const HeadToHead = ({ data, onSelect }: { data: LeagueData; onSelect: Select }) 
     }
   }, [k1, k2]);
 
+  // Both picked: the matchup goes into the link so a reload or a share keeps it
+  useEffect(() => {
+    if (!k1 || !k2 || route.tab !== 'career' || route.sub !== 'h2h') return;
+    if (route.q?.a === k1 && route.q?.b === k2) return;
+    navigate({ ...route, q: { ...route.q, a: k1, b: k2 } }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [k1, k2]);
+
   const p1 = byKey.get(k1) ?? null;
   const p2 = byKey.get(k2) ?? null;
   const options1 = useMemo(() => sorted.filter((p) => keyOf(p) !== k2), [sorted, k2]);
   const options2 = useMemo(() => sorted.filter((p) => keyOf(p) !== k1), [sorted, k1]);
 
   // ---- Season / Career scope (hash `scope=season`, remembered on the device) ----
-  const { route, navigate } = useHubRoute();
   const hashScope = route.q?.scope;
   const [pref, setPref] = useState<'career' | 'season'>(() => {
     if (hashScope === 'season' || hashScope === 'career') return hashScope;

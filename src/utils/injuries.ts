@@ -17,6 +17,8 @@ interface InjuryFile {
 
 let job: Promise<InjuryFile | null> | null = null;
 let loaded: InjuryFile | null = null;
+/** the file's request has finished (loaded, or failed: then there are simply no injuries) */
+let settled = false;
 const listeners = new Set<() => void>();
 
 const load = () =>
@@ -25,6 +27,7 @@ const load = () =>
     .catch(() => null)
     .then((d) => {
       loaded = d;
+      settled = true;
       listOf = null;
       listeners.forEach((l) => l());
       return d;
@@ -61,6 +64,15 @@ export const useInjury = (key: string | undefined): { code: InjuryCode; part: st
   }, []);
   const e = IS_NFL && key && loaded ? mergeLive(loaded, live)[key] : undefined;
   return e ? { code: e[0], part: e[1], week: loaded!.week } : undefined;
+};
+
+/**
+ * True once the injury file has come back (or failed). Pages that build a lineup from the injury list wait for it, so the
+ * same page gives the same lineup and grades whichever file lands first (UX audit FANTASY-3).
+ */
+export const useInjuriesSettled = (): boolean => {
+  useInjury(undefined);
+  return !IS_NFL || settled;
 };
 
 /** Everyone listed, for the Season page's injury report. */

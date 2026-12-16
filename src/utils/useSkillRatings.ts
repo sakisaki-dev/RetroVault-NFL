@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useLeague } from '@/context/LeagueContext';
 import { careerSkillOveralls, type Overall } from '@/config/skillGrades';
+import { IS_NFL } from '@/config/edition';
 import { advancedPcts, useAdvanced } from '@/utils/nflAdvanced';
 
 /*
@@ -17,11 +18,13 @@ let cached: { data: unknown; version: number; adv: unknown; map: Map<string, Ove
  * the Deep Dive's Career scope all show.
  */
 /** `enabled` false (a closed search window): nothing is downloaded or computed, and the map is empty. */
-export const useSkillRatings = (enabled = true): Map<string, Overall> => {
+export const useSkillRatings = (enabled = true, strict = false): Map<string, Overall> => {
   const { getAllPlayers, dataVersion, careerData } = useLeague();
   const adv = useAdvanced(undefined, enabled);
   return useMemo(() => {
     if (!enabled) return NONE;
+    // strict (search rows, quick looks): no grade at all until the advanced files are in, so a letter never changes under the reader (MISC-21)
+    if (strict && IS_NFL && !adv) return NONE;
     if (cached && cached.data === careerData && cached.version === dataVersion && cached.adv === adv) return cached.map;
     const league = getAllPlayers().filter((p) => !(p as { isRealLegend?: boolean }).isRealLegend);
     const out = careerSkillOveralls(

@@ -115,10 +115,15 @@ const Imposter = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Map
   );
 
   /** First tap puts a suspect under the spotlight, a second tap on the same card accuses him. */
+  const litAt = useRef(0);
   const tap = (key: string) => {
     if (pick) return;
-    if (suspect === key) accuse(key);
-    else setSuspect(key);
+    // a double tap is one tap: accusing takes a second, deliberate one
+    if (suspect === key && Date.now() - litAt.current > 450) accuse(key);
+    else if (suspect !== key) {
+      litAt.current = Date.now();
+      setSuspect(key);
+    }
   };
 
   const nextRound = () => {

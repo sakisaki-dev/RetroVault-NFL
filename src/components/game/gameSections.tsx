@@ -30,7 +30,8 @@ const clubOf = (g: GameDetail, side: Side) => (side === 0 ? g.away : g.home);
 const has = (s: Stat, k: string) => s[k] !== undefined;
 const f1 = (x: number, d = 1) => (Number.isInteger(x) && d === 1 ? String(x) : x.toFixed(d));
 
-export const NameStrip = ({ p, g, link, children, className }: { p: GamePlayer; g: GameDetail; link: Linker; children?: ReactNode; className?: string }) => {
+/** `beside`: the name sits next to the player's own quick-look sprite button, so it leaves the Tab order (the quick look has Open card) */
+export const NameStrip = ({ p, g, link, children, className, beside }: { p: GamePlayer; g: GameDetail; link: Linker; children?: ReactNode; className?: string; beside?: boolean }) => {
   const href = link(p);
   const body = children ?? displayName(p.name);
   return (
@@ -41,6 +42,7 @@ export const NameStrip = ({ p, g, link, children, className }: { p: GamePlayer; 
       className={cn('gm-strip', className)}
       title={`${displayName(p.name)}${href ? ': open card' : ''}`}
       {...(href ? { onClick: () => openPlayerCard(href) } : {})}
+      {...(beside && href ? { tabIndex: -1 } : {})}
     >
       {body}
     </ClubStrip>

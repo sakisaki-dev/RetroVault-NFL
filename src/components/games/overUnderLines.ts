@@ -1,6 +1,5 @@
 import type { Player, Position } from '@/types/player';
 import { playerKey, type GamePlayer } from '@/config/ovr';
-import { CAREER_LABEL } from '@/config/ovr';
 import { rand } from './rng';
 
 /**
@@ -71,7 +70,7 @@ export const PROP_STATS: PropStat[] = [
   { key: 'mvp', label: 'MVPs', phrase: 'MVP awards', kind: 'award', positions: [...OFFENSE_SKILL, ...DEFENSE], weight: 1 },
   { key: 'careerLegacy', label: 'Career Legacy', phrase: 'Career Legacy score', kind: 'metric', leagueOnly: true, weight: 1, decimals: 2 },
   { key: 'trueTalent', label: 'True Talent', phrase: 'True Talent score', kind: 'metric', leagueOnly: true, weight: 1, decimals: 2 },
-  { key: 'ovr', label: 'Rating', phrase: `overall rating (${CAREER_LABEL} or SZN, as chosen)`, kind: 'ovr', leagueOnly: true, weight: 1 },
+  { key: 'ovr', label: 'Rating', phrase: 'overall rating', kind: 'ovr', leagueOnly: true, weight: 1 },
 ];
 
 const isRealLegend = (p: Player) => (p as GamePlayer).isRealLegend === true;
@@ -162,6 +161,8 @@ export const makeLine = (actual: number, kind: Kind, level: OULevel, rng: () => 
   if (side < 0 && line >= actual) line = Math.ceil((actual - 0.5) / step - 1) * step + 0.5;
   if (line < 0.5) line = actual > 0.5 ? 0.5 : Math.floor(actual) + 0.5;
   if (line === actual) line += step; // only possible for fractional values already on a hook
+  // OVR lives on 62-99: a line outside it is a free Over (or Under), so keep it on the scale
+  if (kind === 'ovr') line = Math.min(98.5, Math.max(62.5, line));
   return line;
 };
 

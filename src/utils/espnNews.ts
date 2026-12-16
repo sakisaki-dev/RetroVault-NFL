@@ -179,7 +179,8 @@ export type NewsKind = 'recap' | 'trade' | 'injury' | 'video' | 'betting' | 'fan
 export const newsKind = (it: Pick<NewsItem, 'type' | 'headline' | 'description'>): NewsKind => {
   const t = `${it.headline} ${it.description}`.toLowerCase();
   if (it.type === 'Media') return 'video';
-  if (/\b(odds|betting|best bets|lines and totals|spread|picks?)\b/.test(t)) return 'betting';
+  // a bare "pick" or "spread" is not betting ("a top-10 pick", "spread offense"): it takes the betting words or a picks column
+  if (/\b(odds|betting|best bets|lines and totals|point spread|against the spread|straight[- ]up|(?:nfl|expert|score|week \d+)\s+(?:picks|predictions))\b/.test(t)) return 'betting';
   if (/\b(fantasy|waiver|free agent pickups|start 'em|sit 'em|depth charts?)\b/.test(t)) return 'fantasy';
   if (/\b(trade[sd]?|acquire[sd]?|releas\w+|waive[sd]?|extension|contract|signs?|agree[sd]?|cut|re-sign\w*)\b/.test(t)) return 'trade';
   if (/\b(injur\w+|season-ending|out for|ruled out|surgery|torn|sidelined|questionable|doubtful)\b/.test(t)) return 'injury';

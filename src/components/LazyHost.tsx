@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 
 /**
  * A global host that nothing on screen needs at first paint (the quick search dialog, the player quick look, the pack
@@ -73,26 +73,39 @@ const LazyHost = ({
   wake = [],
   wakeKey,
   settle,
+  pending,
 }: {
   load: () => Promise<{ default: ComponentType }>;
   wake?: string[];
   wakeKey?: (e: KeyboardEvent) => string | null;
   /** load this many ms after start (still in an idle slot) instead of SETTLE_MS: for a host a first tap should find ready */
   settle?: number;
+  /** shown from the moment something wakes the host until its code has mounted (a tap that has to wait gets feedback at once) */
+  pending?: ReactNode;
 }) => {
   const [Host, setHost] = useState<ComponentType | null>(null);
+  const [waking, setWaking] = useState(false);
+  const mounted = useRef(false);
   const replay = useRef<string | null>(null);
   useEffect(() => {
     let dead = false;
     let started = false;
     const go = (event?: string | null) => {
-      if (event) replay.current = event;
+      if (event && !mounted.current) {
+        replay.current = event;
+        setWaking(true);
+      } else if (event) replay.current = event;
       if (started) return;
       started = true;
       load()
-        .then((m) => !dead && setHost(() => m.default))
+        .then((m) => {
+          if (dead) return;
+          mounted.current = true;
+          setHost(() => m.default);
+        })
         .catch(() => {
           started = false;
+          setWaking(false);
         });
     };
     const onWake = (e: Event) => go(e.type);
@@ -117,8 +130,12 @@ const LazyHost = ({
     const event = replay.current;
     replay.current = null;
     window.dispatchEvent(new Event(event));
+    // the placeholder stays a moment longer, so it hands over to the opening host without a gap
+    const t = window.setTimeout(() => setWaking(false), 350);
+    return () => window.clearTimeout(t);
   }, [Host]);
-  return Host ? <Host /> : null;
+  if (Host) return waking && pending ? <><Host />{pending}</> : <Host />;
+  return waking && pending ? <>{pending}</> : null;
 };
 
 export default LazyHost;

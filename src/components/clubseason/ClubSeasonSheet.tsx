@@ -98,6 +98,11 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
   const { getAllPlayers, dataVersion } = useLeague();
   const [card, setCard] = useState<Player | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  // a double-tap on a club tile lands its second tap on the overlay while the sheet slides in: not an outside press (UX audit SEASON-5)
+  const openedAt = useRef(0);
+  useEffect(() => {
+    if (open) openedAt.current = performance.now();
+  }, [open]);
   const strip = useRef<HTMLDivElement>(null);
   const byKey = useMemo(() => {
     const m = new Map<string, Player>();
@@ -231,6 +236,9 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
           ref={scroller}
           phoneSheet
           data-peek-ok
+          onPointerDownOutside={(e) => {
+            if (performance.now() - openedAt.current < 500) e.preventDefault();
+          }}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             scroller.current?.focus({ preventScroll: true });
@@ -239,7 +247,7 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
           className="cs-sheet grid-cols-[minmax(0,1fr)] w-screen max-w-none h-[var(--safe-h,100dvh)] max-h-none overflow-y-auto overflow-x-hidden rounded-none border-0 gap-0 p-0 sm:h-auto sm:max-h-[calc(var(--safe-h,100dvh)-2rem)] sm:w-[min(1080px,calc(100vw-2rem))] sm:rounded-2xl sm:border [&_.dlg-x]:border-white/20 [&_.dlg-x]:bg-black/55 [&_.dlg-x]:text-white max-sm:[&_.dlg-x]:hidden"
         >
           <DialogTitle className="sr-only">{year} {team?.fullName}</DialogTitle>
-          <DialogDescription className="sr-only">The {year} {team?.name} season programme: the cover, the season at a glance, the starting lineup, the schedule, stat leaders, the cap and the roster.</DialogDescription>
+          <DialogDescription className="sr-only">{tab === 'franchise' ? `The ${team?.name} franchise: titles, history and records.` : `The ${year} ${team?.name} season programme: the cover, the season at a glance, the starting lineup, the schedule, stat leaders, the cap and the roster.`}</DialogDescription>
           {team && abbr && (
             <div className="cs">
               <div className="cs-bar-top">

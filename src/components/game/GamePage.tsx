@@ -281,7 +281,7 @@ const Stadium = ({ g, link, pre }: { g: GameDetail; link: Linker; pre?: GamePlay
     return (
       <li key={p.gsis + p.name} className={cn('gm-mu__fig', side === 1 && 'gm-mu__fig--home', side === 0 ? 'mo-run-l' : 'mo-run-r')} style={stag(i + 2)}>
         <span className="gm-mu__spr">{cold && <i className="gm-breath" aria-hidden />}<SpriteOf p={p} g={g} flip={side === 1} celebrate={w === side && unitOf(p) === 'qb'} /></span>
-        <NameStrip p={p} g={g} link={link} className="gm-mu__name">{lastNm}</NameStrip>
+        <NameStrip p={p} g={g} link={link} beside className="gm-mu__name">{lastNm}</NameStrip>
       </li>
     );
   };
@@ -322,7 +322,7 @@ const Stadium = ({ g, link, pre }: { g: GameDetail; link: Linker; pre?: GamePlay
           {ball && (
             <div className="gm-ball mo-pop" style={{ ['--tc' as string]: toneOf(ball.side === 0 ? g.away : g.home), ['--i' as string]: 8 }}>
               <span className="gm-mu__spr gm-ball__spr"><SpriteOf p={ball} g={g} celebrate /></span>
-              <NameStrip p={ball} g={g} link={link} className="gm-mu__name"><span className="gm-ball__k">Game ball</span> {surnameOf(ball.name)}</NameStrip>
+              <NameStrip p={ball} g={g} link={link} beside className="gm-mu__name"><span className="gm-ball__k">Game ball</span> {surnameOf(ball.name)}</NameStrip>
             </div>
           )}
         </div>
@@ -385,7 +385,7 @@ const GamePodium = ({ g, link, champions }: { g: GameDetail; link: Linker; champ
                 <SpriteOf p={p} g={g} size="m" celebrate={r === 1 || winner === p.side} />
                 <div className="nsx-step gm-pod__step" style={{ minHeight: [92, 118, 84][r - 1], ...clubVars(abbr) }}>
                   <span className="gm-pod__rank">{r}</span>
-                  <NameStrip p={p} g={g} link={link} className="gm-pod__name" />
+                  <NameStrip p={p} g={g} link={link} beside className="gm-pod__name" />
                   <span className="gm-pod__team"><TeamLogo team={abbr} decorative className="h-3.5 w-3.5" /> {abbrOf(abbr)} · {p.pos}</span>
                   <span className="gm-pod__line">{lineOf(p)}</span>
                 </div>
@@ -864,7 +864,8 @@ const GameView = ({ g }: { g: GameDetail }) => {
       {swipeHint}
       <nav aria-label="Game navigation" className="flex flex-wrap items-center gap-2 text-sm">
         <button type="button" data-gm-back className="gm-back gm-back--main" onClick={back}><ArrowLeft className="h-4 w-4" aria-hidden /> {fromLabel ?? (canGoBackInApp() ? 'Back' : 'Teams')}</button>
-        <a href={`#season?y=${g.season}`} className="gm-back">{g.season} season</a>
+        {/* from the Season page the first chip already goes there: one button, not two that look alike (UX audit GAME-8) */}
+        {from !== 'season' && <a href={`#season?y=${g.season}`} className="gm-back">{g.season} season</a>}
         {!(phone && !live) && <span className="gm-kicker">{kickerOf(g)}</span>}
       </nav>
 
@@ -920,7 +921,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
               </div>
             </Section>
           )}
-          <CrowdDivider />
+          {g.players.length > 0 && <CrowdDivider />}
           {g.players.length > 0 && (
             <Section g={g} id="gm-pstats" icon={Users} title="Box score" kicker="Both clubs">
               <BoxScore g={g} link={link} />

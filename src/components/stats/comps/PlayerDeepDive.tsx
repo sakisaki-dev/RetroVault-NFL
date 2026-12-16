@@ -554,6 +554,11 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
       <>
         {swipeHint}
         <div ref={rootRef} id="deep-dive" className="scroll-mt-28 py-4 sm:py-8">
+          {selKey && sorted.length > 0 && (
+            <p className="cl-note mb-3 text-center text-sm text-muted-foreground" role="status">
+              No player “{displayName(selKey.replace(/^[A-Z]+:/, ''))}” in the league. Pick one below.
+            </p>
+          )}
           <DdEmpty options={sorted} onChoose={(k) => choose(k, { scroll: false })} onRandom={random} />
         </div>
       </>

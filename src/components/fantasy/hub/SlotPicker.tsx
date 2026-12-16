@@ -160,6 +160,7 @@ const SlotPicker = ({ hub, slot, onClose }: { hub: FantasyHub; slot: FSlot; onCl
           onKeyDown={(e) => { if (e.key === 'Enter' && rows[0]) rows[0].onPick(); }}
         />
         {query && <button type="button" className="fh-pick__x" aria-label="Clear the search" onClick={() => { setQuery(''); inputRef.current?.focus({ preventScroll: true }); }}><X className="h-4 w-4" aria-hidden="true" /></button>}
+        {value && !bench && <button type="button" className="fh-pick__cancel" onClick={() => { setFl((l) => ({ ...l, [slot.id]: '' })); hub.setLocks((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== slot.id))); onClose(); }}>Remove</button>}
         <button type="button" className="fh-pick__cancel" onClick={onClose}>Cancel</button>
       </div>
       {bench && (
@@ -173,7 +174,7 @@ const SlotPicker = ({ hub, slot, onClose }: { hub: FantasyHub; slot: FSlot; onCl
               <b className="fh-pick__pos">{r.pos}</b>
               <TeamLogo team={r.club} size={16} decorative backed />
               <span className="fh-pick__name">{r.name}</span>
-              <span className="fh-pick__n">{f1(r.v)}</span>
+              <span className="fh-pick__n">{hub.unavailable(r.key, week) ?? f1(r.v)}</span>
               <span className="fh-pick__s">${r.sal}</span>
               <span className="fh-pick__z">{r.szn != null ? Math.round(r.szn) : ''}</span>
             </button>

@@ -76,6 +76,8 @@ export const KEY_VIEW: Record<Position, { headline: string; second: string }> = 
 
 /** A provider limits every table under it to its top N by the headline stat (Stats › Players' top 10) */
 export const TableLimit = createContext<number | null>(null);
+/** The whole position list, so crowns mark league leaders even while a search or team filter narrows the rows. */
+export const LeaderPool = createContext<ReadonlyArray<{ name: string }> | null>(null);
 
 const RATING_KEYS = new Set(['car', 'skill']);
 
@@ -172,15 +174,19 @@ function PlayerStatTable<T extends Player>({
     return [...hits].sort((a, b) => (by(b) || 0) - (by(a) || 0)).slice(0, limit);
   }, [players, searchQuery, limit, columns, headlineKey]);
 
+  const pool = useContext(LeaderPool);
   const leaders = useMemo(
     () =>
-      calculateLeaders(filteredPlayers, [
+      calculateLeaders(pool ?? filteredPlayers, [
         ...columns.filter((c) => c.leader !== false).map((c) => c.key),
         ...METRIC_COLUMNS.map((m) => m.key),
       ]),
-    [filteredPlayers, columns],
+    [pool, filteredPlayers, columns],
   );
-  const isLeader = (name: string, key: string) => leaders.get(key)?.name === name;
+  const isLeader = (name: string, key: string) => {
+    const l = leaders.get(key);
+    return !!l && l.value > 0 && l.name === name;
+  };
 
   const sortedPlayers = useMemo(() => {
     if (!sort) return filteredPlayers;
@@ -211,7 +217,7 @@ function PlayerStatTable<T extends Player>({
         <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-border">
           <PositionBadge position={position} />
           <h3 className="font-display text-xl font-bold uppercase tracking-wide">{title}</h3>
-          <span className="font-pixel text-[10px] text-muted-foreground">{limit ? `TOP ${filteredPlayers.length}` : `${filteredPlayers.length} PLAYERS`}</span>
+          <span className="font-pixel text-[10px] text-muted-foreground">{limit ? `TOP ${filteredPlayers.length}` : `${filteredPlayers.length} ${filteredPlayers.length === 1 ? 'PLAYER' : 'PLAYERS'}`}</span>
           <div className="ml-auto flex items-center gap-2">
             {headerActions}
             <div role="group" aria-label="Columns" className="flex gap-1 rounded-lg bg-secondary/50 p-1">

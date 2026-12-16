@@ -249,6 +249,13 @@ export const PACKS: Record<PackType, PackSpec> = {
 
 /** Earnable packs, in shelf and odds-table order. */
 export const PACK_ORDER: EarnablePack[] = ['standard', 'premium', 'elite', 'perfect', 'holo'];
+/** "an Elite Pack", "a Standard Pack", "a Legends Exchange Pack": the pack's name with the right article. */
+export const aPack = (t: PackType): string => {
+  const l = PACKS[t].label;
+  const n = /Pack$/.test(l) ? l : `${l} Pack`;
+  return `${/^[aeiou]/i.test(n) ? 'an' : 'a'} ${n}`;
+};
+
 /** Every pack the shelf can show (the Legends Exchange pack last). */
 export const SHELF_ORDER: PackType[] = [...PACK_ORDER, 'exchange'];
 /** Packs stored as plain counts. */

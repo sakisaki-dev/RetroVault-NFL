@@ -42,7 +42,8 @@ interface Round {
 const makeRound = (players: Player[], previous?: Round): Round | null => {
   for (let attempt = 0; attempt < 50; attempt++) {
     const category = randomItem(STAT_CATEGORIES);
-    const pool = playersForCategory(players, category);
+    // a player with no games has no line to compare
+    const pool = playersForCategory(players, category).filter((p) => (p.games ?? 0) > 0);
     if (pool.length < 2) continue;
     // Carry the previous "challenger" forward as the new anchor when it fits, like the classic game.
     const a = previous && attempt < 10 && pool.some((p) => playerKey(p) === playerKey(previous.b)) ? previous.b : randomItem(pool);

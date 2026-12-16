@@ -5,7 +5,7 @@ import { Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { findNFLTeam } from '@/utils/nflTeams';
-import { PACKS, type CollectionState } from '@/utils/collection';
+import { PACKS, aPack, type CollectionState } from '@/utils/collection';
 import { fmtCoins } from '@/utils/cardMarket';
 import { claimSet, setProgress, setReward, type CollectionSet, type SetKind } from '@/utils/economy';
 import type { CardInfo } from '../useCardPool';
@@ -56,7 +56,7 @@ const Sets = ({ sets, state, byKey, values, onOpenCard }: SetsProps) => {
   const doneCount = sets.filter((s) => claimed.has(s.id)).length;
 
   const claim = (s: CollectionSet, r: ReturnType<typeof setReward>) => {
-    if (claimSet(s, r)) toast.success(`Set bonus: ${s.title}`, { description: `+${fmtCoins(r.coins)} coins and a ${PACKS[r.pack].label}.` });
+    if (claimSet(s, r)) toast.success(`Set bonus: ${s.title}`, { description: `+${fmtCoins(r.coins)} coins and ${aPack(r.pack)}.` });
     else toast('That set is not complete yet.');
   };
 

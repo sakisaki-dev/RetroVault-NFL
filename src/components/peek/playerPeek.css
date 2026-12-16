@@ -219,6 +219,22 @@
   background: linear-gradient(180deg, hsl(var(--panel)), hsl(var(--night)));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pk-1) 70%, transparent), inset 0 0 0 1px hsl(var(--line) / 0.7), 0 18px 40px -12px rgb(0 0 0 / 0.8);
 }
+.pk-stats::after {
+  content: 'Career';
+  position: absolute;
+  top: -7px;
+  left: 12px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: hsl(var(--night));
+  box-shadow: inset 0 0 0 1px hsl(var(--line) / 0.7);
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: hsl(var(--gold));
+  pointer-events: none;
+}
 .pk-stats > div {
   display: flex;
   min-width: 0;

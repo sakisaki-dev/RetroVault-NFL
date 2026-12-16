@@ -99,7 +99,7 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
       return { id: b.id, key: b.key, f, proj, mid: out ? 0 : proj?.mid ?? 0, out };
     });
     const alts: Alt[] = benchPlayers.filter((b) => b.f && !b.out).map((b) => ({ key: b.key, name: nameOf(b.key), mid: b.mid }));
-    const starters = F_SLOTS.filter((s) => s.id !== 'dst' && fl[s.id]).map((s) => {
+    const starters = F_SLOTS.filter((s) => fl[s.id]).map((s) => {
       const key = fl[s.id];
       const f = fantasyFrom(raw, key);
       const out = f ? outReason(f, injured.get(key), wk) !== null : false;
@@ -203,7 +203,8 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
 
   return (
     <div className="fh-page ss">
-      <SpriteStage club={clubName} players={stars} time="night" size="m" maxMobile={3} height={wide ? 300 : 270} className="ss-stage">
+      {/* desktop: the page hero above already stands the same five on the turf, so this scoreboard stage stands none */}
+      <SpriteStage club={clubName} players={wide ? [] : stars} time="night" size="m" maxMobile={3} height={wide ? 190 : 270} className="ss-stage">
         <div className="ss-jumbo" role="group" aria-label={`Projected week total ${view.mid.toFixed(1)}, floor ${view.lo.toFixed(1)}, ceiling ${view.hi.toFixed(1)}`}>
           <div className="ss-jumbo__top">
             <span className="ss-jumbo__k">{week ? `Week ${week}` : 'This week'} · outlook</span>
@@ -243,14 +244,17 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
               {calm.map((r) => {
                 const prof = ctx.profiles.get(r.key);
                 const club = r.f?.club ?? (prof ? bannerTeamOf(prof.player) : '');
-                const t = club ? teamOf(club) ?? findNFLTeam(club) : null;
+                const dstClub = r.key.startsWith('DST:') ? r.key.slice(4) : '';
+                const t = club ? teamOf(club) ?? findNFLTeam(club) : dstClub ? teamOf(dstClub) ?? findNFLTeam(dstClub) : null;
+                // the kicker and the defence have no PPR line of their own: the shared projection (the one Lineup counts)
+                const shown = r.f ? (r.proj && !outReason(r.f, injured.get(r.key), wk) ? f1(r.proj.mid) : '—') : hub.unavailable(r.key, week) ?? (fctx && wk ? f1(projectWeek(fctx, r.key, wk)) : '—');
                 return (
                   <li key={r.s.id} className="ss-mini ix-card fx-flat is-start" style={hcVars(t?.name)}>
                     <span className="ss-mini__pos">{slotName(r.s.id)}</span>
-                    <span className="ss-mini__fig">{prof && <PlayerHit pkey={r.key}><Sprite player={prof.player} club={t?.name} /></PlayerHit>}</span>
-                    <span className="ss-mini__who"><NameStrip pkey={r.key} name={nameOf(r.key)} club={t?.name} /></span>
+                    <span className="ss-mini__fig">{prof ? <PlayerHit pkey={r.key}><Sprite player={prof.player} club={t?.name} /></PlayerHit> : dstClub ? <TeamLogo team={dstClub} size={30} decorative backed /> : null}</span>
+                    <span className="ss-mini__who">{prof ? <NameStrip pkey={r.key} name={nameOf(r.key)} club={t?.name} /> : <b>{nameOf(r.key)}</b>}</span>
                     {r.f && <VsChip f={r.f} week={week} />}
-                    <span className="ss-mini__n"><b>{r.proj && !outReason(r.f!, injured.get(r.key), wk) ? f1(r.proj.mid) : '—'}</b><i>proj pts</i></span>
+                    <span className="ss-mini__n"><b>{shown}</b><i>proj pts</i></span>
                     <span className="ss-stamp ss-stamp--start"><Check className="h-3.5 w-3.5" aria-hidden="true" />START</span>
                   </li>
                 );

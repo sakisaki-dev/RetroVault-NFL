@@ -67,8 +67,9 @@ const School = ({ idx, s, onBack, onYear }: { idx: CollegeIndex; s: SchoolFile; 
   const pbs = s.picks.reduce((a, p) => a + p[8], 0);
   const aps = s.picks.reduce((a, p) => a + p[9], 0);
   const rDrafted = rankOn(idx, s.slug, 7);
+  const nDrafting = idx.schools.filter((r) => r[7] > 0).length; // the ranked list's length, so every count on the page agrees
   const tiles: [string | number, string, string][] = [
-    [drafted.toLocaleString(), 'Drafted', rDrafted ? `No. ${rDrafted} of ${idx.schools.length}` : ''],
+    [drafted.toLocaleString(), 'Drafted', rDrafted ? `No. ${rDrafted} of ${nDrafting}` : ''],
     [s.rounds[0] ?? 0, 'First-rounders', s.rounds[0] ? `No. ${rankOn(idx, s.slug, 8)}` : ''],
     [s.no1.length, 'No. 1 picks', s.no1.map(([y, n]) => `${y} ${surname(n)}`).join(' · ')],
     [active.length, 'Active now', active.length ? `No. ${rankOn(idx, s.slug, 11)}` : ''],
@@ -91,7 +92,7 @@ const School = ({ idx, s, onBack, onYear }: { idx: CollegeIndex; s: SchoolFile; 
           <span className="sp-hero__lg mo-pop">{info && <CollegeMark info={info} size={72} />}</span>
           <div className="sp-hero__id mo-rise">
             <span className="ax-kicker">
-              College{rDrafted && drafted ? ` · No. ${rDrafted} NFL factory of ${idx.schools.length}` : ''}
+              College{rDrafted && drafted ? ` · No. ${rDrafted} NFL factory of ${nDrafting}` : ''}
             </span>
             <h2 id="cl-school-title">{s.name}</h2>
             <p>

@@ -101,7 +101,7 @@ export const InjuryDesk = ({ players, team, onTeam }: { players: Player[]; team:
           <HeartPulse className="h-5 w-5" aria-hidden />
           <div>
             <p className="en-rub__kicker">Injury report · week {list.week}</p>
-            <h3 className="en-rub__title">{team !== 'all' ? team : 'Around the league'}</h3>
+            <h3 className="en-rub__title">{team !== 'all' ? team : 'Club by club'}</h3>
           </div>
           <b className="en-inj__total" aria-label={`${base.length} players on the report`}>{base.length}</b>
         </header>

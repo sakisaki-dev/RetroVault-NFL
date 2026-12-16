@@ -17,12 +17,12 @@ import { useSkillRatings } from '@/utils/useSkillRatings';
 import { getTeamColors } from '@/utils/teamColors';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { openTeamPage } from '@/utils/teamSearch';
-import { openSchoolPage, useCollegeSearch } from '@/utils/collegeSearch';
+import { openSchoolPage, useCollegeSearch, warmColleges } from '@/utils/collegeSearch';
 import { CollegeMark } from '@/components/player/DraftTiles';
 import { markInfo } from '@/utils/collegeData';
 import { clubsOfQuery } from '@/utils/gameFinder';
 import { openGame } from '@/utils/nflGames';
-import { MeetingItem, useMeetings } from './search/GameMeetings';
+import { MeetingItem, useMeetings, warmMeetings } from './search/GameMeetings';
 import { normalizeName, usePlayerExtras } from '@/utils/playerExtras';
 import { useCurrentClub } from '@/utils/club';
 import PlayerDetailCard from './PlayerDetailCard';
@@ -237,7 +237,7 @@ const QuickSearchPhone = () => {
         }}
         title={open && onDeepDive() ? 'Deep Dive' : undefined}
         suggestions={suggestions}
-        footer={`${league.length} league · ${legends.length} NFL players · 32 clubs`}
+        footer={`${league.length.toLocaleString('en-US')} players${legends.length > 0 ? ` · ${legends.length} NFL players` : ''} · 32 clubs`}
         onPickTeam={(t) => {
           setOpen(false);
           openTeamPage(t.name);
@@ -274,6 +274,12 @@ const QuickSearchDialog = () => {
   const [pos, setPos] = useState<Position | 'ALL'>('ALL');
   const [active, setActive] = useState('');
   const [recent, setRecent] = useState<string[]>(readRecent);
+  // Colleges and games start loading as the dialog opens, not on the first keystroke (MISC-4)
+  useEffect(() => {
+    if (!open) return;
+    warmColleges();
+    warmMeetings();
+  }, [open]);
   // A quick-look action run from a result (press and hold, or right-click) closes the search, like a pick
   useEffect(() => {
     const on = () => setOpen(false);
@@ -286,7 +292,7 @@ const QuickSearchDialog = () => {
   // each one landed (nine back-to-back stalls about three seconds in)
   // (the quiet warm-up window grades them once, ahead of the first tap)
   const warm = useWarmWindow();
-  const skills = useSkillRatings(open || warm);
+  const skills = useSkillRatings(open || warm, true);
   const extras = usePlayerExtras();
 
   useOpenTriggers(setOpen);
@@ -544,6 +550,7 @@ const QuickSearchDialog = () => {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           hideClose
+          aria-describedby={undefined}
           // The close button now leads the header: open on the field, not on it
           onOpenAutoFocus={(e) => {
             e.preventDefault();
@@ -597,7 +604,7 @@ const QuickSearchDialog = () => {
               <div className="flex items-center gap-2 py-1 pl-4 pr-2">
                 <span className="font-pixel text-[9px] uppercase text-gold">Retro Vault · Scouting desk</span>
                 <span className="ml-auto hidden font-pixel text-[8px] uppercase text-muted-foreground sm:inline">
-                  {league.length} league{legends.length > 0 && ` · ${legends.length} NFL`}
+                  {league.length.toLocaleString('en-US')} players{legends.length > 0 && ` · ${legends.length} NFL`}
                 </span>
                 <DialogClose className="qs-x ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-panel-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:ml-2">
                   <X className="h-4 w-4" aria-hidden="true" />

@@ -189,7 +189,7 @@ export const LEAGUE_DEFS: Record<string, MetricDef> = {
   trueTalent: {
     label: 'True Talent',
     short: 'TT',
-    definition: 'Career production from the per-position sheet formula, rescaled per position so all positions share one scale. Tap or hover the value for the raw sheet number.',
+    definition: 'Career production from the per-position sheet formula, rescaled per position so all positions share one scale. Tap or hover the value for the unscaled number.',
     minLabel: ALL,
   },
   dominance: {
@@ -211,7 +211,7 @@ export const LEAGUE_DEFS: Record<string, MetricDef> = {
     minLabel: ALL,
   },
   ovr: {
-    label: `Rating (SZN active, ${CAREER_LABEL} retired)`,
+    label: 'Rating',
     short: `SZN/${CAREER_LABEL}`,
     definition: 'The 62–99 rating used everywhere in the app and arcade: League Score rank within the position.',
     minLabel: ALL,
@@ -304,7 +304,7 @@ export const buildMatchup = (
   const ttCell = (p: Player): Cell => ({
     value: p.trueTalent,
     tierKey: 'trueTalent',
-    hover: `Raw sheet True Talent ${getRawTrueTalent(p).toLocaleString('en-US', { maximumFractionDigits: 1 })}`,
+    hover: `Before position scaling: ${getRawTrueTalent(p).toLocaleString('en-US', { maximumFractionDigits: 1 })}`,
   });
   sections.push({
     id: 'league',
@@ -315,7 +315,7 @@ export const buildMatchup = (
       row({ id: 'dominance', label: 'Dominance', def: LEAGUE_DEFS.dominance, decimals: 1, a: { value: p1.dominance, tierKey: 'dominance' }, b: { value: p2.dominance, tierKey: 'dominance' } }),
       row({ id: 'careerLegacy', label: 'Career Legacy', def: LEAGUE_DEFS.careerLegacy, decimals: 0, a: { value: p1.careerLegacy, tierKey: 'careerLegacy' }, b: { value: p2.careerLegacy, tierKey: 'careerLegacy' } }),
       row({ id: 'tpg', label: 'TPG', def: LEAGUE_DEFS.tpg, decimals: 2, a: { value: p1.tpg, tierKey: 'tpg' }, b: { value: p2.tpg, tierKey: 'tpg' } }),
-      row({ id: 'ovr', label: `Rating (SZN active, ${CAREER_LABEL} retired)`, def: LEAGUE_DEFS.ovr, decimals: 0, a: { value: ovrMap.get(keyOf(p1)) ?? null }, b: { value: ovrMap.get(keyOf(p2)) ?? null } }),
+      row({ id: 'ovr', label: 'Rating', def: LEAGUE_DEFS.ovr, decimals: 0, a: { value: ovrMap.get(keyOf(p1)) ?? null }, b: { value: ovrMap.get(keyOf(p2)) ?? null } }),
       row({ id: 'leagueScore', label: 'League Score', def: LEAGUE_DEFS.leagueScore, decimals: 0, a: { value: leagueScore(p1) }, b: { value: leagueScore(p2) } }),
     ],
   });

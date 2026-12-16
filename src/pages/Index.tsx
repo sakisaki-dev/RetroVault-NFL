@@ -36,6 +36,7 @@ import { decodeProgress, importProgress } from '@/utils/deviceSync';
 // Every tab is its own chunk, loaded the first time it is opened (the Collection one carries the card art and
 // pack opening; the Art lab and Card designs split off again inside it).
 // Hosts nothing needs at first paint: separate chunks, loaded when the browser is idle (components/LazyHost.tsx)
+import SearchPending from '@/components/search/SearchPending';
 const loadQuickSearch = () => import('@/components/QuickPlayerSearch');
 const PEEK_WAKE = [OPEN_PLAYER_CARD_EVENT];
 const loadPeekLayer = () => import('@/components/peek/PlayerPeek');
@@ -284,7 +285,7 @@ const IndexContent = () => {
         {!IS_NFL && <TributeHost />}
         {IS_NFL && <ClubSeasonHost />}
         {!IS_NFL && <RivalryHost onTimeline={() => navigate({ tab: 'timeline' })} />}
-        <LazyHost load={loadQuickSearch} settle={2500} wake={QUICK_SEARCH_WAKE} wakeKey={quickSearchKey} />
+        <LazyHost load={loadQuickSearch} settle={2500} wake={QUICK_SEARCH_WAKE} wakeKey={quickSearchKey} pending={<SearchPending />} />
         <LazyHost load={loadPeekLayer} wake={PEEK_WAKE} />
         <PullToSearch />
         <SwipeNav />
