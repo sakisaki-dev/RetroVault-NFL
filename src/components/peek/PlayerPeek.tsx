@@ -19,6 +19,7 @@ import { warmPlayerCard } from '@/components/player/warmPlayerCard';
 import { openInCompFinder, openInHeadToHead, prefillHeadToHead } from '@/components/stats/comps/compFinderLink';
 import PlayerDetailCard from '@/components/PlayerDetailCard';
 import { OPEN_PLAYER_CARD_EVENT, takePendingCard } from '@/utils/playerCardLink';
+import { pushOverlay } from '@/utils/overlayHistory';
 import GameSprite from '@/components/GameSprite';
 import InLeague from '@/components/InLeague';
 import { RookieBadge } from '@/components/rookie/Rookie';
@@ -182,6 +183,13 @@ const PlayerPeekLayer = () => {
   const byKeyRef = useRef(byKey);
   byKeyRef.current = byKey;
   const state = useSyncExternalStore(peek.subscribe, peek.get, peek.get);
+  // An open quick look is a history entry (also on desktop): Back closes it instead of leaving the page it floats over.
+  // A look still held under a finger is not: it ends with the release.
+  const looking = !!state && !state.held;
+  useEffect(() => {
+    if (!looking) return;
+    return pushOverlay(closePeek, { always: true });
+  }, [looking]);
   // The data hooks mount on the first peek and stay (no cost at page load)
   const [armed, setArmed] = useState(false);
   const [card, setCard] = useState<Player | null>(null);
@@ -202,7 +210,11 @@ const PlayerPeekLayer = () => {
   // openPlayerCard (utils/playerCardLink): a tap on a stadium figure or ticker name opens his card
   const [wantCard, setWantCard] = useState<string | null>(() => takePendingCard());
   useEffect(() => {
-    const on = () => setWantCard(takePendingCard());
+    // The wake event is replayed when this layer mounts, after the key was already taken: keep what we have
+    const on = () => {
+      const k = takePendingCard();
+      if (k) setWantCard(k);
+    };
     window.addEventListener(OPEN_PLAYER_CARD_EVENT, on);
     return () => window.removeEventListener(OPEN_PLAYER_CARD_EVENT, on);
   }, []);

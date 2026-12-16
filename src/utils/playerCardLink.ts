@@ -1,3 +1,5 @@
+import { afterBack } from './overlayHistory';
+
 /**
  * Opens a player's card (PlayerDetailCard) from anywhere: a tap on a stadium figure or a ticker name (owner: "always
  * open the player card, then we can decide if we want the deep dive"). The quick-look layer (peek/PlayerPeek.tsx, loaded
@@ -27,7 +29,8 @@ export const hashCard = (): string | null => {
   return i < 0 ? null : new URLSearchParams(h.slice(i + 1)).get('card');
 };
 /** Sets `card` in the hash in place; with `key` null, removes it (only when `only` is still the card named there) */
-export const writeHashCard = (key: string | null, only?: string) => {
+export const writeHashCard = (key: string | null, only?: string) => afterBack(() => writeNow(key, only));
+const writeNow = (key: string | null, only?: string) => {
   const h = window.location.hash;
   const [path, query] = h.split('?');
   if (!path.replace(/^#\/?/, '')) return; // the bare landing: nothing to hang it on
