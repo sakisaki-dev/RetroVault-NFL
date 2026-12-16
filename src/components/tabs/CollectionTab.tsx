@@ -531,7 +531,7 @@ const CollectionTab = () => {
               </h1>
               <RulesPopover />
               {content?.edition?.label && (
-                <span className="col-edition hidden sm:inline-flex" title={`${displayName(accent.name)} edition: the shelf colour changes with every update`}>
+                <span className="col-edition" title={`${displayName(accent.name)} edition: the shelf colour changes with every update`}>
                   {content.edition.label}
                 </span>
               )}
