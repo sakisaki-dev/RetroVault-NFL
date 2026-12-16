@@ -25,7 +25,6 @@ import ScreensaverHost from '@/components/screensaver/ScreensaverHost';
 import { LeagueProvider } from '@/context/LeagueContext';
 import { onCompFinderRequest, onHeadToHeadRequest } from '@/components/stats/comps/compFinderLink';
 import { HubRouteContext, HubTargetContext, VIEW_ORDER, useHashRoute } from '@/components/stats/hub/hashRoute';
-import { Helmet } from 'react-helmet-async';
 import { IS_NFL } from '@/config/edition';
 import { getNFLTeamById } from '@/utils/nflTeams';
 import { openTeamPage } from '@/utils/teamSearch';
@@ -79,6 +78,9 @@ if (IS_NFL && typeof window !== 'undefined') {
 }
 
 const IndexContent = () => {
+  useEffect(() => {
+    document.title = IS_NFL ? 'Retro Vault NFL — League Hub' : 'Retro Vault — League Hub';
+  }, []);
   const scrollIn = useAutoReveal<HTMLDivElement>();
   // The visible page lives in the URL hash (#stats/teams, #stats/deepdive?p=…) so it is linkable and Back works.
   const { route, target, navigate } = useHashRoute(IS_NFL ? 'season' : 'games', (tab) => TAB_CHUNKS[tab]?.loaded === true);
@@ -148,8 +150,35 @@ const IndexContent = () => {
               () => import('@/components/college/CollegeTab'), () => import('@/components/teamlab/TeamLabTab'), () => import('@/components/tabs/CollectionTab'),
             ]
           : [() => import('@/components/tabs/GamesTab'), () => import('@/components/tabs/CareerTab'), () => import('@/components/tabs/CollectionTab'), () => import('@/components/tabs/HallOfFameTab')];
-        loads.reduce<Promise<unknown>>((chain, load) => chain.then(() => load().catch(() => undefined)), Promise.resolve());
-      }),
+        // Evaluating a big chunk is one long task (100-500 ms at 4x CPU), so the chain goes one chunk per idle slot, only
+        // while the user is still, and never starts from a tap: a tap during the burst used to wait behind it (perf)
+        let lastInput = performance.now();
+        const mark = () => {
+          lastInput = performance.now();
+        };
+        const events = ['pointerdown', 'keydown', 'touchstart', 'touchmove', 'wheel', 'scroll'] as const;
+        events.forEach((e) => window.addEventListener(e, mark, { capture: true, passive: true }));
+        const quiet = () =>
+          new Promise<void>((resolve) => {
+            const ric = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+            const look = () => {
+              if (performance.now() - lastInput < 600) return void window.setTimeout(look, 300);
+              if (ric) ric(() => resolve(), { timeout: 3000 });
+              else window.setTimeout(resolve, 100);
+            };
+            look();
+          });
+        loads
+          .reduce<Promise<unknown>>(
+            (chain, load) =>
+              chain
+                .then(quiet)
+                .then(() => load().catch(() => undefined))
+                .then(() => new Promise((r) => window.setTimeout(r, 60))),
+            Promise.resolve(),
+          )
+          .then(() => events.forEach((e) => window.removeEventListener(e, mark, { capture: true } as EventListenerOptions)));
+      }, undefined, false),
     [],
   );
   // One-time pack gifts (collection.ts AUTO_GIFTS): granted once per device on the first load of a build that has them
@@ -226,14 +255,6 @@ const IndexContent = () => {
   const navTab = gameFrom ?? target.tab;
   return (
     <>
-      <Helmet>
-        <title>{IS_NFL ? 'Retro Vault NFL — League Hub' : 'Retro Vault — League Hub'}</title>
-        <meta
-          name="description"
-          content="Retro Vault is the league hub for your Retro Bowl franchise: career stats, team pages, records and the Hall of Fame."
-        />
-      </Helmet>
-
       <div className="min-h-screen flex flex-col">
         <Header activeTab={navTab} onTabChange={(tab) => navigate({ tab })} />
 

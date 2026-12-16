@@ -1,21 +1,8 @@
 import { TAB_ROOT_EVENT, useSectionRequest } from '@/utils/sectionLink';
 import { IS_NFL } from '@/config/edition';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import '../games/arcade.css';
 import '../games/arcadeHall.css';
-import GuessTheLegend from '../games/GuessTheLegend';
-import HigherOrLower from '../games/HigherOrLower';
-import LeagueGrid from '../games/LeagueGrid';
-import BlindRank from '../games/BlindRank';
-import PerfectSeason from '../games/PerfectSeason';
-import KeepCut from '../games/KeepCut';
-import Imposter from '../games/Imposter';
-import SixDegrees from '../games/SixDegrees';
-import OverUnder from '../games/OverUnder';
-import BuildALegend from '../games/BuildALegend';
-import WarRoom from '../games/warroom/WarRoom';
-import FourDowns from '../games/fourDowns/FourDowns';
-import GridironLinks, { GOLF_BEST_KEY } from '../games/golf/GridironLinks';
 import ModeArt from '../games/ModeArt';
 import { ERAS, type Era } from '@/utils/gamePool';
 import { FilterGroup, SettingsPopover } from '@/components/controls';
@@ -30,9 +17,26 @@ import { useLeague } from '@/context/LeagueContext';
 import { CAREER_LABEL } from '@/config/ovr';
 import { reducedMotion } from '@/utils/motion';
 import { ArcadeToggle } from '@/components/arcade';
-import PassPlayHost from '../games/passPlay/PassPlayHost';
 import { MP_FORMATS } from '../games/passPlay/formats';
 import type { MpTurn } from '../games/passPlay/types';
+import { lazyRetry } from '@/utils/lazyRetry';
+
+/** Each game loads (JS and CSS) only when its cabinet opens; the hall stays light. */
+const GuessTheLegend = lazyRetry(() => import('../games/GuessTheLegend'));
+const HigherOrLower = lazyRetry(() => import('../games/HigherOrLower'));
+const LeagueGrid = lazyRetry(() => import('../games/LeagueGrid'));
+const BlindRank = lazyRetry(() => import('../games/BlindRank'));
+const PerfectSeason = lazyRetry(() => import('../games/PerfectSeason'));
+const KeepCut = lazyRetry(() => import('../games/KeepCut'));
+const Imposter = lazyRetry(() => import('../games/Imposter'));
+const SixDegrees = lazyRetry(() => import('../games/SixDegrees'));
+const OverUnder = lazyRetry(() => import('../games/OverUnder'));
+const BuildALegend = lazyRetry(() => import('../games/BuildALegend'));
+const WarRoom = lazyRetry(() => import('../games/warroom/WarRoom'));
+const FourDowns = lazyRetry(() => import('../games/fourDowns/FourDowns'));
+const GridironLinks = lazyRetry(() => import('../games/golf/GridironLinks'));
+const PassPlayHost = lazyRetry(() => import('../games/passPlay/PassPlayHost'));
+const GOLF_BEST_KEY = 'golf:best'; // mirrors games/golf/GridironLinks
 
 type GameId = 'rank' | 'perfect' | 'kc' | 'legend' | 'hol' | 'grid' | 'imposter' | 'sixdeg' | 'ou' | 'build' | 'warroom' | 'downs' | 'golf';
 
@@ -666,6 +670,7 @@ const GamesTab = () => {
             {/* Wait for legends.json / exclusions so OVRs are final, and re-mount on data / legends changes */}
             {legendsLoaded ? (
               <ArcadeRatingContext.Provider value={effRating}>
+                <Suspense fallback={<PixelLoader label="Loading" what={active.title} minHeight={320} />}>
                 {active.id === 'golf' ? (
                   <GridironLinks key={dataVersion} multi={multi} onExitMulti={() => setMulti(false)} onLive={setMpLive} />
                 ) : multi && MP_FORMATS[active.id] ? (
@@ -673,6 +678,7 @@ const GamesTab = () => {
                 ) : (
                   <div key={`${active.id}-${dataVersion}-${effRating}-${wantActive && !widened ? 'a' : 'p'}-${era}-${includeLegends ? legends.length : 0}`}>{active.render(players, ovrMap)}</div>
                 )}
+                </Suspense>
               </ArcadeRatingContext.Provider>
             ) : (
               <PixelLoader label="Warming up" what="the player pool" minHeight={320} />

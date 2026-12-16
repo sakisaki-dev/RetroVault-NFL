@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { cn } from '@/lib/utils';
 import { logoBackingClass } from '@/components/brand/TeamLogo';
+import AutoLogo from '@/components/brand/AutoLogo';
 
 interface TeamLogoProps {
   team?: string | null;
@@ -36,7 +37,7 @@ const TeamLogo = ({ team, className, decorative = false, backed = false }: TeamL
   }
 
   return (
-    <img
+    <AutoLogo
       src={nfl.logoUrl}
       alt={decorative ? '' : label}
       // ESPN's logos are 500 x 500: the attributes give the box its square shape before the file arrives, so a logo

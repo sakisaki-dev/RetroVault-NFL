@@ -1,25 +1,23 @@
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { HelmetProvider } from "react-helmet-async";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 
 // Nothing in the app uses react-query or the Radix toast hook (toasts are sonner's), so neither provider is mounted: ~35 KB
-// less in the entry bundle.
+// less in the entry bundle. The app routes by location.hash (hashRoute.ts); the one real path is the site root, so a
+// router and a head manager (~100 KB minified) are not needed: any other path under the base is the 404.
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const onRoot = () => {
+  const path = window.location.pathname;
+  const rest = base && path.startsWith(base) ? path.slice(base.length) : path;
+  return rest === "" || rest === "/";
+};
+
 const App = () => (
-  <HelmetProvider>
-      <TooltipProvider>
-        <Sonner />
-        <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
-  </HelmetProvider>
+  <TooltipProvider>
+    <Sonner />
+    {onRoot() ? <Index /> : <NotFound />}
+  </TooltipProvider>
 );
 
 export default App;

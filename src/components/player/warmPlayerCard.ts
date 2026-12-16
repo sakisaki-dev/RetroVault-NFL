@@ -1,5 +1,5 @@
 import type { Player } from '@/types/player';
-import { findNFLTeam } from '@/utils/nflTeams';
+import { findNFLTeam, logoAt } from '@/utils/nflTeams';
 import { loadLegends } from '@/utils/useOfficialOvr';
 
 /*
@@ -23,7 +23,10 @@ const preload = (url: string | undefined | null) => {
 
 export const warmPlayerCard = (player: Pick<Player, 'name' | 'position' | 'team'> & { isRealLegend?: boolean } | null | undefined) => {
   if (!player) return;
-  preload(findNFLTeam(player.team)?.logoUrl);
+  {
+    const u = findNFLTeam(player.team)?.logoUrl;
+    preload(u ? logoAt(u, 32) : u);
+  }
   if (!player.isRealLegend) return;
   const carried = (player as { photo?: { url?: string } }).photo?.url;
   if (carried) return preload(carried);
