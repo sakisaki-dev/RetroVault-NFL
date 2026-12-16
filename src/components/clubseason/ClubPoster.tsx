@@ -1,0 +1,88 @@
+import type { CSSProperties } from 'react';
+import type { Player } from '@/types/player';
+import GameSprite from '@/components/GameSprite';
+import TeamLogo from '@/components/brand/TeamLogo';
+import { peekProps } from '@/components/peek/peekProps';
+import { displayName } from '@/utils/displayName';
+import { useGameSprites } from '@/utils/gameSprites';
+
+export interface PosterStat {
+  value: string;
+  label: string;
+}
+
+interface Props {
+  club: string;
+  kicker: string;
+  /** The franchise's face: the passing leader where there is one */
+  star: Player | null;
+  /** Two more beside him (the rushing and receiving leaders) */
+  flanks: Player[];
+  stats: PosterStat[];
+  chips: string[];
+  onPlayer: (p: Player) => void;
+}
+
+/**
+ * The Franchise tab's poster (owner picked "Club tour", option B): the club's name huge and outlined behind its
+ * franchise passer, two more leaders either side, the all-time numbers in the corner. Every colour is the club's own
+ * (the sheet's --cs-* tones), so each club gets its own poster. Without the private sprites the club logo stands in.
+ */
+const ClubPoster = ({ club, kicker, star, flanks, stats, chips, onPlayer }: Props) => {
+  const sprites = useGameSprites();
+  const fig = (p: Player, cls: string, lead: boolean) => (
+    <button
+      key={`${p.position}:${p.name}`}
+      type="button"
+      className={cls}
+      onClick={() => onPlayer(p)}
+      {...peekProps(p)}
+      aria-label={`Open ${displayName(p.name)}`}
+    >
+      <GameSprite player={{ ...p, team: club, bannerTeam: club }} team={club} kind="figure" size={lead ? 'l' : 'm'} action={lead ? 'celebrate' : undefined} />
+    </button>
+  );
+  return (
+    <>
+    <section className="fp" style={{ ['--n' as string]: Math.max(5, club.length) } as CSSProperties} aria-label={`${club}, ${kicker}`}>
+      <span className="fp__word" aria-hidden="true">{club}</span>
+      {sprites && star ? (
+        <div className="fp__cast">
+          {flanks[0] && fig(flanks[0], 'fp__fig fp__fig--l', false)}
+          {fig(star, 'fp__fig fp__fig--star', true)}
+          {flanks[1] && fig(flanks[1], 'fp__fig fp__fig--r', false)}
+        </div>
+      ) : (
+        <span className="fp__logo" aria-hidden="true"><TeamLogo team={club} size={200} decorative /></span>
+      )}
+      <div className="fp__id">
+        <p className="fp__k">{kicker}</p>
+        <h2 className="fp__name">{club}</h2>
+        {chips.length > 0 && (
+          <p className="fp__chips">
+            {chips.map((c) => <span key={c}>{c}</span>)}
+          </p>
+        )}
+      </div>
+      <dl className="fp__stats fp__stats--in">
+        {stats.map((s) => (
+          <div key={s.label}>
+            <dt>{s.label}</dt>
+            <dd className="num">{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+    <dl className="fp__stats fp__stats--out">
+      {stats.map((s) => (
+        <div key={s.label}>
+          <dt>{s.label}</dt>
+          <dd className="num">{s.value}</dd>
+        </div>
+      ))}
+    </dl>
+    </>
+  );
+};
+
+export default ClubPoster;
