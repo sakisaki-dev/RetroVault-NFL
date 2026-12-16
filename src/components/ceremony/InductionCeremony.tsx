@@ -143,7 +143,7 @@ const InducteeStage = ({ inductee, statsLive, titleId }: { inductee: CeremonyInd
             <div key={s.label} className={`cer__stat${s.gold ? ' cer__stat--gold' : ''}`}>
               <dt>{s.label}</dt>
               <dd>
-                <CountUp value={statsLive ? s.value : 0} duration={1400} />
+                <CountUp now value={statsLive ? s.value : 0} duration={1400} />
               </dd>
             </div>
           ))}

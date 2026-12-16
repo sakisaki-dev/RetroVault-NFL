@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { isReducedMotion } from '@/hooks/usePerfMode';
+import { isLite, isReducedMotion } from '@/hooks/usePerfMode';
 
 /*
  * Shared motion system. The CSS custom properties in src/index.css (--dur-*, --ease-*, --stagger, --rise) are the
@@ -76,6 +76,17 @@ export const STAGGER_CAP_MOBILE = 6;
 
 /** True when motion should be reduced: the OS setting or the site's own switch (hooks/usePerfMode.ts, the one source) */
 export const reducedMotion = (): boolean => isReducedMotion();
+
+/** True when in-page motion (scroll reveals, count-ups, bar fills) may run: an observer exists, no reduced motion, not lite mode */
+export const motionOk = (): boolean => {
+  if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return false;
+  try {
+    if (reducedMotion()) return false;
+  } catch {
+    /* no matchMedia */
+  }
+  return !isLite();
+};
 
 /**
  * Staggered first appearance for a list or grid: put the returned class on the container. Its first items fade up

@@ -112,6 +112,7 @@
     --mo-dur-quick: 200ms;
     --mo-dur-run: 320ms;
     --mo-dur-grow: 400ms;
+    --mo-dur-draw: 700ms;
     --mo-rise: 14px;
     --mo-run: 34px;
     --mo-gap: 30ms;

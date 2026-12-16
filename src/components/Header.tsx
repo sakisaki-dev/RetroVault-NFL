@@ -297,7 +297,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
               {lamps.map((l, i) => (
                 <span key={l.k} className="inline-flex items-center gap-1.5">
                   {i > 0 && <span aria-hidden="true" className="text-line">·</span>}
-                  <CountUp value={Number(l.v)} className="text-gold" />
+                  <CountUp now value={Number(l.v)} className="text-gold" />
                   <span>{l.k}</span>
                 </span>
               ))}

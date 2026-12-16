@@ -55,7 +55,7 @@ export const Fig = ({ f, big }: { f: RewindFigure; big?: boolean }) => (
       {f.num !== undefined ? (
         <>
           {f.pre}
-          <CountUp value={f.num} decimals={f.dec ?? 0} duration={900} />
+          <CountUp now value={f.num} decimals={f.dec ?? 0} duration={900} />
           {f.suf}
         </>
       ) : (
@@ -367,7 +367,7 @@ const Records = ({ card, players, onPlayer }: CardProps) => {
             <span className="rw-row__mark">
               {r.num !== undefined ? (
                 <>
-                  <CountUp value={r.num} duration={1000} />
+                  <CountUp now value={r.num} duration={1000} />
                   {r.suf}
                 </>
               ) : (
@@ -493,7 +493,7 @@ const Market = ({ card, players, onPlayer }: CardProps) => (
           />
           <span className="rw-mover__pct">
             {up ? "+" : "−"}
-            <CountUp value={Math.abs(p.pct ?? 0)} duration={1000} />%
+            <CountUp now value={Math.abs(p.pct ?? 0)} duration={1000} />%
           </span>
           <span className="rw-mover__val">
             {p.was?.toLocaleString("en-US")} →{" "}
@@ -709,7 +709,7 @@ const Outro = ({ card, season, players, onPlayer, onLink }: CardProps) => {
               style={{ ...clubStyle(p.team), "--d": i + 2 } as CSSProperties}
             >
               <span className="rw-row__mark">
-                <CountUp value={p.gap ?? 0} duration={900} />
+                <CountUp now value={p.gap ?? 0} duration={900} />
               </span>
               <span className="rw-row__label">
                 {p.label?.replace("career ", "")} from {p.holder}&apos;s mark (

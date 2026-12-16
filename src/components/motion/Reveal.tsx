@@ -1,21 +1,35 @@
-import { createElement, useCallback, useEffect, useState, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode, type RefCallback } from 'react';
+import { createElement, useCallback, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode, type RefCallback } from 'react';
 import CountUp from '@/components/brand/CountUp';
-import { isLite } from '@/hooks/usePerfMode';
 import '@/hooks/motion.css';
-import { reducedMotion } from '@/utils/motion';
+import { motionOk } from '@/utils/motion';
 
 /**
  * Scroll-in motion, once. The container is "wait" while its mo-* children are held back and "go" after it first
  * scrolls into view (one shared IntersectionObserver). Reduced motion and lite mode never hold anything back.
  */
-const motionOk = () => {
-  if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return false;
-  try {
-    if (reducedMotion()) return false;
-  } catch {
-    /* no matchMedia */
+/*
+ * Once per session: a block, bar or list that has scrolled in is remembered by where it sits (the route, its tag and
+ * classes, its place among its siblings up the tree), so coming back to a page, or a tab remounting it, shows it as it
+ * was left instead of replaying every entrance.
+ */
+const seenKeys = new Set<string>();
+const keys = new WeakMap<HTMLElement, string>();
+const keyOf = (el: HTMLElement, tag = ''): string => {
+  let path = '';
+  let n: HTMLElement | null = el;
+  for (let d = 0; n && d < 5; d++, n = n.parentElement) {
+    const p: HTMLElement | null = n.parentElement;
+    path += `${p ? Array.prototype.indexOf.call(p.children, n) : 0}/`;
   }
-  return !isLite();
+  const cls = typeof el.className === 'string' ? el.className.replace(/\bmo-auto\b/, '').trim() : '';
+  return `${window.location.hash}|${tag}${el.tagName}|${cls}|${el.getAttribute('aria-labelledby') ?? ''}|${el.style.width}|${path}`;
+};
+/** True when this element already played this session. Otherwise it is remembered (once it is seen) under its key. */
+const playedBefore = (el: HTMLElement, tag = ''): boolean => {
+  const k = keyOf(el, tag);
+  if (seenKeys.has(k)) return true;
+  keys.set(el, k);
+  return false;
 };
 
 let io: IntersectionObserver | null = null;
@@ -28,6 +42,8 @@ const shared = () =>
         // page never shows a blank band where a section waits (owner: "remove that whitespace in the deep dive")
         const t = e.target as HTMLElement;
         t.dataset.mo = 'go';
+        const k = keys.get(t);
+        if (k) seenKeys.add(k);
         io?.unobserve(t);
       }),
     { threshold: 0, rootMargin: '0px 0px 60% 0px' },
@@ -39,9 +55,45 @@ export const useReveal = <T extends HTMLElement>(skipFold = false): RefCallback<
     if (!el || !motionOk()) return;
     // skipFold: a block already on screen when it mounts stays as it is (no blank flash); the rest wait for the scroll
     if (skipFold && el.getBoundingClientRect().top < window.innerHeight - 24) return;
+    if (playedBefore(el)) return;
     el.dataset.mo = 'wait';
     shared().observe(el);
   }, [skipFold]);
+
+/**
+ * A module-level callback ref (stable, so it works inside .map() without a hook): the element itself waits and goes once.
+ * Put it, with `data-grow` from growProps(), on a bar and its `mo-grow` fill scales in the first time it scrolls into
+ * view; on a chart wrapper, its `mo-draw` / `mo-pop` / `mo-radar` children draw in; on a list, `listIn` below.
+ */
+export const revealRef = (el: HTMLElement | null) => {
+  if (!el || !motionOk()) return;
+  if (el.dataset.grow !== undefined) {
+    el.style.setProperty('--i', el.dataset.grow || '0');
+    el.style.setProperty('--mo-gap', '40ms');
+  }
+  if (el.dataset.mo || playedBefore(el)) return;
+  el.dataset.mo = 'wait';
+  shared().observe(el);
+};
+/** Props for a bar that fills itself in: `<i {...growProps(i)} style={{ width }} />` (i = its place in the group, 40 ms apart). */
+export const growProps = (i = 0) => ({ ref: revealRef, 'data-grow': String(i) }) as const;
+
+/**
+ * A list or grid: its first ten items rise in, 35 ms apart, the first time the list scrolls into view (once per
+ * session). Later items, filters and "show more" are untouched. Callback ref for the container.
+ */
+export const listIn = (el: HTMLElement | null) => {
+  if (!el || !motionOk() || el.dataset.mo) return;
+  let c = el.firstElementChild as HTMLElement | null;
+  if (!c || playedBefore(el, 'list|')) return;
+  for (let i = 0; c && i < 10; i++, c = c.nextElementSibling as HTMLElement | null) {
+    c.classList.add('mo-rise');
+    c.style.setProperty('--i', String(i));
+  }
+  el.style.setProperty('--mo-gap', '35ms');
+  el.dataset.mo = 'wait';
+  shared().observe(el);
+};
 
 type RevealProps<T extends ElementType> = { as?: T; className?: string; style?: CSSProperties; children?: ReactNode } & Omit<HTMLAttributes<HTMLElement>, 'className' | 'style' | 'children'>;
 
@@ -131,6 +183,11 @@ export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
           } else el.dataset.mo = 'go';
           continue;
         }
+        if (playedBefore(el)) {
+          el.dataset.mo = 'seen'; // scrolled in earlier this session: shown as it was left
+          el.classList.remove('mo-auto');
+          continue;
+        }
         el.style.setProperty('--i', String(Math.min(Array.prototype.indexOf.call(el.parentElement?.children ?? [], el), 4)));
         el.dataset.mo = 'wait';
         shared().observe(el);
@@ -158,30 +215,5 @@ export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
 /** `--i` for a stagger. */
 export const stag = (i: number, gap?: number): CSSProperties => ({ ['--i' as string]: i, ...(gap ? { ['--mo-gap' as string]: `${gap}ms` } : {}) });
 
-/**
- * A figure that counts up from 0 the first time it is on screen. The final text holds the width (no layout shift) and
- * is what a screen reader and a reduced-motion viewer get.
- */
-export const ViewCount = ({ value, decimals = 0, prefix = '', suffix = '', duration = 700, className }: { value: number; decimals?: number; prefix?: string; suffix?: string; duration?: number; className?: string }) => {
-  const [ready] = useState(motionOk);
-  const [seen, setSeen] = useState(false);
-  const [el, setEl] = useState<HTMLSpanElement | null>(null);
-  useEffect(() => {
-    if (!el || !ready) return;
-    const o = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && (setSeen(true), o.disconnect()), { threshold: 0.2 });
-    o.observe(el);
-    return () => o.disconnect();
-  }, [el, ready]);
-  const final = `${prefix}${value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${suffix}`;
-  if (!ready) return <span className={className}>{final}</span>;
-  return (
-    <span ref={setEl} className={`mo-count ${className ?? ''}`} data-live={seen ? '1' : '0'} aria-label={final}>
-      <span className="mo-count__size" aria-hidden={seen}>{final}</span>
-      {seen && (
-        <span className="mo-count__live" aria-hidden>
-          {prefix}<CountUp value={value} decimals={decimals} duration={duration} />{suffix}
-        </span>
-      )}
-    </span>
-  );
-};
+/** A figure that counts up the first time it is on screen: CountUp (components/brand/CountUp.tsx), kept under this name. */
+export const ViewCount = CountUp;
