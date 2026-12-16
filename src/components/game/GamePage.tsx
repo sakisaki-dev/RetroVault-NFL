@@ -920,7 +920,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
               </div>
             </Section>
           )}
-          <CrowdDivider />
+          {g.players.length > 0 && <CrowdDivider />}
           {g.players.length > 0 && (
             <Section g={g} id="gm-pstats" icon={Users} title="Box score" kicker="Both clubs">
               <BoxScore g={g} link={link} />
