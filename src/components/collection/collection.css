@@ -4124,6 +4124,8 @@ button.fut__card:focus-visible {
   .col-hero__row > .col-ring { position: absolute; top: 0; right: 0; width: 76px; height: 76px; }
   .col-hero__row > .col-ring .font-display { font-size: 1.35rem; }
   .col-hero__head { padding-right: 84px; min-height: 44px; align-content: center; }
+  /* shards, coins and Manage ran under the ring once the coins grew (9,000,000) */
+  .col-hero__stats { padding-right: 84px; }
   .col-hero__head h1 { font-size: 1.9rem; line-height: 1; }
   .col-hero__tiers, .col-hero__variants, .col-edition { display: none; }
   .col-hero__row .min-w-0 > .space-y-3 > * + * { margin-top: 4px; }

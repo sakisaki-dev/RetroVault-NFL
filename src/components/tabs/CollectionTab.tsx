@@ -547,7 +547,7 @@ const CollectionTab = () => {
                 </li>
               ))}
             </ul>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <div className="col-hero__stats flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
               <span className="col-hero__variants">
                 <span className="font-mono text-foreground">{variantCount}</span> / {cards.length * VARIANTS.length} variants
               </span>

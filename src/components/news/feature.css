@@ -290,6 +290,9 @@
 @media (max-width: 640px) {
   .fs-bar { display: none; }
   .fs-dock { position: sticky; bottom: 0; z-index: 5; display: flex; margin-top: auto; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, #0b1122 26%); }
+  /* the phone sheet pads its foot for the home bar, and a sticky box stops above that padding: the article showed
+     through a strip under the button. The dock carries the home-bar room itself. */
+  html .fs.dlg.dlg--psheet:has(> .fs__inner > .fs-dock) { padding-bottom: 0; }
   .fs-dock .en-espn { display: none; }
   .fs-dock .en-read--solid { flex: 1; justify-content: center; min-height: 50px; font-size: 16px; border-radius: 14px; box-shadow: 0 6px 18px rgb(0 0 0 / .45); }
 }
