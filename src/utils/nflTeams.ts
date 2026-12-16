@@ -232,12 +232,12 @@ export const getUniqueTeamsFromPlayers = (players: { team?: string }[]): NFLTeam
 
 /**
  * ESPN's combiner resizes a logo server-side (500 px source: 30-127 KB; w=96: about 7 KB). Pick the smallest step that
- * stays sharp for a slot of `px` CSS pixels at up to 3x density; slots above 320 px keep the full 500 px art.
+ * stays sharp for a slot of `px` CSS pixels at up to 2.5x density (a flat logo shows no softness beyond that); slots above 320 px keep the full 500 px art.
  * CORS-safe (the combiner sends access-control-allow-origin: *), though canvas readers still use `logoUrl`.
  */
-export const logoAt = (url: string, px: number, dpr = 3): string => {
+export const logoAt = (url: string, px: number, dpr = 2.5): string => {
   const need = px * dpr;
-  const w = need <= 96 ? 96 : need <= 192 ? 192 : need <= 320 ? 320 : 0;
+  const w = need <= 96 ? 96 : need <= 128 ? 128 : need <= 192 ? 192 : need <= 320 ? 320 : 0;
   const m = w && url.match(/^https:\/\/a\.espncdn\.com(\/i\/teamlogos\/nfl\/500\/[a-z0-9]+\.png)$/);
   return m ? `https://a.espncdn.com/combiner/i?img=${m[1]}&w=${w}&h=${w}` : url;
 };

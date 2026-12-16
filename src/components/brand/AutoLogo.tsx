@@ -15,7 +15,7 @@ const AutoLogo = forwardRef<HTMLImageElement, Omit<ImgHTMLAttributes<HTMLImageEl
         const r = el.getBoundingClientRect();
         // faint watermarks (class "...-wm", "...__wm") need no more than 1.5 px per CSS px
         const soft = /(^|[\s_-])wm($|[\s_-])/.test(el.className);
-        const next = logoAt(src, Math.max(r.width, r.height), Math.min(soft ? 1.5 : 3, window.devicePixelRatio || 1));
+        const next = logoAt(src, Math.max(r.width, r.height), Math.min(soft ? 1.5 : 2.5, window.devicePixelRatio || 1));
         if (el.getAttribute('src') !== next) el.setAttribute('src', next);
       },
       [src, fwd],
