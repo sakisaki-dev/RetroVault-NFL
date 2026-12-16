@@ -44,7 +44,9 @@ export const suggestLite = (): boolean => {
   // TV browsers run on phone-class chips (owner, 2026-11-18: the screensaver on a Fire TV's Silk was "super choppy"):
   // Fire TV (Silk, AFT* models), Android TV, Tizen, webOS, smart-TV and console browsers
   if (/Silk|AFT[A-Z]|Android TV|BRAVIA|SMART-?TV|SmartTV|Tizen|Web0S|webOS|CrKey|AppleTV|PlayStation|Xbox/i.test(nav.userAgent)) return true;
-  return nav.hardwareConcurrency != null && nav.hardwareConcurrency <= 2;
+  // No core count (see the header): it came back with the TV check and put iPhones, which report a capped count, in
+  // lite mode, stripping every scroll reveal and bar fill (owner: "everything seems static")
+  return false;
 };
 
 let setting: PerfSetting = typeof window === 'undefined' ? 'auto' : read();
