@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { VIZ } from '../analytics/viz';
+import { revealRef } from '@/components/motion/Reveal';
 
 export interface RadarSeries {
   label: string;
@@ -48,7 +49,7 @@ const CompRadar = ({ labels, axisOk, series, mini = false, className, ariaLabel,
   };
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role={ariaLabel ? 'group' : undefined} aria-label={ariaLabel} aria-hidden={ariaLabel ? undefined : true} className={className} style={{ overflow: 'visible' }}>
+    <svg ref={mini ? undefined : revealRef} viewBox={`0 0 ${W} ${H}`} role={ariaLabel ? 'group' : undefined} aria-label={ariaLabel} aria-hidden={ariaLabel ? undefined : true} className={className} style={{ overflow: 'visible' }}>
       {/* Grid */}
       {(mini ? [100] : RINGS).map((p) => (
         <polygon key={p} points={ring(p)} fill={p === 100 ? 'rgba(255,255,255,0.025)' : 'none'} stroke={p === 50 ? VIZ.axis : VIZ.grid} strokeWidth={mini ? 0.75 : 1} />
@@ -77,7 +78,7 @@ const CompRadar = ({ labels, axisOk, series, mini = false, className, ariaLabel,
           .filter((p): p is readonly [number, number] => !!p);
         if (pts.length < 3) return null;
         return (
-          <g key={`${s.label}-${si}`} aria-hidden="true">
+          <g key={`${s.label}-${si}`} aria-hidden="true" className={mini ? undefined : 'mo-radar'} style={mini ? undefined : { transformBox: 'view-box', transformOrigin: `${cx}px ${cy}px` }}>
             <polygon
               points={pts.map((p) => p.join(',')).join(' ')}
               fill={s.color}

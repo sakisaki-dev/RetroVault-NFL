@@ -7,6 +7,7 @@ import { bannerTeamOf } from '@/utils/playerExtras';
 import TeamLogo from '../../brand/TeamLogo';
 import { StageFigure } from '../visual/ClubStage';
 import { buildHash, useHubRoute, type StatsSub } from '../hub/hashRoute';
+import { listIn } from '@/components/motion/Reveal';
 
 /** "Go deeper": a door into each of the rest of Stats, with a short line each and the site's own figures and logos */
 const StatsDoors = ({ players }: { players: Player[] }) => {
@@ -47,7 +48,7 @@ const StatsDoors = ({ players }: { players: Player[] }) => {
       <h2 id="go-deeper-title" className="section-title text-2xl">
         Go deeper
       </h2>
-      <ul className="sd-doors">
+      <ul ref={listIn} className="sd-doors">
         {doors.map((d) => (
           <li key={d.sub} className={cn(d.big && 'sd-doors__big')}>
             <a

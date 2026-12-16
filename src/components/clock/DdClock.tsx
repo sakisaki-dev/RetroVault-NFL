@@ -8,6 +8,7 @@ import { RatingBars, StarRow, clubVars, starText } from './clockParts';
 import './clock.css';
 import PixelLoader from '@/components/ui/PixelLoader';
 import { displayName, surnameOf } from '@/utils/displayName';
+import { revealRef } from '@/components/motion/Reveal';
 
 /**
  * Deep Dive › Age & clock: one player's age from the live save, his retirement clock, his growth chance, ratings now
@@ -44,6 +45,7 @@ const PositionCurve = ({ me, peers }: { me: ClockPlayer; peers: ClockPlayer[] })
   return (
     <div ref={ref}>
       <svg
+        ref={revealRef}
         width={w}
         height={h}
         role="img"
@@ -64,10 +66,10 @@ const PositionCurve = ({ me, peers }: { me: ClockPlayer; peers: ClockPlayer[] })
             {a}
           </text>
         ))}
-        {peers.map((c) => (
-          <circle key={c.key} cx={sx(c.age)} cy={sy(halfStars(c.pos, c.now))} r={2.5} fill={VIZ.muted} opacity={0.35} />
+        {peers.map((c, pi) => (
+          <circle key={c.key} className="mo-dot" style={{ ['--i' as string]: pi }} cx={sx(c.age)} cy={sy(halfStars(c.pos, c.now))} r={2.5} fill={VIZ.muted} opacity={0.35} />
         ))}
-        <path d={line} fill="none" stroke={VIZ.bar} strokeWidth={2.5} />
+        <path d={line} pathLength={1} className="mo-draw" fill="none" stroke={VIZ.bar} strokeWidth={2.5} />
         <circle cx={sx(me.age)} cy={sy(mine)} r={7} fill={teamMark(me.team)} stroke={GOLD} strokeWidth={2} />
         <text x={sx(me.age) + (sx(me.age) > m.left + pw * 0.7 ? -11 : 11)} y={sy(mine) - 10} textAnchor={sx(me.age) > m.left + pw * 0.7 ? 'end' : 'start'} fontSize={12} fontWeight={700} fill={VIZ.ink} paintOrder="stroke" stroke="hsl(226 40% 11%)" strokeWidth={3}>
           {surnameOf(me.name)} · {me.age}

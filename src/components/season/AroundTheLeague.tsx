@@ -8,6 +8,7 @@ import { SectionTitle } from './SeasonGames';
 import { IS_NFL } from '@/config/edition';
 import { openGame, regularGameId, useGameIds } from '@/utils/nflGames';
 import { StarStrip, type SeasonStars } from './NflSeasonExtras';
+import { listIn } from '@/components/motion/Reveal';
 
 /**
  * "Around the league": pick a week, see every game as the original lower-third score bar (both clubs' colours and
@@ -63,7 +64,7 @@ const AroundTheLeague = ({ season, stars = null }: { season: SeasonView; stars?:
           options={weeks.map((w) => ({ value: w.week, label: String(w.week) }))}
         />
       }>Around the league</SectionTitle>
-      <ul className="sx-games">
+      <ul ref={listIn} className="sx-games">
         {week.games.map((g) => (
           <GameBar key={`${g.away}-${g.home}`} gameId={regularGameId(ids, season.season, week.week, g.away, g.home) ?? `${season.season}_${String(week.week).padStart(2, '0')}_${g.away}_${g.home}`} stars={stars} g={g} week={week.week} coach={[g.away, g.home].some((t) => t === season.coachTeam || t === season.coachAbbr)} />
         ))}

@@ -20,6 +20,7 @@ import { SectionHeader, PixelIcon, clubVars } from '@/components/arcade';
 import type { CSSProperties } from 'react';
 import { openClubSeason } from '@/utils/clubSeason';
 import { openClub } from '@/utils/openClub';
+import { listIn } from '@/components/motion/Reveal';
 
 /**
  * The Season page's backbone, the design that lived on the Timeline as "Season games": the coached club's
@@ -99,7 +100,7 @@ export const GameLog = ({ season }: { season: ScheduleSeason }) => {
       <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
         <ListOrdered className="h-4 w-4" aria-hidden /> Week by week
       </h3>
-      <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-label="Regular season">
+      <ol ref={listIn} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-label="Regular season">
         {regular.map((g) => (
           <GameRow key={`${g.week}-${g.round}`} g={g} coachTeam={season.coachTeam} />
         ))}
@@ -109,7 +110,7 @@ export const GameLog = ({ season }: { season: ScheduleSeason }) => {
           <h4 className="flex items-center gap-1.5 pt-1 text-xs font-bold uppercase tracking-widest text-[hsl(45_100%_60%)]">
             <Trophy className="h-3.5 w-3.5" aria-hidden /> Playoffs {r.playoffs && <span className="tabular-nums">({r.playoffs})</span>}
           </h4>
-          <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-label="Playoffs">
+          <ol ref={listIn} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-label="Playoffs">
             {playoffs.map((g) => (
               <GameRow key={`${g.week}-${g.round}`} g={g} coachTeam={season.coachTeam} />
             ))}

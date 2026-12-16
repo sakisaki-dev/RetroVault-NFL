@@ -6,7 +6,7 @@ import { ClubStrip, clubPlate, SpriteStage, type StagePlayer } from '@/component
 import { useLeague } from '@/context/LeagueContext';
 import { isInLeague } from '@/components/InLeague';
 import type { Player } from '@/types/player';
-import { Reveal, stag } from '@/components/motion/Reveal';
+import { Reveal, stag, listIn } from '@/components/motion/Reveal';
 import { StarSprite } from './NflSeasonExtras';
 import { SectionTitle } from './SeasonGames';
 import { useClubStars } from './PlayoffRace';
@@ -230,7 +230,7 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
                 {clock(t)}
                 <small>ET</small>
               </span>
-              <ul className="tw-games">
+              <ul ref={listIn} className="tw-games">
                 {gs.map((g) => (
                   <Banner key={g.id} g={g} stars={stars} starters={starters} id={regularGameId(ids, odds.season, g.week, g.away, g.home) ?? g.id} i={n++} />
                 ))}

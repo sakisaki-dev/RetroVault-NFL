@@ -11,6 +11,7 @@ import { seasonScore, type SeasonPoint } from './careerModel';
 import { groupOf, type Group } from './statDefs';
 import { clubInk, linear, shortNum, useTapPick, yLabel } from './graphKit';
 import { displayName } from '@/utils/displayName';
+import { revealRef } from '@/components/motion/Reveal';
 
 const M = { l: 36, r: 40, t: 14, b: 22 };
 
@@ -85,6 +86,7 @@ const BarLine = ({
     <div ref={ref} className="cg-svgbox" data-no-swipe-x {...tap.boxProps}>
       {geo && (
         <svg
+          ref={revealRef}
           width={width}
           height={height}
           role="img"
@@ -150,7 +152,7 @@ const BarLine = ({
               ★
             </text>
           )}
-          <path d={linePath} fill="none" stroke={VIZ.series[0]} strokeWidth={2.25} strokeLinejoin="round" />
+          <path d={linePath} pathLength={1} className="mo-draw" fill="none" stroke={VIZ.series[0]} strokeWidth={2.25} strokeLinejoin="round" />
           {line.map((v, i) => (v == null || !Number.isFinite(v) ? null : <circle key={i} cx={geo.x(i)} cy={geo.ly(v)} r={2.6} fill={VIZ.surface} stroke={VIZ.series[0]} strokeWidth={1.5} />))}
           {pts.map((p, i) =>
             i % Math.max(1, Math.ceil(n / Math.floor((width - M.l - M.r) / 30))) === 0 || i === n - 1 ? (

@@ -13,19 +13,20 @@ import { motionOk } from '@/utils/motion';
  * was left instead of replaying every entrance.
  */
 const seenKeys = new Set<string>();
-const keys = new WeakMap<HTMLElement, string>();
-const keyOf = (el: HTMLElement, tag = ''): string => {
+type El = HTMLElement | SVGElement;
+const keys = new WeakMap<El, string>();
+const keyOf = (el: El, tag = ''): string => {
   let path = '';
-  let n: HTMLElement | null = el;
+  let n: El | null = el;
   for (let d = 0; n && d < 5; d++, n = n.parentElement) {
-    const p: HTMLElement | null = n.parentElement;
+    const p: Element | null = n.parentElement;
     path += `${p ? Array.prototype.indexOf.call(p.children, n) : 0}/`;
   }
-  const cls = typeof el.className === 'string' ? el.className.replace(/\bmo-auto\b/, '').trim() : '';
-  return `${window.location.hash}|${tag}${el.tagName}|${cls}|${el.getAttribute('aria-labelledby') ?? ''}|${el.style.width}|${path}`;
+  const cls = (el.getAttribute('class') ?? '').replace(/\bmo-auto\b/, '').trim();
+  return `${window.location.hash}|${tag}${el.tagName}|${cls}|${el.getAttribute('aria-labelledby') ?? ''}|${(el as HTMLElement).style.width}|${path}`;
 };
 /** True when this element already played this session. Otherwise it is remembered (once it is seen) under its key. */
-const playedBefore = (el: HTMLElement, tag = ''): boolean => {
+const playedBefore = (el: El, tag = ''): boolean => {
   const k = keyOf(el, tag);
   if (seenKeys.has(k)) return true;
   keys.set(el, k);
@@ -40,7 +41,7 @@ const shared = () =>
         if (!e.isIntersecting) return;
         // the root reaches 60% of a screen below the fold (25% left blank bands on a fast phone flick), so a block starts rising just before it scrolls in and the
         // page never shows a blank band where a section waits (owner: "remove that whitespace in the deep dive")
-        const t = e.target as HTMLElement;
+        const t = e.target as El;
         t.dataset.mo = 'go';
         const k = keys.get(t);
         if (k) seenKeys.add(k);
@@ -65,7 +66,7 @@ export const useReveal = <T extends HTMLElement>(skipFold = false): RefCallback<
  * Put it, with `data-grow` from growProps(), on a bar and its `mo-grow` fill scales in the first time it scrolls into
  * view; on a chart wrapper, its `mo-draw` / `mo-pop` / `mo-radar` children draw in; on a list, `listIn` below.
  */
-export const revealRef = (el: HTMLElement | null) => {
+export const revealRef = (el: El | null) => {
   if (!el || !motionOk()) return;
   if (el.dataset.grow !== undefined) {
     el.style.setProperty('--i', el.dataset.grow || '0');

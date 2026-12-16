@@ -13,6 +13,7 @@ import { RATING_LABEL } from './clockParts';
 import { peekProps } from '@/components/peek/peekProps';
 import './clock.css';
 import { displayName, firstAndLast } from '@/utils/displayName';
+import { revealRef } from '@/components/motion/Reveal';
 
 /**
  * Stats › Graphs › Age curves (#stats/graphs/age-curves): the league's ages from the live save, in the Graphs page's
@@ -426,7 +427,7 @@ const MiniCurve = ({ r, rows, w }: { r: Rating; rows: ReturnType<typeof ratingsB
       <figcaption>
         {RATING_LABEL[r]} <span>peaks at {peak?.label}</span>
       </figcaption>
-      <svg width={w} height={h} aria-hidden="true" className="block max-w-full">
+      <svg ref={revealRef} width={w} height={h} aria-hidden="true" className="block max-w-full">
         {[0, 5, 10].map((v) => (
           <g key={v}>
             <line x1={m.left} x2={m.left + pw} y1={sy(v)} y2={sy(v)} stroke={VIZ.grid} />
@@ -436,7 +437,7 @@ const MiniCurve = ({ r, rows, w }: { r: Rating; rows: ReturnType<typeof ratingsB
           </g>
         ))}
         <path d={path((x) => x.max[r])} fill="none" stroke={GOLD} strokeWidth={1.5} strokeDasharray="4 3" />
-        <path d={path((x) => x.now[r])} fill="none" stroke={VIZ.bar} strokeWidth={2.5} />
+        <path d={path((x) => x.now[r])} pathLength={1} className="mo-draw" fill="none" stroke={VIZ.bar} strokeWidth={2.5} />
         {rows.map((x) => (
           <circle key={x.label} cx={sx(x.mid)} cy={sy(x.now[r])} r={2.6} fill={VIZ.bar} />
         ))}
