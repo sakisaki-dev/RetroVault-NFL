@@ -204,7 +204,7 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
   return (
     <div className="fh-page ss">
       {/* desktop: the page hero above already stands the same five on the turf, so this scoreboard stage stands none */}
-      <SpriteStage club={clubName} players={wide ? [] : stars} time="night" size="m" maxMobile={3} height={wide ? 250 : 270} className="ss-stage">
+      <SpriteStage club={clubName} players={wide ? [] : stars} time="night" size="m" maxMobile={3} height={wide ? 190 : 270} className="ss-stage">
         <div className="ss-jumbo" role="group" aria-label={`Projected week total ${view.mid.toFixed(1)}, floor ${view.lo.toFixed(1)}, ceiling ${view.hi.toFixed(1)}`}>
           <div className="ss-jumbo__top">
             <span className="ss-jumbo__k">{week ? `Week ${week}` : 'This week'} · outlook</span>
