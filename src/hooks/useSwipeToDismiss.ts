@@ -36,6 +36,8 @@ export interface SwipeOptions {
    * exit from there) instead of sliding it the rest of the way out first
    */
   handoff?: boolean;
+  /** The release has decided to close: runs before the slide out starts (drop a keyboard so it leaves with the sheet) */
+  onRelease?: () => void;
 }
 
 const CLOSE_FRACTION = 0.28; // of the element's visible height
@@ -61,10 +63,10 @@ const scrolledDown = (el: HTMLElement) => {
   return oy === 'auto' || oy === 'scroll' || oy === 'overlay';
 };
 
-export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = true, down = true, right = false, backdrop, reveal, handoff = false }: SwipeOptions) => {
+export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = true, down = true, right = false, backdrop, reveal, handoff = false, onRelease }: SwipeOptions) => {
   const [el, setEl] = useState<T | null>(null);
-  const opts = useRef({ onDismiss, backdrop, reveal, handoff });
-  opts.current = { onDismiss, backdrop, reveal, handoff };
+  const opts = useRef({ onDismiss, backdrop, reveal, handoff, onRelease });
+  opts.current = { onDismiss, backdrop, reveal, handoff, onRelease };
 
   useEffect(() => {
     if (!el || !enabled) return;
@@ -271,6 +273,7 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
       // Tells the dialog's exit to fade from here rather than replay its own slide (index.css, .dlg-anim)
       el.dataset.swiped = '';
       leaving = true;
+      opts.current.onRelease?.();
       if (still) {
         reset();
         opts.current.onDismiss();
