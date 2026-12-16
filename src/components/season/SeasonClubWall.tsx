@@ -193,7 +193,8 @@ const ChaseRows = ({ clubs, year, seeds, tags }: { clubs: Club[]; year: string; 
  */
 const SeasonClubWall = ({ season, upcoming, live }: { season: SeasonView; upcoming?: { away: string; home: string }[]; live: boolean }) => {
   const [sort, setSort] = useState<Sort>('division');
-  const [conf, setConf] = useState<Conf>('all');
+  // phone opens on one conference, as in the 5.2 B mockup the owner picked (both stack to ~2,800 px); All is one tap away
+  const [conf, setConf] = useState<Conf>(() => (window.matchMedia('(max-width: 639px)').matches ? 'AFC' : 'all'));
   // a division ("NFC North") or conference ("AFC") from a link (#season?div=…, an ESPN story's standings link): the board shows just it
   const [div, setDiv] = useState(hashDivision);
   useEffect(() => {
@@ -248,7 +249,7 @@ const SeasonClubWall = ({ season, upcoming, live }: { season: SeasonView; upcomi
   }, [getAllPlayers, dataVersion, extras.stints, year, live]);
 
   const clubs = useMemo<Club[]>(() => {
-    const rows = season.table.filter((r) => (conf === 'all' || r.conference === conf) && (!div || (div.includes(' ') ? divLabel(r) === div : r.conference === div)));
+    const rows = season.table.filter((r) => (!!div || conf === 'all' || r.conference === conf) && (!div || (div.includes(' ') ? divLabel(r) === div : r.conference === div)));
     const sorted = [...rows];
     if (sort === 'power') sorted.sort((a, b) => (a.power || 99) - (b.power || 99));
     else if (sort === 'record') sorted.sort(byRecord);
