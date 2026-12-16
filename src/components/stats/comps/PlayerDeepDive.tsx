@@ -696,7 +696,10 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
 
           {IS_NFL && (
             <DdSection id="dd-news" index={0.75} title="News" icon={Newspaper} kicker="Articles and game-by-game analysis">
-              <PlayerNews player={player} />
+              {/* the full market history (3 MB) and the ESPN feeds load only when the section nears the screen */}
+              <DeferredSection ids={[]} minHeight={420}>
+                <PlayerNews player={player} />
+              </DeferredSection>
             </DdSection>
           )}
 
