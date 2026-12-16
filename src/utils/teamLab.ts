@@ -139,7 +139,9 @@ const DEF_RATES: { id: string; stat: string }[] = [
   { id: 'ffG', stat: 'forcedFumbles' },
 ];
 
-export const buildProfiles = (league: Player[], pool: Player[], ovrMap: Map<string, number>) => {
+/** Steps of the profile build: yields every PROFILE_SLICE players so an idle caller can hand the thread back between slices. */
+const PROFILE_SLICE = 250;
+export function* buildProfilesSteps(league: Player[], pool: Player[], ovrMap: Map<string, number>): Generator<void, Map<string, PlayerProfile>, void> {
   const legacySorted = league.map((p) => p.careerLegacy).filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b);
   const sackSorted = league
     .filter((p) => p.position === 'QB' && num(p, 'attempts') >= 100)
@@ -158,9 +160,11 @@ export const buildProfiles = (league: Player[], pool: Player[], ovrMap: Map<stri
   });
 
   const out = new Map<string, PlayerProfile>();
-  pool.forEach((p) => {
+  let n = 0;
+  for (const p of pool) {
+    if (++n % PROFILE_SLICE === 0) yield;
     const key = playerKey(p);
-    if (out.has(key)) return;
+    if (out.has(key)) continue;
     const g = Math.max(0, p.games || 0);
     const { traits, overall } = playerSkillGrades(league, p);
     const stats: Record<string, StatLine> = {};
@@ -212,9 +216,16 @@ export const buildProfiles = (league: Player[], pool: Player[], ovrMap: Map<stri
       legacyPct: !p.isRealLegend && p.careerLegacy > 0 ? percentileOf(legacySorted, p.careerLegacy) : NaN,
       isLegend: !!p.isRealLegend,
     });
-  });
+  }
   return out;
+}
+
+export const buildProfiles = (league: Player[], pool: Player[], ovrMap: Map<string, number>) => {
+  const steps = buildProfilesSteps(league, pool, ovrMap);
+  for (let r = steps.next(); ; r = steps.next()) if (r.done) return r.value;
 };
+
+
 
 // ---------- Units ----------
 

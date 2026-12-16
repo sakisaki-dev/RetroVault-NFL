@@ -3,7 +3,7 @@ import { useLeague } from '@/context/LeagueContext';
 import { useGamePool } from '@/utils/useOfficialOvr';
 import { useInjuryList, type InjuryCode } from '@/utils/injuries';
 import { loadNflLabData, useNflLabData, type DepthFile } from '@/utils/nflLabData';
-import { createNflCtx, warmBench, withStarters, type NLineup, type NflCtx } from '@/utils/nflLab';
+import { createNflCtx, createNflCtxSteps, runSliced, warmBenchSliced, withStarters, type NLineup, type NflCtx } from '@/utils/nflLab';
 import { buildSched, type FLineup, type Scoring, type ScoringId } from '@/utils/nflFantasy';
 import { NFL_TEAMS } from '@/utils/nflTeams';
 import type { Player } from '@/types/player';
@@ -26,8 +26,16 @@ const sharedStarters = (base: NflCtx, depth: DepthFile): NflCtx => {
   return starters.ctx;
 };
 
-/** Warm-up entry (useWarmNflLab.ts loads this module lazily and calls it in an idle slot). */
-export const warmNflCtx = sharedCtx;
+/** Warm-up entry (useWarmNflLab.ts loads this module lazily): the same profile build as `sharedCtx`, a slice per idle slot. */
+export const warmNflCtx = (league: Player[], ovr: Map<string, number>, car: Map<string, number>, szn: Record<string, number> | undefined, idle: (cb: () => void) => void, done: () => void) => {
+  const k = [league, ovr, car, szn];
+  const have = () => !!slot && slot.k.every((x, i) => x === k[i]);
+  if (have()) return done();
+  runSliced(createNflCtxSteps(league, ovr, { car, szn: szn ?? {} }), idle, have, (ctx) => {
+    if (ctx) slot = { k, ctx };
+    done();
+  });
+};
 
 /**
  * The rest of the lab's first open, in idle slots (`idle` schedules one): the depth charts and numbers (shared with the lab's
@@ -40,8 +48,7 @@ export const warmNflBench = (league: Player[], ovr: Map<string, number>, car: Ma
     const depth = d.depth;
     idle(() => {
       const ctx = sharedStarters(sharedCtx(league, ovr, car, szn), depth);
-      warmBench(ctx, '11', '4-3');
-      idle(() => warmBench(ctx, '11', '3-4'));
+      warmBenchSliced(ctx, '11', '4-3', 'szn', idle, () => warmBenchSliced(ctx, '11', '3-4', 'szn', idle));
     });
   });
 
