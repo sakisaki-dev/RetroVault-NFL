@@ -8,9 +8,9 @@ const ChangeBadge = ({ change, className, label }: { change: number | null; clas
   const arrow = dir === 'up' ? '▲' : dir === 'down' ? '▼' : '■';
   const words = dir === 'up' ? 'up' : dir === 'down' ? 'down' : 'unchanged';
   return (
-    <span className={cn('mk-badge', `mk-badge--${dir}`, className)} aria-label={`${words} ${fmtPct(Math.abs(change))}${label ? ` ${label}` : ''}`}>
+    <span className={cn('mk-badge', `mk-badge--${dir}`, className)} title={label ? `${words === 'unchanged' ? 'Unchanged' : `${words[0].toUpperCase()}${words.slice(1)} ${fmtPct(Math.abs(change))}`} ${label}` : undefined} aria-label={`${words} ${fmtPct(Math.abs(change))}${label ? ` ${label}` : ''}`}>
       <span aria-hidden="true">{arrow}</span>
-      <span aria-hidden="true">{fmtPct(change)}</span>
+      <span aria-hidden="true">{dir === 'flat' ? 'flat' : fmtPct(change)}</span>
     </span>
   );
 };
