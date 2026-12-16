@@ -18,11 +18,12 @@ const keys = new WeakMap<El, string>();
 const keyOf = (el: El, tag = ''): string => {
   let path = '';
   let n: El | null = el;
-  for (let d = 0; n && d < 5; d++, n = n.parentElement) {
+  for (let d = 0; n && d < 3; d++, n = n.parentElement) {
     const p: Element | null = n.parentElement;
     path += `${p ? Array.prototype.indexOf.call(p.children, n) : 0}/`;
   }
-  const cls = (el.getAttribute('class') ?? '').replace(/\bmo-auto\b/, '').trim();
+  // the first class only: later ones are state (an art class once the stadium loads, is-on, a tone) that differs from one visit to the next
+  const cls = (el.getAttribute('class') ?? '').replace(/\bmo-auto\b/, '').trim().split(/\s+/)[0];
   return `${window.location.hash}|${tag}${el.tagName}|${cls}|${el.getAttribute('aria-labelledby') ?? ''}|${(el as HTMLElement).style.width}|${path}`;
 };
 /** True when this element already played this session. Otherwise it is remembered (once it is seen) under its key. */
@@ -56,7 +57,10 @@ export const useReveal = <T extends HTMLElement>(skipFold = false): RefCallback<
     if (!el || !motionOk()) return;
     // skipFold: a block already on screen when it mounts stays as it is (no blank flash); the rest wait for the scroll
     if (skipFold && el.getBoundingClientRect().top < window.innerHeight - 24) return;
-    if (playedBefore(el)) return;
+    if (playedBefore(el)) {
+      el.dataset.mo = 'seen'; // as it was left; also keeps the page's open cascade off its blocks
+      return;
+    }
     el.dataset.mo = 'wait';
     shared().observe(el);
   }, [skipFold]);
@@ -72,7 +76,11 @@ export const revealRef = (el: El | null) => {
     el.style.setProperty('--i', el.dataset.grow || '0');
     el.style.setProperty('--mo-gap', '40ms');
   }
-  if (el.dataset.mo || playedBefore(el)) return;
+  if (el.dataset.mo) return;
+  if (playedBefore(el)) {
+    el.dataset.mo = 'seen';
+    return;
+  }
   el.dataset.mo = 'wait';
   shared().observe(el);
 };
@@ -86,7 +94,11 @@ export const growProps = (i = 0) => ({ ref: revealRef, 'data-grow': String(i) })
 export const listIn = (el: HTMLElement | null) => {
   if (!el || !motionOk() || el.dataset.mo) return;
   let c = el.firstElementChild as HTMLElement | null;
-  if (!c || playedBefore(el, 'list|')) return;
+  if (!c) return;
+  if (playedBefore(el, 'list|')) {
+    el.dataset.mo = 'seen';
+    return;
+  }
   for (let i = 0; c && i < 10; i++, c = c.nextElementSibling as HTMLElement | null) {
     c.classList.add('mo-rise');
     c.style.setProperty('--i', String(i));
@@ -171,7 +183,10 @@ export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
       for (const el of picked) {
         el.classList.add('mo-auto');
         if (tops.get(el)! < fold) {
-          if (!opening) {
+          // coming back to a page this session: its blocks are shown as they were left (the cascade played once)
+          const before = playedBefore(el);
+          if (!before) seenKeys.add(keys.get(el)!);
+          if (!opening || before) {
             el.dataset.mo = 'seen'; // a block that lands on screen after the page opened: shown as is, no pop
             el.classList.remove('mo-auto');
             continue;
