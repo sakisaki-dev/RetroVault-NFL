@@ -42,6 +42,7 @@ import {
 } from './buildLegendLogic';
 import { displayName, surnameOf } from '@/utils/displayName';
 import { reducedMotion } from '@/utils/motion';
+import AutoLogo from '@/components/brand/AutoLogo';
 
 const BEST_KEY = 'build:best';
 const CLONES_KEY = 'build:clones';
@@ -514,7 +515,7 @@ const ClubCell = ({ club }: { club: string }) => {
   const st = teamStyle(club);
   return (
     <div className="bal-clubcell" style={teamVars(st)}>
-      {t ? <img src={t.logoUrl} alt="" loading="lazy" /> : <b>FA</b>}
+      {t ? <AutoLogo src={t.logoUrl} alt="" loading="lazy" /> : <b>FA</b>}
       <span>{st.abbr}</span>
     </div>
   );

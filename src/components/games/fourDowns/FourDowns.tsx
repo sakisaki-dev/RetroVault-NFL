@@ -15,6 +15,7 @@ import { teamLook, useMedia } from '../rosterKit';
 import { dailyPuzzle, dayKey, driveNumber, hashSeed, LEVELS, makePuzzle, prepare, type Bank, type Group, type Level, type Prepared, type Puzzle } from './puzzle';
 import '@/components/season/nflPodium.css';
 import './fourDowns.css';
+import AutoLogo from '@/components/brand/AutoLogo';
 
 /**
  * Four Downs: sixteen league players, four hidden groups of four (a college, a draft round, an award, teammates of a
@@ -745,7 +746,7 @@ const Drive = ({ puzzle, prepared, byKey, daily, mp, onNext }: { puzzle: Puzzle;
             </span>
             <span className="fd-stamp" ref={stampRef} />
             <div className="fd-td" ref={tdRef} style={tintTeam ? ({ '--c1': `hsl(${tintTeam.primaryColor})`, '--c2': `hsl(${tintTeam.secondaryColor})` } as CSSProperties) : undefined}>
-              {tintTeam && <img src={tintTeam.logoUrl} alt="" className="fd-td-logo" />}
+              {tintTeam && <AutoLogo src={tintTeam.logoUrl} alt="" className="fd-td-logo" />}
               <b className="fd-td-word">Touchdown</b>
             </div>
           </div>
