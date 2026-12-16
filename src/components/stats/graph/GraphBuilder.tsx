@@ -171,7 +171,7 @@ const SavePreset = ({ defaultName, onSave }: { defaultName: string; onSave: (nam
   };
   return (
     <form
-      className="flex min-w-0 items-center gap-1"
+      className="flex w-full min-w-0 items-center gap-1 sm:w-auto"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -186,7 +186,7 @@ const SavePreset = ({ defaultName, onSave }: { defaultName: string; onSave: (nam
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => e.key === 'Escape' && setNaming(false)}
-        className={cn(inputCls, 'h-9 w-44')}
+        className={cn(inputCls, 'h-9 min-w-0 flex-1 sm:w-44 sm:flex-none')}
       />
       <button type="submit" className="inline-flex h-9 items-center rounded-md bg-gold px-2.5 text-xs font-bold text-night hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
         Save
