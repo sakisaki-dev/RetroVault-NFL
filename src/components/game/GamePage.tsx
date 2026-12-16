@@ -864,7 +864,8 @@ const GameView = ({ g }: { g: GameDetail }) => {
       {swipeHint}
       <nav aria-label="Game navigation" className="flex flex-wrap items-center gap-2 text-sm">
         <button type="button" data-gm-back className="gm-back gm-back--main" onClick={back}><ArrowLeft className="h-4 w-4" aria-hidden /> {fromLabel ?? (canGoBackInApp() ? 'Back' : 'Teams')}</button>
-        <a href={`#season?y=${g.season}`} className="gm-back">{g.season} season</a>
+        {/* from the Season page the first chip already goes there: one button, not two that look alike (UX audit GAME-8) */}
+        {from !== 'season' && <a href={`#season?y=${g.season}`} className="gm-back">{g.season} season</a>}
         {!(phone && !live) && <span className="gm-kicker">{kickerOf(g)}</span>}
       </nav>
 
