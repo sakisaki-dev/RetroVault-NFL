@@ -815,7 +815,7 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
           ) : (
             <>
           <SheetTitle className="flex min-h-[44px] items-center pr-14 font-display text-xl font-extrabold uppercase italic">More</SheetTitle>
-          <SheetDescription className="sr-only">{IS_NFL ? 'Team Lab, News, College and settings' : 'Season, Team Lab, Timeline, Front Office and settings'}</SheetDescription>
+          <SheetDescription className="sr-only">{IS_NFL ? 'College, Team Lab, Collection and settings' : 'Season, Team Lab, Timeline, Front Office and settings'}</SheetDescription>
           <ul className="mt-2 space-y-2">
             {MORE.map(({ value, label, blurb, Icon }) => (
               <li key={value}>
