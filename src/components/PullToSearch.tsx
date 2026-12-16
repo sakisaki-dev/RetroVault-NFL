@@ -46,7 +46,8 @@ const PullToSearch = () => {
   const pillRef = useRef<HTMLDivElement | null>(null);
   const [hint, setHint] = useState(false);
 
-  // One-time hint: on phones, until the pull has been used once (at most once per visit, for a few seconds)
+  // One-time hint (owner, UX audit 1.6): on phones, once ever, a single line at the top where the pull pill appears,
+  // never over the page's content; seen once counts as taught
   useEffect(() => {
     let mq: MediaQueryList;
     try {
@@ -55,7 +56,11 @@ const PullToSearch = () => {
       return;
     }
     if (!mq.matches || used()) return;
-    const show = window.setTimeout(() => window.scrollY <= 0 && setHint(true), 1800);
+    const show = window.setTimeout(() => {
+      if (window.scrollY > 0 || modalOpen()) return;
+      setHint(true);
+      markUsed();
+    }, 1800);
     const hide = window.setTimeout(() => setHint(false), 7800);
     const off = () => setHint(false);
     window.addEventListener('scroll', off, { passive: true, once: true });
@@ -222,7 +227,7 @@ const PullToSearch = () => {
           }}
         >
           <Search className="h-3.5 w-3.5" aria-hidden="true" />
-          Pull down from the top to search
+          Pull down to search
         </button>
       )}
     </>

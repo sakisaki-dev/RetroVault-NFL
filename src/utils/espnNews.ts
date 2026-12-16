@@ -188,6 +188,16 @@ export const newsKind = (it: Pick<NewsItem, 'type' | 'headline' | 'description'>
   if (/\b(inside|how|why|what|rank|power rankings|history|lore|journey|story)\b/.test(t)) return 'feature';
   return 'analysis';
 };
+/**
+ * The BREAKING tag (UX audit 1.15): only news that breaks (a headline, a move, an injury), and only for its first
+ * 30 minutes; never a feature, a video, a recap or a betting or fantasy piece, however new.
+ */
+export const isBreaking = (it: Pick<NewsItem, 'type' | 'headline' | 'description' | 'published'>): boolean => {
+  const age = Date.now() - Date.parse(it.published);
+  if (!Number.isFinite(age) || age < 0 || age >= 30 * 60_000) return false;
+  const k = newsKind(it);
+  return k === 'headline' || k === 'trade' || k === 'injury';
+};
 export const NEWS_KIND_LABEL: Record<NewsKind, string> = {
   recap: 'Recap', trade: 'Transactions', injury: 'Injury', video: 'Video', betting: 'Betting', fantasy: 'Fantasy',
   feature: 'Feature', headline: 'Headline', analysis: 'Analysis',

@@ -6,9 +6,9 @@ import { ViewCount, stag } from '@/components/motion/Reveal';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { useMedia } from '@/components/teamlab/useMedia';
 import { cn } from '@/lib/utils';
-import { canFill, F_SLOTS } from '@/utils/nflFantasy';
+import { canFill, F_SLOTS, projectWeek } from '@/utils/nflFantasy';
 import {
-  assignSwaps, fantasyFrom, hintFor, outReason, outlookOf, replacementLevels, useFantasyRaw,
+  assignSwaps, fantasyFrom, hintFor, outReason, outlookOf, replacementLevels, slotOf, useFantasyRaw,
   type Alt, type Fantasy, type Hint, type Projection,
 } from '@/utils/fantasy';
 import { bannerTeamOf } from '@/utils/playerExtras';
@@ -59,8 +59,8 @@ interface Row {
 }
 
 /** The opponent's logo with VS / @ and the matchup's difficulty colour. */
-const VsChip = ({ f }: { f: Fantasy }) => {
-  const s = f.next[0];
+const VsChip = ({ f, week }: { f: Fantasy; week: number }) => {
+  const s = slotOf(f, week || undefined);
   if (!s) return null;
   const t = s.opp ? teamOf(s.opp) : null;
   return (
@@ -72,7 +72,17 @@ const VsChip = ({ f }: { f: Fantasy }) => {
 
 /** Start / sit: a stadium scoreboard for the lineup's outlook, then a call sheet by position with a stamp on every starter. */
 const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }) => {
-  const { fl, injured, ctx, filled, bench, startFromBench, clubName, week: hubWeek } = hub;
+  const { fl, injured, ctx, filled, bench, startFromBench, clubName, week: hubWeek, fctx } = hub;
+  // the slate week every Fantasy page shares (UX audit 1.2); 0 while the schedule loads
+  const wk = hubWeek || undefined;
+  // one projection on every page: the midpoint is the Lineup / H2H projection for the slate week, and the floor and
+  // ceiling keep their spread around it (this page's own model only shapes the range)
+  const shared = (key: string, proj: Projection | null): Projection | null => {
+    if (!proj || !fctx || !wk) return proj;
+    const mid = projectWeek(fctx, key, wk);
+    const k = proj.mid > 0 ? mid / proj.mid : 0;
+    return { mid, lo: proj.lo != null ? proj.lo * k : null, hi: proj.hi != null ? proj.hi * k : null };
+  };
   const raw = useFantasyRaw();
   const wide = !useMedia('(max-width: 639px)');
   const repl = useMemo(() => replacementLevels(raw), [raw]);
@@ -81,31 +91,34 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
     // only players on the user's own bench can come in
     const benchPlayers = bench.filter((b) => b.key && !b.key.startsWith('DST:')).map((b) => {
       const f = fantasyFrom(raw, b.key);
-      const out = !!f && (outReason(f, injured.get(b.key)) !== null || injured.get(b.key) === 'Doubtful');
-      const proj = f ? outlookOf(f).proj : null;
+      const out = !!f && (outReason(f, injured.get(b.key), wk) !== null || injured.get(b.key) === 'Doubtful');
+      const proj = f ? shared(b.key, outlookOf(f, wk).proj) : null;
       return { id: b.id, key: b.key, f, proj, mid: out ? 0 : proj?.mid ?? 0, out };
     });
     const alts: Alt[] = benchPlayers.filter((b) => b.f && !b.out).map((b) => ({ key: b.key, name: nameOf(b.key), mid: b.mid }));
     const starters = F_SLOTS.filter((s) => s.id !== 'dst' && fl[s.id]).map((s) => {
       const key = fl[s.id];
       const f = fantasyFrom(raw, key);
-      const out = f ? outReason(f, injured.get(key)) !== null : false;
-      const proj = f ? outlookOf(f).proj : null;
+      const out = f ? outReason(f, injured.get(key), wk) !== null : false;
+      const proj = f ? shared(key, outlookOf(f, wk).proj) : null;
       return { s, key, f, proj, mid: out ? 0 : proj?.mid ?? 0, out };
     });
     const plan = assignSwaps(starters.filter((r) => r.f).map((r) => ({ id: r.s.id, mid: r.mid, ok: (k: string) => canFill(r.s, k) })), alts);
     const rows: Row[] = starters.map((r) => {
       const swap = plan.get(r.s.id) ?? null;
       const noBench = !bench.some((b) => b.key && canFill(r.s, b.key));
-      return { ...r, swap, hint: r.f ? hintFor(r.f, injured.get(r.key), { swap, repl: repl[r.f.pos], noBenchAt: noBench ? r.s.label : null }) : null };
+      return { ...r, swap, hint: r.f ? hintFor(r.f, injured.get(r.key), { swap, repl: repl[r.f.pos], noBenchAt: noBench ? r.s.label : null, week: wk, mid: r.mid }) : null };
     });
-    const sum = (g: (p: Projection) => number | null) => rows.reduce((t, r) => t + (r.proj && !r.out ? g(r.proj) ?? r.proj.mid : 0), 0);
+    // the kicker and the defence have no range of their own: their projection counts in all three figures, so the
+    // week total matches the lineup's projected total
+    const fixed = fctx && wk ? F_SLOTS.filter((s) => fl[s.id] && !fantasyFrom(raw, fl[s.id])).reduce((t, s) => t + projectWeek(fctx, fl[s.id], wk), 0) : 0;
+    const sum = (g: (p: Projection) => number | null) => fixed + rows.reduce((t, r) => t + (r.proj && !r.out ? g(r.proj) ?? r.proj.mid : 0), 0);
     const planned = new Map([...plan.entries()].map(([id, v]) => [v.alt.key, { slot: id, gain: v.gain }]));
     return {
       rows, benchPlayers, planned, mid: sum((p) => p.mid), lo: sum((p) => p.lo), hi: sum((p) => p.hi),
       covered: rows.filter((r) => r.f).length, gain: [...plan.values()].reduce((t, v) => t + v.gain, 0),
     };
-  }, [raw, fl, bench, injured, repl]);
+  }, [raw, fl, bench, injured, repl, fctx, wk]);
 
   const stars = useMemo(() => {
     if (!view) return [];
@@ -127,7 +140,7 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
     );
 
   const first = view.rows.find((r) => r.f)!.f!;
-  const week = raw?.n[first.club]?.nx.find((n) => n[1])?.[0] ?? hubWeek;
+  const week = hubWeek || (raw?.n[first.club]?.nx.find((n) => n[1])?.[0] ?? 0);
   const max = Math.max(1, ...view.rows.map((r) => r.proj?.hi ?? r.proj?.mid ?? 0));
   const groups = (['QB', 'RB', 'WR', 'TE', 'FLEX'] as const).map((g) => ({ g, rows: view.rows.filter((r) => r.s.label === g) })).filter((x) => x.rows.length);
   const hasBench = bench.some((b) => b.key);
@@ -144,7 +157,7 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
           <div className="ss-jumbo__top">
             <span className="ss-jumbo__k">{week ? `Week ${week}` : 'This week'} · outlook</span>
             <InfoTip label="About the outlook">
-              PPR from this season's weekly lines. Projection: the average of his per-game and last-3 averages, scaled by how much the opponent allows to his position against the league mean (half weight). Floor and ceiling are his own 25th and 75th percentile weeks, scaled the same way, summed over the starters. Swaps only come from your own bench: a bench player who projects at least 2 points and 15% more. Without a bench, calls compare each starter to replacement level and his matchup.
+              Projection: the same one Lineup and H2H use (his last 12 games, recent games weighted heavier, times how the opponent defends his position, with injury reports and byes applied). Floor and ceiling: his own 25th and 75th percentile weeks, kept around that projection, summed over the starters. Swaps only come from your own bench: a bench player who projects at least 2 points and 15% more. Without a bench, calls compare each starter to replacement level and his matchup.
             </InfoTip>
           </div>
           <div className="ss-jumbo__row">
@@ -190,8 +203,8 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
                         {f ? (
                           <>
                             <div className="ss-nums">
-                              <span className="ss-big"><ViewCount value={proj && !outReason(f, injured.get(key)) ? proj.mid : 0} decimals={1} /><i>proj</i></span>
-                              <VsChip f={f} />
+                              <span className="ss-big"><ViewCount value={proj && !outReason(f, injured.get(key), wk) ? proj.mid : 0} decimals={1} /><i>proj</i></span>
+                              <VsChip f={f} week={week} />
                               <TrendChip trend={f.trend} />
                             </div>
                             <RangeBar lo={proj?.lo ?? null} mid={proj?.mid ?? 0} hi={proj?.hi ?? null} max={max} />
@@ -232,7 +245,7 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
                     <ClubMark club={t?.name} size={90} />
                     <span className="ss-bch__fig">{prof && <PlayerHit pkey={b.key}><Sprite player={prof.player} club={t?.name} /></PlayerHit>}</span>
                     <span className="ss-bch__who"><b>{nameOf(b.key)}</b><i>{b.key.slice(0, b.key.indexOf(':'))}{b.out ? ' · out' : ''}</i></span>
-                    <span className="ss-bch__n"><b>{b.f && !b.out ? f1(b.mid) : '—'}</b>{b.f && <VsChip f={b.f} />}</span>
+                    <span className="ss-bch__n"><b>{b.f && !b.out ? f1(b.mid) : '—'}</b>{b.f && <VsChip f={b.f} week={week} />}</span>
                     {p && over && <button type="button" className="fh-btn fh-btn--swap ss-bch__go" onClick={() => startFromBench(p.slot, b.id)}>Start over {nameOf(over.key).split(' ').slice(-1)[0]}</button>}
                   </li>
                 );

@@ -62,7 +62,8 @@
 .dk-chip:active { transform: scale(0.95); }
 .dk-chip[aria-pressed='true'] { background: hsl(var(--gold)); border-color: transparent; color: #0b1020; }
 .dk-chip--club { color: hsl(var(--chalk)); }
-.dk-pal__list { max-height: min(52vh, 420px); padding: 0.4rem; }
+/* UX audit 2.8: dvh, so the list stops growing under the phone's toolbars */
+.dk-pal__list { max-height: min(52dvh, 420px); padding: 0.4rem; }
 .dk-sheet .dk-pal__list { max-height: none; flex: 1; }
 .dk-pal__list [cmdk-group-items] { display: grid; gap: 0.3rem; }
 .dk-empty-note { display: block; padding: 1.2rem; text-align: center; color: hsl(var(--muted-foreground)); font-size: 13px; }
@@ -113,7 +114,8 @@
 .dk-wk i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--tc) 55%, #fff 35%); min-height: 2px; }
 .dk-wk .is-po i { background: hsl(var(--gold)); } .dk-wk .is-bye i { background: hsl(var(--line)); }
 .dk-wk em { font: 600 9.5px 'JetBrains Mono', monospace; color: #9aa4c0; font-style: normal; margin-top: 2px; }
-.dk-out { pointer-events: none; animation: dk-out 0.24s ease-in forwards; }
+/* UX audit 3.10: an exit eases out (ease-in felt like a stall), ~80% of the enter time */
+.dk-out { pointer-events: none; animation: dk-out 0.2s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) forwards; }
 .dk-out--r { animation-name: dk-out-r; }
 @keyframes dk-out { to { opacity: 0; translate: -40px 0; scale: 0.96; } }
 @keyframes dk-out-r { to { opacity: 0; translate: 40px 0; scale: 0.96; } }
@@ -155,7 +157,7 @@
   .dk-led { font-size: 1.3rem; } .dk-led--gap { font-size: 1.9rem; } .dk-stamp { font-size: 0.85rem; letter-spacing: 0.1em; }
   .dk-jb__read, .dk-meter__k { display: none; } .dk-meter { margin-top: 0.4rem; height: 8px; }
   .dk-jb__act { margin-top: 0.4rem; } .dk-jb__act .dk-link { min-height: 30px; font-size: 11px; padding: 0 0.55rem; }
-  .dk-why { max-height: 46vh; overflow: auto; }
+  .dk-why { max-height: 46dvh; overflow: auto; }
 }
 
 /* fair offers: a draft board */

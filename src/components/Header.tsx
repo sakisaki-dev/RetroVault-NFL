@@ -21,9 +21,10 @@ interface HeaderProps {
   onTabChange: (tab: string) => void;
 }
 
-import { isKnownTab } from '@/components/stats/hub/hashRoute';
+import { buildHash, isKnownTab } from '@/components/stats/hub/hashRoute';
 import { IS_NFL, NFL_HIDDEN_TABS, NFL_ONLY_TABS } from '@/config/edition';
 import { useWarmNflLab } from '@/components/teamlab/nfl/useWarmNflLab';
+import { setChrome } from '@/utils/chromeFollow';
 
 const ALL_TABS = [
   ...(IS_NFL ? ([{ value: 'season', label: 'Season' }, { value: 'fantasy', label: 'Fantasy' }, { value: 'career', label: 'Stats' }, { value: 'games', label: 'Arcade' }] as const) : ([{ value: 'games', label: 'Arcade' }, { value: 'career', label: 'Stats' }, { value: 'season', label: 'Season' }] as const)),
@@ -67,7 +68,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
   // the sprite index (core, then shards on demand) starts with the app, not with the first sprite that mounts
   useEffect(() => loadGameSprites(), []);
   const season = useLeagueContent().content?.season;
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const tabRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const headerRef = useRef<HTMLElement | null>(null);
   const headerH = useRef(0);
 
@@ -95,7 +96,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
   useEffect(() => {
     const root = document.documentElement;
     const show = () => {
-      if (root.dataset.chrome) delete root.dataset.chrome;
+      if (root.dataset.chrome) setChrome(null);
     };
     const hiddenAs = activeTab === 'career' ? 'hidden' : 'down';
     if (activeTab !== 'career' && !phone) {
@@ -125,7 +126,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
         const a = document.activeElement;
         const focusIn = a?.closest('[data-site-header], [data-chrome-bar]') || (a?.closest('.bnav') && a.matches(':focus-visible'));
         if (!focusIn && root.dataset.chrome !== hiddenAs) {
-          root.dataset.chrome = hiddenAs;
+          setChrome(hiddenAs);
           lastToggle = performance.now();
         }
       } else if (dy < -16 && settled()) {
@@ -185,13 +186,18 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
           const isActive = activeTab === tab.value;
           return (
             <li key={tab.value} className={cn('shrink-0', IS_NFL && 'xl:flex-1 xl:flex xl:justify-center')}>
-              <button
+              <a
                 ref={(el) => (tabRefs.current[tab.value] = el)}
-                type="button"
-                onClick={() => onTabChange(tab.value)}
+                // a real link (middle-click and "open in new tab" work); a plain click switches in place as before
+                href={buildHash({ tab: tab.value })}
+                onClick={(e) => {
+                  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  onTabChange(tab.value);
+                }}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'relative h-11 px-3 sm:px-3.5 lg:px-2 xl:px-3.5 font-display text-[17px] lg:text-[15px] xl:text-[17px] font-bold uppercase tracking-wide whitespace-nowrap transition-colors',
+                  'relative inline-flex h-11 items-center px-3 sm:px-3.5 lg:px-2 xl:px-3.5 font-display text-[17px] lg:text-[15px] xl:text-[17px] font-bold uppercase tracking-wide whitespace-nowrap transition-colors',
                   // The underline grows out from the centre as a tab becomes active (transform only)
                   'after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-t after:transition-[transform,background-color] after:duration-[var(--dur-3)] after:ease-[var(--ease-spring)]',
                   isActive
@@ -200,7 +206,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
                 )}
               >
                 {tab.label}
-              </button>
+              </a>
             </li>
           );
         })}
@@ -233,7 +239,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
         <div className="flex items-center gap-3 sm:gap-4 lg:gap-5 min-[1440px]:gap-8 h-14 lg:h-16">
           <button
             type="button"
-            onClick={() => onTabChange('career')}
+            onClick={() => onTabChange(IS_NFL ? 'season' : 'career')}
             className="shrink-0 rounded-md"
             aria-label="Retro Vault home"
           >
@@ -268,9 +274,9 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
           {/* The Season lamp; on a desktop it is also the screensaver's button */}
           {board.season && (
             <>
-              <span className="lamp shrink-0 sm:hidden" aria-label={`Season ${board.season}`}>
+              <button type="button" onClick={() => onTabChange('season')} className="lamp shrink-0 sm:hidden" aria-label={`Season ${board.season}: open Season`}>
                 Season <b>{board.season}</b>
-              </span>
+              </button>
               <ScreensaverButton season={board.season} />
             </>
           )}

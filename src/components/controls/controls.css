@@ -20,7 +20,8 @@
 }
 .ctl-pill:hover { background: hsl(var(--gold) / 0.26); }
 .ctl-link { font-family: var(--font-display); font-weight: 700; font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; color: hsl(var(--gold)); padding: 6px 4px; }
-.ctl-sheet { border-radius: 18px 18px 0 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); max-height: 80vh; overflow-y: auto; }
+/* UX audit 2.8 / 2.10: dvh (the visible height, not the tallest one) after a vh fallback; the inset gets a 0px fallback */
+.ctl-sheet { border-radius: 18px 18px 0 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)); max-height: 80vh; max-height: 80dvh; overflow-y: auto; }
 .ctl-sheet__title, .ctl-pop__title { font-family: var(--font-display); font-weight: 800; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase; margin: 4px 0 10px; }
 .ctl-pop { width: min(340px, calc(100vw - 24px)); border-radius: 14px; }
 .ctl-pop__title { font-size: 16px; margin-top: 0; }

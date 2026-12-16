@@ -34,5 +34,5 @@ export const prefetchStatsSub = (sub: StatsSub | 'insights') => {
 
 /** Suspense fallback: the pixel football, holding the panel's height so the page doesn't jump (it shows after ~180 ms). */
 export const ViewLoading = ({ label, tall = true }: { label: string; tall?: boolean }) => (
-  <PixelLoader what={label} label="Loading" minHeight={tall ? '60vh' : '40vh'} className={tall ? 'justify-start pt-20' : 'justify-start pt-12'} />
+  <PixelLoader what={label} label="Loading" minHeight={tall ? '60dvh' : '40dvh'} className={tall ? 'justify-start pt-20' : 'justify-start pt-12'} />
 );

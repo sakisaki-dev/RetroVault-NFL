@@ -55,6 +55,8 @@ import { useDraftInfo } from '@/utils/draftInfo';
 import PixelLoader from '@/components/ui/PixelLoader';
 import { RetiredHangers, RetiredStrip } from './teams/RetiredBadge';
 import { displayName } from '@/utils/displayName';
+import { writeHashCard } from '@/utils/playerCardLink';
+import { overlayHistoryOn } from '@/utils/overlayHistory';
 import { CAREER_LABEL } from '@/config/ovr';
 
 // The collectible art (card faces, kits, autograph canvas) loads only when the Card designs tab is opened
@@ -157,6 +159,30 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
   const { numberFor, retiredInfo } = useJerseyNumbers(!!shownProp);
   const selected = shownProp ? jumpTo ?? shownProp : null;
   const { stage, late, finish } = useDeferredStage(!!selectedProp);
+  // the open card in the hash, once the overlay's own history entry is up (a phone), so the entry under it stays clean
+  const baseOv = useRef(0);
+  useEffect(() => {
+    if (open) baseOv.current = Number((window.history.state as { ov?: number } | null)?.ov) || 0;
+  }, [open]);
+  const cardHashKey = open && selected && !selected.isRealLegend ? `${selected.position}:${displayName(selected.name)}` : null;
+  useEffect(() => {
+    if (!cardHashKey) return;
+    let raf = 0;
+    let tries = 0;
+    const put = () => {
+      const ov = Number((window.history.state as { ov?: number } | null)?.ov) || 0;
+      if (overlayHistoryOn() && ov <= baseOv.current && tries++ < 40) {
+        raf = window.requestAnimationFrame(put);
+        return;
+      }
+      writeHashCard(cardHashKey);
+    };
+    put();
+    return () => {
+      window.cancelAnimationFrame(raf);
+      writeHashCard(null, cardHashKey);
+    };
+  }, [cardHashKey]);
 
   // Re-resolve from the league so the page reflects edits; keep a caller-provided team (e.g. local overrides).
   const player = useMemo(() => {

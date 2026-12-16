@@ -412,7 +412,9 @@
 @media (pointer: coarse), (max-width: 640px) {
   /* room for the swipe-to-close handle above the title, under the status bar */
   .tn-ui { padding-top: calc(max(10px, env(safe-area-inset-top, 0px)) + 20px); }
-  .tn-dlg .dlg-grab { top: env(safe-area-inset-top, 0px); }
+  /* (the dialog's swipe bar is pushed 28 px down by the padding dialog.tsx gives a phone sheet, which this full-screen
+     stage doesn't use: undo it, or the pill sat on the title row and under the shards chip) */
+  .tn-dlg .dlg-grab { top: calc(env(safe-area-inset-top, 0px) - 28px); }
 }
 @media (min-width: 640px) {
   .tn-ui { padding: 18px 24px 0; }

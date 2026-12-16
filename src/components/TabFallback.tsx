@@ -6,7 +6,7 @@ import PixelLoader from '@/components/ui/PixelLoader';
  * flashes it; the tab then cross-fades in (.rv-view-in).
  */
 const TabFallback = ({ label = 'Kickoff' }: { label?: string }) => (
-  <PixelLoader label={label} what="the page" minHeight="70vh" className="container justify-start pt-[18vh]" />
+  <PixelLoader label={label} what="the page" minHeight="70dvh" className="container justify-start pt-[18dvh]" />
 );
 
 export default TabFallback;

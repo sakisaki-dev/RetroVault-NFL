@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
-import { BarChart3, History, Trophy } from 'lucide-react';
+import { BarChart3, Flag, History, ListOrdered, Star, TrendingUp, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLeague } from '@/context/LeagueContext';
 import type { Player } from '@/types/player';
@@ -25,14 +25,25 @@ import ScoresBrowser from '@/components/season/ScoresBrowser';
 import { PowerAdvanced } from '@/components/teams/TeamAdvanced';
 import '@/components/season/season.css';
 import '@/components/stats/visual/statsArena.css';
-import { CrowdDivider, PixelChip, PixelIcon, PixelStepper, SectionHeader } from '@/components/arcade';
+import { CrowdDivider, PixelStepper, SectionHeader } from '@/components/arcade';
+import { PageTabBar, PageTabs, type PageTab } from '@/components/nav/PageTabs';
+import { useSwipeTabs } from '@/hooks/useSwipeTabs';
 import PixelLoader from '@/components/ui/PixelLoader';
 import { useTabRest } from '@/hooks/useDeferredStage';
 import { IS_NFL, seasonLabel } from '@/config/edition';
 import { displayName } from '@/utils/displayName';
-import { clearSeasonJump, peekSeasonJump } from '@/utils/seasonLink';
+import { SEASON_PANES, SEASON_PANE_EVENT, clearSeasonJump, goSeasonSection, hashPane, peekSeasonJump, writeHashPane, writeHashYear, type SeasonPane } from '@/utils/seasonLink';
 import { reducedMotion } from '@/utils/motion';
 import { seasonLead } from '@/utils/seasonLive';
+
+/** The NFL Season page's views (UX audit 4.6 A): one short page each, Scores first */
+const PANE_TABS: readonly PageTab<SeasonPane>[] = [
+  { value: 'scores', label: 'Scores', Icon: Flag },
+  { value: 'standings', label: 'Standings', short: 'Table', Icon: ListOrdered },
+  { value: 'leaders', label: 'Leaders', Icon: Star },
+  { value: 'playoffs', label: 'Playoffs', Icon: Trophy },
+  { value: 'power', label: 'Power', Icon: TrendingUp },
+];
 
 /**
  * The Season page. Its backbone is the design that lived on the Timeline as "Season games" (scoreboard, club splits,
@@ -107,6 +118,11 @@ const SeasonTab = () => {
   // a deep link, #season?y=2003
   const [picked, setPicked] = useState<string | null>(() => peekSeasonJump()?.year ?? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('y'));
   const wanted = picked && options.includes(picked) ? picked : options[0] ?? null;
+  // picking a year writes it into the hash in place, so a reload or a relaunch keeps it (UX audit 4.7)
+  const pickYear = useCallback((y: string) => {
+    setPicked(y);
+    writeHashYear(y, options[0] ?? null);
+  }, [options]);
   // the shown season's own file (NFL: one per season, loaded when picked)
   const fetched = useScheduleSeason(schedule, wanted);
 
@@ -118,7 +134,7 @@ const SeasonTab = () => {
     const j = peekSeasonJump();
     if (!j || !ready) return;
     const t = window.setTimeout(() => {
-      document.getElementById('season-standings')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+      goSeasonSection('season-standings', !reducedMotion());
       clearSeasonJump();
     }, 250);
     return () => window.clearTimeout(t);
@@ -129,8 +145,41 @@ const SeasonTab = () => {
   const stars = useSeasonStars(IS_NFL ? wanted : null);
   // the coming week's games show only on the live season, the one the odds file is about
   const nextUpOn = IS_NFL && !!odds && odds.status === 'live' && !!wanted && String(odds.season) === wanted.replace(/\D/g, '');
+  // the view (#season?v=standings): a link into a section (the tab's section menu, Next up, a division chip) switches it
+  const [pane, setPaneState] = useState<SeasonPane>(() => hashPane() ?? (peekSeasonJump() ? 'standings' : 'scores'));
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const swipeRef = useRef<HTMLDivElement | null>(null);
+  const setPane = useCallback((p: SeasonPane) => {
+    setPaneState(p);
+    writeHashPane(p);
+  }, []);
+  // a tab tap from further down the page lands at the top of the new view, under the bar
+  const pickPane = useCallback(
+    (p: SeasonPane) => {
+      setPane(p);
+      const bar = barRef.current;
+      if (!bar) return;
+      const top = bar.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(bar).top) || 0);
+      if (window.scrollY > top + 2) window.scrollTo({ top, behavior: 'auto' });
+    },
+    [setPane],
+  );
+  useEffect(() => {
+    const onPane = (e: Event) => {
+      const p = (e as CustomEvent<SeasonPane>).detail;
+      if (SEASON_PANES.includes(p)) setPane(p);
+    };
+    const onHash = () => {
+      const p = hashPane();
+      if (p) setPaneState(p);
+    };
+    window.addEventListener(SEASON_PANE_EVENT, onPane);
+    window.addEventListener('hashchange', onHash);
+    return () => (window.removeEventListener(SEASON_PANE_EVENT, onPane), window.removeEventListener('hashchange', onHash));
+  }, [setPane]);
+  useSwipeTabs({ ref: swipeRef, values: SEASON_PANES, value: pane, onChange: pickPane, enabled: IS_NFL });
   if (live === undefined || liveSched === undefined || !schedule) {
-    return <PixelLoader label="Season" what="the season" minHeight="60vh" className="container justify-start pt-[14vh]" />;
+    return <PixelLoader label="Season" what="the season" minHeight="60dvh" className="container justify-start pt-[14dvh]" />;
   }
 
   const shown = picked && options.includes(picked) ? picked : options[0] ?? null;
@@ -145,39 +194,93 @@ const SeasonTab = () => {
   const span = past.length ? `${past[past.length - 1].season}–${past[0].season}` : '';
 
   const live1 = (id: string) => id === liveId;
+  // the last week every game of has a result (UX audit 1.3: say what the page runs through)
+  const scoredWeeks = season?.weeks?.filter((x) => x.games.length > 0 && x.games.every((g) => g.awayScore !== undefined)).length ?? 0;
+  const thisWeekOn = !!season && !!odds && String(odds.season) === season.season && odds.status === 'live' && odds.picks.games.length > 0;
   return (
     <div className="season rv-load-in container mx-auto space-y-4 px-4 py-4 sm:py-6">
       <section aria-labelledby="season-heading" className="sx-sec">
         <SectionHeader
+          className={IS_NFL ? 'sx-titlerow' : undefined}
           club={seasonLead(season)}
-          kicker={isLive ? 'Live from the save' : 'Season'}
+          kicker={IS_NFL && season && !season.superBowl ? (scoredWeeks ? `In progress · after week ${scoredWeeks}` : 'In progress') : isLive ? 'Live from the save' : 'Season'}
           title={<span id="season-heading">Season {shown ?? ''}</span>}
           right={
             <div className="flex flex-wrap items-center gap-2">
               {IS_NFL && <NextUpLamp odds={odds} show={nextUpOn} />}
-              {IS_NFL && (
-                <PixelChip onClick={() => document.getElementById('scores')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })} icon={<PixelIcon name="ball" size={16} color="#a8642a" />}>
-                  Find a game
-                </PixelChip>
-              )}
               {options.length > 1 && (
                 <PixelStepper
                   label="Season"
                   value={Number(shown)}
                   values={options.map(Number)}
                   format={(v) => (live1(String(v)) ? `${v} LIVE` : String(v))}
-                  onChange={(v) => setPicked(String(v))}
+                  onChange={(v) => pickYear(String(v))}
                 />
               )}
             </div>
           }
         />
-        {IS_NFL && (
-          <p className="sx-note">One season at a time <InfoTip>Switch the year above to see that season's standings, power ladder, awards and every game. Each franchise's history lives on Teams.</InfoTip></p>
-        )}
-
         {loadingSeason ? (
-          <PixelLoader label="Season" what={`the ${shown} season`} minHeight="40vh" className="justify-start pt-[8vh]" />
+          <PixelLoader label="Season" what={`the ${shown} season`} minHeight="40dvh" className="justify-start pt-[8dvh]" />
+        ) : season && IS_NFL ? (
+          <>
+            <NextUpStrip odds={odds} show={nextUpOn && String(odds?.season) === season.season} />
+            <PageTabBar barRef={barRef} className="sx-panebar">
+              <PageTabs<SeasonPane> label="Season views" value={pane} onChange={pickPane} tabs={PANE_TABS} />
+            </PageTabBar>
+            <div ref={swipeRef} key={pane} className="sx-pane space-y-4 rv-view-in">
+              {pane === 'scores' && (
+                <>
+                  {thisWeekOn ? <ThisWeek odds={odds!} /> : <SeasonJumbo season={season} live={isLive || !season.superBowl} />}
+                  {rest && (
+                    <>
+                      {!isLive && (
+                        <div className="sx-block">
+                          <HighlightReel season={season} stars={stars} />
+                        </div>
+                      )}
+                      <ScoresBrowser />
+                      <CrowdDivider />
+                      <AroundTheLeague season={season} stars={stars} />
+                    </>
+                  )}
+                </>
+              )}
+              {pane === 'standings' && (
+                <>
+                  <SeasonClubWall season={season} live={isLive} upcoming={upcoming && String(upcoming.season) === season.season ? upcoming.games : undefined} />
+                  <FullTable season={season} />
+                </>
+              )}
+              {pane === 'leaders' && (
+                <>
+                  <SeasonLeaders season={Number(season.season)} inProgress={!season.superBowl} />
+                  {isLive && <LiveSections.Players s={live!} lookup={lookup} />}
+                  {!isLive && live && shown === seasonLabel(live.season) && <LiveSections.Players s={live} lookup={lookup} final />}
+                  {season.league && (
+                    <div className="sx-block">
+                      <SectionTitle kicker="League scoring" club={season.superBowl?.winner}>{season.season} by the numbers</SectionTitle>
+                      <NumbersStrip season={season} />
+                      <WeeklyChart season={season} />
+                    </div>
+                  )}
+                  {isLive ? <LiveSections.Injuries s={live!} /> : <NflInjuryReport lookup={lookup} season={Number(season.season)} />}
+                </>
+              )}
+              {pane === 'playoffs' && (
+                <>
+                  {odds && String(odds.season) === season.season && !season.superBowl && !season.playoffs?.length && <PlayoffRace odds={odds} />}
+                  <PlayoffBracket season={season} />
+                </>
+              )}
+              {pane === 'power' && (
+                <>
+                  <PowerLadder season={season} />
+                  <PowerAdvanced season={season} />
+                </>
+              )}
+            </div>
+          </>
         ) : season ? (
           <>
             {IS_NFL && <SeasonJumbo season={season} live={isLive || !season.superBowl} />}
@@ -226,11 +329,10 @@ const SeasonTab = () => {
             )}
           </>
         ) : (
-          <NoScores season={shown ?? 'This season'} available={options} onSeason={setPicked} />
+          <NoScores season={shown ?? 'This season'} available={options} onSeason={pickYear} />
         )}
       </section>
 
-      {IS_NFL && rest && <><CrowdDivider /><ScoresBrowser /></>}
 
       {!IS_NFL && rest && (schedule.records.length > 0 || Object.keys(schedule.headToHead).length > 0 || !!live?.coachHistory?.length) && (
         <section aria-labelledby="alltime-heading" className="space-y-4 rounded-xl border border-border/40 bg-card p-3 sm:p-4">

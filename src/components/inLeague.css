@@ -51,6 +51,11 @@
     animation-iteration-count: 5;
   }
 }
+/* UX audit 3.8: the small dot in list and search rows pings three times, then rests (dozens of rows pinging for good
+   kept the frame loop busy). The bigger label tag on the Deep Dive keeps its loop (paused when off-screen). */
+.inl:not(.inl--label) i::after {
+  animation-iteration-count: 3;
+}
 @media (prefers-reduced-motion: reduce) {
   .inl i::after {
     animation: none;

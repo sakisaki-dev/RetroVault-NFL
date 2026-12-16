@@ -13,7 +13,7 @@ import type { Turf } from '@/components/teamlab/fieldArt';
 import { cn } from '@/lib/utils';
 import { fantasySpot } from '@/utils/nflLab';
 import { bannerTeamOf } from '@/utils/playerExtras';
-import { fantasyFrom, useFantasyRaw } from '@/utils/fantasy';
+import { fantasyFrom, slotOf, useFantasyRaw } from '@/utils/fantasy';
 import { canDraft, DRAFT_ROUNDS, F_SLOTS, fFilled, onClock, projectWeek, salaryOf, teamPicks, type Cand } from '@/utils/nflFantasy';
 import { findNFLTeam } from '@/utils/nflTeams';
 import type { InjuryCode } from '@/utils/injuries';
@@ -111,7 +111,7 @@ const LineupPage = ({ hub, prefs, setPrefs, turf }: { hub: FantasyHub; prefs: Pr
                       <span className="fh-slot__fig">{prof ? <PlayerHit pkey={k}><Sprite player={prof.player} club={findNFLTeam(club)?.name} /></PlayerHit> : <TeamLogo team={dst} size={34} decorative backed />}</span>
                       <span className="fh-slot__who">
                         {prof ? <NameStrip pkey={k} name={nameOf(k)} club={club} extra={injured.get(k) ? <InjMini code={injured.get(k)!} /> : undefined} /> : <b className="fh-slot__dst">{nameOf(k)}</b>}
-                        {f && <span className="fh-slot__opp"><OppInline f={f} /></span>}
+                        {f && <span className="fh-slot__opp"><OppInline f={f} week={week} /></span>}
                       </span>
                       <span className="fh-slot__n"><b>{f1(proj(k))}</b><i>{capMode && lab ? `$${salaryOf(lab, k)}` : 'proj'}</i></span>
                       {capMode && (
@@ -173,8 +173,8 @@ const LineupPage = ({ hub, prefs, setPrefs, turf }: { hub: FantasyHub; prefs: Pr
   );
 };
 
-const OppInline = ({ f }: { f: NonNullable<ReturnType<typeof fantasyFrom>> }) => {
-  const s = f.next[0];
+const OppInline = ({ f, week }: { f: NonNullable<ReturnType<typeof fantasyFrom>>; week: number }) => {
+  const s = slotOf(f, week || undefined);
   if (!s) return null;
   const t = s.opp ? teamOf(s.opp) : null;
   return (

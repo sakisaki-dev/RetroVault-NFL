@@ -65,7 +65,7 @@
 .lv-muted { color: hsl(var(--muted-foreground)); font-size: 13px; }
 .lv-field { position: relative; height: clamp(200px, 32vw, 380px); border-radius: 18px; overflow: hidden; background: repeating-linear-gradient(90deg, var(--lv-turf) 0 calc(100% / 12), var(--lv-turf2) calc(100% / 12) calc(100% / 6)); border: 4px solid #1b3d22; box-shadow: inset 0 0 50px rgb(0 0 0 / .35); }
 /* zoom (useFieldZoom.ts): the frame clips, the field inside scales as one picture from its top-left corner */
-.lv-zoom { position: relative; overflow: hidden; border-radius: 18px; touch-action: pan-y; transition: height .25s var(--lv-ease, ease); -webkit-user-select: none; user-select: none; }
+.lv-zoom { position: relative; overflow: hidden; border-radius: 18px; touch-action: pan-y; background: var(--lv-turf, transparent); -webkit-user-select: none; user-select: none; }
 .lv-zoom.is-zoomed { touch-action: none; cursor: grab; }
 .lv-zoom.is-busy { transition: none; cursor: grabbing; }
 .lv-zoom > .lv-field { transform-origin: 0 0; transition: transform .25s var(--lv-ease, ease); }

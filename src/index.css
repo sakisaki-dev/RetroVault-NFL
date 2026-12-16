@@ -107,16 +107,17 @@
      * Reveal/stag in src/components/motion/Reveal.tsx): one duration, one distance, one stagger step. The variants are
      * multiples (--mo-dur-quick fades, --mo-dur-run sprites running in, --mo-dur-grow bars).
      */
-    --mo-dur: 460ms;
-    --mo-dur-quick: 320ms;
-    --mo-dur-run: 560ms;
-    --mo-dur-grow: 640ms;
+    /* UX audit 3.1: retuned so a page's content is readable within ~0.4 s of the tap (it cascaded for 1.4-1.8 s) */
+    --mo-dur: 240ms;
+    --mo-dur-quick: 200ms;
+    --mo-dur-run: 320ms;
+    --mo-dur-grow: 400ms;
     --mo-rise: 14px;
     --mo-run: 34px;
-    --mo-gap: 55ms;
-    --mo-gap-max: 650ms;
+    --mo-gap: 30ms;
+    --mo-gap-max: 210ms;
     /* Hover and press tokens (src/styles/interact.css): a lift on a pointer, a press everywhere */
-    --hv-dur: 320ms;
+    --hv-dur: 160ms;
     --hv-lift: -2px;
     --hv-press: 0.98;
     /* How far views and list items rise as they appear */
@@ -166,7 +167,20 @@
     @apply border-border;
   }
 
+  /* UX audit 2.5: a long press on a control or sprite must not raise iOS's callout / selection loupe; body text stays
+     selectable (user-select is switched off on buttons only) */
+  button, [role='button'], img {
+    -webkit-touch-callout: none;
+  }
+  button, [role='button'] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
   html {
+    /* the boot style in index.html paints html a lighter #111627 for the vault door; once the app is in, the bounce
+       above and below the page shows the app's own background (UX audit 1.7) */
+    background: hsl(var(--background));
     -webkit-text-size-adjust: 100%;
     /* Every control draws its own press state (src/utils/motion.ts), so no grey iOS flash */
     -webkit-tap-highlight-color: transparent;
@@ -251,9 +265,12 @@
     *,
     *::before,
     *::after {
-      animation-duration: 0.01ms !important;
+      /* UX audit 3.7: a gentle 120 ms fade rather than an instant cut (the tuned reduced-motion tokens apply) */
+      animation-duration: 120ms !important;
       animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
+      transition-duration: 120ms !important;
+      animation-delay: 0ms !important;
+      transition-delay: 0ms !important;
       scroll-behavior: auto !important;
     }
   }
@@ -897,19 +914,24 @@ details[open] > :not(summary) {
   }
 }
 
+/* UX audit 3.10: dialogs, sheets and popovers land on the drawer curve (no overshoot on the desktop spring) and leave on it
+   too (the old ease-in exit started slow, which read as a stall). Phones already used this curve for entrances. */
 /* Dialogs (ui/dialog.tsx, alert-dialog.tsx): spring-feel rise on open, a quicker fade-and-drop on close */
 .dlg-overlay[data-state='open'] {
   animation: rv-fade-in var(--dur-open) var(--ease-out);
 }
+.dlg-overlay--from-search[data-state='open'] {
+  animation: none; /* UX audit 3.13: opened from the search sheet, whose backdrop is already dark */
+}
 .dlg-overlay[data-state='closed'] {
   /* No `from`: a backdrop already faded by a swipe continues from where it is */
-  animation: rv-fade-out var(--dur-close) var(--ease-close) forwards;
+  animation: rv-fade-out var(--dur-close) var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)) forwards;
 }
 .dlg-anim[data-state='open'] {
-  animation: rv-dlg-in var(--dur-open) var(--ease-spring);
+  animation: rv-dlg-in var(--dur-open) var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
 }
 .dlg-anim[data-state='closed'] {
-  animation: rv-dlg-out var(--dur-close) var(--ease-close) forwards;
+  animation: rv-dlg-out var(--dur-close) var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)) forwards;
 }
 @keyframes rv-dlg-in {
   from {
@@ -928,15 +950,15 @@ details[open] > :not(summary) {
 /* Phones: the dialog glides up while the backdrop fades on the same clock and curve, and glides back down to close */
 @media (pointer: coarse), (max-width: 640px) {
   .dlg-overlay[data-state='open'] {
-    animation-timing-function: var(--ease-spring);
+    animation-timing-function: var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
   }
 }
 @media (max-width: 640px) {
   .dlg-anim[data-state='open'] {
-    animation: rv-dlg-in-phone var(--dur-open) var(--ease-spring);
+    animation: rv-dlg-in-phone var(--dur-open) var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
   }
   .dlg-anim[data-state='closed'] {
-    animation: rv-dlg-out-phone var(--dur-close) var(--ease-close) forwards;
+    animation: rv-dlg-out-phone var(--dur-close) var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)) forwards;
   }
 }
 @keyframes rv-dlg-in-phone {
@@ -982,10 +1004,10 @@ details[open] > :not(summary) {
     align-items: end;
   }
   html .dlg--psheet.dlg-anim[data-state='open'] {
-    animation: rv-psheet-in var(--dur-sheet-open) var(--ease-spring);
+    animation: rv-psheet-in var(--dur-sheet-open) var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
   }
   html .dlg--psheet.dlg-anim[data-state='closed']:not([data-swiped]) {
-    animation: rv-psheet-out var(--dur-sheet-close) var(--ease-close) forwards;
+    animation: rv-psheet-out var(--dur-sheet-close) var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)) forwards;
   }
 }
 @keyframes rv-psheet-in {
@@ -1008,10 +1030,10 @@ details[open] > :not(summary) {
 }
 /* Sheets slide in from their edge */
 .sheet-anim[data-state='open'] {
-  animation: rv-sheet-in-b var(--dur-sheet-open) var(--ease-spring);
+  animation: rv-sheet-in-b var(--dur-sheet-open) var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
 }
 .sheet-anim[data-state='closed'] {
-  animation: rv-sheet-out-b var(--dur-sheet-close) var(--ease-close) forwards;
+  animation: rv-sheet-out-b var(--dur-sheet-close) var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)) forwards;
 }
 /* One literal keyframe pair per edge (a var() in a keyframe keeps iOS from running it on the GPU) */
 .sheet-anim--top[data-state='open'] { animation-name: rv-sheet-in-t; }
@@ -1051,7 +1073,7 @@ details[open] > :not(summary) {
   transform-origin: var(--radix-popover-content-transform-origin, var(--radix-select-content-transform-origin, var(--radix-tooltip-content-transform-origin, 50% 0)));
 }
 .pop-anim[data-state='closed'] {
-  animation: rv-pop-out var(--dur-1) var(--ease-exit) forwards;
+  animation: rv-pop-out var(--dur-1) var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)) forwards;
   transform-origin: var(--radix-popover-content-transform-origin, var(--radix-select-content-transform-origin, var(--radix-tooltip-content-transform-origin, 50% 0)));
 }
 @keyframes rv-pop-in {
@@ -1099,14 +1121,15 @@ details[open] > :not(summary) {
      away (owner: "it doesn't hide and … clicks what's underneath it"). A composited transform moves both together. */
   transform: translate3d(0, 0, 0);
   will-change: transform;
-  transition: transform var(--dur-3) var(--ease-out);
+  /* UX audit 3.15: the dock tucks and returns on every scroll flip, so it is short (240 ms, was 360 on phones) */
+  transition: transform 240ms var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
 }
 /* The bar tucks away while scrolling down and returns on any scroll up (Header.tsx sets html[data-chrome]: 'hidden' on
    the Stats tab, where the header goes too, 'down' elsewhere). Never mid-gesture. While it is tucked it takes no
    touches; a tap on the reveal strip at the bottom edge (.bnav-reveal) brings it back. */
 html[data-chrome] .bnav:not([data-gesture]) {
   transform: translate3d(0, calc(100% + 2px), 0);
-  transition-timing-function: var(--ease-close);
+  transition-timing-function: var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
   pointer-events: none;
 }
 .bnav-reveal {
@@ -1133,9 +1156,8 @@ html[data-chrome] .bnav-reveal {
   margin: 0 0 8px;
   padding: 0 16px;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(17, 22, 40, 0.9), rgba(6, 9, 18, 0.94));
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  backdrop-filter: blur(16px) saturate(150%);
+  /* Solid fill, no blur (UX audit 2.3): a backdrop blur over scrolling content re-renders it every frame */
+  background: linear-gradient(180deg, #161c33, #080b16);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
     inset 0 0 0 1px rgba(255, 255, 255, 0.1),
@@ -1164,11 +1186,9 @@ html[data-chrome] .bnav-reveal {
   pointer-events: auto;
   padding: 0 4px;
   border-radius: 38px;
-  /* Liquid glass, night tint (owner: "a little more dark opaque to keep on theme"): mostly navy, a light blur of the
-     page behind, a bright top edge. Performance mode drops the blur for a solid fill (perf.css below). */
-  background: linear-gradient(180deg, rgba(17, 22, 40, 0.9), rgba(6, 9, 18, 0.94));
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  backdrop-filter: blur(16px) saturate(150%);
+  /* Night tint (owner: "a little more dark opaque to keep on theme"): navy with a bright top edge. A solid fill, no
+     backdrop blur (UX audit 2.3): the fill was ~90% opaque already and the blur cost frames on every scroll. */
+  background: linear-gradient(180deg, #161c33, #080b16);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     inset 0 0 0 1px rgba(255, 255, 255, 0.1),
@@ -1197,8 +1217,9 @@ html[data-chrome] .bnav-reveal {
     inset 0 1px 0 color-mix(in srgb, var(--ac) 45%, rgba(255, 235, 180, 0.35)),
     inset 0 0 0 1px rgba(241, 195, 92, 0.5);
   transform: translate3d(calc(var(--ai, 0) * 100%), 0, 0);
+  /* UX audit 3.15: 260 ms (was 360 on phones), no overshoot on a frequent tap */
   transition:
-    transform var(--dur-3) var(--ease-spring),
+    transform 260ms var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)),
     background-color 200ms linear;
   pointer-events: none;
 }
@@ -1244,10 +1265,10 @@ html[data-chrome] .bnav-reveal {
 /* The glide runs on the few fixed things that read it, never on :root: an inherited custom property transitioning on
    the root restyled the whole page every frame while the bar tucked away mid-scroll (iOS dropped frames all through it) */
 [data-sonner-toaster],
-.pts-hint,
 .a2hs,
 .arcade .ou2-slip {
-  transition: --bnav-dock var(--dur-3) var(--ease-out);
+  /* same clock as the dock's tuck (UX audit 3.15) */
+  transition: --bnav-dock 240ms var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
 }
 html[data-chrome] {
   --bnav-dock: 0px;
@@ -1354,16 +1375,15 @@ html[data-chrome] {
   z-index: 49;
   padding: 10px 8px 8px;
   border-radius: 28px;
-  background: linear-gradient(180deg, rgba(17, 22, 40, 0.92), rgba(6, 9, 18, 0.95));
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  backdrop-filter: blur(18px) saturate(150%);
+  background: linear-gradient(180deg, #161c33, #080b16); /* solid, no backdrop blur: UX audit 2.3 */
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     inset 0 0 0 1px rgba(255, 255, 255, 0.1),
     0 18px 40px #000c,
     0 0 30px color-mix(in srgb, var(--mc) 8%, transparent);
   transform-origin: var(--bn-caret) calc(100% + 12px);
-  animation: rv-bnav-pop var(--dur-2) var(--ease-spring) both;
+  /* no overshoot on the dock menu (UX audit 3.10) */
+  animation: rv-bnav-pop var(--dur-2) var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)) both;
   pointer-events: none;
   -webkit-user-select: none;
   user-select: none;
@@ -1563,10 +1583,13 @@ html[data-chrome] {
    when they are stuck (and nothing moves when they aren't). */
 .chrome-hide,
 .chrome-hide-bar {
-  transition: transform var(--dur-3, 220ms) ease;
+  /* UX audit 3.4: 220 ms drawer curve, the same clock as the followers' slide (src/utils/chromeFollow.ts) */
+  transition: transform 220ms var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
 }
+/* UX audit 3.4: no `top` transition any more (layout). A follower's `top` changes at once and chromeFollow.ts slides it
+   from its old painted place with a transform. */
 .chrome-follow {
-  transition: top var(--dur-3, 220ms) ease;
+  transition: none;
 }
 html[data-chrome='hidden'] .chrome-hide {
   transform: translateY(-100%);
@@ -1760,18 +1783,11 @@ body::before {
 /* the player's own row rides the bottom of the list until the scroll reaches his place, then the top once past it */
 .rbk-list > li.rbk-pin { content-visibility: visible; position: sticky; top: 0; bottom: 0; z-index: 1; background: hsl(var(--night, var(--background))); box-shadow: 0 0 12px 2px hsl(0 0% 0% / 0.55); border-radius: 6px; }
 
-/* Phones and touch screens: no backdrop blur on the bar, its search pill, its menus or the dialog close button. Each
-   blur re-renders the page behind it on every scroll and animation frame, the main source of choppy motion on iOS
-   (owner, 2026-12-05: "animations across the board on the phone version are really choppy"). The fills were already
-   ~90% navy, so the look barely changes. */
+/* Phones and touch screens: no backdrop blur on the dialog close button. Each blur re-renders the page behind it on
+   every scroll and animation frame, the main source of choppy motion on iOS (owner, 2026-12-05: "animations across
+   the board on the phone version are really choppy"). The bar, its search pill and its menus are solid everywhere now
+   (UX audit 2.3, see .bnav__dock). */
 @media (pointer: coarse), (max-width: 640px) {
-  .bnav__dock,
-  .bnav__search,
-  .bnav-pop {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: linear-gradient(180deg, #161c33, #080b16);
-  }
   .dlg-x {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
@@ -1816,10 +1832,12 @@ body::before {
 }
 .pts-hint {
   position: fixed;
-  /* Above the bottom bar, so it never covers a sticky sub-nav */
-  bottom: calc(var(--bnav-dock, 0px) + 12px);
+  /* At the top, where the pull pill itself appears (UX audit 1.6): it points at the gesture and covers only the
+     header, never the page */
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
   left: 50%;
-  z-index: 44;
+  z-index: 52;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1838,6 +1856,94 @@ body::before {
 @keyframes rv-pts-hint {
   from {
     opacity: 0;
-    translate: -50% 16px;
+    translate: -50% -16px;
   }
+}
+
+/* The dock and the search button side by side (owner: "a more boxy dock like the ones in the mockups with the search bar
+   in the bottom right"): squarer corners, search as its own tile on the right, in thumb reach */
+.bnav__row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.bnav__row > .bnav__dock {
+  flex: 1;
+  min-width: 0;
+  border-radius: 22px;
+}
+.bnav__row .bnav__pill {
+  border-radius: 16px;
+}
+.bnav__row > .bnav__search {
+  flex: none;
+  width: 62px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  border-radius: 22px;
+  color: hsl(var(--gold));
+}
+.bnav__row > .bnav__search .bnav__label {
+  color: hsl(var(--gold));
+}
+
+/* the mockup's dock (owner: "i love the dock design in the mockups … with the little yellow indicator bubbles matching
+   the more boxy outline"): a flat navy box with a hairline rim; the current tab's indicator is a rounded box of warm
+   gold glow with a gold edge, matching the outline's corners */
+.bnav__row > .bnav__dock,
+.bnav__row > .bnav__search {
+  background: #141b33;
+  box-shadow:
+    inset 0 0 0 1px #2a3558,
+    0 -4px 20px rgba(0, 0, 0, 0.4);
+}
+.bnav__row > .bnav__dock {
+  border-radius: 24px;
+}
+.bnav__row > .bnav__search {
+  border-radius: 22px;
+}
+.bnav__row .bnav__pill {
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 45%, #5a4a2e, #2c2618 70%);
+  box-shadow: inset 0 0 0 1px rgba(179, 138, 42, 0.6);
+}
+.bnav__row .bnav__item[data-on='true'] .bnav__label {
+  color: #ffd88a;
+}
+.bnav__row > .bnav__search .bnav__label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 0;
+}
+/* More's tag: the More page that is open (UX audit 4.5 B) */
+.bnav__tag {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 2;
+  max-width: calc(100% + 6px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: hsl(var(--gold));
+  color: #1a1200;
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: none;
 }

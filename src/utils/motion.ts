@@ -120,6 +120,7 @@ export const installPressFeedback = () => {
   let el: HTMLElement | null = null;
   let x = 0;
   let y = 0;
+  let touch = false;
 
   const release = (animate: boolean) => {
     const n = el;
@@ -128,7 +129,8 @@ export const installPressFeedback = () => {
     delete n.dataset.pressed;
     if (!animate || reducedMotion() || typeof n.animate !== 'function') return;
     // From the pressed look back to rest (the base style), smoothly
-    const filter = n.classList.contains('fut__card') ? [] : [{ filter: 'brightness(1.12)' }, { filter: 'none' }];
+    // UX audit 3.5: no filter on touch (the press look has none there, so the release animated a property that never changed)
+    const filter = touch || n.classList.contains('fut__card') ? [] : [{ filter: 'brightness(1.12)' }, { filter: 'none' }];
     n.animate(
       filter.length
         ? [
@@ -149,7 +151,10 @@ export const installPressFeedback = () => {
     if (!n || n.matches(':disabled, [aria-disabled="true"]')) return;
     const r = n.getBoundingClientRect();
     if (r.width * r.height > window.innerWidth * window.innerHeight * 0.45) return;
+    // UX audit 3.5: inside the styled areas a mouse press is the CSS :active (interact.css); JS handles touch and pen
+    if (e.pointerType === 'mouse' && n.closest('.rv-stats, .rv-ix')) return;
     release(false);
+    touch = e.pointerType !== 'mouse';
     el = n;
     x = e.clientX;
     y = e.clientY;

@@ -129,7 +129,7 @@ export const SeasonLeaders = ({ season, inProgress }: { season: number; inProgre
   return (
     <div id="season-leaders" className="sx-block sl">
       <SectionTitle kicker={inProgress ? 'The season so far' : 'Final standings'} club={lead ? clubOf(lead) : null}>
-        Leaders and awards
+        {wins.length ? 'Leaders and awards' : 'Leaders'}
       </SectionTitle>
       {wins.length > 0 ? (
         <PodiumStage team={wins[0].w.team ? clubOf(wins[0].w.team) : ''}>
@@ -139,9 +139,7 @@ export const SeasonLeaders = ({ season, inProgress }: { season: number; inProgre
             ))}
           </Reveal>
         </PodiumStage>
-      ) : (
-        <p className="sx-note">Awards are announced after the Super Bowl.</p>
-      )}
+      ) : null /* no awards yet: nothing to show (owner, UX audit 1.13: hide empty panels) */}
       <div className="sl-tabs">
         <ArcadeToggle label="Stat group" size="sm" value={group} onChange={(v) => setGroup(v as typeof group)} options={GROUPS.map((g) => ({ value: g.id, label: g.label }))} />
         <span className="sx-note">Regular season{inProgress ? ' so far' : ''}<InfoTip>The pill is a player&rsquo;s black ink: seasons he led the league in a headline stat.</InfoTip></span>

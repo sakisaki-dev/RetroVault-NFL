@@ -17,16 +17,22 @@ const DialogClose = DialogPrimitive.Close;
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Overlay
-    ref={ref}
-    className={cn(
-      "dlg-overlay fixed inset-0 z-50 bg-black/80",
-      className,
-    )}
-    {...props}
-  />
-));
+>(({ className, ...props }, ref) => {
+  // UX audit 3.13: a dialog that mounts while the phone search sheet is still open or closing (a result was tapped)
+  // opens over a backdrop that is already dark, so its own fade-in is skipped (index.css, .dlg-overlay--from-search)
+  const fromSearch = React.useRef(typeof document !== "undefined" && document.documentElement.dataset.searchOpen !== undefined).current;
+  return (
+    <DialogPrimitive.Overlay
+      ref={ref}
+      className={cn(
+        "dlg-overlay fixed inset-0 z-50 bg-black/80",
+        fromSearch && "dlg-overlay--from-search",
+        className,
+      )}
+      {...props}
+    />
+  );
+});
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 interface DialogContentProps extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {

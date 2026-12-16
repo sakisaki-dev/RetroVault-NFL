@@ -74,7 +74,7 @@ const ClockPage = ({ players, onSelect }: { players: Player[]; onSelect: (p: Pla
 
   if (state === undefined) {
     return (
-      <PixelLoader label="Clock" what="the clock" minHeight="50vh" className="container justify-start pt-16" />
+      <PixelLoader label="Clock" what="the clock" minHeight="50dvh" className="container justify-start pt-16" />
     );
   }
   if (!state) {

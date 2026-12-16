@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { GamePlayer } from '@/config/ovr';
 import { bodyFor } from '@/config/bodyTypes';
-import { SPRITE_BASELINE, nflSpriteFor, realNumberOf, useGameSprites, type SpriteAction } from '@/utils/gameSprites';
+import { SPRITE_BASELINE, helmetSrcFor, nflSpriteFor, realNumberOf, useGameSprites, type SpriteAction } from '@/utils/gameSprites';
 import type { Uniform } from '../art/sprite/uniforms';
 import { displayName } from '@/utils/displayName';
 
@@ -29,6 +29,8 @@ interface Job {
   silhouette?: string;
   number?: number;
   numberClub?: string;
+  /** a helmeted silhouette's helmet (gameSprites.ts helmetSrcFor) */
+  helmet?: string;
 }
 
 const cache = new Map<string, Promise<string | null>>();
@@ -38,7 +40,7 @@ const run = (job: Job): Promise<string | null> => {
     p = (async () => {
       const painted = job.uniform ? await import('@/utils/toppsPortrait').then((m) => m.paintUniform(job.src, job.uniform!)) : job.src;
       const m = await import('@/utils/gameKitPaint');
-      return m.processSprite(painted, { paint: job.paint, rows: job.rows, cols: job.cols, cx: job.cx, foot: job.foot, silhouette: job.silhouette, number: job.number, numberClub: job.numberClub });
+      return m.processSprite(painted, { paint: job.paint, rows: job.rows, cols: job.cols, cx: job.cx, foot: job.foot, silhouette: job.silhouette, number: job.number, numberClub: job.numberClub, helmet: job.helmet });
     })().catch(() => null);
     cache.set(job.key, p);
     if (cache.size > 60) cache.delete(cache.keys().next().value!);
@@ -62,7 +64,7 @@ export const useKitFigure = (player: GamePlayer, uniform: Uniform | null, action
     const body = bodyFor(key, looks?.[player.name]);
     const paintKit = !home && pick.kit === 'neutral';
     return {
-      key: `${pick.src}|${home ? pick.paint ?? '' : uniform.id + JSON.stringify(uniform.jersey + uniform.pants + uniform.trim)}|${body.rows},${body.cols}|${pick.silhouette ?? ''}`,
+      key: `${pick.src}|${home ? pick.paint ?? '' : uniform.id + JSON.stringify(uniform.jersey + uniform.pants + uniform.trim)}|${body.rows},${body.cols}|${pick.silhouette ?? ''}|${pick.helmet ?? ''}`,
       src: pick.src,
       uniform: paintKit ? uniform : undefined,
       paint: home ? pick.paint : undefined,
@@ -73,6 +75,7 @@ export const useKitFigure = (player: GamePlayer, uniform: Uniform | null, action
       silhouette: pick.silhouette,
       number: home && pick.numberClub ? realNumberOf(key) : undefined,
       numberClub: home ? pick.numberClub : undefined,
+      helmet: helmetSrcFor(sprites?.regular, pick.helmet),
     };
   }, [sprites, player.position, player.name, player.team, player.spriteSkin, player.isRealLegend, uniform, action]);
   const [out, setOut] = useState<{ key: string; url: string | null } | null>(null);

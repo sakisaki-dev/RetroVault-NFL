@@ -34,8 +34,21 @@
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-:is(.rv-stats, .rv-ix) :where(button, a[href], [role='button'], [role='tab'], summary):not(:disabled, [aria-disabled='true'], .club-strip, td, th):active {
-  scale: var(--ix-press);
+/* UX audit 3.5: on touch the press is the JS data-pressed one (utils/motion.ts), so :active scales only for a mouse;
+   both on one tap ran two press animations on the same button */
+@media (hover: hover) and (pointer: fine) {
+  :is(.rv-stats, .rv-ix) :where(button, a[href], [role='button'], [role='tab'], summary):not(:disabled, [aria-disabled='true'], .club-strip, td, th):active {
+    scale: var(--ix-press);
+  }
+}
+
+/* UX audit 2.4: the Season stepper arrows sit outside .rv-stats / .rv-ix, so they gave no press feedback at all; same
+   press as the rule above (the trade desk's dk-link has its own press in desk.css) */
+:where(.ax-stepper__btn):not(:disabled, [aria-disabled='true']) {
+  transition: scale 90ms var(--ease-out);
+}
+:where(.ax-stepper__btn):not(:disabled, [aria-disabled='true']):active {
+  scale: var(--ix-press, var(--hv-press, 0.96));
 }
 
 /* ---- keyboard: one gold ring ---- */
@@ -71,7 +84,8 @@
   }
 }
 :is(.rv-stats, .rv-ix) :is(.cs-fig__sprite, .cw-fig, .ix-hop) {
-  transition: translate 220ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  /* the hop settles with no overshoot (UX audit 3.10) */
+  transition: translate 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* the Teams hero figures: they lift with their name plate, no box around them */
@@ -97,8 +111,10 @@
     filter: brightness(1.08) saturate(1.05);
   }
 }
-:is(.rv-stats, .rv-ix) :is(button, a).club-strip:active {
-  scale: var(--ix-press);
+@media (hover: hover) and (pointer: fine) {
+  :is(.rv-stats, .rv-ix) :is(button, a).club-strip:active {
+    scale: var(--ix-press);
+  }
 }
 :is(.rv-stats, .rv-ix) :is(button, a).club-strip {
   transition: transform var(--dur-1, 120ms) var(--ease-out), filter var(--dur-1, 120ms) var(--ease-out), scale var(--dur-1, 120ms) var(--ease-out);

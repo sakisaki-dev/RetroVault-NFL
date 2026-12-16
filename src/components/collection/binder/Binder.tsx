@@ -88,6 +88,8 @@ interface BinderProps {
   onSwipe: () => void;
   swipeCount: number;
   onSellDupes: () => void;
+  /** False until a spare copy exists, so the button never opens an empty sale */
+  canSellDupes: boolean;
 }
 
 const Binder = ({
@@ -109,6 +111,7 @@ const Binder = ({
   onSwipe,
   swipeCount,
   onSellDupes,
+  canSellDupes,
 }: BinderProps) => {
   const f = filters;
   const set = useCallback((patch: Partial<BinderFilterState>) => setFilters({ ...f, ...patch }), [f, setFilters]);
@@ -312,6 +315,7 @@ const Binder = ({
             placeholder={f.mine ? 'Find a card' : 'Find a player'}
             aria-label="Find a player"
             enterKeyHint="search"
+            inputMode="search"
             autoComplete="off"
             spellCheck={false}
           />
@@ -333,7 +337,7 @@ const Binder = ({
               <span className="bk-lbl">Swipe</span>
             </button>
           )}
-          {loaded && ownedCount > 0 && (
+          {loaded && canSellDupes && (
             <button type="button" className="col-swipe-btn ec-dupes-btn" onClick={onSellDupes} aria-label="Sell duplicate cards to the market">
               <Coins className="h-4 w-4" aria-hidden="true" />
               <span className="bk-lbl">Sell duplicates</span>

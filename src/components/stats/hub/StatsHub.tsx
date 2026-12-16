@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { gameOrigin, hashGameId } from '@/utils/nflGames';
 import { Building2, ChartScatter, Hourglass, Radar, Swords, Users } from 'lucide-react';
 import type { Player } from '@/types/player';
 import { PageTabs } from '@/components/nav/PageTabs';
@@ -53,6 +54,8 @@ const StatsHub = ({ sub, section, onSubChange, players, onOpenPlayer, onPrefetch
   const litSub = target?.tab === 'career' && target.sub ? target.sub : sub;
   // a game opens from the Teams, Season and Deep Dive pages and sits under Teams
   const lit = litSub === 'game' ? 'teams' : litSub;
+  // a game opened from another page (Season…) is a detour, not a Stats page: no sub-bar (UX audit 4.2 A)
+  const detour = litSub === 'game' && !!gameOrigin(hashGameId());
   const sorted = useMemo(() => [...players].sort((a, b) => b.careerLegacy - a.careerLegacy), [players]);
 
   // Track the site header height (published by Header on <html>) and our own bar height.
@@ -178,6 +181,7 @@ const StatsHub = ({ sub, section, onSubChange, players, onOpenPlayer, onPrefetch
       <div
         ref={barRef}
         data-chrome-bar
+        hidden={detour}
         className="chrome-hide-bar sticky z-40 border-b border-line/70 bg-night"
         style={{ top: 'var(--site-header-h, 0px)' }}
       >

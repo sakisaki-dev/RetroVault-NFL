@@ -16,16 +16,16 @@ interface Props {
  */
 const PlayersInsights = ({ data, onSelect }: Props) => (
   <>
-    <DeferredSection ids={['analytics']} minHeight={720}>
+    <DeferredSection ids={['analytics']} minHeight={[4200, 2900]}>
       <AnalyticsLab data={data} onSelect={onSelect} />
     </DeferredSection>
-    <DeferredSection ids={['landscape']} minHeight={720}>
+    <DeferredSection ids={['landscape']} minHeight={[8600, 1500]}>
       <LeagueGallery data={data} onSelect={onSelect} />
     </DeferredSection>
-    <DeferredSection ids={['hidden-gems']} minHeight={520}>
+    <DeferredSection ids={['hidden-gems']} minHeight={[1100, 500]}>
       <HiddenGems data={data} onSelect={onSelect} />
     </DeferredSection>
-    <DeferredSection ids={['league-shape']} minHeight={720}>
+    <DeferredSection ids={['league-shape']} minHeight={[1650, 1200]}>
       <LeagueShape data={data} onSelect={onSelect} />
     </DeferredSection>
   </>

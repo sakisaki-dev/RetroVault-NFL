@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { poseThumb } from '@/utils/swipeSlide';
 import './pageTabs.css';
 
 /*
@@ -35,6 +36,7 @@ export const PageTabs = <T extends string>({ tabs, value, onChange, label, onPre
   const thumb = useRef<HTMLSpanElement | null>(null);
   const nav = useRef<HTMLElement | null>(null);
   const placed = useRef(false);
+  const navW = useRef(0);
   const cur = Math.max(0, tabs.findIndex((t) => t.value === value));
   useLayoutEffect(() => {
     const place = () => {
@@ -42,9 +44,22 @@ export const PageTabs = <T extends string>({ tabs, value, onChange, label, onPre
       const th = thumb.current;
       if (!b || !th) return;
       if (!placed.current) th.style.transition = 'none'; // no slide in from the left edge on mount
-      th.style.width = `${b.offsetWidth}px`;
+      // UX audit 3.9: the pill keeps one layout width (the tab's, re-taken when the bar resizes) and scaleX does the rest,
+      // so a tap never animates `width`. It is an empty element, so scaling distorts nothing but its 6px corners.
+      const base = parseFloat(th.dataset.bw || '');
+      const resized = !(base > 0) || navW.current !== nav.current?.offsetWidth;
+      if (resized) {
+        th.style.transition = 'none';
+        th.dataset.bw = String(b.offsetWidth);
+        th.style.width = `${b.offsetWidth}px`;
+        navW.current = nav.current?.offsetWidth ?? 0;
+      }
       th.style.height = `${b.offsetHeight}px`;
-      th.style.transform = `translate(${b.offsetLeft}px, ${b.offsetTop}px)`;
+      poseThumb(th, b.offsetLeft, b.offsetTop, b.offsetWidth);
+      if (resized && placed.current) {
+        void th.offsetWidth;
+        th.style.transition = '';
+      }
       th.style.opacity = '1';
       if (!placed.current) {
         void th.offsetWidth;

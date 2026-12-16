@@ -400,6 +400,16 @@ const withNumber = (pick: NflPick | null, key: string, legend: boolean): NflPick
  * `helmeted`). Setting this true helmets every silhouette on the site; a `helmeted={false}` prop still opts out.
  */
 export const HELMETED_SILHOUETTES = true;
+/**
+ * The helmet a helmeted silhouette wears (an NflPick's `helmet`, "club" or "club|era"): the regular sheet's helmet
+ * recoloured to that club (an era kit wears its own), as a data URL; undefined without the sheet or for a drawn sprite.
+ * Every place that paints a sprite passes it on, so no view falls back to the old blacked-out head.
+ */
+export const helmetSrcFor = (regular: RegularSprites | null | undefined, helmet: string | undefined): string | undefined => {
+  if (helmet === undefined || !regular) return undefined;
+  const [club, era] = helmet.split('|');
+  return regular.art.helmetImage(regular, club, !!era).src || undefined;
+};
 
 /**
  * The helmet a silhouette pick wears, for the kit drawn: the club ("Eagles"), its era kit ("Patriots|era": that kit's own

@@ -90,7 +90,7 @@ export const parseHash = (hash: string): Route | null => {
     const sub = isSub(segs[1]) ? segs[1] : alias[segs[1]];
     const q: Record<string, string> = {};
     params.forEach((v, k) => {
-      if (k !== 'p') q[k] = v;
+      if (k !== 'p' && k !== 'card') q[k] = v;
     });
     // Graph Builder links from before the Graphs tab (#stats/players?gx=…) open the Graphs tab.
     if (q.gx && q.gy && (!sub || sub === 'players')) return { tab, sub: 'graphs', q };
@@ -100,7 +100,7 @@ export const parseHash = (hash: string): Route | null => {
     // #college/<section>?y=2000 or ?s=<school slug> (the College tab's own state)
     const q: Record<string, string> = {};
     params.forEach((v, k) => {
-      if (k !== 'p') q[k] = v;
+      if (k !== 'p' && k !== 'card') q[k] = v;
     });
     return { tab, section: segs[1] || undefined, ...(Object.keys(q).length ? { q } : {}) };
   }
@@ -209,6 +209,15 @@ export const useHashRoute = (defaultTab = 'games') => {
     }
     current.current = entryId();
     if (!firstEntry) firstEntry = current.current;
+    // A Home Screen launch opens the bare start_url (no hash): give that first entry its real route, so Back to it
+    // returns to the landing page instead of leaving you where you are (UX audit 1.1)
+    if (!window.location.hash.replace(/^#\/?/, '')) {
+      try {
+        window.history.replaceState(window.history.state, '', buildHash(targetRef.current));
+      } catch {
+        /* not allowed: sync() below still treats the empty hash as the landing */
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -220,7 +229,9 @@ export const useHashRoute = (defaultTab = 'games') => {
         saved.set(current.current, window.scrollY);
         current.current = id;
       }
-      const r = parseHash(window.location.hash);
+      // An empty hash is the landing page (a bare URL, or the first entry of a Home Screen launch)
+      const bare = !window.location.hash.replace(/^#\/?/, '');
+      const r = bare ? { tab: defaultTab } : parseHash(window.location.hash);
       if (!r) return; // plain anchor: stay where we are (the browser jumps to it)
       const next = r.tab === 'career' && !r.sub ? { ...r, sub: lastSub.current } : r;
       if (sameRoute(next, targetRef.current)) return;
@@ -237,7 +248,7 @@ export const useHashRoute = (defaultTab = 'games') => {
       window.removeEventListener('popstate', sync);
       window.removeEventListener('hashchange', sync);
     };
-  }, [show]);
+  }, [show, defaultTab]);
 
   const navigate = useCallback((to: Route, opts?: { replace?: boolean }) => {
     const next: Route = to.tab === 'career' && !to.sub ? { ...to, sub: lastSub.current } : to;

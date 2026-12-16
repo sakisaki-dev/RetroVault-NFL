@@ -31,7 +31,7 @@
 .nu-ticket > .nu-wm { position: absolute; z-index: 0; width: 70px; height: 70px; opacity: .16; pointer-events: none; filter: saturate(.9); }
 .nu-wm--a { top: -14px; right: -12px; }
 .nu-wm--h { bottom: -16px; right: 30px; }
-.nu-ticket::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--nu-fav, hsl(var(--line))); }
+.nu-ticket::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; transform-origin: 0 50%; clip-path: inset(4px 0); border-radius: 2px; background: var(--nu-fav, hsl(var(--line))); }
 .nu-ticket.is-live { box-shadow: inset 0 0 0 1px rgb(255 77 77 / .55); }
 .nu-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 10px; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; min-height: 15px; }
 .nu-tag { font-family: var(--font-pixel); font-size: 7px; padding: 2px 5px; border-radius: 4px; background: hsl(var(--line)); color: hsl(var(--foreground)); text-transform: uppercase; white-space: nowrap; }
@@ -65,14 +65,15 @@
    and lite mode keep it still (the tokens zero the lift, the media query drops the rest). */
 .nu-ticket { transition: translate var(--hv-dur) var(--ease-out), filter var(--hv-dur) var(--ease-out); }
 .nu-ticket > .nu-wm { transition: opacity var(--hv-dur) var(--ease-out), translate 520ms var(--ease-out), scale 520ms var(--ease-out); }
-.nu-ticket::before { transition: width var(--hv-dur) var(--ease-out), top var(--hv-dur) var(--ease-out), bottom var(--hv-dur) var(--ease-out); }
-.nu-tm img, .nu-tm svg { transition: scale 260ms cubic-bezier(.34, 1.56, .64, 1); }
+/* UX audit 3.9: the stripe grows with scaleX and a clip-path inset (it sits at the hover size, clipped 4px at each end at rest), not width/top/bottom, so nothing re-lays out on hover */
+.nu-ticket::before { transition: transform var(--hv-dur) var(--ease-out), clip-path var(--hv-dur) var(--ease-out); }
+.nu-tm img, .nu-tm svg { transition: scale 260ms var(--ease-out); } /* no overshoot (UX audit 3.10) */
 .nu-wp i { position: relative; overflow: hidden; }
 .nu-wp i::after { content: ""; position: absolute; inset: 0; translate: -110% 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent); }
 @media (hover: hover) {
   .nu-ticket:hover { translate: 0 calc(var(--hv-lift) * 1.5); filter: brightness(1.1); }
   .nu-ticket:hover > .nu-wm { opacity: .26; }
-  .nu-ticket:hover::before { width: 5px; top: 4px; bottom: 4px; }
+  .nu-ticket:hover::before { transform: scaleX(1.6667); clip-path: inset(0); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   html:not([data-reduce-motion]):not([data-perf='lite']) .nu-ticket:hover > .nu-wm--a { translate: -6px 4px; scale: 1.1; }

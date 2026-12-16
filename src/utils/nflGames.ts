@@ -256,8 +256,41 @@ export const useSuperBowlIds = (): Record<string, string> | null => {
 
 /** The hash that opens a game (Stats › Game). */
 export const gameHash = (id: string) => `#stats/game?id=${encodeURIComponent(id)}`;
+/**
+ * The page a game was opened from (UX audit 4.2 A, owner: "remember where u came from for the season nav"): a game opened
+ * from Season keeps Season lit in the dock, drops the Stats sub-bar and offers "Season" as its way back. Kept for the tab
+ * (sessionStorage), keyed to the game; a game opened from Stats, or straight from a link, stays under Stats.
+ */
+const FROM_KEY = 'rv-game-from';
+const tabOfHash = (h: string) => {
+  const m = /^#\/?([a-z]+)/i.exec(h);
+  const t = m?.[1]?.toLowerCase() ?? '';
+  return t === 'stats' ? 'career' : t === 'arcade' ? 'games' : t || null;
+};
+export const gameOrigin = (id?: string | null): string | null => {
+  if (!id) return null;
+  try {
+    const v = JSON.parse(sessionStorage.getItem(FROM_KEY) ?? 'null') as { id: string; from: string } | null;
+    return v && v.id === id ? v.from : null;
+  } catch {
+    return null;
+  }
+};
+/** The game in the hash (#stats/game?id=…), if the page is a game */
+export const hashGameId = (): string | null => {
+  const h = window.location.hash;
+  if (!/^#\/?stats\/game\b/i.test(h)) return null;
+  return new URLSearchParams(h.split('?')[1] ?? '').get('id');
+};
 /** Opens the Game page from anywhere. */
 export const openGame = (id: string) => {
+  const from = tabOfHash(window.location.hash);
+  try {
+    if (from && from !== 'career') sessionStorage.setItem(FROM_KEY, JSON.stringify({ id, from }));
+    else sessionStorage.removeItem(FROM_KEY);
+  } catch {
+    /* private mode: the game sits under Stats */
+  }
   window.location.hash = gameHash(id);
 };
 

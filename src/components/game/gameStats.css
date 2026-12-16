@@ -47,7 +47,9 @@
 @keyframes gs-glow { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes gs-hit { 40% { transform: scale(1.025); } }
 
-.gs-floor { position: relative; align-self: stretch; display: flex; align-items: flex-end; justify-content: center; min-height: 3.6rem; border-radius: 9px; overflow: hidden;
+/* centred on the name, not stretched: a row whose stat groups stack (a QB's pass, rush and def lines) grows tall, and a
+   stretched floor left him standing in its bottom corner (owner: "their sprite isn't centered") */
+.gs-floor { position: relative; align-self: center; display: flex; align-items: flex-end; justify-content: center; min-height: 3.6rem; border-radius: 9px; overflow: hidden;
   background: radial-gradient(120% 70% at 50% 100%, hsl(var(--tc) / 0.7), hsl(var(--tc) / 0.15) 62%, transparent 74%); }
 .gs-floor::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: 3px; height: 6px; border-radius: 50%; background: rgb(0 0 0 / 0.35); }
 .gs-lazy { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; min-height: 3.2rem; }

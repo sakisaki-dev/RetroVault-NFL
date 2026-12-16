@@ -28,12 +28,23 @@ const TradePage = lazy(() => import('./TradePage'));
 
 export type Sub = 'lineup' | 'startsit' | 'h2h' | 'trade';
 const SUBS: PageTab<Sub>[] = [
-  // owner: "move trade to be the first tab" (and the page opens on it)
-  { value: 'trade', label: 'Trade', short: 'Trade', Icon: ArrowLeftRight },
+  // UX audit 4.3: Lineup first (the page reopens on the sub-tab used last), Trade last
   { value: 'lineup', label: 'Lineup', short: 'Lineup', Icon: ClipboardList },
   { value: 'startsit', label: 'Start / sit', short: 'Start/sit', Icon: ListChecks },
   { value: 'h2h', label: 'Head-to-head', short: 'H2H', Icon: Swords },
+  { value: 'trade', label: 'Trade', short: 'Trade', Icon: ArrowLeftRight },
 ];
+const LAST_SUB_KEY = 'retroVault:fantasySub';
+/** The sub-tab used last (localStorage), Lineup the first time */
+const lastSub = (): Sub => {
+  try {
+    const v = window.localStorage.getItem(LAST_SUB_KEY);
+    if (v && FANTASY_SUBS.includes(v)) return v as Sub;
+  } catch {
+    /* storage blocked */
+  }
+  return 'lineup';
+};
 const SUB_TITLE: Record<Sub, string> = { lineup: 'Lineup', startsit: 'Start / sit', h2h: 'Head-to-head', trade: 'Trade' };
 
 /** The hero: the stadium painted to a club, the lineup's stars (else the week's top projected scorers) on the turf, a jumbotron total. */
@@ -59,7 +70,8 @@ const Hero = ({ hub, sub, turf, onLeague, summary }: { hub: FantasyHub; sub: Sub
       size={phone ? 's' : 'm'}
       players={stars}
       maxMobile={3}
-      kicker={`${week ? `Week ${week} · ` : ''}${SUB_TITLE[sub]}`}
+      // what the projections are built from (UX audit 1.3): the last week with results in the bundled data
+      kicker={`${week ? `Week ${week} · ` : ''}${SUB_TITLE[sub]}${hub.played ? ` · stats through week ${hub.played}` : ''}`}
       title={<>Fantasy <span className="text-gold">hub</span></>}
       right={filled ? (
         <div className="fh-led" aria-label="Projected total">
@@ -79,7 +91,8 @@ const Hero = ({ hub, sub, turf, onLeague, summary }: { hub: FantasyHub; sub: Sub
 
 const Ready = ({ nl }: { nl: NflLabReady }) => {
   const { route, navigate } = useHubRoute();
-  const sub: Sub = (FANTASY_SUBS.includes(route.section ?? '') ? route.section : 'trade') as Sub;
+  // a link that names a sub-tab wins; a bare #fantasy reopens the last one used
+  const sub: Sub = (FANTASY_SUBS.includes(route.section ?? '') ? route.section : lastSub()) as Sub;
   const [prefs, setPrefs] = usePrefs();
   const env = useTradeEnv(sub === 'trade');
   const hub = useFantasyHub(nl, prefs, sub === 'h2h');
@@ -87,8 +100,16 @@ const Ready = ({ nl }: { nl: NflLabReady }) => {
   const [turf, setTurf] = useState<Turf>('day');
   // old links (#lab/trade, #lab?mode=fantasy) land here: give the address its new form
   useEffect(() => {
-    if (!window.location.hash.startsWith('#fantasy')) navigate({ tab: 'fantasy', section: sub, p: route.p }, { replace: true });
-  }, [navigate, sub, route.p]);
+    // (a bare #fantasy gets its sub-tab written in, so a relaunch or reload restores it: UX audit 4.7)
+    if (!window.location.hash.startsWith('#fantasy') || !route.section) navigate({ tab: 'fantasy', section: sub, p: route.p }, { replace: true });
+  }, [navigate, sub, route.p, route.section]);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(LAST_SUB_KEY, sub);
+    } catch {
+      /* storage blocked */
+    }
+  }, [sub]);
   const go = (s: Sub) => navigate({ tab: 'fantasy', section: s });
   const swipeRef = useRef<HTMLDivElement>(null);
   useSwipeTabs({ ref: swipeRef, values: SUBS.map((s) => s.value), value: sub, onChange: go });
@@ -125,7 +146,7 @@ const Ready = ({ nl }: { nl: NflLabReady }) => {
 const FantasyHub = () => {
   const nl = useNflLab();
   // (the lab files too: the page rendered once on the bare league and again when they landed)
-  if (!nl.ctx || !nl.data) return <div className="container"><FootballLoader ready={false} minHeight="60vh" what="the league" label="Fantasy" /></div>;
+  if (!nl.ctx || !nl.data) return <div className="container"><FootballLoader ready={false} minHeight="60dvh" what="the league" label="Fantasy" /></div>;
   return <Ready nl={nl as NflLabReady} />;
 };
 

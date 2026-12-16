@@ -82,7 +82,7 @@ const FrontOfficeTab = () => {
   );
 
   if (loading) {
-    return <PixelLoader label="Office" what="the front office" minHeight="60vh" className="container justify-start pt-[14vh]" />;
+    return <PixelLoader label="Office" what="the front office" minHeight="60dvh" className="container justify-start pt-[14dvh]" />;
   }
 
   if (!content || !model || !model.resume.appearances) {

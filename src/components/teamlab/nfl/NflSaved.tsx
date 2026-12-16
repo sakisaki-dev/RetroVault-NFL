@@ -42,7 +42,7 @@ const NflSaved = ({
           setName('');
         }}
       >
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name this lineup" aria-label="Lineup name" maxLength={40} className="h-9 min-w-0 border-line bg-night/60" />
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name this lineup" aria-label="Lineup name" enterKeyHint="done" maxLength={40} className="h-9 min-w-0 border-line bg-night/60" />
         <Button type="submit" size="sm" disabled={!canSave} className="shrink-0 font-display font-bold uppercase">
           <Save className="mr-1 h-4 w-4" aria-hidden="true" /> Save
         </Button>
@@ -62,7 +62,7 @@ const NflSaved = ({
                     setEditing(null);
                   }}
                 >
-                  <Input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} aria-label={`New name for ${t.name}`} maxLength={40} className="h-7 min-w-0 border-line bg-night/60 text-sm" />
+                  <Input autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} aria-label={`New name for ${t.name}`} enterKeyHint="done" maxLength={40} className="h-7 min-w-0 border-line bg-night/60 text-sm" />
                   <Button type="submit" size="sm" variant="ghost" className="h-7 px-2" aria-label="Save name">
                     <Check className="h-4 w-4" aria-hidden="true" />
                   </Button>

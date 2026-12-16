@@ -146,7 +146,7 @@ const ShardWorkshop = ({ cards, owned, shards, perPack, onOpen }: Props) => {
           <div className="sw__pickbar">
             <label className="sw__search rv-search">
               <Search className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />
-              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Any player" aria-label="Find any player to claim" autoComplete="off" spellCheck={false} />
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Any player" aria-label="Find any player to claim" inputMode="search" autoComplete="off" spellCheck={false} />
               {q && (
                 <button type="button" onClick={() => setQ('')} aria-label="Clear the search">
                   <X className="h-4 w-4" aria-hidden="true" />

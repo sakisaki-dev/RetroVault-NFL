@@ -5,6 +5,8 @@ export default {
   darkMode: ["class"],
   content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
   prefix: "",
+  // UX audit 2.1: every `hover:` utility compiles inside @media (hover: hover), so a tap on a phone leaves no stuck hover.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     container: {
       center: true,

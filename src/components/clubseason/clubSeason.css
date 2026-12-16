@@ -24,9 +24,9 @@
   top: 0;
   z-index: 30;
   padding: 8px 52px 8px 12px;
-  background: rgb(10 15 30 / 0.94);
+  /* solid: the programme scrolling under it showed through the translucent bar (UX audit 1.9), and no blur to repaint */
+  background: rgb(10 15 30);
   border-bottom: 1px solid rgb(255 255 255 / 0.08);
-  backdrop-filter: blur(6px);
 }
 .cs-bar-top .cs-tabs { width: 100%; max-width: none; }
 /* phones close the sheet by swiping down (owner: "we don't need the x we just swipe down"), so the pill runs the full

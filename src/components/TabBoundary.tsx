@@ -33,7 +33,7 @@ export default class TabBoundary extends Component<{ children: ReactNode }, { er
       // ignore
     }
     return (
-      <div className="container flex justify-center pt-[14vh]" role="alert">
+      <div className="container flex justify-center pt-[14dvh]" role="alert">
         <div className="flex max-w-sm flex-col items-center gap-4 rounded-xl border border-gold/50 bg-panel p-6 text-center shadow-elevated" style={{ boxShadow: '0 0 0 3px #000, 0 0 28px #ffc83d33' }}>
           <PixelBall className="w-16" />
           <p className="font-pixel text-[11px] uppercase leading-relaxed text-gold">{again ? 'Still can’t load this page' : 'This page was updated'}</p>

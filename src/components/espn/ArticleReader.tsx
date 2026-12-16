@@ -7,7 +7,7 @@ import PixelLoader from '@/components/ui/PixelLoader';
 import { articleText, useArticle, useEspnIds, type ArticleBlock, type ArticleVideo } from '@/utils/espnArticle';
 import { openPlayerPeek } from '@/components/peek/PlayerPeek';
 import { nameKey } from '@/utils/newsMentions';
-import { NEWS_KIND_LABEL, timeAgo, type NewsItem } from '@/utils/espnNews';
+import { NEWS_KIND_LABEL, isBreaking, timeAgo, type NewsItem } from '@/utils/espnNews';
 import { keyOfPlayer } from '@/utils/playerSearch';
 import { NFL_TEAMS, findNFLTeam } from '@/utils/nflTeams';
 import { liftForDarkBg } from '@/utils/teamColors';
@@ -250,7 +250,7 @@ export const ArticleReader = ({ item, order, onOpen, onClose, players }: Props) 
       <>
         <span className="ss-kind en-kind" style={{ '--ss-k': KIND_ACCENT[kind] } as CSSProperties}>{NEWS_KIND_LABEL[kind]}</span>
         <span className="en-espn">ESPN</span>
-        {Date.now() - Date.parse(item.published) < 3 * 3600_000 && <span className="en-breaking">Breaking</span>}
+        {isBreaking(item) && <span className="en-breaking">Breaking</span>}
       </>
     ),
     headline: item.headline,

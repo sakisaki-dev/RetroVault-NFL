@@ -15,7 +15,7 @@ import { ArcadeToggle, PixelIcon } from '@/components/arcade';
 import { Reveal, stag } from '@/components/motion/Reveal';
 import { usePlayoffOdds } from '@/utils/playoffOdds';
 import { openClubSeason, prefetchClubSeason } from '@/utils/clubSeason';
-import { SEASON_DIV_EVENT, hashDivision } from '@/utils/seasonLink';
+import { goSeasonSection, SEASON_DIV_EVENT, hashDivision } from '@/utils/seasonLink';
 import { SectionTitle } from './SeasonGames';
 import { signed } from './seasonGamesUi';
 import '@/components/teams/nfl/clubWall.css';
@@ -146,7 +146,7 @@ const SeasonClubWall = ({ season, upcoming, live }: { season: SeasonView; upcomi
   }, []);
   useEffect(() => {
     if (!div) return;
-    const t = window.setTimeout(() => document.getElementById('season-standings')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }), 350);
+    const t = window.setTimeout(() => goSeasonSection('season-standings', !reducedMotion()), 350);
     return () => window.clearTimeout(t);
   }, [div, season.season]);
   const sprites = useGameSprites();

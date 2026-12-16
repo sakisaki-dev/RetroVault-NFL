@@ -36,7 +36,9 @@ let sheetLocks = 0;
  * React's close render froze the shrink partway ("the search bar stutters stopping halfway", owner, 2026-12-12, on the
  * Home Screen app). A transform/opacity animation with literal keyframes runs on the GPU and keeps going through both.
  */
-const MORPH_EASE = 'cubic-bezier(0.3, 0.1, 0.1, 1)';
+// UX audit 3.3: the old curve (0.3,0.1,0.1,1) crawled through its first ~100 ms, so the morph looked late; this is
+// the strong ease-out of --ease-drawer (literal: WAAPI keyframes take plain values)
+const MORPH_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const pillTransform = (root: HTMLElement) => {
   const v = (k: string, d: string) => root.style.getPropertyValue(k).trim() || d;
   return `translate3d(${v('--m-x', '0px')}, ${v('--m-y', '100vh')}, 0) scale(${v('--m-sx', '1')}, ${v('--m-sy', '0.06')})`;
@@ -59,7 +61,7 @@ const playOut = (root: HTMLElement | null): Animation | null => {
   document.documentElement.dataset.searchClosing = kb ? 'kb' : '';
   const a = kb
     ? m.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.97)' }], { duration: 260, easing: MORPH_EASE, fill: 'forwards' })
-    : m.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: pillTransform(root), opacity: 0 }], { duration: 440, easing: MORPH_EASE, fill: 'forwards' });
+    : m.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: pillTransform(root), opacity: 0 }], { duration: 260, easing: MORPH_EASE, fill: 'forwards' });
   outAnims.set(m, a);
   return a;
 };
@@ -271,7 +273,7 @@ interface ListProps {
  */
 export const usePlaces = (
   box: { current: HTMLElement | null },
-  { sel = 'li[data-k]', keyOf = (li: HTMLElement) => li.dataset.k ?? '', openDelay = 320 }: { sel?: string; keyOf?: (el: HTMLElement) => string; openDelay?: number } = {},
+  { sel = 'li[data-k]', keyOf = (li: HTMLElement) => li.dataset.k ?? '', openDelay = 100 }: { sel?: string; keyOf?: (el: HTMLElement) => string; openDelay?: number } = {},
 ) => {
   const prev = useRef<Map<string, number> | null>(null);
   useLayoutEffect(() => {
@@ -297,11 +299,12 @@ export const usePlaces = (
         // On open the rows still drop in one after another; after that a newcomer just fades in while the rows that
         // stay glide (owner picked "Pause, then glide", 2026-12-14: results "flying in all the time" was distracting)
         if (opening) {
-          if (i < 14)
+          // UX audit 3.3: 30 ms apart, the first six only (was 55 ms apart, 14 rows: the last landed at +1.4 s)
+          if (i < 6)
             li.animate([{ opacity: 0, transform: 'translate3d(0, -12px, 0)' }, { opacity: 1, transform: 'none' }], {
-              duration: 420,
-              delay: openDelay + i * 55,
-              easing: 'cubic-bezier(0.3, 0.1, 0.1, 1)',
+              duration: 220,
+              delay: openDelay + i * 30,
+              easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
               fill: 'backwards',
             });
         } else li.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 90, easing: 'ease-out', fill: 'backwards' });
@@ -580,7 +583,7 @@ const Sheet = ({
     root.style.setProperty('--m-sy', `${(r.height / H).toFixed(4)}`);
     const m = root.querySelector<HTMLElement>('.ss-morph');
     if (m && typeof m.animate === 'function' && !reducedMotion()) {
-      const a = m.animate([{ transform: pillTransform(root) }, { transform: 'none' }], { duration: 560, easing: MORPH_EASE, fill: 'backwards' });
+      const a = m.animate([{ transform: pillTransform(root) }, { transform: 'none' }], { duration: 400, easing: MORPH_EASE, fill: 'backwards' });
       a.finished.then(() => setReady(true), () => {});
     }
     const html = document.documentElement;

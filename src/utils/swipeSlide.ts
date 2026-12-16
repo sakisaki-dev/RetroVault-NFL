@@ -200,6 +200,20 @@ export interface DragOptions {
   claim?: boolean;
 }
 
+/**
+ * Puts a pill thumb over a tab. UX audit 3.9: a thumb that carries `data-bw` (its fixed layout width, PageTabs) is
+ * sized with scaleX, so a sub-tab tap never animates `width` (layout); other thumbs keep the old width.
+ */
+export const poseThumb = (th: HTMLElement, left: number, top: number, w: number) => {
+  const bw = parseFloat(th.dataset.bw || '');
+  if (bw > 0) {
+    th.style.transform = `translate(${left}px, ${top}px) scaleX(${(w / bw).toFixed(4)})`;
+  } else {
+    th.style.width = `${w}px`;
+    th.style.transform = `translate(${left}px, ${top}px)`;
+  }
+};
+
 const thumbOf = (nav: Element | null | undefined) => nav?.querySelector<HTMLElement>(':scope > .ax-toggle__thumb, :scope > .pt__thumb') ?? null;
 
 export const attachSwipe = (root: Document | HTMLElement, o: DragOptions) => {
@@ -234,8 +248,7 @@ export const attachSwipe = (root: Document | HTMLElement, o: DragOptions) => {
       const a = thumb.from, b = thumb.to;
       if (b) {
         thumb.el.style.transition = 'none';
-        thumb.el.style.width = `${a.offsetWidth + (b.offsetWidth - a.offsetWidth) * p}px`;
-        thumb.el.style.transform = `translate(${a.offsetLeft + (b.offsetLeft - a.offsetLeft) * p}px, ${a.offsetTop}px)`;
+        poseThumb(thumb.el, a.offsetLeft + (b.offsetLeft - a.offsetLeft) * p, a.offsetTop, a.offsetWidth + (b.offsetWidth - a.offsetWidth) * p);
       }
     }
   };
@@ -331,8 +344,7 @@ export const attachSwipe = (root: Document | HTMLElement, o: DragOptions) => {
         th.el.style.transform = th.t0;
         th.el.style.width = th.w0;
       } else if (th.to) {
-        th.el.style.width = `${th.to.offsetWidth}px`;
-        th.el.style.transform = `translate(${th.to.offsetLeft}px, ${th.from.offsetTop}px)`;
+        poseThumb(th.el, th.to.offsetLeft, th.from.offsetTop, th.to.offsetWidth);
       }
     }
     const still = reducedMotion();

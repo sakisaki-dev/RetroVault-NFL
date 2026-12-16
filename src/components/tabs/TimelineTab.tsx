@@ -74,7 +74,7 @@ const TimelineTab = () => {
   }, [selectedEraId]);
 
   if (loading) {
-    return <PixelLoader label="Timeline" what="league history" minHeight="60vh" className="container justify-start pt-[14vh]" />;
+    return <PixelLoader label="Timeline" what="league history" minHeight="60dvh" className="container justify-start pt-[14dvh]" />;
   }
 
   if (!content || !model || (!content.eras.length && !content.superBowls.length)) {

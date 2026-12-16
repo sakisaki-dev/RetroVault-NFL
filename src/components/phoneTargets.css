@@ -90,15 +90,104 @@
   }
 }
 
-/* Season page: the year stepper's arrows, the live-game lamp and "All scores" grow to a 40 px touch height (looks and widths stay) */
+/* Season page: the year stepper's arrows grow to a real 44 x 44 (UX audit 2.2; they were 34 x 40), the live-game lamp and "All scores" to a 40 px touch height */
 @media (pointer: coarse) {
   html .ax-stepper__btn {
-    min-height: 40px;
+    width: 44px;
+    min-height: 44px;
   }
   html .nu-lamp {
     height: 40px;
   }
   html .nu-all {
     padding: 12px 4px;
+  }
+}
+
+/*
+ * UX audit 2.2 (tap targets under 44 pt). Two rules, picked by what the control is:
+ *  - Dense lists (strips in rows, timeline dots, links in prose) keep their size and get an invisible hit-slop (a ::before
+ *    reaching out). Each reach is chosen from the measured gap to its neighbours, so two slops never overlap and a tap in
+ *    the gap still lands on the nearer item.
+ *  - Standalone buttons get a real 44 px minimum. Where the button sits in a tight row its negative margin takes back the
+ *    extra height, so the layout stays as it was and only the touch area grows.
+ */
+@media (pointer: coarse) {
+  /* Game page matchup, podium and game-ball names: .gm-mu__name / .gm-pod__name clipped their text (overflow: hidden, from
+     before the strip text wrapped), and a clipped box clips its own ::before too, so the 8 px slop below never reached
+     the finger (15 px effective). The text wraps now, so nothing needs the clip. Reach 14 px up and down (the sprite
+     above has its own button and sits earlier in the page, so the name wins only the strip of overlap it covers). */
+  html .gm-mu__name,
+  html .gm-pod__name {
+    overflow: visible;
+  }
+  html .gm-mu__name::before,
+  html .gm-pod__name::before {
+    inset: -14px -6px;
+  }
+
+  /* Season: the club strips are 22 px tall in rows 80 px apart, so 11 px each way makes 44 with no overlap */
+  html button.club-strip--sm {
+    position: relative;
+  }
+  html button.club-strip--sm::before {
+    content: '';
+    position: absolute;
+    inset: -11px -4px;
+  }
+
+  /* College timeline dots: one column per year, 7 px apart (80 years across a phone). Sideways the slop can only fill the
+     2 px gap (1 px each side, so neighbours meet without overlapping); up and down it has room, so each year is a 44+
+     px tall strip. */
+  html button.sp-tl__dots {
+    position: relative;
+  }
+  html button.sp-tl__dots::before {
+    content: '';
+    position: absolute;
+    inset: -24px -1px -16px;
+  }
+
+  /* News story links (player and club names inside the prose). The text lines are 30 px apart and the links 21 px tall, so
+     4 px above and below gives 29 px (WCAG 24 px floor) without touching the line above or below. */
+  html .en-body a.en-plink,
+  html .en-body a.en-tlink {
+    position: relative;
+  }
+  html .en-body a.en-plink::before,
+  html .en-body a.en-tlink::before {
+    content: '';
+    position: absolute;
+    inset: -4px -1px;
+  }
+
+  /* Player card: Trade and "Fantasy detail" were 28 px. 44 px now; the -8 px margins give the extra back to the header
+     row, whose height stays 28 px. */
+  html .fx-trade,
+  html button.fx-more {
+    min-height: 44px;
+    margin-block: -8px;
+  }
+
+  /* Team Lab: the swap dot on a field card (22 px, sits on the card's corner) and the depth chart's clear button.
+     44 x 44 each: the dot's ::after was 34 px wide (7 px) and the clear's ::before 42 x 47. */
+  html .nfl-swap::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
+  html .nfl-rowclear::before {
+    inset: -13px;
+  }
+
+  /* Standalone buttons: a real 44 px */
+  html .arcade .btn.gamebar-back,
+  html .arcade .gamebar .ctl-btn,
+  html .arcade .howto-reopen,
+  html .bk-sort__pills .ctl-pills__pill {
+    min-height: 44px;
+  }
+  html .arcade .howto-min {
+    margin: -10px 0 6px;
   }
 }

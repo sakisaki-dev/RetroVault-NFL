@@ -30,3 +30,7 @@ export const useSectionRequest = (tab: string, onSection: (value: string) => voi
     return () => window.removeEventListener(EVENT, on);
   }, [tab]);
 };
+
+/** Fired with the tab id when a re-tap on the bottom bar sends a tab back to its root (UX audit 2.6); a tab with inner
+ * state (the Arcade's open game) resets on it */
+export const TAB_ROOT_EVENT = 'rv:tab-root';

@@ -21,26 +21,8 @@
   -webkit-mask-image: linear-gradient(90deg, #000, transparent);
   mask-image: linear-gradient(90deg, #000, transparent);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .stats-arena .section-title::after {
-    animation: arena-bulbs 2.4s steps(2, start) infinite;
-  }
-  /* A running main-thread animation makes the browser build a frame every 16 ms for as long as it runs (a phone's
-     style + paint, all day, for two blinking bulbs): on phones the bulbs blink five times, then rest lit. */
-  @media (max-width: 640px) {
-    .stats-arena .section-title::after {
-      animation-iteration-count: 5;
-    }
-  }
-  @keyframes arena-bulbs {
-    to {
-      background-position: 6px 50%;
-    }
-  }
-}
-[data-perf='lite'] .stats-arena .section-title::after {
-  animation: none;
-}
+/* UX audit 3.8: the bulbs are static. They blinked by animating background-position (a paint property) on a main-thread
+   loop on every section title, for good; the marquee row now simply rests lit. */
 
 /* no lead under the section headers on this page: neither the one-line takeaway nor the "How to read this" toggle
    (owner: "remove the subtext", then "remove the toggles") */

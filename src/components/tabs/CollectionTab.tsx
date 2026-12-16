@@ -389,6 +389,11 @@ const CollectionTab = () => {
   };
 
   const ownedCount = useMemo(() => cards.filter((c) => !!owned[c.key]).length, [cards, owned]);
+  // "Sell duplicates" only shows once some variant x finish is held twice (a spare copy the sale could take)
+  const hasSpares = useMemo(
+    () => Object.values(owned).some((c) => Object.values(c.variants).some((v) => v && Object.values(v.counts).some((n) => (n ?? 0) > 1))),
+    [owned],
+  );
   const variantCount = useMemo(() => variantsOwned(owned, cards.map((c) => c.key)), [cards, owned]);
   const tierStats = useMemo(
     () =>
@@ -500,7 +505,7 @@ const CollectionTab = () => {
   const slab = slabKey(state);
 
   // the league file is still on its way: the football holds the page's height instead of a 0 / 0 binder that fills in later
-  if (!loaded) return <PixelLoader label="Collection" what="the collection" minHeight="70vh" className="container justify-start pt-[18vh]" />;
+  if (!loaded) return <PixelLoader label="Collection" what="the collection" minHeight="70dvh" className="container justify-start pt-[18dvh]" />;
 
   return (
     <div className="rv-load-in container space-y-6 px-4 py-5 sm:px-6 sm:py-8">
@@ -658,6 +663,7 @@ const CollectionTab = () => {
         onSwipe={() => setBrowsing(true)}
         swipeCount={browseList.length}
         onSellDupes={() => setSellingDupes(true)}
+        canSellDupes={hasSpares}
       />
 
       {loaded && cards.length > 0 && <ShardWorkshopM cards={cards} owned={owned} shards={state.shards} perPack={shardsPerPack} onOpen={openOne} />}

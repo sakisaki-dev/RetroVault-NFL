@@ -3727,7 +3727,7 @@ button.fut__card:focus-visible {
 /* ---------- Swipe browser (CardBrowser): full-screen card carousel over the binder filter ---------- */
 .cbw {
   /* Card width: fits the phone's width with the neighbours peeking, and the height left over by the bars */
-  --cbw-w: min(340px, 74vw, calc((var(--safe-h, 100vh) - 330px) * 0.704));
+  --cbw-w: min(340px, 74vw, calc((var(--safe-h, 100dvh) - 330px) * 0.704));
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -3984,7 +3984,7 @@ button.fut__card:focus-visible {
 }
 /* Short screens (a phone on its side): smaller name, no gaps */
 @media (max-height: 560px) {
-  .cbw { --cbw-w: min(240px, 60vw, calc((var(--safe-h, 100vh) - 210px) * 0.704)); }
+  .cbw { --cbw-w: min(240px, 60vw, calc((var(--safe-h, 100dvh) - 210px) * 0.704)); }
   .cbw__name { font-size: 1.25rem; }
   .cbw__team { display: none; }
 }

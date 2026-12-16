@@ -61,7 +61,8 @@
 .tb-plate small { font: 500 10px/1.2 'Barlow', sans-serif; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-more { align-self: center; margin-inline: 0.5rem 0; font: 800 1.1rem/1 'Barlow Condensed', sans-serif; padding: 0.35rem 0.6rem; border-radius: 999px; background: rgb(0 0 0 / 0.55); border: 1px solid rgb(255 255 255 / 0.35); color: #fff; }
 .tb-out { pointer-events: none; }
-.tb-out--l { animation: tb-out-l 0.28s ease-in forwards; } .tb-out--r { animation: tb-out-r 0.28s ease-in forwards; }
+/* UX audit 3.10: exits ease out, ~80% of the enter time */
+.tb-out--l { animation: tb-out-l 0.22s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) forwards; } .tb-out--r { animation: tb-out-r 0.22s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) forwards; }
 @keyframes tb-out-l { to { opacity: 0; translate: -70px 0; } } @keyframes tb-out-r { to { opacity: 0; translate: 70px 0; } }
 
 [data-perf='lite'] .tb-stamp { animation: none; }

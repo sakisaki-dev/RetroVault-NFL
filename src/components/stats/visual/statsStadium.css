@@ -383,7 +383,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .ss__man {
     animation: ss-in var(--mo-dur-run) var(--ease-out) both;
-    animation-delay: calc(var(--i, 0) * var(--mo-gap) + 120ms);
+    animation-delay: min(calc(var(--i, 0) * var(--mo-gap)), var(--mo-gap-max));
   }
   @keyframes ss-in {
     from {

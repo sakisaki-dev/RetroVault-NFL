@@ -141,6 +141,8 @@ export interface PortraitJob {
   foot: number;
   /** NFL edition: no real sprite, so a silhouette: the game face template whose head outline replaces the donor's (gameSprites.ts silhouetteFallback) */
   silhouette?: string;
+  /** a helmeted silhouette's helmet (gameSprites.ts helmetSrcFor): put on in place of the blacked-out head */
+  helmet?: string;
 }
 
 const cache = new Map<string, Promise<string | null>>();
@@ -148,12 +150,12 @@ const CACHE_MAX = 300;
 
 /** The printed portrait's source image (a data URL of the cropped, upscaled bust), cached per sprite × kit × body. */
 export const toppsPortrait = (job: PortraitJob): Promise<string | null> => {
-  const key = `${job.src}|${job.uniform ? JSON.stringify(job.uniform) : ''}|${job.rows},${job.cols}|${job.cx},${job.foot}|${job.silhouette ?? ''}`;
+  const key = `${job.src}|${job.uniform ? JSON.stringify(job.uniform) : ''}|${job.rows},${job.cols}|${job.cx},${job.foot}|${job.silhouette ?? ''}|${job.helmet ?? ''}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const run = (async () => {
     const painted = job.uniform ? await paintUniform(job.src, job.uniform) : job.src;
-    const shaped = await processSprite(painted, { rows: job.rows, cols: job.cols, cx: job.cx, foot: job.foot, silhouette: job.silhouette });
+    const shaped = await processSprite(painted, { rows: job.rows, cols: job.cols, cx: job.cx, foot: job.foot, silhouette: job.silhouette, helmet: job.helmet });
     return cropBust(shaped, job.cx, job.foot);
   })();
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);

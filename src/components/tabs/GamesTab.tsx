@@ -1,4 +1,4 @@
-import { useSectionRequest } from '@/utils/sectionLink';
+import { TAB_ROOT_EVENT, useSectionRequest } from '@/utils/sectionLink';
 import { IS_NFL } from '@/config/edition';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import '../games/arcade.css';
@@ -350,7 +350,28 @@ const GamesTab = () => {
     saveGameStat(STAT_KEYS.includeLegends, next ? 1 : 0);
   };
 
-  const open = (id: GameId | null) => {
+  // The open cabinet is in the URL (#arcade?g=<id>) as its own history entry, so Back or the edge swipe returns to the
+  // cabinet list instead of leaving the Arcade, and a game can be linked (UX audit 1.5)
+  const gameInUrl = () => (window.location.hash.match(/[?&]g=([\w-]+)/)?.[1] ?? null) as GameId | null;
+  const writeUrl = (id: GameId | null) => {
+    try {
+      const st = (window.history.state ?? {}) as Record<string, unknown>;
+      const path = window.location.hash.split('?')[0] || '#arcade';
+      if (id) {
+        const url = `${path}?g=${id}`;
+        if (gameInUrl()) window.history.replaceState(st, '', url);
+        else window.history.pushState({ ...st, rvGame: 1 }, '', url);
+      } else if (gameInUrl()) {
+        // our own entry: step back to the list's entry; a linked game (no entry of ours) just drops the ?g
+        if (st.rvGame) window.history.back();
+        else window.history.replaceState(st, '', path);
+      }
+    } catch {
+      /* history not available: the game still opens and closes */
+    }
+  };
+  const open = (id: GameId | null, fromUrl = false) => {
+    if (!fromUrl) writeUrl(id);
     // Gridiron Links is a pass-and-play game first (owner: "this is mainly a PVP game")
     setMulti(id === 'golf');
     setMpLive(false);
@@ -364,8 +385,29 @@ const GamesTab = () => {
   useSectionRequest('games', (v) => { if (GAMES.some((x) => x.id === v)) open(v as GameId); });
   // a direct link to one cabinet: #games?g=<id>
   useEffect(() => {
-    const id = window.location.hash.match(/[?&]g=([\w-]+)/)?.[1];
-    if (id && GAMES.some((x) => x.id === id)) open(id as GameId);
+    const id = gameInUrl();
+    if (id && GAMES.some((x) => x.id === id)) open(id, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Back / Forward between the list and a cabinet
+  const gameRef = useRef(game);
+  gameRef.current = game;
+  useEffect(() => {
+    const sync = () => {
+      const id = gameInUrl();
+      const next = id && GAMES.some((x) => x.id === id) ? id : null;
+      if (next !== gameRef.current) open(next, true);
+    };
+    // a second tap on the Arcade tab goes back to the cabinet list (UX audit 2.6)
+    const root = (e: Event) => {
+      if ((e as CustomEvent).detail === 'games' && gameRef.current) open(null);
+    };
+    window.addEventListener('popstate', sync);
+    window.addEventListener(TAB_ROOT_EVENT, root);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener(TAB_ROOT_EVENT, root);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -435,7 +477,7 @@ const GamesTab = () => {
       <div className="arcade">
         <div className="wrap">
           {marquee}
-          <PixelLoader label="Loading" what="the arcade" minHeight="50vh" />
+          <PixelLoader label="Loading" what="the arcade" minHeight="50dvh" />
         </div>
       </div>
     );

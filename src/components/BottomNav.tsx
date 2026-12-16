@@ -1,4 +1,5 @@
-import { requestSection } from '@/utils/sectionLink';
+import { TAB_ROOT_EVENT, requestSection } from '@/utils/sectionLink';
+import { goSeasonSection, paneOfSection } from '@/utils/seasonLink';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import { NowPlayingStrip } from '@/components/nowplaying/NowPlaying';
 import {
@@ -33,15 +34,20 @@ import {
   type LucideIcon,
   Newspaper,
   Search,
+  Settings,
+  ChevronLeft,
+  Check,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { setPerfSetting, suggestLite, usePerfMode, type PerfSetting } from '@/hooks/usePerfMode';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import { isKnownTab, type Route, type StatsSub } from '@/components/stats/hub/hashRoute';
+import { canGoBackInApp, isKnownTab, type Route, type StatsSub } from '@/components/stats/hub/hashRoute';
 import { IS_NFL, NFL_HIDDEN_TABS, NFL_ONLY_TABS } from '@/config/edition';
 import { reducedMotion } from '@/utils/motion';
 import { openQuickSearch } from '@/utils/quickSearchEvent';
 import { primeKeyboard } from '@/utils/primeKeyboard';
+import { setChrome } from '@/utils/chromeFollow';
+import { DOCK_CHOICES, DOCK_MAX, DOCK_MIN, resetDock, useDockTabs, writeDock, type DockTab } from '@/utils/dockTabs';
 
 /*
  * Phone navigation (below 640px; the top nav takes over from there): a fixed bottom tab bar with the four main
@@ -75,7 +81,20 @@ const NFL_MAIN = [
   { value: 'games', label: 'Arcade', Icon: Gamepad2 },
   { value: 'news', label: 'News', Icon: Newspaper },
 ] as const;
-const MAIN: readonly { value: string; label: string; short?: string; Icon: LucideIcon }[] = IS_NFL ? NFL_MAIN : ALL_MAIN;
+type Tab = { value: string; label: string; short?: string; Icon: LucideIcon };
+const STATIC_MAIN: readonly Tab[] = IS_NFL ? NFL_MAIN : ALL_MAIN;
+/** The pages the NFL dock can hold (Settings › Dock), with the line the More sheet shows under each */
+const NFL_PAGES: Record<DockTab, Tab & { blurb: string }> = {
+  season: { value: 'season', label: 'Season', Icon: Radio, blurb: 'Scores, standings, leaders and the playoff race' },
+  career: { value: 'career', label: 'Stats', Icon: BarChart3, blurb: 'Players, teams, graphs, head-to-head' },
+  games: { value: 'games', label: 'Arcade', Icon: Gamepad2, blurb: 'Daily games and the cabinet' },
+  news: { value: 'news', label: 'News', Icon: Newspaper, blurb: 'Live NFL headlines and video from ESPN' },
+  fantasy: { value: 'fantasy', label: 'Fantasy', Icon: ClipboardList, blurb: 'Lineups, start / sit, head-to-head and trades' },
+  college: { value: 'college', label: 'College', Icon: GraduationCap, blurb: 'Draft boards, schools and the projected order' },
+  lab: { value: 'lab', label: 'Team Lab', Icon: Users, blurb: 'Build a lineup and get a scouting report' },
+  collection: { value: 'collection', label: 'Collection', Icon: Layers, blurb: 'Packs, your binder and the card market' },
+};
+const NFL_CHOICES = DOCK_CHOICES.filter((v) => v !== 'college' || isKnownTab('college'));
 /**
  * Each tab's own colour (owner: "everything is green and yellow which is kinda odd so maybe diff colors for each"): the
  * pill under the current tab, the lifted puck and finger bubble while sliding, and that tab's hold menu wear it. The
@@ -106,7 +125,7 @@ const ALL_MORE = [
   { value: 'office', label: 'Front Office', blurb: "The coach's record, seasons and rivals", Icon: Briefcase },
   { value: 'collection', label: 'Collection', blurb: 'Packs, your binder and the card market', Icon: Layers },
 ] as const;
-const MORE = ALL_MORE.filter(
+const STATIC_MORE = ALL_MORE.filter(
   (m) => !(IS_NFL && (m.value === 'season' || m.value === 'news' || m.value === 'fantasy')) && (IS_NFL || m.value !== 'collection') && (IS_NFL ? !NFL_HIDDEN_TABS.includes(m.value) : !NFL_ONLY_TABS.includes(m.value)) && (m.value !== 'college' || (IS_NFL && isKnownTab('college'))),
 );
 
@@ -251,6 +270,71 @@ const PerfRow = () => {
   );
 };
 
+/**
+ * Settings (More › Settings, NFL): which pages sit in the dock (DOCK_MIN to DOCK_MAX, the rest under More, in the
+ * order shown) and performance mode.
+ */
+const SettingsView = ({ dock, onBack }: { dock: DockTab[]; onBack: () => void }) => {
+  const toggle = (v: DockTab) => {
+    if (dock.includes(v)) {
+      if (dock.length > DOCK_MIN) writeDock(dock.filter((x) => x !== v));
+    } else if (dock.length < DOCK_MAX) writeDock(NFL_CHOICES.filter((x) => x === v || dock.includes(x)));
+  };
+  const full = dock.length >= DOCK_MAX;
+  return (
+    <>
+      <SheetTitle className="flex min-h-[44px] items-center gap-1 pr-14 font-display text-xl font-extrabold uppercase italic">
+        <button type="button" onClick={onBack} aria-label="Back to More" className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-gold">
+          <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+        </button>
+        Settings
+      </SheetTitle>
+      <SheetDescription className="sr-only">Choose the pages in your dock and the performance mode</SheetDescription>
+      <div className="mt-2 rounded-lg border border-line/70 p-3">
+        <p className="flex items-center justify-between gap-2 text-[15px] font-semibold">
+          <span>Dock</span>
+          <span className="font-pixel text-[9px] uppercase text-muted-foreground">
+            {dock.length} of {DOCK_MAX}
+          </span>
+        </p>
+        <p className="mt-0.5 text-xs text-muted-foreground">Pick up to {DOCK_MAX}. The rest live under More.</p>
+        <ul className="mt-2 grid grid-cols-2 gap-1.5">
+          {NFL_CHOICES.map((v) => {
+            const { label, Icon } = NFL_PAGES[v];
+            const on = dock.includes(v);
+            const locked = (on && dock.length <= DOCK_MIN) || (!on && full);
+            return (
+              <li key={v}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  disabled={locked && !on}
+                  onClick={() => toggle(v)}
+                  className={cn(
+                    'flex h-12 w-full items-center gap-2 rounded-md border px-2.5 text-left text-sm font-semibold',
+                    on ? 'border-gold bg-gold/15 text-foreground' : 'border-line bg-night/60 text-secondary-foreground',
+                    !on && full && 'opacity-45',
+                  )}
+                >
+                  <Icon className={cn('h-5 w-5 shrink-0', on ? 'text-gold' : 'text-muted-foreground')} aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{label}</span>
+                  {on && <Check className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <button type="button" onClick={resetDock} className="mt-2 h-10 text-xs font-semibold text-muted-foreground">
+          Reset to Season, Stats, Arcade, News
+        </button>
+      </div>
+      <div className="mt-3">
+        <PerfRow />
+      </div>
+    </>
+  );
+};
+
 /** Scroll to a section once its page has rendered it (a tab switch renders as a transition, lazily) */
 const scrollToSection = (id: string) => {
   const t0 = performance.now();
@@ -268,7 +352,7 @@ const scrollToSection = (id: string) => {
   requestAnimationFrame(tick);
 };
 
-const BottomNav = ({ activeTab, onTabChange, onRoute }: { activeTab: string; onTabChange: (tab: string) => void; onRoute?: (to: Route) => void }) => {
+const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: string; detour?: boolean; onTabChange: (tab: string) => void; onRoute?: (to: Route) => void }) => {
   const ref = useRef<HTMLElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
   const bubbleRef = useRef<HTMLSpanElement | null>(null);
@@ -278,6 +362,10 @@ const BottomNav = ({ activeTab, onTabChange, onRoute }: { activeTab: string; onT
   // Gesture state the bar draws: what is under the finger, and which menu is up
   const [hover, setHover] = useState<string | null>(null);
   const [menu, setMenu] = useState<Shown | null>(null);
+  const [settings, setSettings] = useState(false);
+  const dock = useDockTabs();
+  const MAIN: readonly Tab[] = IS_NFL ? dock.map((v) => NFL_PAGES[v]) : STATIC_MAIN;
+  const MORE: readonly (Tab & { blurb: string })[] = IS_NFL ? NFL_CHOICES.filter((v) => !dock.includes(v)).map((v) => NFL_PAGES[v]) : STATIC_MORE;
   const inMore = MORE.find((m) => m.value === activeTab);
 
   // Publish the bar's height (0 when hidden above the phone breakpoint)
@@ -300,10 +388,32 @@ const BottomNav = ({ activeTab, onTabChange, onRoute }: { activeTab: string; onT
     };
   }, []);
 
+  // Re-tapping the active tab (UX audit 2.6, the iOS convention): the first tap scrolls to the top; a second tap within
+  // 2 s, or a tap while already at the top, goes back to the section's root (Stats › Players, the Arcade's cabinet list)
+  const lastTap = useRef({ tab: '', t: 0 });
+  const toRoot = (tab: string) => {
+    if (onRoute) onRoute(tab === 'career' ? { tab: 'career', sub: 'players' } : { tab });
+    window.dispatchEvent(new CustomEvent(TAB_ROOT_EVENT, { detail: tab }));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   const go = (tab: string) => {
     setMore(false);
-    if (tab === activeTab) window.scrollTo({ top: 0, behavior: 'smooth' });
-    else onTabChange(tab);
+    // on a game opened from this tab: back to where it was (its view, year and scroll), else to the tab
+    if (detour && tab === activeTab) {
+      if (canGoBackInApp()) window.history.back();
+      else onTabChange(tab);
+      return;
+    }
+    if (tab !== activeTab) {
+      lastTap.current = { tab: '', t: 0 };
+      onTabChange(tab);
+      return;
+    }
+    const now = Date.now();
+    const again = lastTap.current.tab === tab && now - lastTap.current.t < 2000;
+    lastTap.current = { tab, t: now };
+    if (again || window.scrollY <= 4) toRoot(tab);
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const goSection = (tab: string, s: Section) => {
@@ -321,7 +431,10 @@ const BottomNav = ({ activeTab, onTabChange, onRoute }: { activeTab: string; onT
       return;
     }
     if (tab !== activeTab) onTabChange(tab);
-    if (s.anchor) scrollToSection(s.anchor);
+    if (s.anchor) {
+      if (tab === 'season' && paneOfSection(s.anchor)) goSeasonSection(s.anchor);
+      else scrollToSection(s.anchor);
+    }
   };
 
   // ---------- Gestures ----------
@@ -538,25 +651,14 @@ const BottomNav = ({ activeTab, onTabChange, onRoute }: { activeTab: string; onT
         aria-hidden="true"
         onPointerDown={(e) => {
           e.preventDefault();
-          delete document.documentElement.dataset.chrome;
+          setChrome(null);
         }}
       />
       <nav ref={ref} aria-label="Primary" className="bnav sm:hidden" data-gesture={hover ? 'true' : undefined}>
         {/* What is playing on Spotify rides above the dock and tucks away with it */}
         <NowPlayingStrip />
-        {/* Search, in thumb reach; the stand-in focus inside the tap lets iOS raise the keyboard for the sheet */}
-        <button
-          type="button"
-          className="bnav__search"
-          onClick={() => {
-            primeKeyboard();
-            openQuickSearch();
-          }}
-        >
-          <Search className="h-[18px] w-[18px]" aria-hidden="true" />
-          <span>{IS_NFL ? 'Players, clubs, games, colleges' : 'Players, clubs, nicknames'}</span>
-        </button>
         {/* The dock: a floating capsule in the widget's gold rim; the pill under the current tab slides between tabs */}
+        <div className="bnav__row">
         <div ref={dockRef} className="bnav__dock" style={{ '--ai': activeIdx, '--nt': MAIN.length + 1, '--ac': activeColor } as CSSProperties}>
         <span className="bnav__pill" aria-hidden="true" />
         <span ref={bubbleRef} className="bnav__bubble" aria-hidden="true" />
@@ -601,19 +703,38 @@ const BottomNav = ({ activeTab, onTabChange, onRoute }: { activeTab: string; onT
               aria-haspopup="dialog"
               aria-expanded={more}
               aria-current={inMore ? 'page' : undefined}
+              aria-label={inMore ? `More, on ${inMore.label}` : 'More'}
               className="bnav__item"
               style={{ '--tc': colorOf(inMore ? inMore.value : 'more') } as CSSProperties}
               data-on={!!inMore}
               data-hover={hover === 'tab:more' || undefined}
               data-anchor={menu?.kind === 'more' || undefined}
             >
+              {/* UX audit 4.5 B (owner: "the more should always stay more with a little label"): the tab keeps its
+                  name and icon; a small tag says which More page is open */}
+              {inMore && <span className="bnav__tag" aria-hidden="true">{inMore.label.replace('Front Office', 'Office')}</span>}
               <span className="bnav__puck" aria-hidden="true">
-                {inMore ? <inMore.Icon className="h-[22px] w-[22px]" /> : <MoreHorizontal className="h-[22px] w-[22px]" />}
+                <MoreHorizontal className="h-[22px] w-[22px]" />
               </span>
-              <span className="bnav__label">{inMore ? inMore.label.replace('Front Office', 'Office') : 'More'}</span>
+              <span className="bnav__label">More</span>
             </button>
           </li>
         </ul>
+        </div>
+        {/* Search, in thumb reach at the dock's right (owner: "a more boxy dock … with the search bar in the bottom right");
+            the stand-in focus inside the tap lets iOS raise the keyboard for the sheet */}
+        <button
+          type="button"
+          className="bnav__search"
+          aria-label={IS_NFL ? 'Search players, clubs, games, colleges' : 'Search players, clubs, nicknames'}
+          onClick={() => {
+            primeKeyboard();
+            openQuickSearch();
+          }}
+        >
+          <Search className="h-[22px] w-[22px]" aria-hidden="true" />
+          <span className="bnav__label">Search</span>
+        </button>
         </div>
       </nav>
 
@@ -643,12 +764,16 @@ const BottomNav = ({ activeTab, onTabChange, onRoute }: { activeTab: string; onT
         </div>
       )}
 
-      <Sheet open={more} onOpenChange={setMore}>
+      <Sheet open={more} onOpenChange={(o) => (setMore(o), o || setSettings(false))}>
         <SheetContent
           side="bottom"
           onOpenAutoFocus={(e) => e.preventDefault()}
           className="rounded-t-2xl border-line bg-popover px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-6"
         >
+          {settings && IS_NFL ? (
+            <SettingsView dock={dock} onBack={() => setSettings(false)} />
+          ) : (
+            <>
           <SheetTitle className="flex min-h-[44px] items-center pr-14 font-display text-xl font-extrabold uppercase italic">More</SheetTitle>
           <SheetDescription className="sr-only">{IS_NFL ? 'Team Lab, News, College and settings' : 'Season, Team Lab, Timeline, Front Office and settings'}</SheetDescription>
           <ul className="mt-2 space-y-2">
@@ -672,9 +797,25 @@ const BottomNav = ({ activeTab, onTabChange, onRoute }: { activeTab: string; onT
               </li>
             ))}
           </ul>
-          <div className="mt-4">
-            <PerfRow />
-          </div>
+          {IS_NFL ? (
+            <button
+              type="button"
+              onClick={() => setSettings(true)}
+              className="mt-2 flex min-h-[56px] w-full items-center gap-3 rounded-lg border border-line/70 bg-night/50 px-3 text-left"
+            >
+              <Settings className="h-6 w-6 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="block font-display text-lg font-bold uppercase leading-tight tracking-wide">Settings</span>
+                <span className="block truncate text-[13px] text-muted-foreground">Your dock and performance mode</span>
+              </span>
+            </button>
+          ) : (
+            <div className="mt-4">
+              <PerfRow />
+            </div>
+          )}
+            </>
+          )}
         </SheetContent>
       </Sheet>
     </>

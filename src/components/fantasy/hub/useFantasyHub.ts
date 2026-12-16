@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { findNFLTeam } from '@/utils/nflTeams';
+import { findNFLTeam, NFL_TEAMS } from '@/utils/nflTeams';
+import { useFantasyRaw } from '@/utils/fantasy';
 import { loadGameLog, type GameLog } from '@/utils/gameLogs';
 import { useLiveLayer } from '@/utils/liveLayer';
 import { overlayLog } from '@/utils/liveOverlay';
 import {
-  FANTASY_IDS, F_SLOTS, SCORING, boardOf, buildBest, candidates, canDraft, canFill, costOf, cpuPick, emptyF, fFilled, isBye,
+  FANTASY_IDS, F_SLOTS, SCORING, boardOf, buildBest, buildSched, candidates, canDraft, canFill, costOf, cpuPick, emptyF, fFilled, isBye,
   lineupFromPicks, onClock, projectWeek, replay, salaryOf, setF, teamPicks,
   type Ctx, type DraftState, type FLineup, type Scoring,
 } from '@/utils/nflFantasy';
@@ -66,8 +67,16 @@ const useLogs = (keys: string[]) => {
 
 /** Everything the Fantasy page's sub-pages share: the lineup, locks, removed players, the draft, saved lineups, the projections. */
 export const useFantasyHub = (nl: NflLabReady, prefs: Prefs, needOpponents = true) => {
-  const { ctx, data, injured, sched } = nl;
+  const { ctx, data, injured } = nl;
   const lab = data?.lab ?? null;
+  // One "this week" for every Fantasy page: the schedule knows each club's real bye, so a club that already played
+  // (a Thursday or Thanksgiving game) is not read as a bye, and a partly played week is not the slate (UX audit 1.2)
+  const raw = useFantasyRaw();
+  const sched = useMemo(() => {
+    if (!data || !raw) return nl.sched;
+    const byes = new Map(Object.entries(raw.n).filter(([, v]) => v.bye != null).map(([c, v]) => [c, v.bye as number]));
+    return buildSched(data.games, NFL_TEAMS.map((t) => t.abbreviation), byes);
+  }, [data, raw, nl.sched]);
   const saved = useSavedLabs();
   const [fl, setFl] = useState<FLineup>(() => ({ ...emptyF(), ...readBench() }));
   const [benchN, setBenchNRaw] = useState(readBenchN);

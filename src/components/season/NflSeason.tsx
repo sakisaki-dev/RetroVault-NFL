@@ -69,7 +69,9 @@ export const SeasonJumbo = ({ season, live }: { season: SeasonView; live: boolea
     return [...left, qb, ...right].map((p) => ({ player: p, action: p === qb ? 'celebrate' : undefined }));
   }, [best]);
   const row = season.table.find((r) => r.team === lead);
-  const wk = season.weeks?.filter((x) => x.games.some((g) => g.awayScore !== undefined)).length;
+  // the last week every game of has a result: the hero's record is "after week N", never a stale "in progress" week
+  // (UX audit 1.3: the bundled standings lag the live scores, so each section says what it runs through)
+  const wk = season.weeks?.filter((x) => x.games.length > 0 && x.games.every((g) => g.awayScore !== undefined)).length;
   return (
     <section aria-label={`${season.season} season`} className="sx-block">
       {lead && (
@@ -77,7 +79,7 @@ export const SeasonJumbo = ({ season, live }: { season: SeasonView; live: boolea
           club={lead}
           players={stage}
           size="m"
-          kicker={live ? `${season.season} season · in progress${wk ? ` · week ${wk}` : ''}` : `${season.season} season${sb ? ` · Super Bowl ${sb.roman}` : ''}`}
+          kicker={live ? `${season.season} season${wk ? ` · after week ${wk}` : ' · in progress'}` : `${season.season} season${sb ? ` · Super Bowl ${sb.roman}` : ''}`}
           title={nick(lead)}
           height={240}
           right={row ? <LedBoard label={live ? 'Best record' : 'Final record'} value={row.record} sub={`${signed(row.diff)} pts · power #${Number.isFinite(row.power) ? row.power : '–'}`} dot={3} /> : undefined}

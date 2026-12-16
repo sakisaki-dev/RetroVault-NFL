@@ -1,3 +1,4 @@
+import { scrollToSection } from './scrollToSection';
 /**
  * Opens the Season page at a year's standings (the Teams club wall's chip). The hash router keeps only its own params, so the
  * year and the scroll target ride in a module variable that SeasonTab reads on mount and clears.
@@ -31,4 +32,69 @@ export const openSeasonDivision = (div: string) => {
   const hash = `#season?${year && /^#\/?season/i.test(window.location.hash) ? `y=${year}&` : ''}div=${encodeURIComponent(div)}`;
   if (window.location.hash !== hash) window.location.hash = hash;
   window.dispatchEvent(new CustomEvent(SEASON_DIV_EVENT, { detail: div }));
+};
+
+/**
+ * The Season page's views (UX audit 4.6, option A, owner: "A"): Scores, Standings, Leaders, Playoffs, Power. The hash
+ * carries the view (#season?v=standings, kept with ?y= and ?div=) and every link into a Season section goes through
+ * goSeasonSection, which shows that section's view first and scrolls to it once it has drawn.
+ */
+export type SeasonPane = 'scores' | 'standings' | 'leaders' | 'playoffs' | 'power';
+export const SEASON_PANES: readonly SeasonPane[] = ['scores', 'standings', 'leaders', 'playoffs', 'power'];
+export const SEASON_PANE_EVENT = 'rv:season-pane';
+const PANE_OF: Record<string, SeasonPane> = {
+  scores: 'scores',
+  'this-week': 'scores',
+  'season-standings': 'standings',
+  'season-table': 'standings',
+  'season-leaders': 'leaders',
+  'season-bracket': 'playoffs',
+  'season-race': 'playoffs',
+  'season-power': 'power',
+};
+export const paneOfSection = (id: string): SeasonPane | undefined => PANE_OF[id];
+/** The view in the hash (#season?v=leaders); a division filter means the standings */
+export const hashPane = (): SeasonPane | null => {
+  const h = window.location.hash;
+  if (!/^#\/?season\b/i.test(h)) return null;
+  const q = new URLSearchParams(h.split('?')[1] ?? '');
+  const v = q.get('v') as SeasonPane | null;
+  if (v && SEASON_PANES.includes(v)) return v;
+  return q.get('div') ? 'standings' : null;
+};
+/** Writes the view into the hash in place (no history entry), keeping the page's other params */
+export const writeHashPane = (pane: SeasonPane) => {
+  const h = window.location.hash;
+  if (!/^#\/?season\b/i.test(h)) return;
+  const [path, query] = h.split('?');
+  const q = new URLSearchParams(query ?? '');
+  if (pane === 'scores') q.delete('v');
+  else q.set('v', pane);
+  const s = q.toString();
+  const next = `${path}${s ? `?${s}` : ''}`;
+  if (next !== h) window.history.replaceState(window.history.state, '', next);
+};
+/** Writes the picked year into the hash in place (no history entry), keeping ?v= and ?div=; the newest season drops it (UX audit 4.7) */
+export const writeHashYear = (year: string, newest: string | null) => {
+  const h = window.location.hash;
+  const [path, query] = h.split('?');
+  if (!/^#\/?season$/i.test(path)) return; // the Season page itself, not #season/club
+  const q = new URLSearchParams(query ?? '');
+  if (!year || year === newest) q.delete('y');
+  else q.set('y', year);
+  const s = q.toString();
+  const next = `${path}${s ? `?${s}` : ''}`;
+  if (next !== h) window.history.replaceState(window.history.state, '', next);
+};
+/** Shows the view that holds a Season section, then scrolls to the section once it is on the page (up to 3 s) */
+export const goSeasonSection = (id: string, smooth = true) => {
+  const pane = PANE_OF[id];
+  if (pane) window.dispatchEvent(new CustomEvent(SEASON_PANE_EVENT, { detail: pane }));
+  const t0 = performance.now();
+  const tick = () => {
+    const el = document.getElementById(id);
+    if (el) return void window.setTimeout(() => scrollToSection(el, smooth), 40);
+    if (performance.now() - t0 < 3000) window.requestAnimationFrame(tick);
+  };
+  window.requestAnimationFrame(tick);
 };

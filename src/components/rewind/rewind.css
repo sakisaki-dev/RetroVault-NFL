@@ -144,10 +144,10 @@ html .rw-dlg .dlg-bar {
   }
   /* the dialog's own rise uses `translate`: keep it centred while it plays */
   html .rw-dlg.dlg-anim[data-state='open'] {
-    animation: rw-dlg-in var(--dur-open, 320ms) var(--ease-spring, ease-out);
+    animation: rw-dlg-in var(--dur-open, 320ms) var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)); /* no overshoot (UX audit 3.10) */
   }
   html .rw-dlg.dlg-anim[data-state='closed'] {
-    animation: rw-dlg-out var(--dur-close, 200ms) var(--ease-close, ease-in) forwards;
+    animation: rw-dlg-out var(--dur-close, 200ms) var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)) forwards; /* exit eases out (UX audit 3.10) */
   }
 }
 @keyframes rw-dlg-in {

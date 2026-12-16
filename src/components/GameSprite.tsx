@@ -6,7 +6,7 @@ import { reducedMotion } from '@/utils/motion';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { bodyFor, rolePose } from '@/config/bodyTypes';
-import { HELMETED_SILHOUETTES, freeAgentClub, realNumberOf, REGULAR_POSE, SPRITE_BASELINE, SPRITE_BUST, faceFor, nflSpriteFor, spritePending, useGameSprites, useSpritesLoading, type BodyPose, type FaceSubject, type SpriteAction } from '@/utils/gameSprites';
+import { HELMETED_SILHOUETTES, helmetSrcFor, freeAgentClub, realNumberOf, REGULAR_POSE, SPRITE_BASELINE, SPRITE_BUST, faceFor, nflSpriteFor, spritePending, useGameSprites, useSpritesLoading, type BodyPose, type FaceSubject, type SpriteAction } from '@/utils/gameSprites';
 import { displayName } from '@/utils/displayName';
 import { resolveSpriteKey } from '@/utils/spriteKey';
 
@@ -188,13 +188,8 @@ const GameSprite = (props: GameSpriteProps) => {
   );
   // helmeted silhouette: the game's own helmet (the regular sheet, recoloured to his club) replaces his head; no sheet here,
   // no helmet (he stays the plain silhouette)
-  const helmetSrc = useMemo(() => {
-    const r = sprites?.regular;
-    if (nfl?.helmet === undefined || !r) return undefined;
-    // the kit drawn: an era kit wears its own helmet (uniforms.ts), else the club's home one
-    const [hClub, era] = nfl.helmet.split('|');
-    return r.art.helmetImage(r, hClub, !!era).src || undefined;
-  }, [sprites, nfl]);
+  // the kit drawn: an era kit wears its own helmet (uniforms.ts), else the club's home one
+  const helmetSrc = useMemo(() => helmetSrcFor(sprites?.regular, nfl?.helmet), [sprites, nfl]);
   const [boxRef, nearSeen] = useNearViewport();
   const near = !!props.eager || nearSeen;
   const shaped = useProcessed(nfl?.src, nfl?.paint, nfl ? body.rows : 0, nfl ? body.cols : 0, nfl?.cx ?? 31.5, nfl?.foot ?? 58, nfl?.numberClub ? realNumberOf(sprites?.nfl ? resolveSpriteKey(sprites.nfl.players, `${position ?? ''}:${name}`) : `${position ?? ''}:${name}`) : undefined, nfl?.numberClub, nfl?.silhouette, flip, nfl?.kit, near, helmetSrc);
@@ -207,7 +202,14 @@ const GameSprite = (props: GameSpriteProps) => {
   }, [sprites, kind, legend, position, name]);
   const [loadedSrc, setLoadedSrc] = useState('');
   const onImg = (src: string) => (el: HTMLImageElement | null) => {
-    if (el?.complete && el.naturalWidth) setLoadedSrc(src);
+    if (!el) return;
+    // UX audit 3.12: an image already decoded (cached) shows at once, with no opacity transition; one still on its way
+    // gets the single 150 ms fade
+    const decoded = el.complete && el.naturalWidth > 0;
+    if (decoded && loadedSrc !== src) {
+      el.style.transition = 'none';
+      setLoadedSrc(src);
+    } else if (!decoded) el.style.transition = '';
   };
 
   const regular = useMemo(() => {
@@ -278,7 +280,8 @@ const GameSprite = (props: GameSpriteProps) => {
             draggable={false}
             className="absolute max-w-none transition-opacity duration-150 ease-out"
             // centred on his legs and stood on the baseline, not on the canvas
-            style={px({ width: 64 * u, height: 64 * u, left: Math.round((32 - cxs) * u), top: (BASELINE - 1 - nfl.foot) * u, opacity: loadedSrc === src ? 1 : 0 })}
+            // UX audit 3.12: the opacity transition above is the one fade; the .game-sprite > img keyframe would be a second
+            style={{ ...px({ width: 64 * u, height: 64 * u, left: Math.round((32 - cxs) * u), top: (BASELINE - 1 - nfl.foot) * u, opacity: loadedSrc === src ? 1 : 0 }), animation: 'none' }}
           />
         )}
         {tag}

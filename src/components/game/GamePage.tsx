@@ -1,4 +1,5 @@
 import { openPlayerCard } from '@/utils/playerCardLink';
+import { gameOrigin, hashGameId } from '@/utils/nflGames';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { ArrowLeft, CalendarDays, CloudSun, Gauge, MapPin, ScrollText, Shield, Sparkles, Swords, Trophy, Users, Wind } from 'lucide-react';
@@ -713,8 +714,12 @@ const GameView = ({ g }: { g: GameDetail }) => {
   const matchup = mTabs.some((t) => t.value === matchupPick) ? matchupPick : mTabs[0]?.value ?? 'eff';
   const [deep, setDeep] = useState<'box' | 'rosters' | 'adv' | 'snaps' | 'coaches' | null>(null);
   const { navigate } = useHubRoute();
+  // opened from Season (or another page): "Season" leads back there (UX audit 4.2 A)
+  const from = gameOrigin(hashGameId());
+  const fromLabel = from === 'season' ? 'Season' : from === 'fantasy' ? 'Fantasy' : from === 'news' ? 'News' : from === 'games' ? 'Arcade' : null;
   const back = () => {
     if (canGoBackInApp()) window.history.back();
+    else if (from) navigate({ tab: from });
     else navigate({ tab: 'career', sub: 'teams' });
   };
   // Phones: swipe right goes back, like the Deep Dive (to the page that opened the game, else Teams)
@@ -738,7 +743,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
     <div ref={swipeRef} className="container gm space-y-7 py-5 sm:py-7">
       {swipeHint}
       <nav aria-label="Game navigation" className="flex flex-wrap items-center gap-2 text-sm">
-        <button type="button" data-gm-back className="gm-back gm-back--main" onClick={back}><ArrowLeft className="h-4 w-4" aria-hidden /> {canGoBackInApp() ? 'Back' : 'Teams'}</button>
+        <button type="button" data-gm-back className="gm-back gm-back--main" onClick={back}><ArrowLeft className="h-4 w-4" aria-hidden /> {fromLabel ?? (canGoBackInApp() ? 'Back' : 'Teams')}</button>
         <a href={`#season?y=${g.season}`} className="gm-back">{g.season} season</a>
         <span className="gm-kicker">{kickerOf(g)}</span>
       </nav>
@@ -876,7 +881,7 @@ const GamePage = ({ gameId }: { gameId?: string }) => {
       </div>
     );
   }
-  if (g === undefined) return <PixelLoader label="Game" what="the box score" minHeight="60vh" className="justify-start pt-20" />;
+  if (g === undefined) return <PixelLoader label="Game" what="the box score" minHeight="60dvh" className="justify-start pt-20" />;
   if (g === null) {
     return (
       <div className="container py-16 text-center">

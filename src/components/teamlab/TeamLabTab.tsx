@@ -157,7 +157,7 @@ const RetroTeamLab = () => {
   const ledger = useMemo(() => (office ? labLedger(office, lineup) : null), [office, lineup]);
 
   if (!ctx) {
-    return <PixelLoader label="Team Lab" what="the league" minHeight="60vh" className="container justify-start pt-[14vh]" />;
+    return <PixelLoader label="Team Lab" what="the league" minHeight="60dvh" className="container justify-start pt-[14dvh]" />;
   }
 
   const filled = filledCount(lineup);
@@ -287,7 +287,7 @@ const RetroTeamLab = () => {
 /** The NFL edition has its own lab (real 11-man lineups, fantasy: ./nfl); the Retro Bowl lab stays as it was. */
 const TeamLabTab = () =>
   IS_NFL ? (
-    <Suspense fallback={<PixelLoader label="Team Lab" what="the league" minHeight="60vh" className="container justify-start pt-[14vh]" />}>
+    <Suspense fallback={<PixelLoader label="Team Lab" what="the league" minHeight="60dvh" className="container justify-start pt-[14dvh]" />}>
       <NflTeamLab />
     </Suspense>
   ) : (

@@ -32,7 +32,7 @@ export const FootballLoader = ({
   children?: ReactNode;
 }) => {
   if (ready) return hide ? null : <div className={cn('rv-load-in', className)}>{children}</div>;
-  return <PixelLoader label={label} what={what} size={size} minHeight={minHeight} className={cn('justify-start pt-[10vh]', className)} />;
+  return <PixelLoader label={label} what={what} size={size} minHeight={minHeight} className={cn('justify-start pt-[10dvh]', className)} />;
 };
 
 export default FootballLoader;

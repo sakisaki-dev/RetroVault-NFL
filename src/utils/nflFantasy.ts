@@ -105,8 +105,15 @@ export interface Sched {
   weeks: number[];
   next: number;
   clubs: string[];
+  /** club → its real bye week (fantasy.json), when known: a club missing from a week is then on bye only in that week */
+  byes?: Map<string, number>;
 }
-export const buildSched = (games: UpcomingGame[], clubs: string[]): Sched => {
+/**
+ * The schedule from the coming games. With the clubs' bye weeks, a week some clubs have already played (a Thursday or
+ * Thanksgiving game gone from the feed) is not a slate: the slate starts at the first week every club either plays or
+ * has its bye, so one "this week" holds for every page (UX audit 1.2).
+ */
+export const buildSched = (games: UpcomingGame[], clubs: string[], byes?: Map<string, number>): Sched => {
   const byClub = new Map<string, Map<number, { opp: string; home: boolean }>>();
   const per = new Map<number, number>();
   games.forEach((g) => {
@@ -116,10 +123,14 @@ export const buildSched = (games: UpcomingGame[], clubs: string[]): Sched => {
     byClub.get(g.home)!.set(g.week, { opp: g.away, home: true });
     byClub.get(g.away)!.set(g.week, { opp: g.home, home: false });
   });
-  const weeks = [...per.entries()].filter(([, n]) => n >= 8).map(([w]) => w).sort((a, b) => a - b);
-  return { byClub, weeks, next: weeks[0] ?? 0, clubs };
+  const off = (w: number) => (byes ? [...byes.values()].filter((b) => b === w).length : 0);
+  const whole = (w: number, n: number) => !byes || byes.size < clubs.length || 2 * n + off(w) >= clubs.length;
+  const weeks = [...per.entries()].filter(([w, n]) => n >= 8 && whole(w, n)).map(([w]) => w).sort((a, b) => a - b);
+  return { byClub, weeks, next: weeks[0] ?? 0, clubs, byes };
 };
-export const isBye = (s: Sched, club: string, week: number) => !s.byClub.get(club)?.has(week);
+/** On bye that week: his club's real bye when known; otherwise (no bye data) any week without a game. */
+export const isBye = (s: Sched, club: string, week: number) =>
+  s.byes?.has(club) ? s.byes.get(club) === week : !s.byClub.get(club)?.has(week);
 
 // ---------- Projections ----------
 

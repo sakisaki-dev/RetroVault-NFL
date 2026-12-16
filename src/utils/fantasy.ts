@@ -139,7 +139,8 @@ export const fantasyFrom = (raw: FanRaw | null | undefined, key: string): Fantas
   if (!raw || !rec || !isFantasyPos(pos)) return null;
   return {
     key, pos, season: raw.season, week: raw.week, rec, club: rec.c, bye: raw.n[rec.c]?.bye ?? null,
-    next: slotsFor(raw, rec.c, pos), trend: trendOf(rec.l3, rec.p3),
+    // a bye already behind him is not his next game (Seattle's week 11 bye listed in week 12's file)
+    next: slotsFor(raw, rec.c, pos).filter((sl) => sl.opp || sl.week >= raw.week), trend: trendOf(rec.l3, rec.p3),
     startRate: rec.g ? rec.sw / rec.g : 0, boomRate: rec.g ? rec.bm / rec.g : 0, bustRate: rec.g ? rec.bu / rec.g : 0,
     leagueAllowed: leagueAllowedMean(raw, pos),
   };
@@ -176,10 +177,17 @@ export interface Alt { key: string; name: string; mid: number }
 /** The rest-of-season ranking pool: his per-game rank must exist (at least half his club's games). */
 export const isRegular = (f: Fantasy) => f.rec.rk[4] != null;
 
-/** Lineup player's coming game: [Projection, slot] using the first game on his club's schedule. */
-export const outlookOf = (f: Fantasy): { proj: Projection | null; slot: Slot | null } => {
-  const slot = f.next[0] ?? null;
-  return { proj: projectGame(f, slot), slot };
+/** His slot in a given week: the game, a bye slot in his club's bye week, or null (no game that week). */
+export const slotAt = (f: Fantasy, week: number): Slot | null =>
+  f.next.find((s) => s.week === week) ??
+  (f.bye === week ? { week, opp: null, home: false, date: undefined, allowed: null, rank: null, tone: null } : null);
+/** His slot for "this week": the given slate week (the Fantasy pages share one), else his club's next listed game. */
+export const slotOf = (f: Fantasy, week?: number): Slot | null => (week ? slotAt(f, week) : f.next[0] ?? null);
+
+/** Lineup player's coming game: [Projection, slot] for the slate week (or the first game on his club's schedule). */
+export const outlookOf = (f: Fantasy, week?: number): { proj: Projection | null; slot: Slot | null } => {
+  const slot = slotOf(f, week);
+  return { proj: week && !slot ? null : projectGame(f, slot), slot };
 };
 
 /** Replacement level per position: the per-game average of the last start-worthy regular (rank startN) in the league. A rule over the data, no names. */
@@ -194,9 +202,10 @@ export const replacementLevels = (raw: FanRaw | null | undefined): Record<FPos, 
 };
 
 /** Is the lineup player out for the week (bye, ruled out, IR)? */
-export const outReason = (f: Fantasy, injury: string | undefined): string | null => {
-  const slot = f.next[0];
+export const outReason = (f: Fantasy, injury: string | undefined, week?: number): string | null => {
+  const slot = slotOf(f, week);
   if (slot && !slot.opp) return 'Bye week';
+  if (week && !slot) return 'No game this week';
   if (injury === 'Out' || injury === 'IR') return injury === 'IR' ? 'Injured reserve' : 'Ruled out';
   return null;
 };
@@ -224,6 +233,10 @@ export interface HintCtx {
   repl?: number;
   /** where a missing bench would have helped, e.g. "RB" or "FLEX"; set when the bench has nobody for the slot */
   noBenchAt?: string | null;
+  /** the slate week the Fantasy pages share; without it, his club's next listed game */
+  week?: number;
+  /** his projection for that week when the caller has one (the Fantasy pages' shared projection) */
+  mid?: number;
 }
 
 /**
@@ -232,9 +245,9 @@ export interface HintCtx {
  * tough matchup (or cooling) and not far above replacement -> watch; otherwise start with the matchup / trend as the reason.
  */
 export const hintFor = (f: Fantasy, injury: string | undefined, ctx: HintCtx = {}): Hint | null => {
-  const { proj, slot } = outlookOf(f);
-  const mid = proj?.mid ?? 0;
-  const out = outReason(f, injury);
+  const { proj, slot } = outlookOf(f, ctx.week);
+  const mid = ctx.mid ?? proj?.mid ?? 0;
+  const out = outReason(f, injury, ctx.week);
   const sw = ctx.swap;
   const swap = sw ? ({ kind: 'swap', text: `+${sw.gain.toFixed(1)} with ${sw.alt.name}`, swap: sw.alt.key } as Hint) : null;
   if (out) return swap ? { ...swap, text: `${out}, +${sw!.gain.toFixed(1)} with ${sw!.alt.name}` } : { kind: 'sit', text: ctx.noBenchAt ? `${out}. No one on your bench at ${ctx.noBenchAt}` : out };

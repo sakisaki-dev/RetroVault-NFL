@@ -71,7 +71,8 @@ const ClubSeasonFacing = ({ abbr, year, cell, table, tickets, result, onOpenGame
       )}
       {division.length > 0 && (
         <Reveal as="section" className="pg-sec">
-          <Band title={cell?.division ?? 'Division'} note={`${year} final table`} />
+          {/* a season still being played has no final table yet: say what the standings run through (UX audit 1.3) */}
+          <Band title={cell?.division ?? 'Division'} note={result.live ? `Standings through week ${reg.length ? Math.max(...reg.map((t) => t.week)) : 0}` : `${year} final table`} />
           <ol className="pg-table">
             {division.map((r, i) => {
               const me = r.abbr === abbr;

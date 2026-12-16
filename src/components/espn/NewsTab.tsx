@@ -1,5 +1,5 @@
 import { useSectionRequest } from '@/utils/sectionLink';
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useSwipeTabs } from '@/hooks/useSwipeTabs';
 import { Activity, ArrowLeftRight, BookOpen, ChevronRight, Clock, FileText, Newspaper, Play, RefreshCw, Video, WifiOff, Zap } from 'lucide-react';
 import { PageTabBar, PageTabs, type PageTab } from '@/components/nav/PageTabs';
@@ -11,7 +11,7 @@ import PixelLoader from '@/components/ui/PixelLoader';
 import ArticleArt from '@/components/news/ArticleArt';
 import { ClubChips } from '@/components/news/ClubChips';
 import { HeroLogos, PlayerBanners, StoryThumb, firstClubIn, teamVars } from '@/components/news/clubArt';
-import { NEWS_KIND_LABEL, timeAgo, useEspnNews, type NewsItem, type NewsKind } from '@/utils/espnNews';
+import { NEWS_KIND_LABEL, isBreaking, timeAgo, useEspnNews, type NewsItem, type NewsKind } from '@/utils/espnNews';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { getTeamTextColor } from '@/utils/teamColors';
 import { displayName } from '@/utils/displayName';
@@ -47,12 +47,7 @@ const SECTIONS: PageTab<Section>[] = [
 /** Betting lines and fantasy columns read as filler on a front page: they come after the news */
 const FILLER: NewsKind[] = ['betting', 'fantasy'];
 
-/** A story under three hours old gets the BREAKING tag */
-const isBreaking = (iso: string) => {
-  const t = Date.parse(iso);
-  return Number.isFinite(t) && Date.now() - t < 3 * 3600_000 && Date.now() - t >= 0;
-};
-const Breaking = ({ it }: { it: NewsItem }) => (isBreaking(it.published) ? <span className="en-breaking">Breaking</span> : null);
+const Breaking = ({ it }: { it: NewsItem }) => (isBreaking(it) ? <span className="en-breaking">Breaking</span> : null);
 
 const clubOf = (it: NewsItem, ps: Player[]) => it.teams[0] || (ps[0] ? bannerTeamOf(ps[0]) : '');
 const KindLabel = ({ it }: { it: NewsItem }) => {
@@ -134,16 +129,41 @@ export const Rubric = ({ id, kicker, count, icon, club, big, children }: { id: s
   </header>
 );
 
+/** The News filter lives in the hash (#news?ns=injury&nt=Eagles), written in place, so a reload or relaunch restores it (UX audit 4.7) */
+const hashNews = (): { ns: string; nt: string } => {
+  const h = window.location.hash;
+  if (!/^#\/?news$/i.test(h.split('?')[0])) return { ns: '', nt: '' };
+  const q = new URLSearchParams(h.split('?')[1] ?? '');
+  return { ns: q.get('ns') ?? '', nt: q.get('nt') ?? '' };
+};
+const writeHashNews = (ns: string, nt: string) => {
+  const h = window.location.hash;
+  const [path, query] = h.split('?');
+  if (!/^#\/?news$/i.test(path)) return;
+  const q = new URLSearchParams(query ?? '');
+  if (ns && ns !== 'all') q.set('ns', ns);
+  else q.delete('ns');
+  if (nt && nt !== 'all') q.set('nt', nt);
+  else q.delete('nt');
+  const s = q.toString();
+  const next = `${path}${s ? `?${s}` : ''}`;
+  if (next !== h) window.history.replaceState(window.history.state, '', next);
+};
+
 const NewsTab = () => {
   const { getAllPlayers } = useLeague();
   const players = useMemo(() => getAllPlayers(), [getAllPlayers]);
   const { items, at, loading, error, refresh } = useEspnNews();
   const cast = useNewsPlayers(items, players);
-  const [section, setSection] = useState<Section>('all');
+  const [section, setSection] = useState<Section>(() => {
+    const ns = hashNews().ns;
+    return SECTIONS.some((x) => x.value === ns) ? (ns as Section) : 'all';
+  });
   useSectionRequest('news', (v) => { if (SECTIONS.some((x) => x.value === v)) setSection(v as Section); });
   // each section shows its top 3; the rest fold under a tag (owner: the Fantasy section was gigantic)
   const [openSec, setOpenSec] = useState<Set<string>>(() => new Set());
-  const [team, setTeam] = useState<string>('all');
+  const [team, setTeam] = useState<string>(() => hashNews().nt || 'all');
+  useEffect(() => writeHashNews(section, team), [section, team]);
   const [openId, setOpenId] = useState<string | null>(null);
 
   // the most-mentioned card players in the feed (stories and clips alike): the trending strip

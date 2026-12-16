@@ -7,12 +7,14 @@ import TabBoundary from '@/components/TabBoundary';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
+import { gameOrigin, hashGameId } from '@/utils/nflGames';
 import AddToHomeScreen from '@/components/homescreen/AddToHomeScreen';
 import TabFallback from '@/components/TabFallback';
 import LazyHost, { whenSettled } from '@/components/LazyHost';
 import PullToSearch from '@/components/PullToSearch';
 import SwipeNav from '@/components/SwipeNav';
-import { OPEN_PLAYER_CARD_EVENT } from '@/utils/playerCardLink';
+import { OPEN_PLAYER_CARD_EVENT, openCardFromHash } from '@/utils/playerCardLink';
+import { installRelaunchScroll } from '@/utils/relaunchScroll';
 import { QUICK_SEARCH_EVENT } from '@/utils/quickSearchEvent';
 import CeremonyHost from '@/components/ceremony/CeremonyHost';
 import TributeHost from '@/components/tribute/TributeHost';
@@ -118,13 +120,31 @@ const IndexContent = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A reload or a relaunch (iOS ends the Home Screen app in the background): the open card (#…?card=POS:Name, also a pasted
+  // link) comes back, and the scroll position saved for this route (UX audit 4.7, 4.8)
+  useEffect(() => {
+    openCardFromHash();
+    window.addEventListener('hashchange', openCardFromHash);
+    const stopScroll = installRelaunchScroll();
+    return () => {
+      window.removeEventListener('hashchange', openCardFromHash);
+      stopScroll();
+    };
+  }, []);
+
   // The bottom bar's tabs are fetched once the page has settled, one after another, so a first tap never waits on a
   // chunk (a blank, then a loader, then the page: the cold-switch snap)
   useEffect(
     () =>
       whenSettled(() => {
         const loads = IS_NFL
-          ? [() => import('@/components/tabs/SeasonTab'), () => import('@/components/fantasy/hub/FantasyHub'), () => import('@/components/tabs/CareerTab'), () => import('@/components/tabs/GamesTab'), () => import('@/components/espn/NewsTab')]
+          ? [
+              () => import('@/components/tabs/SeasonTab'), () => import('@/components/fantasy/hub/FantasyHub'), () => import('@/components/tabs/CareerTab'), () => import('@/components/tabs/GamesTab'), () => import('@/components/espn/NewsTab'),
+              // then what a tap opens from those pages (a game, a club sheet) and the More tabs, which loaded cold
+              // (UX audit 2.7: games and club sheets waited 0.24 s or more for their chunk)
+              () => import('@/components/game/GamePage'), () => import('@/components/clubseason/ClubSeasonSheet'),
+              () => import('@/components/college/CollegeTab'), () => import('@/components/teamlab/TeamLabTab'), () => import('@/components/tabs/CollectionTab'),
+            ]
           : [() => import('@/components/tabs/GamesTab'), () => import('@/components/tabs/CareerTab'), () => import('@/components/tabs/CollectionTab'), () => import('@/components/tabs/HallOfFameTab')];
         loads.reduce<Promise<unknown>>((chain, load) => chain.then(() => load().catch(() => undefined)), Promise.resolve());
       }),
@@ -199,6 +219,9 @@ const IndexContent = () => {
     [activeTab, viewDir, scrollIn],
   );
 
+  // a game opened from Season (or Fantasy, News…) keeps that page lit (UX audit 4.2 A)
+  const gameFrom = target.tab === 'career' && target.sub === 'game' ? gameOrigin(hashGameId()) : null;
+  const navTab = gameFrom ?? target.tab;
   return (
     <>
       <Helmet>
@@ -210,7 +233,7 @@ const IndexContent = () => {
       </Helmet>
 
       <div className="min-h-screen flex flex-col">
-        <Header activeTab={target.tab} onTabChange={(tab) => navigate({ tab })} />
+        <Header activeTab={navTab} onTabChange={(tab) => navigate({ tab })} />
 
         <HubRouteContext.Provider value={hub}>
         <HubTargetContext.Provider value={target}>
@@ -224,7 +247,7 @@ const IndexContent = () => {
         </HubTargetContext.Provider>
         </HubRouteContext.Provider>
 
-        <BottomNav activeTab={target.tab} onTabChange={(tab) => navigate({ tab })} onRoute={(to) => navigate(to)} />
+        <BottomNav activeTab={navTab} detour={navTab !== target.tab} onTabChange={(tab) => navigate({ tab })} onRoute={(to) => navigate(to)} />
         <AddToHomeScreen />
         {!IS_NFL && <CeremonyHost />}
         {!IS_NFL && <TributeHost />}

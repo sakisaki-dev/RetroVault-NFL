@@ -268,7 +268,7 @@ const NflLabBody = () => {
   const nl = useNflLab();
   const [prefs, setPrefs] = usePrefs();
   // wait for the depth charts too: a first render on the bare league and a second on the starters ran the 500-lineup benchmark twice
-  if (!nl.ctx || !nl.data) return <PixelLoader label="Team Lab" what="the league" minHeight="60vh" className="container justify-start pt-[14vh]" />;
+  if (!nl.ctx || !nl.data) return <PixelLoader label="Team Lab" what="the league" minHeight="60dvh" className="container justify-start pt-[14dvh]" />;
   return <TeamMode nl={nl as NflLabReady} prefs={prefs} setPrefs={setPrefs} />;
 };
 

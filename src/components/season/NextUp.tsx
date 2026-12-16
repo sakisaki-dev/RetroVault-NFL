@@ -11,6 +11,7 @@ import { useLiveGames, type LiveGame } from '@/utils/liveGames';
 import { etInstant, matchLive } from '@/utils/liveMatch';
 import { reducedMotion } from '@/utils/motion';
 import type { PickGame, PlayoffOdds } from '@/utils/playoffOdds';
+import { goSeasonSection } from '@/utils/seasonLink';
 import './nextUp.css';
 
 /**
@@ -87,7 +88,7 @@ const useNextGames = (odds: PlayoffOdds | null, on: boolean, tickMs: number) => 
   return { games, now };
 };
 
-const goThisWeek = () => document.getElementById('this-week')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+const goThisWeek = () => goSeasonSection('this-week', !reducedMotion());
 const localKick = (kick: number) => {
   const d = new Date(kick);
   return `${d.toLocaleDateString(undefined, { weekday: 'short' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;

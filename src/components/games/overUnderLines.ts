@@ -96,11 +96,18 @@ export const statValue = (p: Player, stat: PropStat, ovrMap?: Map<string, number
   return v > 0 ? v : null;
 };
 
+/**
+ * Smallest true value worth a line, by kind: a line on a tiny total ("career receptions O/U 1.5") is a coin flip on
+ * one or two plays, not a read on the player. Counts need 10 and yards 100; awards, ratings and metrics are small by
+ * nature (rings, MVPs, a 0-100 rating), so they are not floored.
+ */
+const MIN_ACTUAL: Partial<Record<Kind, number>> = { count: 10, yards: 100 };
+
 /** Props a player can be offered, with their true values. */
 export const availableProps = (p: Player, ovrMap?: Map<string, number>) =>
   PROP_STATS.flatMap((stat) => {
     const actual = statValue(p, stat, ovrMap);
-    return actual == null ? [] : [{ stat, actual }];
+    return actual == null || actual < (MIN_ACTUAL[stat.kind] ?? 0) ? [] : [{ stat, actual }];
   });
 
 // ---------- Difficulty ----------

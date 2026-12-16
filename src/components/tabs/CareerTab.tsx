@@ -145,6 +145,14 @@ const CareerTab = () => {
   const cardSlot = useNewSlot<Player | null>(null);
   const setSelectedPlayer = cardSlot.set;
   const sub: StatsSub = route.sub ?? 'players';
+  // UX audit 3.2: this tab's own mount is already the outer .rv-view-in entrance (Index.tsx), so the first sub-route's
+  // wrapper stays still; any later sub-route change (Teams to Graphs, and back to the first) animates once
+  const [firstSub] = useState(sub);
+  const [moved, setMoved] = useState(false);
+  useEffect(() => {
+    if (sub !== firstSub) setMoved(true);
+  }, [sub, firstSub]);
+  const enters = moved || sub !== firstSub;
   const phone = usePhone();
   const autoReveal = useAutoReveal<HTMLDivElement>();
 
@@ -155,11 +163,11 @@ const CareerTab = () => {
 
   if (!careerData) {
     // The league loads from the bundled data file; this only shows for a moment (or if that file is missing).
-    return <PixelLoader label="Stats" what="the league" minHeight="70vh" className="container justify-start pt-[18vh]" />;
+    return <PixelLoader label="Stats" what="the league" minHeight="70dvh" className="container justify-start pt-[18dvh]" />;
   }
 
   if (isLoading) {
-    return <PixelLoader label="Stats" what="league data" minHeight="70vh" className="container justify-start pt-[18vh]" />;
+    return <PixelLoader label="Stats" what="league data" minHeight="70dvh" className="container justify-start pt-[18dvh]" />;
   }
 
   const headline = pickBoards(book.boards, HEADLINE_IDS);
@@ -177,7 +185,7 @@ const CareerTab = () => {
       {/* Each sub-tab cross-fades in with a short rise (.rv-view-in). The switch is a transition (hashRoute), and the
           Suspense below stays mounted, so the old sub-tab stays up until a lazy one has loaded. */}
       {sub === 'players' && (
-        <div ref={autoReveal} className="rv-view-in stats-arena container flex flex-col gap-10 py-6 sm:py-8">
+        <div ref={autoReveal} className={cn(enters && 'rv-view-in', 'stats-arena container flex flex-col gap-10 py-6 sm:py-8')}>
           {/* The opener: a night stadium (jumbotron counts, the record holders on the turf, the live chase) */}
           <StatsStadium data={careerData} book={book} headline={headline} onSelect={setSelectedPlayer} />
           <nav aria-label="On this page" className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-sm max-sm:hidden">
@@ -226,7 +234,7 @@ const CareerTab = () => {
 
           <Reveal>
             <div className="mo-rise">
-              <DeferredSection ids={['efficiency']} minHeight={900}>
+              <DeferredSection ids={['efficiency']} minHeight={[1900, 1070]}>
                 <RecordBook leaders={leaders} pace={book.pace} onSelect={setSelectedPlayer} />
               </DeferredSection>
             </div>
@@ -234,7 +242,7 @@ const CareerTab = () => {
 
           <Reveal>
             <div className="mo-rise">
-              <DeferredSection ids={['leaders']} minHeight={700}>
+              <DeferredSection ids={['leaders']} minHeight={[5650, 1800]}>
                 <PositionLeaders boards={book.boards} data={careerData} onSelect={setSelectedPlayer} />
               </DeferredSection>
             </div>
@@ -244,7 +252,7 @@ const CareerTab = () => {
 
           <Reveal>
             <div className="mo-rise">
-              <DeferredSection ids={['tables']} minHeight={900}>
+              <DeferredSection ids={['tables']} minHeight={[11000, 11000]}>
                 <StatTables data={careerData} />
               </DeferredSection>
             </div>
@@ -253,7 +261,7 @@ const CareerTab = () => {
       )}
 
       <Suspense fallback={<ViewLoading label={sub} />}>
-      <div key={sub} className={sub === 'players' ? undefined : 'rv-view-in'}>
+      <div key={sub} className={sub === 'players' || !enters ? undefined : 'rv-view-in'}>
       {sub === 'teams' && <TeamRankingsTab />}
       {sub === 'game' && <GamePage gameId={route.q?.id} />}
 
