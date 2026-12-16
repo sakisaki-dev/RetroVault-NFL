@@ -247,3 +247,53 @@ a.gm-perf__row:hover { filter: brightness(1.08); }
 /* the stage turf is the playing field, 10 to 10 (fieldArt.ts uprightField): at least as wide as the field's own shape, centred, never tiled */
 .gm-stage .nsx-stage__turf--field { background-repeat: no-repeat; background-position: center bottom; background-size: max(100%, calc(var(--gm-turf-h, 15.5rem) * 4.219)) 100%; }
 @media (max-width: 767px) { .gm-stage .nsx-stage__turf--field { --gm-turf-h: 10.2rem; } }
+
+/* ---- phone header: one slim board in both clubs' colours (UX audit 5.3 A) ---- */
+.gm-head { position: relative; overflow: hidden; border-radius: 14px; padding: 12px 8px 10px; color: #fff; border: 1px solid rgb(255 255 255 / .2); box-shadow: 0 6px 18px rgb(0 0 0 / .45);
+  background:
+    linear-gradient(105deg, var(--hae) 0 calc(50% - 1px), rgb(0 0 0 / .6) calc(50% - 1px) calc(50% + 1px), var(--hhe) calc(50% + 1px)) bottom / 100% 3px no-repeat,
+    linear-gradient(105deg, var(--ha) 0 calc(50% - 1px), rgb(0 0 0 / .6) calc(50% - 1px) calc(50% + 1px), var(--hh) calc(50% + 1px)); }
+.gm-head__wm { position: absolute; inset: 0; pointer-events: none; }
+.gm-head__wm > * { position: absolute; width: 110px; height: 110px; opacity: .18; }
+.gm-head__wm-a { left: -22px; top: -18px; }
+.gm-head__wm-h { right: -22px; top: -18px; }
+.gm-head__row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px; }
+.gm-head__club { all: unset; box-sizing: border-box; cursor: pointer; display: grid; justify-items: center; gap: 1px; min-width: 0; text-align: center; text-shadow: 0 1px 2px rgb(0 0 0 / .4); border-radius: 10px; }
+.gm-head__club:focus-visible { outline: 2px solid hsl(var(--gold)); outline-offset: 2px; }
+.gm-head__logo { width: 44px; height: 44px; }
+.gm-head__club b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: 16px; line-height: 1.1; text-transform: uppercase; }
+.gm-head__club small { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+.gm-head__mid { display: grid; justify-items: center; gap: 2px; padding: 6px 12px 5px; border-radius: 10px; background: rgb(5 7 15 / .88); border: 1px solid rgb(255 255 255 / .14); box-shadow: inset 0 0 10px rgb(0 0 0 / .7); }
+.gm-head__fin { font-family: var(--font-pixel); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: #ff6b5a; white-space: nowrap; }
+.gm-head__score { display: inline-flex; align-items: baseline; gap: 6px; font-family: var(--font-display); font-weight: 900; font-size: 36px; line-height: 1; font-variant-numeric: tabular-nums; color: hsl(var(--gold)); }
+.gm-head__score i { font-style: normal; font-size: 22px; opacity: .5; color: #fff; }
+.gm-head__score b { font-weight: 900; }
+.gm-head__score .is-lose { color: rgb(255 255 255 / .6); }
+.gm-head__meta { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; margin: 8px 0 0; padding: 5px 8px; border-radius: 8px; background: rgb(5 7 15 / .72); font-size: 11px; font-weight: 600; text-shadow: 0 1px 2px rgb(0 0 0 / .5); }
+.gm-head__meta span { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ---- Game info: the ticket behind a collapsed row ---- */
+.gm-info { border: 1px solid hsl(var(--line) / .6); border-radius: 12px; background: hsl(var(--panel) / .55); }
+.gm-info > summary { display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 .85rem; cursor: pointer; list-style: none; font-family: var(--font-pixel); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--gold)); }
+.gm-info > summary::-webkit-details-marker { display: none; }
+.gm-info > summary::after { content: '+'; margin-left: auto; font-size: 16px; }
+.gm-info[open] > summary::after { content: '–'; }
+.gm-info__body { display: grid; gap: .6rem; padding: 0 .6rem .7rem; }
+.gm-info__x { margin: 0; font-size: 12px; color: hsl(var(--muted-foreground)); text-align: center; }
+
+/* ---- box score: a compact table a category, sticky name column ---- */
+.gb-list { display: grid; gap: .9rem; }
+@media (min-width: 1024px) { .gb-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.gb { min-width: 0; }
+.gb__t { display: flex; justify-content: space-between; margin: 0 0 .25rem; font-family: var(--font-pixel); font-size: 9px; letter-spacing: .15em; text-transform: uppercase; color: hsl(var(--gold)); }
+.gb__t i { font-style: normal; color: hsl(var(--muted-foreground)); }
+.gb__scroll { overflow-x: auto; border: 1px solid hsl(var(--line) / .55); border-radius: 10px; background: hsl(var(--panel) / .55); scrollbar-width: thin; }
+.gb table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.gb th, .gb td { height: 38px; padding: 0 .4rem; text-align: right; white-space: nowrap; }
+.gb thead th { height: 28px; font-size: 10px; letter-spacing: .06em; font-weight: 600; color: hsl(var(--muted-foreground)); border-bottom: 1px solid hsl(var(--line) / .6); }
+.gb tbody tr:nth-child(even) { background: hsl(0 0% 100% / .025); }
+.gb .gb__n { position: sticky; left: 0; z-index: 1; width: 1%; text-align: left; padding-left: .4rem; background: hsl(var(--panel)); }
+.gb .gb__strip { font-size: 12.5px; max-width: 128px; }
+.gb td.is-empty { color: hsl(var(--muted-foreground) / .4); }
+.gb__more { all: unset; cursor: pointer; display: block; margin: .3rem auto 0; padding: 0 .9rem; min-height: 36px; line-height: 36px; font-size: 12px; font-weight: 700; color: hsl(var(--gold)); }
+.gb__more:focus-visible { outline: 2px solid hsl(var(--gold)); border-radius: 8px; }

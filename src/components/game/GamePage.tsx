@@ -1,6 +1,6 @@
 import { openPlayerCard } from '@/utils/playerCardLink';
 import { gameOrigin, hashGameId } from '@/utils/nflGames';
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { ArrowLeft, CalendarDays, CloudSun, Gauge, MapPin, ScrollText, Shield, Sparkles, Swords, Trophy, Users, Wind } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -13,6 +13,7 @@ import { openTeamPage } from '@/utils/teamSearch';
 import { useGameDetail, type GameDetail, type GamePlayer, type Stat } from '@/utils/nflGames';
 import { buildHash, canGoBackInApp, useHubRoute } from '../stats/hub/hashRoute';
 import { usePageSwipeBack } from '@/hooks/usePageSwipeBack';
+import { usePhone } from '@/hooks/usePhone';
 import { PodiumStage } from '../season/NflSeasonExtras';
 import { useGameSprites } from '@/utils/gameSprites';
 import { SpriteHit, useSpriteKey } from './spriteHit';
@@ -24,7 +25,6 @@ import {
 } from './gameModel';
 import { toneOf, NameStrip, SpriteOf, QbDuel, GroundGame, AirAttack, PassRush, Efficiency, Fantasy, SpecialTeams, matchupTabs, type Linker } from './gameSections';
 import { clubVars, clubPlate, SectionHeader, Marquee, PixelPanel, PixelChip, ClubBadge, ArcadeToggle, CrowdDivider, ClubStrip } from '@/components/arcade';
-import { Performers } from './GamePerformers';
 import { GameStats, type JumpTo } from './GameStats';
 import { PlayerJumpProvider, type PlayerJump } from './playerJump';
 import { useLiveSlice } from '@/utils/liveLayer';
@@ -32,7 +32,7 @@ import { useLiveForGame } from './live/useLiveForGame';
 import { PixelCup } from '../frontoffice/PixelCup';
 import { leadsOf } from './concept/leads';
 import { useThisSeasonAll } from '@/utils/thisSeason';
-import { MoveList, Ticket, VersusStage, type Fig, type MoveRow } from './concept/Concept';
+import { MoveList, Ticket, type MoveRow } from './concept/Concept';
 import './game.css';
 import './gameStage.css';
 import './gameKit.css';
@@ -104,7 +104,7 @@ const Recap = ({ g, link }: { g: GameDetail; link: Linker }) => {
   const lose = w === 1 ? g.away : g.home;
   const ball = podiumOf(g)[0];
   const verb = margin <= 3 ? 'edge' : margin >= 21 ? 'rout' : 'beat';
-  const head = w === null ? `${teamName(g.away)} and ${teamName(g.home)} tie ${as}-${hs}` : `${teamName(win)} ${verb} ${teamName(lose)} ${Math.max(as, hs)}-${Math.min(as, hs)}`;
+  const head = w === null ? `${teamName(g.away)} and ${teamName(g.home)} tie` : `${teamName(win)} ${verb} ${teamName(lose)}`;
   return (
     <div className="cx-recap" style={{ ['--sc' as string]: clubPlate(win).fill }}>
       <TeamLogo team={win} decorative className="cx-recap__logo" />
@@ -144,32 +144,72 @@ const Compare = ({ g }: { g: GameDetail }) => {
   return <MoveList away={g.away} home={g.home} rows={moves} />;
 };
 
-/** Each club's best player in the game (the versus stage's two fighters) */
-const fighterOf = (g: GameDetail, side: Side, link: Linker): Fig | undefined => {
-  const p = g.players.filter((x) => x.side === side && hasCardPos(x.pos) && unitOf(x) !== 'st').sort((a, b) => score(b) - score(a) || rank(b) - rank(a))[0];
-  return p ? { name: p.name, pos: sitePos(p.pos), key: link(p) } : undefined;
+/** The ticket's details (venue, surface, coaches, weather, line, over/under, referee) behind one collapsed row */
+const GameInfo = ({ g }: { g: GameDetail }) => {
+  const done = played(g);
+  const total = done ? g.awayScore! + g.homeScore! : null;
+  const extra = [
+    atsChip(g),
+    total !== null && g.total !== undefined ? `${total} points · ${total > g.total ? 'over' : total < g.total ? 'under' : 'push'} ${g.total}` : null,
+    g.referee ? `Referee ${g.referee}` : null,
+  ].filter(Boolean);
+  return (
+    <details className="gm-info">
+      <summary><ScrollText className="h-4 w-4" aria-hidden /> Game info</summary>
+      <div className="gm-info__body">
+        <Ticket g={g} />
+        {extra.length > 0 && <p className="gm-info__x">{extra.join(' · ')}</p>}
+      </div>
+    </details>
+  );
 };
 
-/** Concept A + B on a final: the versus stage with the huge score beside the ticket stamped with it */
-const FinalFaceOff = ({ g, link }: { g: GameDetail; link: Linker }) => {
+/** Phones: one slim header, both clubs in their colours on a slanted seam, the score once (UX audit 5.3 A) */
+const GameHead = ({ g }: { g: GameDetail }) => {
+  const done = played(g);
   const w = winnerOf(g);
-  const total = g.awayScore! + g.homeScore!;
-  const sub = atsChip(g) ?? (g.total !== undefined ? `${total} points · ${total > g.total ? 'over' : total < g.total ? 'under' : 'push'} ${g.total}` : `${total} points`);
+  const pA = clubPlate(g.away);
+  const pH = clubPlate(g.home);
+  const vars = { ['--ha' as string]: pA.fill, ['--hae' as string]: pA.edge, ['--hh' as string]: pH.fill, ['--hhe' as string]: pH.edge } as CSSProperties;
+  const d = new Date(`${g.date}T12:00:00`);
+  const date = Number.isNaN(d.getTime()) ? g.date : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const round = g.type === 'REG' ? `Week ${g.week}` : roundLabel(g).replace(/^\d{4} /, '');
+  const status = done ? `Final${g.ot ? ' · OT' : ''}${w === null ? ' · Tie' : ''}` : g.time ? clock(g.time) : 'To play';
+  const club = (side: Side) => {
+    const abbr = side === 0 ? g.away : g.home;
+    return (
+      <button type="button" className="gm-head__club" style={{ color: side === 0 ? pA.ink : pH.ink }} onClick={() => openTeamPage(teamName(abbr))} aria-label={`${teamName(abbr)} team page`}>
+        <TeamLogo team={abbr} decorative className="gm-head__logo" />
+        <b>{teamName(abbr)}</b>
+        <small>{side === 0 ? 'Away' : 'Home'}</small>
+      </button>
+    );
+  };
   return (
-    <div className="cx-duo">
-      <VersusStage
-        away={g.away}
-        home={g.home}
-        season={g.season}
-        tag={`Final${g.ot ? ' · OT' : ''}`}
-        score={{ a: g.awayScore!, h: g.homeScore!, lead: w }}
-        sub={sub}
-        figs={[fighterOf(g, 0, link), fighterOf(g, 1, link)]}
-        strips={[`${teamName(g.away)} · away`, `${teamName(g.home)} · home`]}
-        night={isNight(g)}
-      />
-      <Ticket g={g} stamp={{ a: g.awayScore!, h: g.homeScore!, ot: g.ot }} />
-    </div>
+    <header className="gm-head" style={vars}>
+      <span className="gm-head__wm" aria-hidden>
+        <TeamLogo team={g.away} decorative className="gm-head__wm-a" />
+        <TeamLogo team={g.home} decorative className="gm-head__wm-h" />
+      </span>
+      <div className="gm-head__row">
+        {club(0)}
+        <div className="gm-head__mid" role="img" aria-label={done ? `${teamName(g.away)} ${g.awayScore}, ${teamName(g.home)} ${g.homeScore}` : 'Not played yet'}>
+          <span className="gm-head__fin">{status}</span>
+          {done && (
+            <span className="gm-head__score">
+              <b className={cn(w === 1 && 'is-lose')}>{g.awayScore}</b>
+              <i>–</i>
+              <b className={cn(w === 0 && 'is-lose')}>{g.homeScore}</b>
+            </span>
+          )}
+        </div>
+        {club(1)}
+      </div>
+      <p className="gm-head__meta">
+        <span>{round} · {date}</span>
+        {g.stadium && <span><MapPin className="h-3 w-3" aria-hidden /> {g.stadium}</span>}
+      </p>
+    </header>
   );
 };
 
@@ -522,6 +562,70 @@ const StatTable = ({ title, rows, cols, g, link, tag }: { title: string; rows: G
   );
 };
 
+/* ---------------- box score: one compact table a category, both clubs (UX audit 5.3 A) ---------------- */
+
+const BOX_COLS: Record<string, string[]> = {
+  pass: ['C/A', 'YDS', 'TD', 'INT', 'SK'],
+  rush: ['CAR', 'YDS', 'AVG', 'TD', 'FUM'],
+  rec: ['REC', 'YDS', 'TD', 'YAC'],
+  def: ['TKL', 'SCK', 'TFL', 'INT', 'PD', 'FF'],
+  kick: ['FG', 'XP', 'PUNTS', 'P YDS', 'PR', 'KR'],
+};
+const BOX_TITLE: Record<string, string> = { pass: 'Passing', rush: 'Rushing', rec: 'Receiving', def: 'Defense', kick: 'Kicking' };
+const BOX_SHOW = 8;
+
+const BoxCat = ({ id, rows, cols, g, link }: { id: string; rows: GamePlayer[]; cols: Col[]; g: GameDetail; link: Linker }) => {
+  const [all, setAll] = useState(false);
+  const shown = cols.filter((c) => rows.some((p) => (c.get(p.s) ?? 0) !== 0));
+  if (!shown.length) return null;
+  const list = all ? rows : rows.slice(0, BOX_SHOW);
+  const short = (n: string) => {
+    const full = displayName(n);
+    const last = surnameOf(n);
+    return full === last ? full : `${full.charAt(0)}. ${last}`;
+  };
+  return (
+    <div className="gb" data-cat={id}>
+      <p className="gb__t">{BOX_TITLE[id]}<i>{rows.length}</i></p>
+      <div className="gb__scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" className="gb__n">Player</th>
+              {shown.map((c) => <th key={c.h} scope="col" title={c.title}>{c.h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((p) => (
+              <tr key={p.gsis + p.name}>
+                <th scope="row" className="gb__n"><NameStrip p={p} g={g} link={link} className="gb__strip">{short(p.name)}</NameStrip></th>
+                {shown.map((c) => {
+                  const val = c.get(p.s);
+                  const txt = c.fmt ? c.fmt(p.s) : val === undefined || val === 0 ? '' : fx(val, c.dec);
+                  return <td key={c.h} className={txt ? '' : 'is-empty'}>{txt || '·'}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > BOX_SHOW && (
+        <button type="button" className="gb__more" onClick={() => setAll(!all)}>{all ? 'Top 8 only' : `All ${rows.length}`}</button>
+      )}
+    </div>
+  );
+};
+
+const BoxScore = ({ g, link }: { g: GameDetail; link: Linker }) => {
+  const cats = BOX.map((d) => ({
+    d,
+    rows: g.players.filter((p) => d.test(p.s)).sort((a, b) => d.sort(b.s) - d.sort(a.s) || a.name.localeCompare(b.name)),
+    cols: BOX_COLS[d.id].map((h) => d.cols.find((c) => c.h === h)).filter(Boolean) as Col[],
+  })).filter((c) => c.rows.length);
+  if (!cats.length) return <p className="text-sm text-muted-foreground">No player lines recorded for this game.</p>;
+  return <div className="gb-list">{cats.map(({ d, rows, cols }) => <BoxCat key={d.id} id={d.id} rows={rows} cols={cols} g={g} link={link} />)}</div>;
+};
+
 const TeamTables = ({ g, side, link, kind }: { g: GameDetail; side: Side; link: Linker; kind: 'box' | 'adv' }) => {
   const abbr = side === 0 ? g.away : g.home;
   const mine = g.players.filter((p) => p.side === side);
@@ -714,6 +818,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
   const matchup = mTabs.some((t) => t.value === matchupPick) ? matchupPick : mTabs[0]?.value ?? 'eff';
   const [deep, setDeep] = useState<'box' | 'rosters' | 'adv' | 'snaps' | 'coaches' | null>(null);
   const { navigate } = useHubRoute();
+  const phone = usePhone();
   // opened from Season (or another page): "Season" leads back there (UX audit 4.2 A)
   const from = gameOrigin(hashGameId());
   const fromLabel = from === 'season' ? 'Season' : from === 'fantasy' ? 'Fantasy' : from === 'news' ? 'News' : from === 'games' ? 'Arcade' : null;
@@ -745,7 +850,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
       <nav aria-label="Game navigation" className="flex flex-wrap items-center gap-2 text-sm">
         <button type="button" data-gm-back className="gm-back gm-back--main" onClick={back}><ArrowLeft className="h-4 w-4" aria-hidden /> {fromLabel ?? (canGoBackInApp() ? 'Back' : 'Teams')}</button>
         <a href={`#season?y=${g.season}`} className="gm-back">{g.season} season</a>
-        <span className="gm-kicker">{kickerOf(g)}</span>
+        {!(phone && !live) && <span className="gm-kicker">{kickerOf(g)}</span>}
       </nav>
 
       {sb && <SuperBowlBanner g={g} />}
@@ -753,9 +858,9 @@ const GameView = ({ g }: { g: GameDetail }) => {
         <Suspense fallback={null}><LiveGameView g={g} live={live} kicker={g.type === 'REG' ? `Week ${g.week}` : roundLabel(g).replace(/^\d{4} /, '')} /></Suspense>
       ) : (
         <>
-          {done || ended ? <Stadium g={head} link={link} /> : <PreStadium g={g} link={link} />}
+          {phone ? <GameHead g={head} /> : done || ended ? <Stadium g={head} link={link} /> : <PreStadium g={g} link={link} />}
           {ended && <p className="gm-pending">Box score and player stats arrive within about two hours of the final whistle.</p>}
-          {done && <FinalFaceOff g={g} link={link} />}
+          {done && <GameInfo g={g} />}
         </>
       )}
       {live && statsSection}
@@ -802,11 +907,10 @@ const GameView = ({ g }: { g: GameDetail }) => {
           )}
           <CrowdDivider />
           {g.players.length > 0 && (
-            <Section g={g} id="gm-players" icon={Users} title="Top performers" kicker="By club">
-              <Performers g={g} link={link} />
+            <Section g={g} id="gm-pstats" icon={Users} title="Box score" kicker="Both clubs">
+              <BoxScore g={g} link={link} />
             </Section>
           )}
-          {statsSection}
 
           {tabs.length > 0 && (
             <section id="gm-deeper" aria-label="More of the game's data" className="space-y-3">

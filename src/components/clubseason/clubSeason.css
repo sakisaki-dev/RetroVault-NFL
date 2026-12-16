@@ -755,3 +755,35 @@ button.pg-fx:focus-visible { outline: 2px solid var(--cs-lift); }
 .pg-kk__bars b { text-align: right; color: #fff; }
 .pg-kk__line { margin: 0; font-size: 13px; line-height: 1.5; color: var(--pg-mute); }
 .pg-kk__line b { color: #fff; }
+
+/* Last and next game */
+.pg-ln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pg-lnb { display: grid; gap: 4px; width: 100%; height: 100%; padding: 8px 10px; border-radius: 12px; background: var(--pg-panel); text-align: left; box-shadow: inset 4px 0 0 #4a5372; transition: background var(--hv-dur) var(--ease-out); }
+.pg-lnb:not(:disabled):hover { background: #1b2340; }
+.pg-lnb:disabled { cursor: default; }
+.pg-lnb.is-W { box-shadow: inset 4px 0 0 var(--pg-win); }
+.pg-lnb.is-L { box-shadow: inset 4px 0 0 var(--pg-loss); }
+.pg-lnb__k { font-family: var(--font-pixel); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: var(--pg-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-lnb__m { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pg-lnb__m .pg-logo { flex: none; background: #fff; border-radius: 50%; padding: 2px; box-sizing: content-box; }
+.pg-lnb__m b { font-family: var(--font-display); font-weight: 800; font-size: 16px; line-height: 1.1; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-lnb em { font-style: normal; font-family: var(--font-display); font-weight: 800; font-size: 22px; line-height: 1; }
+.pg-lnb.is-W em { color: #5df0a0; }
+.pg-lnb.is-L em { color: var(--pg-loss); }
+
+/* Phone: the club hero is a slim band, then the division table and the last and next game come first (UX audit 5.3) */
+@container pg (max-width: 520px) {
+  .pg-front { gap: 12px; }
+  .pg-cover { height: 112px; border-radius: 14px; }
+  .pg-cover__crowd, .pg-cover__stands, .pg-cover__turf, .pg-cover__hero, .pg-lines, .pg-vol { display: none; }
+  .pg-cover__wm { left: auto; right: -30px; top: -34px; width: 190px; height: 190px; opacity: .14; }
+  .pg-mast { left: 16px; right: 120px; top: 14px; }
+  .pg-mast h2 { margin: 0; font-size: min(52px, calc((100cqw - 150px) / (var(--n) * 0.5))); }
+  .pg-badge { top: 12px; left: auto; right: 14px; width: 86px; height: 70px; border-radius: 14px; rotate: 0deg; box-shadow: 0 0 0 3px #fff; }
+  .pg-badge b { font-size: 30px; }
+  .pg-badge span { margin-top: 2px; max-width: 80px; font-size: 8.5px; }
+  .pg-cover__foot { padding: 6px 10px; font-size: 9px; }
+  .pg-inside .pg-sec--div { order: -2; }
+  .pg-inside .pg-sec--ln { order: -1; }
+  .pg-table { gap: 6px; }
+}
