@@ -41,6 +41,7 @@ import NflSaved from './NflSaved';
 import type { Turf } from '../fieldArt';
 import PlayerDetailCard from '@/components/PlayerDetailCard';
 import type { Player } from '@/types/player';
+import { useInjuriesSettled } from '@/utils/injuries';
 import { useNflLab, usePrefs, useSavedLabs, type NflLabReady } from './useNflLab';
 import '../teamlab.css';
 import './nflLab.css';
@@ -333,7 +334,9 @@ const NflLabBody = () => {
   const nl = useNflLab();
   const [prefs, setPrefs] = usePrefs();
   // wait for the depth charts too: a first render on the bare league and a second on the starters ran the 500-lineup benchmark twice
-  if (!nl.ctx || !nl.data) return <PixelLoader label="Team Lab" what="the league" minHeight="60dvh" className="container justify-start pt-[14dvh]" />;
+  // and the injury file: the real starters skip the hurt, so a late file used to change the lineup behind the same grades
+  const injuries = useInjuriesSettled();
+  if (!nl.ctx || !nl.data || !injuries) return <PixelLoader label="Team Lab" what="the league" minHeight="60dvh" className="container justify-start pt-[14dvh]" />;
   return <TeamMode nl={nl as NflLabReady} prefs={prefs} setPrefs={setPrefs} />;
 };
 
