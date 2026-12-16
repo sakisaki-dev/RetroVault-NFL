@@ -180,12 +180,12 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
 
   const nav = (
     <nav aria-label="Primary" className="min-w-0">
-      {/* NFL edition: the tabs share the header's free width evenly (owner: "fit the empty space … equally spaced out") */}
-      <ul className={cn('flex items-stretch gap-1 overflow-x-auto scrollbar-none -mx-1 px-1', IS_NFL && 'xl:justify-between xl:gap-2')}>
+      {/* NFL edition: the tabs share the header's free width evenly at every desktop width, from 640 px (owner: "fit the empty space … equally spaced out"; "it kinda leans left … it should always fit") */}
+      <ul className={cn('flex items-stretch gap-1 overflow-x-auto scrollbar-none -mx-1 px-1', IS_NFL && 'sm:justify-between sm:gap-0 lg:gap-1 xl:gap-2')}>
         {NAV_TABS.map((tab) => {
           const isActive = activeTab === tab.value;
           return (
-            <li key={tab.value} className={cn('shrink-0', IS_NFL && 'xl:flex-1 xl:flex xl:justify-center')}>
+            <li key={tab.value} className={cn('shrink-0', IS_NFL && 'sm:flex-1 sm:flex sm:justify-center')}>
               <a
                 ref={(el) => (tabRefs.current[tab.value] = el)}
                 // a real link (middle-click and "open in new tab" work); a plain click switches in place as before
@@ -197,7 +197,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
                 }}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'relative inline-flex h-11 items-center px-3 sm:px-3.5 lg:px-2 xl:px-3.5 font-display text-[17px] lg:text-[15px] xl:text-[17px] font-bold uppercase tracking-wide whitespace-nowrap transition-colors',
+                  'relative inline-flex h-11 items-center px-3 sm:px-2.5 md:px-3 lg:px-2 xl:px-3.5 font-display text-[17px] lg:text-[15px] xl:text-[17px] font-bold uppercase tracking-wide whitespace-nowrap transition-colors',
                   // The underline grows out from the centre as a tab becomes active (transform only)
                   'after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-t after:transition-[transform,background-color] after:duration-[var(--dur-3)] after:ease-[var(--ease-spring)]',
                   isActive
