@@ -12,6 +12,7 @@ import GameSprite from '../GameSprite';
 import './rosterkit.css';
 import { displayName, firstAndLast } from '@/utils/displayName';
 import { reducedMotion } from '@/utils/motion';
+import AutoLogo from '@/components/brand/AutoLogo';
 
 /*
  * Shared presentation for the card-dealing games (Blind Rank, Keep 3 Cut 3, Who's the Imposter?):
@@ -69,7 +70,7 @@ const splitName = (rawName: string) => {
 
 const Logo = ({ team, className }: { team: NFLTeam | null; className?: string }) =>
   team ? (
-    <img
+    <AutoLogo
       src={team.logoUrl}
       alt=""
       aria-hidden="true"

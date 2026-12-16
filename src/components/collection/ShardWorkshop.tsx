@@ -8,6 +8,7 @@ import CollectibleCard from './CollectibleCard';
 import type { CardInfo } from './useCardPool';
 import './shardWorkshop.css';
 import { displayName, surnameOf } from '@/utils/displayName';
+import AutoLogo from '@/components/brand/AutoLogo';
 
 interface Props {
   cards: CardInfo[];
@@ -187,7 +188,7 @@ const ShardWorkshop = ({ cards, owned, shards, perPack, onOpen }: Props) => {
                     style={t ? { ['--sw-club' as string]: t.primaryColor } : undefined}
                     aria-label={`${displayName(c.player.name)}, ${owned[c.key] ? 'new art' : 'not owned'}`}
                   >
-                    {t?.logoUrl ? <img src={t.logoUrl} alt="" loading="lazy" /> : <span className="sw__pick-fa">FA</span>}
+                    {t?.logoUrl ? <AutoLogo src={t.logoUrl} alt="" loading="lazy" /> : <span className="sw__pick-fa">FA</span>}
                     <span className="sw__pick-name">{surnameOf(c.player.name)}</span>
                     <span className="sw__pick-meta">
                       {c.player.position}

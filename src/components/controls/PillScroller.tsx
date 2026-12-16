@@ -50,7 +50,10 @@ export const PillScroller = <T extends string | number>({
     const on = el?.querySelector<HTMLElement>('[aria-checked="true"]');
     if (!el || !on) return;
     const to = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
-    el.scrollTo({ left: Math.max(0, to), behavior: smooth ? 'smooth' : 'auto' });
+    const left = Math.max(0, to);
+    if (Math.abs(el.scrollLeft - left) < 2) return; // already centred: no scroll, no layout
+    if (smooth) el.scrollTo({ left, behavior: 'smooth' });
+    else el.scrollLeft = left;
   }, []);
   const first = useRef(true);
   useLayoutEffect(() => {

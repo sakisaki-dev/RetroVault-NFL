@@ -14,6 +14,7 @@ import { Hud, HudStat, Pips, prefersReducedMotion, teamLook, useRevealClock } fr
 import HowToStrip from './HowToStrip';
 import './imposter.css';
 import { displayName, firstAndLast } from '@/utils/displayName';
+import AutoLogo from '@/components/brand/AutoLogo';
 
 const BEST_KEY = 'imposter:best';
 const LEVEL_NAMES = { 1: 'Rookie', 2: 'Pro', 3: 'All-Pro' } as const;
@@ -248,7 +249,7 @@ const Imposter = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Map
                   <span className="imp-placard" aria-hidden="true">
                     {i + 1}
                   </span>
-                  {look.team && <img className="imp-logo" src={look.team.logoUrl} alt="" aria-hidden="true" loading="lazy" />}
+                  {look.team && <AutoLogo className="imp-logo" src={look.team.logoUrl} alt="" aria-hidden="true" loading="lazy" />}
                   <span className="imp-num" aria-hidden="true">
                     {numberFor(p)}
                   </span>

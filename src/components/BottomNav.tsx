@@ -1,6 +1,6 @@
 import { TAB_ROOT_EVENT, requestSection } from '@/utils/sectionLink';
 import { goSeasonSection, paneOfSection } from '@/utils/seasonLink';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import { NowPlayingStrip } from '@/components/nowplaying/NowPlaying';
 import {
   ArrowLeftRight,
@@ -366,8 +366,11 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
   const [menu, setMenu] = useState<Shown | null>(null);
   const [settings, setSettings] = useState(false);
   const dock = useDockTabs();
-  const MAIN: readonly Tab[] = IS_NFL ? dock.map((v) => NFL_PAGES[v]) : STATIC_MAIN;
-  const MORE: readonly (Tab & { blurb: string })[] = IS_NFL ? NFL_CHOICES.filter((v) => !dock.includes(v)).map((v) => NFL_PAGES[v]) : STATIC_MORE;
+  const MAIN: readonly Tab[] = useMemo(() => (IS_NFL ? dock.map((v) => NFL_PAGES[v]) : STATIC_MAIN), [dock]);
+  const MORE: readonly (Tab & { blurb: string })[] = useMemo(
+    () => (IS_NFL ? NFL_CHOICES.filter((v) => !dock.includes(v)).map((v) => NFL_PAGES[v]) : STATIC_MORE),
+    [dock],
+  );
   const inMore = MORE.find((m) => m.value === activeTab);
 
   // Publish the bar's height (0 when hidden above the phone breakpoint)
@@ -824,4 +827,4 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
   );
 };
 
-export default BottomNav;
+export default memo(BottomNav);

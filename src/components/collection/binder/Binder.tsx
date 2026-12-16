@@ -20,6 +20,7 @@ import Pennant from '../economy/Pennant';
 import SlabFrame from '../economy/SlabFrame';
 import type { JerseyLook } from '../economy/useRewards';
 import './binder.css';
+import AutoLogo from '@/components/brand/AutoLogo';
 
 /*
  * The binder (owner, 2026-11-17: "the binder itself isn't very immersive its hard to see my own cards without
@@ -392,7 +393,7 @@ const Binder = ({
           {f.pos !== 'all' && <Pill label={f.pos} onClear={() => set({ pos: 'all' })}>{f.pos}</Pill>}
           {f.team !== 'all' && (
             <Pill label={f.team} onClear={() => set({ team: 'all' })}>
-              {findNFLTeam(f.team)?.logoUrl && <img src={findNFLTeam(f.team)!.logoUrl} alt="" className="h-4 w-4" loading="lazy" />}
+              {findNFLTeam(f.team)?.logoUrl && <AutoLogo src={findNFLTeam(f.team)!.logoUrl} alt="" className="h-4 w-4" loading="lazy" />}
               {f.team}
             </Pill>
           )}
@@ -551,7 +552,7 @@ const Binder = ({
                   style={team ? { ['--club' as string]: team.primaryColor } : undefined}
                   title={t}
                 >
-                  {team?.logoUrl ? <img src={team.logoUrl} alt="" loading="lazy" /> : <span className="bk-club__fa">FA</span>}
+                  {team?.logoUrl ? <AutoLogo src={team.logoUrl} alt="" loading="lazy" /> : <span className="bk-club__fa">FA</span>}
                   <span className="bk-club__name">{team?.abbreviation ?? t}</span>
                 </button>
               );

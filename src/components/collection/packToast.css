@@ -1,0 +1,63 @@
+/* The pack-earned toast's mini foil pack: the few rules it needs, so the toast chunk no longer carries the whole
+   collection stylesheet (collection.css, market.css hold the same foils for the Collection tab). */
+.pk-mini {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 50px;
+  border-radius: 5px;
+  color: hsl(var(--primary-foreground));
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 18px;
+  background: conic-gradient(from 200deg at 50% 40%, #ffd36a, #fff3c4, #e0a21e, #fff0a8, #b5831f, #ffd36a);
+  box-shadow: inset 0 0 0 1px hsl(45 100% 85% / 0.8), 0 6px 14px -6px hsl(43 100% 40% / 0.7);
+}
+.pk-pack--premium {
+  color: hsl(0 0% 100%);
+  background:
+    linear-gradient(115deg, transparent 30%, hsl(0 0% 100% / 0.4) 45%, transparent 60%),
+    conic-gradient(from 200deg at 50% 40%, #2b6fd6, #b9d6ff, #1b3f8f, #e6f0ff, #3a7be0, #2b6fd6);
+  background-size: 250% 100%, 100% 100%;
+  box-shadow: 0 24px 50px -16px hsl(215 90% 45% / 0.65), inset 0 0 0 2px hsl(210 100% 90% / 0.85);
+}
+.pk-pack--elite {
+  color: hsl(0 0% 100%);
+  background:
+    linear-gradient(115deg, transparent 30%, hsl(0 0% 100% / 0.45) 45%, transparent 60%),
+    conic-gradient(from 180deg at 50% 45%, #ff6ad5, #ffd36a, #6affb0, #6ad5ff, #b16aff, #ff6ad5);
+  background-size: 250% 100%, 100% 100%;
+  box-shadow: 0 24px 54px -14px hsl(290 90% 60% / 0.7), inset 0 0 0 2px hsl(0 0% 100% / 0.85);
+  text-shadow: 0 1px 2px hsl(260 60% 15% / 0.8);
+}
+.pk-pack--perfect {
+  color: hsl(var(--gold));
+  background:
+    linear-gradient(115deg, transparent 30%, hsl(45 100% 70% / 0.35) 45%, transparent 60%),
+    radial-gradient(circle at 50% 42%, #24201a 0, #0a0a0c 70%);
+  background-size: 250% 100%, 100% 100%;
+  box-shadow: 0 26px 60px -14px hsl(45 100% 45% / 0.7), inset 0 0 0 3px #e0b545, inset 0 0 0 6px #0a0a0c, inset 0 0 0 7px hsl(45 90% 60% / 0.6);
+}
+.pk-pack--holo,
+.pk-mini.pk-pack--holo {
+  color: #fff;
+  background:
+    linear-gradient(115deg, transparent 30%, hsl(0 0% 100% / 0.5) 45%, transparent 60%),
+    repeating-linear-gradient(110deg, #ff6ad5 0 8%, #ffd36a 8% 16%, #6affb0 16% 24%, #6ad5ff 24% 32%, #b16aff 32% 40%),
+    #111;
+  background-size: 250% 100%, 300% 100%, auto;
+  box-shadow: 0 26px 60px -14px hsl(290 100% 60% / 0.75), inset 0 0 0 3px #0b0a0c, inset 0 0 0 5px hsl(0 0% 100% / 0.85);
+  text-shadow: 0 2px 4px hsl(260 70% 10% / 0.9);
+}
+.pk-pack--exchange,
+.pk-mini.pk-pack--exchange {
+  color: hsl(var(--gold));
+  background:
+    linear-gradient(115deg, transparent 30%, hsl(45 100% 75% / 0.35) 45%, transparent 60%),
+    linear-gradient(160deg, #0f3d2a 0%, #0a1f17 45%, #1a1408 100%);
+  background-size: 250% 100%, 100% 100%;
+  box-shadow: 0 24px 54px -14px hsl(149 70% 35% / 0.65), inset 0 0 0 2px hsl(45 90% 60% / 0.85), inset 0 0 0 5px #0a1f17, inset 0 0 0 6px hsl(149 60% 45% / 0.6);
+  text-shadow: 0 2px 4px hsl(150 70% 5% / 0.9);
+}

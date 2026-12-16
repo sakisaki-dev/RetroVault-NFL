@@ -11,6 +11,7 @@ import './gameLog.css';
 import { displayName } from '@/utils/displayName';
 import { reducedMotion } from '@/utils/motion';
 import { useReducedMotion } from '@/hooks/usePerfMode';
+import AutoLogo from '@/components/brand/AutoLogo';
 
 const MONTHS = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const PAGE = 12;
@@ -24,7 +25,7 @@ const Logo = ({ abbr, size = 20 }: { abbr: string; size?: number }) => {
         {abbrOf(abbr).slice(0, 1)}
       </span>
     );
-  return <img className="gl-logo" src={t.logoUrl} alt="" width={size} height={size} loading="lazy" onError={() => setBad(true)} />;
+  return <AutoLogo className="gl-logo" src={t.logoUrl} alt="" width={size} height={size} loading="lazy" onError={() => setBad(true)} />;
 };
 
 const Result = ({ g }: { g: Game }) => (

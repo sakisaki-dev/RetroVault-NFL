@@ -203,6 +203,11 @@ export const loadPlayerExtras = (): Promise<IndexedExtras> => {
   return inflight;
 };
 
+/** True once the core extras file is in (read during render; the hook re-renders when it lands). */
+export const extrasCoreLoaded = (): boolean => cache !== null;
+/** True once the career history (stints, franchises) is in. */
+export const extrasHistoryLoaded = (): boolean => history !== null;
+
 /** Starts loading the career history (idempotent); resolves when it is in. */
 export const loadExtrasHistory = (): Promise<void> => {
   historyJob ??= (async () => {

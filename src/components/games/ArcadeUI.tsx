@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import type { NFLTeam } from '@/utils/nflTeams';
 import { fmtFixed } from '@/utils/numberFormat';
 import { reducedMotion } from '@/utils/motion';
+import AutoLogo from '@/components/brand/AutoLogo';
 
 const t1 = (n: number, d: number) => (d ? Number(n.toFixed(d)) : n);
 
@@ -125,7 +126,7 @@ export const Dots = ({ total, current, doneAll = false }: { total: number; curre
 /** Real team logo from the ESPN CDN; hides itself if the image fails. */
 export const TeamLogo = ({ team, className }: { team: NFLTeam | null | undefined; className?: string }) =>
   team ? (
-    <img
+    <AutoLogo
       src={team.logoUrl}
       alt=""
       aria-hidden="true"

@@ -25,6 +25,7 @@ import type { MpTurn } from '../passPlay/types';
 import { BOARDS, CHANCES, boardsFor, dealBoard, type Bank, type Board, type Locker } from './bank';
 import { useCaseBank } from './useCaseBank';
 import './warroom.css';
+import AutoLogo from '@/components/brand/AutoLogo';
 
 /**
  * War Room, draft night: twelve sealed prospect cards on the club's big board, each hiding a league player. Pick your
@@ -77,7 +78,7 @@ const NamePlate = ({ p, small }: { p: GamePlayer; small?: boolean }) => {
   const look = teamLook(p);
   return (
     <span className={cn('wrd-strip', small && 'sm')} style={look.vars}>
-      {look.team && <img src={look.team.logoUrl} alt="" aria-hidden="true" loading="lazy" />}
+      {look.team && <AutoLogo src={look.team.logoUrl} alt="" aria-hidden="true" loading="lazy" />}
       <span>
         <small>{first}</small>
         <b>{last}</b>
@@ -369,7 +370,7 @@ const TickerTV = ({ l, kept, tier, onDone }: { l: Locker; kept: number; tier: Ti
               {tick}
             </span>
           </div>
-          {look.team && <img className="wrd-tv-logo" src={look.team.logoUrl} alt="" aria-hidden="true" />}
+          {look.team && <AutoLogo className="wrd-tv-logo" src={look.team.logoUrl} alt="" aria-hidden="true" />}
           <span className="wrd-kick">You passed on</span>
           <span className="wrd-tv-fig">
             <SpriteHit k={l.key} name={l.player.name}>
@@ -487,7 +488,7 @@ const PickPodium = ({
                 <span>{first}</span>
                 <b>{last}</b>
                 <i>
-                  {look.team && <img src={look.team.logoUrl} alt="" aria-hidden="true" />}
+                  {look.team && <AutoLogo src={look.team.logoUrl} alt="" aria-hidden="true" />}
                   {l.player.position} · {look.team?.name ?? look.name}
                 </i>
               </span>
@@ -495,7 +496,7 @@ const PickPodium = ({
             <b className="wrd-stamp num">{l.value}</b>
           </div>
           <span className="wrd-lectern" aria-hidden="true">
-            {clubTeam && <img src={clubTeam.logoUrl} alt="" />}
+            {clubTeam && <AutoLogo src={clubTeam.logoUrl} alt="" />}
           </span>
           <span className="wrd-pod-hush" aria-hidden="true" />
           <span className="wrd-pod-night" aria-hidden="true" />
@@ -747,7 +748,7 @@ const WarRoom = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap: Map<s
       />
 
       <section className="wrd-room" style={roomVars} aria-label="War room">
-        {clubTeam && <img className="wrd-room-logo" src={clubTeam.logoUrl} alt="" aria-hidden="true" />}
+        {clubTeam && <AutoLogo className="wrd-room-logo" src={clubTeam.logoUrl} alt="" aria-hidden="true" />}
         <header className="wrd-top">
           <span className="wrd-sign">
             <i>Draft night</i>
@@ -758,7 +759,7 @@ const WarRoom = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap: Map<s
           </span>
           {pickNo && odds?.draft ? (
             <span className="wrd-slot" title={`The ${club}' slot in the projected ${odds.draft.year} first round`}>
-              {clubTeam && <img src={clubTeam.logoUrl} alt="" aria-hidden="true" />}
+              {clubTeam && <AutoLogo src={clubTeam.logoUrl} alt="" aria-hidden="true" />}
               <span>
                 <i>{odds.draft.year} draft</i>
                 <b className="num">Pick {pickNo}</b>

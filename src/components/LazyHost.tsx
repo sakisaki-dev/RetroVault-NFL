@@ -12,7 +12,7 @@ const INTERACTIONS = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
 
 /**
  * Runs `fn` once the page has settled: at the first interaction, or `SETTLE_MS` after the page started, whichever comes
- * first, and then only in an idle slot (requestIdleCallback, 4 s at most). In a phone's first seconds the line and the
+ * first (`onInteraction` false: the timer only, so a tap never starts the work), and then only in an idle slot (requestIdleCallback, 4 s at most). In a phone's first seconds the line and the
  * main thread belong to the tab's own data and render; nothing deferred here may compete with them. Returns a cancel.
  */
 // perf: the page's last scroll or wheel tick. A deferred load lands a stylesheet (every chunk's CSS), and a new
@@ -33,7 +33,7 @@ const watchScroll = () => {
 const REST_MS = 350;
 const REST_MAX_MS = 8000;
 
-export const whenSettled = (fn: () => void, settleMs = SETTLE_MS): (() => void) => {
+export const whenSettled = (fn: () => void, settleMs = SETTLE_MS, onInteraction = true): (() => void) => {
   let done = false;
   let idle = 0;
   let timer = 0;
@@ -56,7 +56,7 @@ export const whenSettled = (fn: () => void, settleMs = SETTLE_MS): (() => void) 
     go();
   };
   const off = () => INTERACTIONS.forEach((e) => window.removeEventListener(e, run, true));
-  INTERACTIONS.forEach((e) => window.addEventListener(e, run, { capture: true, passive: true, once: true }));
+  if (onInteraction) INTERACTIONS.forEach((e) => window.addEventListener(e, run, { capture: true, passive: true, once: true }));
   const first = window.setTimeout(run, Math.max(0, settleMs - performance.now()));
   return () => {
     done = true;

@@ -234,6 +234,12 @@ const fontCss = (h2i: H2I, node: HTMLElement, opts: Parameters<H2I['getFontEmbed
   return p;
 };
 
+/** Gives the page a turn between the phases of a draw (scheduler.yield where there is one, else a timeout). */
+const yieldToMain = (): Promise<void> => {
+  const sch = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+  return sch?.yield ? sch.yield() : new Promise((r) => setTimeout(r, 0));
+};
+
 /** Draw a poster element to a PNG blob. */
 export const capturePoster = async (node: HTMLElement, { width = 1080, background = '#090d1a' }: CaptureOptions = {}): Promise<Blob> => {
   const log = (m: string) => import.meta.env.DEV && console.info(`[share] ${m}`);
@@ -242,7 +248,9 @@ export const capturePoster = async (node: HTMLElement, { width = 1080, backgroun
   await frame();
   await quietDom(node);
   log('quiet');
+  await yieldToMain();
   await inlineImages(node);
+  await yieldToMain();
   inlineSvgText(node);
   await imagesReady(node);
   log('images');
@@ -260,7 +268,9 @@ export const capturePoster = async (node: HTMLElement, { width = 1080, backgroun
   const opts = { ...base, fontEmbedCSS: await fontCss(h2i, node, base) };
   const t1 = performance.now();
   log('fonts ready');
+  await yieldToMain();
   const svg = await h2i.toSvg(node, opts);
+  await yieldToMain();
   log(`svg ${Math.round(svg.length / 1024)} KB`);
   const w = Math.round(box.width * pixelRatio);
   const h = Math.round(box.height * pixelRatio);
@@ -277,6 +287,7 @@ export const capturePoster = async (node: HTMLElement, { width = 1080, backgroun
     g.fillStyle = background;
     g.fillRect(0, 0, w, h);
     g.drawImage(img, 0, 0, w, h);
+    await yieldToMain();
   }
   log(`fonts ${Math.round(t1 - t0)} ms, draw ${Math.round(performance.now() - t1)} ms`);
   return new Promise<Blob>((resolve, reject) =>

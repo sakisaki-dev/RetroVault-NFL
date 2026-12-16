@@ -1288,25 +1288,31 @@ html[data-chrome] .bnav-reveal {
   opacity: 1;
 }
 /* Fixed things docked on the bar follow it down (the body keeps its padding: no layout shift while it moves). A
-   registered length, so it glides with the bar instead of jumping */
+   registered length, so it glides with the bar instead of jumping. It does NOT inherit and is set only on the few fixed
+   things that read it: as an inherited property on :root, every tuck of the bar (html[data-chrome]) restyled the whole
+   page (about 1,700 elements, 85 to 130 ms at 4x CPU) and the glide on the root restyled it every frame. */
 @property --bnav-dock {
   syntax: '<length>';
-  inherits: true;
+  inherits: false;
   initial-value: 0px;
 }
-:root {
+[data-sonner-toaster],
+.a2hs,
+.arcade .ou2-slip,
+.gp-sheet {
   --bnav-dock: var(--bottom-nav-h, 0px);
 }
-/* The glide runs on the few fixed things that read it, never on :root: an inherited custom property transitioning on
-   the root restyled the whole page every frame while the bar tucked away mid-scroll (iOS dropped frames all through it) */
+html[data-chrome] [data-sonner-toaster],
+html[data-chrome] .a2hs,
+html[data-chrome] .arcade .ou2-slip,
+html[data-chrome] .gp-sheet {
+  --bnav-dock: 0px;
+}
 [data-sonner-toaster],
 .a2hs,
 .arcade .ou2-slip {
   /* same clock as the dock's tuck (UX audit 3.15) */
   transition: --bnav-dock 240ms var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
-}
-html[data-chrome] {
-  --bnav-dock: 0px;
 }
 .bnav ul {
   /* The bar takes the finger's slide itself (BottomNav gestures): no panning, no long-press callout or selection */
@@ -1981,4 +1987,16 @@ body::before {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   pointer-events: none;
+}
+
+/* Barlow Condensed Bold (upright, latin) is served from the bundle, the same file nflFont.css uses for "RV Label", so it
+   is not fetched a second time from Google Fonts (index.html no longer asks for it). Other weights and the italics stay
+   on the Google sheet. */
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('./assets/fonts/barlow-condensed-700-latin.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }

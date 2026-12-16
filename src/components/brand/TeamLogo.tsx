@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { findNFLTeam, type NFLTeam } from '@/utils/nflTeams';
+import { findNFLTeam, logoAt, type NFLTeam } from '@/utils/nflTeams';
 import { getReadableTextOn } from '@/utils/teamColors';
 import { fadeInOnLoad } from '@/utils/fadeInOnLoad';
 
@@ -87,7 +87,7 @@ const TeamLogo = ({ team, size = 32, className, decorative = false, priority = f
   return (
     <img
       ref={fadeInOnLoad}
-      src={resolved.logoUrl}
+      src={logoAt(resolved.logoUrl, size)}
       alt={decorative ? '' : `${resolved.fullName} logo`}
       width={size}
       height={size}
