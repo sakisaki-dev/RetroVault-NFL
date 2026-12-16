@@ -453,6 +453,7 @@ def main():
     players, stints, careers, moved = [], {}, {}, []
     COV = covered_seasons()
     ends = {}  # key -> season -> the career line at that season's end (for the career graphs)
+    pre1999 = {}  # key -> the Wikipedia career before the weekly data (see franchise_pre1999.py)
     (NFL / "games").mkdir(parents=True, exist_ok=True)
     award_rows = [(k, a) for k, lst in awards["awards"].items() for a in lst]
     award_by = defaultdict(list)   # normalised name -> [(kind, season, club)]
@@ -538,6 +539,8 @@ def main():
                 full = int(full + 0.5)
                 base[k] = max(0, full - have)
                 rec[k] = have + base[k]
+            # what the Wikipedia career holds before the weekly data (all of it for a career-only player): franchise_pre1999.py
+            pre1999[p["key"]] = {"title": ce["title"], "careerOnly": not by_season, "pre": dict(sorted(base.items()))}
         if p.get("legend"):
             if p.get("partial") and not ce:
                 rec["nfl"]["partial"] = True
@@ -624,6 +627,7 @@ def main():
     (Y80 / "players.json").write_text(json.dumps(players, indent=1) + "\n")
     (Y80 / "stints.json").write_text(json.dumps(stints, indent=1) + "\n")
     (NFL / "kick_rates.json").write_text(json.dumps({str(y): v for y, v in sorted(kick_rates.items())}, separators=(",", ":"), sort_keys=True) + "\n")
+    (NFL / "pre1999_base.json").write_text(json.dumps(dict(sorted(pre1999.items())), separators=(",", ":")) + "\n")
     (NFL / "season_ends.json").write_text(json.dumps(ends, separators=(",", ":")))
     (NFL / "careers.json").write_text(json.dumps(careers, separators=(",", ":")) + "\n")
     print(f"current clubs from the {LAST} week {latest_week} roster: {len(moved)} differ from the save "

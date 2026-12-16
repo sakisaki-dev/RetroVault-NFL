@@ -16,7 +16,8 @@ import { peekProps } from '@/components/peek/peekProps';
 import type { Player } from '@/types/player';
 import type { RingOfHonorEntry } from '@/utils/hallOfFame';
 import { cn } from '@/lib/utils';
-import { seasonLabel } from '@/config/edition';
+import { IS_NFL, seasonLabel } from '@/config/edition';
+import { STATS, useFranchiseBoards } from '@/components/teams/nfl/useFranchiseBoards';
 import { isHallOfFamer } from '@/config/stats';
 import { displayName } from '@/utils/displayName';
 import { useGameSprites } from '@/utils/gameSprites';
@@ -35,6 +36,57 @@ const stopYears = (l: FranchiseStop, last: number) => {
   if (l.approx) return null;
   if (last && l.from > last) return `Joins for ${seasonLabel(l.from)}`;
   return l.from === l.to ? `${seasonLabel(l.from)}` : `${seasonLabel(l.from)}–${l.to}`;
+};
+
+interface LeaderRowLite {
+  stat: { key: string; label: string };
+  top: { player: Player; value: number }[];
+}
+
+const LeadersSection = ({ leaders, name, onPlayer, sprites, kicker = 'Career totals' }: { leaders: LeaderRowLite[]; name: string; onPlayer: (p: Player) => void; sprites: ReturnType<typeof useGameSprites>; kicker?: string }) => {
+  return (
+    <>
+      {leaders.length > 0 && (
+        <section aria-labelledby="franchise-leaders">
+          <SectionHeader as="h3" kicker={kicker} title="Franchise leaders" club={name} className="mb-2" />
+          <Reveal as="ul" className="ft-leaders">
+            {leaders.map(({ stat, top }, si) => (
+              <li key={stat.key} className="ft-ld mo-rise" style={stag(si, 40)}>
+                <span className="ft-ld__wm" aria-hidden="true"><TeamLogo team={name} size={110} decorative /></span>
+                <p className="ft-ld__k">{stat.label}</p>
+                <button type="button" className="ft-ld__top" onClick={() => onPlayer(top[0].player)} {...peekProps(top[0].player)} aria-label={`${stat.label} leader: ${displayName(top[0].player.name)}, ${top[0].value.toLocaleString()}. Open player`}>
+                  {sprites && <span className="ft-ld__sp" aria-hidden="true"><GameSprite player={top[0].player} team={name} kind="bust" size="s" /></span>}
+                  <span className="ft-ld__who"><b>{displayName(top[0].player.name)}</b><small>{top[0].player.position}</small></span>
+                  <span className="ft-ld__v num">{top[0].value.toLocaleString()}</span>
+                </button>
+                <ol>
+                  {top.slice(1).map(({ player, value }, i) => (
+                    <li key={`${player.position}:${displayName(player.name)}`}>
+                      <span className="num">{i + 2}</span>
+                      <ClubStrip club={name} size="sm" logo={false} onClick={() => onPlayer(player)} {...peekProps(player)}>
+                        {displayName(player.name)} <small>{player.position}</small>
+                      </ClubStrip>
+                      <b className="num">{value.toLocaleString()}</b>
+                    </li>
+                  ))}
+                </ol>
+              </li>
+            ))}
+          </Reveal>
+        </section>
+      )}
+    </>
+  );
+};
+
+/** NFL edition: the club's own totals (Wikipedia's pre-1999 seasons plus the game stats since), not whole careers. */
+const NflLeaders = ({ club, league, onPlayer, sprites }: { club: string; league: Player[]; onPlayer: (p: Player) => void; sprites: ReturnType<typeof useGameSprites> }) => {
+  const { board } = useFranchiseBoards(league);
+  const leaders = useMemo<LeaderRowLite[]>(() => {
+    const mine = board?.get(club);
+    return STATS.map((stat) => ({ stat, top: mine?.get(stat.key) ?? [] })).filter((r) => r.top.length > 0);
+  }, [board, club]);
+  return <LeadersSection leaders={leaders} name={club} onPlayer={onPlayer} sprites={sprites} kicker="With this club" />;
 };
 
 /**
@@ -234,34 +286,10 @@ const FranchiseTab = ({ club, onPlayer, section }: { club: string; onPlayer: (p:
           </section>
         )}
 
-        {leaders.length > 0 && (
-          <section aria-labelledby="franchise-leaders">
-            <SectionHeader as="h3" kicker="Career totals" title="Franchise leaders" club={name} className="mb-2" />
-            <Reveal as="ul" className="ft-leaders">
-              {leaders.map(({ stat, top }, si) => (
-                <li key={stat.key} className="ft-ld mo-rise" style={stag(si, 40)}>
-                  <span className="ft-ld__wm" aria-hidden="true"><TeamLogo team={name} size={110} decorative /></span>
-                  <p className="ft-ld__k">{stat.label}</p>
-                  <button type="button" className="ft-ld__top" onClick={() => onPlayer(top[0].player)} {...peekProps(top[0].player)} aria-label={`${stat.label} leader: ${displayName(top[0].player.name)}, ${top[0].value.toLocaleString()}. Open player`}>
-                    {sprites && <span className="ft-ld__sp" aria-hidden="true"><GameSprite player={top[0].player} team={name} kind="bust" size="s" /></span>}
-                    <span className="ft-ld__who"><b>{displayName(top[0].player.name)}</b><small>{top[0].player.position}</small></span>
-                    <span className="ft-ld__v num">{top[0].value.toLocaleString()}</span>
-                  </button>
-                  <ol>
-                    {top.slice(1).map(({ player, value }, i) => (
-                      <li key={`${player.position}:${displayName(player.name)}`}>
-                        <span className="num">{i + 2}</span>
-                        <ClubStrip club={name} size="sm" logo={false} onClick={() => onPlayer(player)} {...peekProps(player)}>
-                          {displayName(player.name)} <small>{player.position}</small>
-                        </ClubStrip>
-                        <b className="num">{value.toLocaleString()}</b>
-                      </li>
-                    ))}
-                  </ol>
-                </li>
-              ))}
-            </Reveal>
-          </section>
+        {IS_NFL ? (
+          <NflLeaders club={name} league={league} onPlayer={onPlayer} sprites={sprites} />
+        ) : (
+          <LeadersSection leaders={leaders} name={name} onPlayer={onPlayer} sprites={sprites} />
         )}
       </div>
     </div>

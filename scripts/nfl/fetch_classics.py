@@ -216,16 +216,28 @@ def career_rows(tables):
         for r in g[hdr + 1:]:
             if r and squash(r[0]["t"]).lower() in ("career", "total", "totals", "nfl career", "career total", "career totals", "nfl totals", "nfl"):
                 crow = r
-        if crow is None: continue
+        blank = False
+        if crow is None:   # a career row with no label: only its season rows are used (the career figures come from the infobox)
+            last = g[-1]
+            if last and not squash(last[0]["t"]) and any(re.fullmatch(r"\d{4}", squash(r[0]["t"])) for r in g[hdr + 1:] if r): crow, blank = last, True
+            else: continue
         sub = [squash(c["t"]).lower() for c in g[hdr]]
         grp = [squash(c["t"]).lower() for c in g[hdr - 1]] if hdr > 0 else ["" for _ in sub]
         if len(grp) != len(sub): grp = ["" for _ in sub]
         # a one-row header: the group is empty
         cols = {}
         for i, (a, b) in enumerate(zip(grp, sub)):
-            if i < len(crow): cols.setdefault((a if a != b else "", b), []).append(squash(crow[i]["t"]))
+            if i < len(crow) and not blank: cols.setdefault((a if a != b else "", b), []).append(squash(crow[i]["t"]))
         years = [squash(r[0]["t"]) for r in g[hdr + 1:] if r and re.match(r"^\d{4}", squash(r[0]["t"]))]
-        out.append((cols, years, tb["sec"]))
+        seasons = []   # the regular-season rows above the Career row: (year, team cell text, team link titles, cols)
+        for r in g[hdr + 1:]:
+            if r is crow: break
+            if not r or not re.fullmatch(r"\d{4}", squash(r[0]["t"])) or len(r) < 2: continue
+            rc = {}
+            for i, (a, b) in enumerate(zip(grp, sub)):
+                if i < len(r): rc.setdefault((a if a != b else "", b), []).append(squash(r[i]["t"]))
+            seasons.append((int(squash(r[0]["t"])), squash(r[1]["t"]), list(r[1]["links"]), rc))
+        out.append((cols, years, tb["sec"], seasons))
     return out
 
 
@@ -242,13 +254,13 @@ def stats_for(pos, tbls):
     miss = set()
 
     def first(*args):
-        for cols, _y, _s in tbls:
+        for cols, _y, _s, _x in tbls:
             v = pick(cols, *args)
             if v is not None: return v
         return None
 
     g = None
-    for cols, _y, _s in tbls:
+    for cols, _y, _s, _x in tbls:
         for (a, b), v in cols.items():
             if b in ("gp", "g", "games played") and (a in ("", "games", "games played") or "game" in a):
                 g = num(v[0]); break
@@ -265,7 +277,7 @@ def stats_for(pos, tbls):
         out.update(rec=first("rece", r"rec"), yds=first("rece", r"yds|yards"), td=first("rece", r"td"), fum=first("fum", r"fum"), lng=None)
     elif pos == "OL":
         gs = None
-        for cols, _y, _s in tbls:
+        for cols, _y, _s, _x in tbls:
             for (a, b), v in cols.items():
                 if b in ("gs", "games started"): gs = num(v[0]); break
             if gs is not None: break
@@ -281,6 +293,57 @@ def stats_for(pos, tbls):
         out.update(tkl=tkl, int=first("int", r"int") if first("int", r"int") is not None else first("", r"int"), sck=sck, ff=first("fum", r"ff"))
         if out["int"] is None: out["int"] = first("inter", r"int|no\.?")
     return {k: v for k, v in out.items() if v is not None or k == "lng"}
+
+
+ABBR = {"ARI": "Cardinals", "PHO": "Cardinals", "ATL": "Falcons", "BAL": "Ravens", "BUF": "Bills", "CAR": "Panthers", "CHI": "Bears",
+        "CIN": "Bengals", "CLE": "Browns", "DAL": "Cowboys", "DEN": "Broncos", "DET": "Lions", "GB": "Packers", "GNB": "Packers",
+        "HOU": "Texans", "IND": "Colts", "JAX": "Jaguars", "JAC": "Jaguars", "KC": "Chiefs", "KAN": "Chiefs", "OAK": "Raiders",
+        "LV": "Raiders", "LVR": "Raiders", "SD": "Chargers", "SDG": "Chargers", "LAC": "Chargers", "LAR": "Rams", "RAM": "Rams",
+        "MIA": "Dolphins", "MIN": "Vikings", "NE": "Patriots", "NWE": "Patriots", "BOS": "Patriots", "NO": "Saints", "NOR": "Saints",
+        "NYG": "Giants", "NYJ": "Jets", "NYT": "Jets", "PHI": "Eagles", "PIT": "Steelers", "SF": "49ers", "SFO": "49ers",
+        "SEA": "Seahawks", "TB": "Buccaneers", "TAM": "Buccaneers", "TEN": "Titans", "WAS": "Commanders", "WSH": "Commanders"}
+CITY = {"arizona": "Cardinals", "phoenix": "Cardinals", "atlanta": "Falcons", "baltimore": None, "buffalo": "Bills", "carolina": "Panthers",
+        "chicago": "Bears", "cincinnati": "Bengals", "cleveland": "Browns", "dallas": "Cowboys", "denver": "Broncos", "detroit": "Lions",
+        "green bay": "Packers", "houston": None, "indianapolis": "Colts", "jacksonville": "Jaguars", "kansas city": "Chiefs",
+        "oakland": "Raiders", "san diego": "Chargers", "miami": "Dolphins", "minnesota": "Vikings", "new england": "Patriots",
+        "new orleans": "Saints", "philadelphia": "Eagles", "pittsburgh": "Steelers", "san francisco": "49ers", "seattle": "Seahawks",
+        "tampa bay": "Buccaneers", "tennessee": "Titans", "washington": "Commanders"}
+
+
+def team_of(text, links, year, clubs):
+    """The club nickname of a season row's team cell (abbreviation, name, city or link), or None. An ambiguous or empty cell
+    falls back to the infobox club of that year when there is exactly one."""
+    here = sorted({c["team"] for c in clubs if year in c["years"]})
+    for t in list(links) + [text]:
+        t = re.sub(r"\s+season$", "", re.sub(r"^\d{4}(?:[–-]\d{2,4})?\s+", "", t))   # a link such as "1983 Los Angeles Rams season"
+        f = franchise(t)
+        if f: return f
+    key = re.sub(r"[^A-Za-z0-9 ]", "", text).strip()
+    if key.upper() in ABBR and key.upper() not in ("STL",): return ABBR[key.upper()]
+    if key.upper() in ("STL", "LA", "LAA", "RAI") or key.lower() in ("los angeles", "st louis", "st. louis", "baltimore", "houston", "new york"):
+        r = [h for h in here if h in ("Rams", "Cardinals", "Raiders", "Colts", "Ravens", "Titans", "Oilers", "Giants", "Jets")]
+        if len(r) == 1: return r[0]
+        return None
+    if key.lower() in CITY and CITY[key.lower()]: return CITY[key.lower()]
+    return here[0] if len(here) == 1 and not key else None
+
+
+def season_rows(pos, tbls, clubs):
+    """Regular-season rows before the Career row, one per (year, club): {"y", "team", ...stats}. None when a row's club cannot
+    be read (the player is then left without a per-club split). Combined rows ("2 teams", "TOT") are skipped."""
+    by = {}
+    bad = False
+    for cols, _y, _s, rows in tbls:
+        for year, text, links, rc in rows:
+            if re.search(r"\b(2|3|4)\s*(tms?|teams?)\b|^tot", text, re.I) or text.lower() in ("total", "totals", "nfl"): continue
+            tm = team_of(text, links, year, clubs)
+            if tm is None:
+                bad = True; continue
+            st = stats_for(pos, [(rc, [], "", [])])
+            d = by.setdefault((year, tm), {"y": year, "team": tm})
+            for k, v in st.items():
+                if v is not None and k not in d: d[k] = v
+    return sorted(by.values(), key=lambda r: (r["y"], r["team"])), bad
 
 
 def infobox_stats(tables):
@@ -366,7 +429,8 @@ def parse(title, html, want_pos):
     rings, ring_years = rings_of(d["highlights"])
     low = d["position"].lower()
     d["spos"] = ("S" if "safety" in low and ("cornerback" not in low or low.index("safety") < low.index("cornerback")) else "CB") if pos == "DB" else None
-    d.update(pos=pos, stats=st, nclubs=clubs, rings=rings, ringYears=ring_years, tables=[y for _c, y, _s in tbls[:1]])
+    d["seasons"], d["seasonsBad"] = season_rows(pos, tbls, clubs)
+    d.update(pos=pos, stats=st, nclubs=clubs, rings=rings, ringYears=ring_years, tables=[y for _c, y, _s, _x in tbls[:1]])
     return d
 
 
@@ -439,6 +503,20 @@ def main():
     refresh = "--refresh" in sys.argv
     if "--limit" in sys.argv: limit = int(sys.argv[sys.argv.index("--limit") + 1])
     T = targets()
+    # the players already in the data came from the last run of this script: keep their kind (partial / hof / award), key and page
+    # title, so a refetch does not turn a career-only legend into a "partial" one
+    old = {}
+    if os.path.exists(OUT):
+        old = {norm(re.sub(r"\s*\(.*", "", o["name"])): o for o in json.load(open(OUT))["players"]}
+    if old and "--all" not in sys.argv:   # a refetch keeps the same players (players.json now holds the career-only ones too)
+        T = {k: t for k, t in T.items() if k in old}
+    for k, t in T.items():
+        o = old.get(k)
+        if o:
+            t["from"] = o["from"]; t["title"] = o["title"]
+            if "hof" in o: t["hof"] = o["hof"]
+            if "key" in o: t["key"] = o["key"]
+            else: t.pop("key", None)
     order = sorted(T.values(), key=lambda t: ({"partial": 0, "hof": 1, "award": 2}[t["from"]], t["name"]))
     if limit: order = order[:limit]
     print(f"{len(order)} targets: " + ", ".join(f"{k} {sum(1 for t in order if t['from'] == k)}" for k in ("partial", "hof", "award")))
@@ -449,6 +527,7 @@ def main():
             fail.append(t["name"]); print(f"  [{i + 1}/{len(order)}] {t['name']}: NO PAGE ({t['from']})", flush=True); continue
         res.append({**{k: t[k] for k in ("name", "from") if k in t}, **({"key": t["key"]} if "key" in t else {}),
                     **({"hof": t["hof"]} if "hof" in t else {}), "title": d["title"], "pos": d["pos"], **({"spos": d["spos"]} if d.get("spos") else {}), "stats": d["stats"],
+                    "seasons": d["seasons"], "seasonsBad": d["seasonsBad"],
                     "clubs": [{"team": c["team"], "from": min(c["years"]), "to": max(c["years"]), "years": c["years"]} for c in d["nclubs"]],
                     "rings": d["rings"], "ringYears": d["ringYears"], "number": d.get("number"), "dob": d.get("dob"),
                     "height": d.get("height"), "weight": d.get("weight"), "draft": d.get("draft")})
