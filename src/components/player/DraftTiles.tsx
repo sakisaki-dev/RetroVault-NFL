@@ -6,6 +6,7 @@ import { useDraftInfo, type DraftInfo } from '@/utils/draftInfo';
 import { cn } from '@/lib/utils';
 import { openCollege, useCollegeIndex } from '@/utils/collegeData';
 import { openTeamPage } from '@/utils/teamSearch';
+import { fadeInOnLoad } from '@/utils/fadeInOnLoad';
 
 /**
  * Where a player's college, draft and club go. In-site first: the College tab's school page (slug from the college index by
@@ -55,6 +56,7 @@ export const CollegeMark = ({ info, size = 40 }: { info: DraftInfo; size?: numbe
     const variant = white ? (step === 0 ? '500' : '500-dark') : step === 0 ? '500-dark' : '500';
     const img = (
       <img
+        ref={fadeInOnLoad}
         key={step}
         src={`https://a.espncdn.com/i/teamlogos/ncaa/${variant}/${s.id}.png`}
         alt=""

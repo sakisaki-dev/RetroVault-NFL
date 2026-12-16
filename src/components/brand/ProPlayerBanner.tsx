@@ -12,6 +12,7 @@ import { statureScale, useGameSprites } from '@/utils/gameSprites';
 import { splitPlayerName } from './ProPlayerBanner.utils';
 import { useOnScreenFlag } from '@/hooks/useOnScreenFlag';
 import './ProPlayerBanner.css';
+import { fadeInOnLoad } from '@/utils/fadeInOnLoad';
 
 export type ProPlayerBannerSize = 'hero' | 'card' | 'compact';
 
@@ -178,6 +179,7 @@ const ProPlayerBanner = ({
         // so they sit in an angled, team-bordered panel and fade into the banner.
         <span className="ppb__layer ppb__photo-frame" aria-hidden="true">
           <img
+            ref={fadeInOnLoad}
             className="ppb__photo"
             src={photoUrl!}
             alt=""

@@ -6,6 +6,7 @@ import { playerKey } from '@/config/ovr';
 import TeamLogo from '../../brand/TeamLogo';
 import { peekProps } from '@/components/peek/peekProps';
 import { displayName } from '@/utils/displayName';
+import { fadeInOnLoad } from '@/utils/fadeInOnLoad';
 
 export type RealCompSets = { mode: SimilarityMode; comps: Comp[] }[];
 
@@ -45,7 +46,7 @@ const CompRow = ({ comp, ovr, onSelect }: { comp: Comp; ovr?: number; onSelect: 
         className="group flex w-full items-center gap-2.5 rounded-lg border border-line bg-night/40 px-2.5 py-2 text-left transition-colors hover:border-gold/60 hover:bg-panel-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
       >
         {p.photo?.url ? (
-          <img src={p.photo.url} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover object-top ring-1 ring-line" loading="lazy" />
+          <img ref={fadeInOnLoad} src={p.photo.url} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover object-top ring-1 ring-line" loading="lazy" />
         ) : (
           <TeamLogo team={p.team} size={30} decorative backed />
         )}
