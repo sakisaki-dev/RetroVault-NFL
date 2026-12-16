@@ -168,11 +168,11 @@ const SECTIONS: Record<string, { title: string; items: Section[] }> = {
   season: {
     title: 'Season',
     items: [
-      { id: 'standings', label: 'Standings', Icon: Trophy, anchor: 'season-standings' },
-      { id: 'leaders', label: 'Leaders', Icon: Star, anchor: 'season-leaders' },
-      { id: 'power', label: 'Power ladder', Icon: TrendingUp, anchor: 'season-power' },
-      { id: 'table', label: 'Full table', Icon: Layers, anchor: 'season-table' },
       { id: 'scores', label: 'Scores', Icon: Flag, anchor: 'scores' },
+      { id: 'standings', label: 'Table', Icon: Layers, anchor: 'season-standings' },
+      { id: 'leaders', label: 'Leaders', Icon: Star, anchor: 'season-leaders' },
+      { id: 'playoffs', label: 'Playoffs', Icon: Trophy, anchor: 'season-bracket' },
+      { id: 'power', label: 'Power', Icon: TrendingUp, anchor: 'season-power' },
     ],
   },
   hof: {
