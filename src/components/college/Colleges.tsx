@@ -126,9 +126,11 @@ export const CollegeIndexView = ({ idx, onSchool }: { idx: CollegeIndex; onSchoo
                   <span>
                     <b>{r[11]}</b>active
                   </span>
-                  <span>
-                    <b>{r[13] ?? 0}</b>HOF
-                  </span>
+                  {(r[13] ?? 0) > 0 && (
+                    <span>
+                      <b>{r[13]}</b>HOF
+                    </span>
+                  )}
                 </span>
                 {best && (
                   <>

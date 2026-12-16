@@ -17,6 +17,7 @@ import { NFL_TEAMS, findNFLTeam } from '@/utils/nflTeams';
 import { usePlayoffOdds } from '@/utils/playoffOdds';
 import { ArcadeButton, Confetti } from '../ArcadeUI';
 import HowToStrip from '../HowToStrip';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { teamLook } from '../rosterKit';
 import { loadGameStat, saveGameStat, type GamePlayer } from '../gameUtils';
 import { withSeed } from '../rng';
@@ -742,9 +743,6 @@ const WarRoom = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap: Map<s
           <>Twelve sealed prospect cards, each hiding a league player. Pick your guy.</>,
           <>Three calls: tap another card to read both scouting folders, then trade (both stay sealed) or keep (his card opens: the one you missed).</>,
           <>After the third call your pick is announced. Beat everything you passed on.</>,
-          <span className="wrd-bankline">
-            {bank.facts.length.toLocaleString('en-US')} scouting facts · {bank.templates} rules · {bank.pool.size.toLocaleString('en-US')} players
-          </span>,
         ]}
       />
 
@@ -754,6 +752,9 @@ const WarRoom = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap: Map<s
           <span className="wrd-sign">
             <i>Draft night</i>
             <b>War Room</b>
+            <InfoTip label="About the scouting folders" className="absolute -right-2 -top-2 !h-4 !w-4">
+              {bank.facts.length.toLocaleString('en-US')} scouting facts · {bank.templates} rules · {bank.pool.size.toLocaleString('en-US')} players
+            </InfoTip>
           </span>
           {pickNo && odds?.draft ? (
             <span className="wrd-slot" title={`The ${club}' slot in the projected ${odds.draft.year} first round`}>

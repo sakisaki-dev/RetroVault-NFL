@@ -131,11 +131,11 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
   if (!filled || !view || !view.covered)
     return (
       <div className="fh-page">
-        <section className="fh-empty">
-          <b>{raw ? 'No lineup to read yet' : 'Loading the matchups'}</b>
-          <p>Build a lineup and every slot gets a start or sit call.</p>
-          <button type="button" className="fh-btn fh-btn--go" onClick={() => onGo('lineup')}>Build a lineup</button>
-        </section>
+        {/* no lineup: no empty panel (owner: hide empty panels), one line straight to Lineup */}
+        <p className="fh-ss-go">
+          {raw ? 'Start / sit reads your lineup.' : 'Loading the matchups…'}
+          {raw && <button type="button" className="fh-btn fh-btn--go" onClick={() => onGo('lineup')}>Build a lineup</button>}
+        </p>
       </div>
     );
 

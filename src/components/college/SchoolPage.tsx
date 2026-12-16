@@ -75,7 +75,7 @@ const School = ({ idx, s, onBack, onYear }: { idx: CollegeIndex; s: SchoolFile; 
     [aps, 'All-Pro', 'first-team picks'],
     [hofNames.length, hofNames.length === 1 ? 'Hall of Famer' : 'Hall of Famers', hofNames.slice(0, 2).join(' · ')],
     [s.players.length, 'On the site', 'with a career card'],
-  ];
+  ].filter((t) => t[0] !== 0) as [string | number, string, string][]; // zero tiles stay hidden (owner: hide empty panels)
 
   return (
     <section aria-labelledby="cl-school-title" className="cl-sec sp" style={schoolColors(s)}>

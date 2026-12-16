@@ -1044,7 +1044,6 @@ const BuildALegend = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap?: Map
     return (
       <div className="bal" ref={rootRef}>
         {hud}
-        {howTo}
         <div className="bal-setup">
           <div className="bal-hero">
             <div className="k">Build-a-Legend</div>
