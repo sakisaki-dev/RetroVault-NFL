@@ -238,6 +238,8 @@
   .sx-titlerow .nu-lamp { display: none; }
   .sx-titlerow .ax-sechead__text { min-width: 0; }
   .sx-titlerow .ax-sechead__text > :first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* "In progress · after week 11" was cut to "AFTER WEE…" at 393 px (UX audit SEASON-18): a tighter tracking fits it whole */
+  body .sx-titlerow .ax-kicker { letter-spacing: 0.01em; }
 }
 
 /* The Season views' tab bar sits inside the rounded Season card (owner: "make sure the navbar is properly styled …
