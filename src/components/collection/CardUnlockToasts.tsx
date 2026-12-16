@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CHANGE_EVENT, PACKS, registerToastListener, type CollectionChange } from '@/utils/collection';
-import './collection.css';
+import './packToast.css';
 
 /**
  * Toasts "Pack earned: Premium Pack (League Grid 9/9)" with a mini foil pack in that pack's colors.
