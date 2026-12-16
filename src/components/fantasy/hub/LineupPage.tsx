@@ -85,7 +85,7 @@ const LineupPage = ({ hub, prefs, setPrefs, turf }: { hub: FantasyHub; prefs: Pr
         </Popover>
         {prefs.fmode !== 'draft' ? (
           <button type="button" className="fh-btn fh-btn--go" onClick={hub.build} disabled={!cands.length} title="Best projected lineup for the next four weeks, honouring locks and removed players">
-            <Wallet className="h-4 w-4" aria-hidden="true" /> {capMode ? `Build under ${cap}` : 'Best lineup'}
+            <Wallet className="h-4 w-4" aria-hidden="true" /> {capMode ? `Build under ${cap}` : 'Best next 4 weeks'}
           </button>
         ) : (
           <>
@@ -127,7 +127,7 @@ const LineupPage = ({ hub, prefs, setPrefs, turf }: { hub: FantasyHub; prefs: Pr
                         {prof ? <NameStrip pkey={k} name={nameOf(k)} club={club} extra={injured.get(k) ? <InjMini code={injured.get(k)!} /> : undefined} /> : <b className="fh-slot__dst">{nameOf(k)}</b>}
                         {f && <span className="fh-slot__opp"><OppInline f={f} week={week} /></span>}
                       </span>
-                      <span className="fh-slot__n"><b>{f1(proj(k))}</b><i>{capMode && lab ? `$${salaryOf(lab, k)}` : 'proj pts'}</i></span>
+                      <span className="fh-slot__n"><b>{hub.unavailable(k, week) ?? f1(proj(k))}</b><i>{capMode && lab ? `$${salaryOf(lab, k)}` : 'proj pts'}</i></span>
                       {capMode && (
                         <button type="button" className={cn('fh-icon', locks[s.id] && 'is-on')} onClick={() => hub.toggleLock(s.id)} aria-pressed={!!locks[s.id]} aria-label={locks[s.id] ? `Unlock ${s.label}` : `Lock ${s.label}`}>
                           {locks[s.id] ? <Lock className="h-4 w-4" aria-hidden="true" /> : <LockOpen className="h-4 w-4" aria-hidden="true" />}
@@ -213,7 +213,7 @@ const BoardRow = ({ c, i, max, week, fh, prefs, inLineup, inj }: { c: Cand; i: n
         {prof ? <NameStrip pkey={c.key} name={nameOf(c.key)} club={club} extra={inj ? <InjMini code={inj} /> : undefined} /> : <b className="fh-slot__dst">{nameOf(c.key)}</b>}
         <i>{c.pos === 'DST' ? 'D/ST' : c.pos}</i>
       </span>
-      <span className="fh-brow__n"><b>{f1(fh.fctx ? projectWeek(fh.fctx, c.key, week) : 0)}</b><i>Wk {week} proj pts</i></span>
+      <span className="fh-brow__n"><b>{fh.unavailable(c.key, week) ?? f1(fh.fctx ? projectWeek(fh.fctx, c.key, week) : 0)}</b><i>Wk {week} proj pts</i></span>
       <span className="fh-brow__n fh-brow__n--sm"><b>{f1(c.value)}</b><i>Next 4</i></span>
       <span className="fh-brow__n fh-brow__n--sm"><b>${c.salary}</b><i>{c.salary ? (c.value / c.salary).toFixed(2) : '—'} /$</i></span>
       <span className="fh-brow__bar" aria-hidden="true"><i style={{ width: `${(c.value / max) * 100}%` }} /></span>

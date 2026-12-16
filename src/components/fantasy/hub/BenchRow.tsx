@@ -42,7 +42,7 @@ const BenchRow = ({ hub, pick, onPick, onClose }: { hub: FantasyHub; pick: strin
                 <>
                   <button type="button" className="fh-bch__main" aria-expanded={open} onClick={() => setSel(open ? null : id)}>
                     <span className="fh-bch__fig">{prof && <Sprite player={prof.player} club={t?.name} />}</span>
-                    <span className="fh-bch__who"><b>{nameOf(key)}</b><i>{key.slice(0, key.indexOf(':'))} · {fctx ? f1(projectWeek(fctx, key, week)) : '0.0'} proj</i></span>
+                    <span className="fh-bch__who"><b>{nameOf(key)}</b><i>{key.slice(0, key.indexOf(':'))} · {hub.unavailable(key, week) ?? (fctx ? f1(projectWeek(fctx, key, week)) : '0.0')} proj</i></span>
                   </button>
                   <button type="button" className="fh-icon fh-icon--x" aria-label={`Remove ${nameOf(key)} from the bench`} onClick={() => setFl((l) => ({ ...l, [id]: '' }))}><X className="h-4 w-4" aria-hidden="true" /></button>
                   {open && (

@@ -325,10 +325,25 @@ export const boardOf = (cands: Cand[]) => {
   });
   return cands.map((c) => ({ ...c, vorp: c.value - rep[c.pos] })).sort((a, b) => b.vorp - a.vorp);
 };
-export const cpuPick = (d: DraftState, board: ReturnType<typeof boardOf>, team: number): string | null => {
+/** Starter slots still empty after `keys` (the nine picks fill the nine slots exactly: QB, 2 RB, 2 WR, TE, FLEX, K, D/ST). */
+const slotsOpen = (keys: string[]) => {
+  const n = (pos: string) => keys.filter((k) => fPos(k) === pos).length;
+  const flexUsed = Math.max(0, n('RB') - 2) + Math.max(0, n('WR') - 2) + Math.max(0, n('TE') - 1) > 0;
+  return Math.max(0, 1 - n('QB')) + Math.max(0, 2 - n('RB')) + Math.max(0, 2 - n('WR')) + Math.max(0, 1 - n('TE')) + Math.max(0, 1 - n('K')) + Math.max(0, 1 - n('DST')) + (flexUsed ? 0 : 1);
+};
+/**
+ * `needy`: the pick must keep every starter slot fillable with the picks left (the Auto-finish for the user's own team,
+ * which used to leave a slot empty); the CPU owners keep their taste.
+ */
+export const cpuPick = (d: DraftState, board: ReturnType<typeof boardOf>, team: number, needy = false): string | null => {
   const taken = new Set(d.picks.map((p) => p.key));
   const r = rng(d.seed + d.picks.length * 7919);
-  const open = board.filter((c) => !taken.has(c.key) && canDraft(d, team, c.key)).slice(0, 6);
+  const mine = teamPicks(d, team);
+  const left = DRAFT_ROUNDS - mine.length;
+  const free = board.filter((c) => !taken.has(c.key) && canDraft(d, team, c.key));
+  // (a squad the user already skewed may no longer be completable: then the plain pick)
+  const fit = needy ? free.filter((c) => slotsOpen([...mine, c.key]) <= left - 1) : free;
+  const open = (fit.length ? fit : free).slice(0, 6);
   if (!open.length) return null;
   // mostly the best value, sometimes the next man (every owner has a taste)
   const i = r() < 0.62 ? 0 : r() < 0.6 ? 1 : r() < 0.6 ? 2 : Math.min(open.length - 1, 3);

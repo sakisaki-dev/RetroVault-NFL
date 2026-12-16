@@ -154,6 +154,8 @@
   .arcade .lg2 > .lg2-sheet, .arcade .lg2 > .lg2-result { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: 90px; margin: 0; }
   .arcade .lg2-sheet { z-index: 1; left: auto; right: auto; width: auto; transform: none; min-height: min(540px, calc(100vh - 110px)); max-height: calc(100vh - 110px); animation-name: lg2-drop; }
   .arcade .lg2-sheet-head { padding-right: 0; }
+  /* the third row stays above the fold at 1440x900: the squares go wide instead of tall (the board still fills its column) */
+  .arcade .lg2-cell { aspect-ratio: auto; height: clamp(120px, calc((100vh - 540px) / 3), 240px); }
   .arcade .lg2-result { grid-template-columns: auto 1fr; }
   .arcade .lg2-recap { justify-self: end; }
   .arcade .lg2-result-side { grid-column: 1 / -1; }

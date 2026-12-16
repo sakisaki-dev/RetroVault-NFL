@@ -358,7 +358,7 @@ const GamesTab = () => {
 
   // The open cabinet is in the URL (#arcade?g=<id>) as its own history entry, so Back or the edge swipe returns to the
   // cabinet list instead of leaving the Arcade, and a game can be linked (UX audit 1.5)
-  const gameInUrl = () => (window.location.hash.match(/[?&]g=([\w-]+)/)?.[1] ?? null) as GameId | null;
+  const gameInUrl = () => (window.location.hash.match(/[?&]g=([\w-]+)/)?.[1]?.toLowerCase() ?? null) as GameId | null;
   const writeUrl = (id: GameId | null) => {
     try {
       const st = (window.history.state ?? {}) as Record<string, unknown>;
@@ -393,6 +393,10 @@ const GamesTab = () => {
   useEffect(() => {
     const id = gameInUrl();
     if (id && GAMES.some((x) => x.id === id)) open(id, true);
+    // a game id the Arcade does not have leaves no stale ?g= in the address (UX audit ARCADE-17)
+    else if (id) {
+      try { window.history.replaceState(window.history.state, '', window.location.hash.split('?')[0] || '#arcade'); } catch { /* history blocked */ }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // Back / Forward between the list and a cabinet
