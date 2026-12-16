@@ -104,7 +104,7 @@ const HeadToHeadPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void
         <div className="fh-vs__mid" aria-hidden="true"><span>VS</span></div>
         <Side hub={hub} lineup={opp.lineup} club={nB} right />
         <div className="fh-vs__board" role="group" aria-label="Scoreboard">
-          <div className={cn('fh-vs__team', a >= b && 'is-lead')}><span>You</span><LedDigits value={f1(a)} dot={3} /></div>
+          <div className={cn('fh-vs__team', a >= b && 'is-lead')}><span>You · proj pts</span><LedDigits value={f1(a)} dot={3} /></div>
           <div className="fh-vs__chance">
             <span>Win chance</span>
             <b>{winA}<small>%</small></b>
@@ -113,7 +113,7 @@ const HeadToHeadPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void
           <div className={cn('fh-vs__team', b > a && 'is-lead')}><span className="fh-vs__nm">{displayName(opp.name)}</span><LedDigits value={f1(b)} dot={3} /></div>
         </div>
       </Reveal>
-      <p className="fh-vs__note">Week {week} projection<InfoTip label="About the win chance">The gap between the two projected totals against how much the two lineups' real weekly scores differed this season (at least 8 points).</InfoTip></p>
+      <p className="fh-vs__note">{opp.id.startsWith('best') ? 'You vs the best lineup you could have built' : `You vs ${displayName(opp.name)}`} · Week {week} proj pts (PPR)<InfoTip label="About the win chance">The gap between the two projected totals against how much the two lineups' real weekly scores differed this season (at least 8 points).</InfoTip></p>
 
       <section className="fh-duels" aria-label="Slot by slot">
         {F_SLOTS.map((s, i) => {
@@ -158,7 +158,7 @@ const HeadToHeadPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void
           <ul className="fh-weeks">
             {rowsW.map((r) => (
               <li key={`${r.kind}-${r.week}`} className={cn(r.kind === 'proj' && 'is-proj')}>
-                <span className="fh-weeks__w">{r.kind === 'proj' ? `Wk ${r.week} proj` : `Wk ${r.week}`}</span>
+                <span className="fh-weeks__w">{r.kind === 'proj' ? `Wk ${r.week} proj` : `Wk ${r.week} final`}</span>
                 <b className={cn(r.a > r.b && 'is-win')}>{r.a.toFixed(1)}</b>
                 <span className="fh-weeks__bar" aria-hidden="true"><i className="l" style={{ width: `${(r.a / maxW) * 100}%` }} /><i className="r" style={{ width: `${(r.b / maxW) * 100}%` }} /></span>
                 <b className={cn(r.b > r.a && 'is-win')}>{r.b.toFixed(1)}</b>

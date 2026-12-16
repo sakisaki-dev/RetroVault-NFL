@@ -21,6 +21,8 @@ import type { useTradeEnv } from './useTrade';
 import './trade.css';
 import './desk.css';
 import { reducedMotion } from '@/utils/motion';
+import { usePhone } from '@/hooks/usePhone';
+import { readOf } from './DeskVerdict';
 
 /**
  * Fantasy > Trade, the Trade Desk. Two teams: three columns, You send (a locker), the verdict jumbotron, You get (a
@@ -48,6 +50,7 @@ const TradeDesk = ({ env, onLeague, leagueSummary }: { env: ReturnType<typeof us
   const [shown, setShown] = useState(PAGE);
   const [leaving, setLeaving] = useState<Set<string>>(new Set());
   const root = useReveal<HTMLDivElement>(true);
+  const phone = usePhone();
 
   // ---- offers for what side one sends (two teams) ---------------------------------------------------------------------
   const sendKeys = useMemo(() => sides[0].give.map((g) => g.key), [sides]);
@@ -198,11 +201,26 @@ const TradeDesk = ({ env, onLeague, leagueSummary }: { env: ReturnType<typeof us
     );
   };
 
+  const offersNode = model && n === 2 ? (
+    <DeskOffers
+      model={model} cards={cards} offers={offers} hasSend={sendKeys.length > 0} f={filters} shown={shown}
+      selected={auto ? auto.keys.join('+') : null}
+      setF={(p) => setFilters((x) => ({ ...x, ...p }))} onMore={() => setShown((s) => s + PAGE)} onPick={takeOffer}
+    />
+  ) : null;
+
   return (
     <div className="dk tr fh-trade min-w-0" ref={root} style={stageStyle}>
       <FootballLoader ready={!!model && !!result} minHeight={420} what="the fantasy data">
         {model && result && (
           <>
+            {phone && (
+              <div className={cn('dk-vbar', `dk-vbar--${result.verdict.toLowerCase()}`)} role="status">
+                <span className="dk-vbar__stamp">{result.verdict === 'Empty' ? 'Waiting' : result.verdict}</span>
+                {result.verdict !== 'Empty' && <b className="dk-vbar__gap">{(result.gap * 100).toFixed(1)}%<i> gap</i></b>}
+                <span className="dk-vbar__read">{readOf(result, n)}</span>
+              </div>
+            )}
             {n === 2 && <TradeBanner model={model} result={result} cards={cards} send={eff[0].give.map((g) => g.key)} get={eff[1].give.map((g) => g.key)} fallback={dflt} any={anyPlayers} />}
             <div className="dk-bar">
               <Popover>
@@ -245,6 +263,7 @@ const TradeDesk = ({ env, onLeague, leagueSummary }: { env: ReturnType<typeof us
                   {locker(0, 'You send')}
                   <DeskVerdict r={result} model={model} cardValue={cardValue} any={anyPlayers} whyOpen={whyOpen} onWhy={() => setWhyOpen((v) => !v)} onDrawer={() => setDrawer(true)} clubs={allClubs} banner />
                   {locker(1, 'You get')}
+                  {phone && <div className="dk-offers-slot">{offersNode}</div>}
                 </>
               ) : (
                 <>
@@ -255,13 +274,7 @@ const TradeDesk = ({ env, onLeague, leagueSummary }: { env: ReturnType<typeof us
                 </>
               )}
             </div>
-            {n === 2 && (
-              <DeskOffers
-                model={model} cards={cards} offers={offers} hasSend={sendKeys.length > 0} f={filters} shown={shown}
-                selected={auto ? auto.keys.join('+') : null}
-                setF={(p) => setFilters((x) => ({ ...x, ...p }))} onMore={() => setShown((s) => s + PAGE)} onPick={takeOffer}
-              />
-            )}
+            {n === 2 && !phone && offersNode}
             <p className="dk-foot"><MethodTip model={model} /><span>Routes run and red-zone touches are not in the data. Card value never changes the verdict.</span></p>
             <BeforeAfter r={result} model={model} open={drawer} onOpenChange={setDrawer} labels={n === 2 ? ['You', 'Them'] : undefined} />
           </>

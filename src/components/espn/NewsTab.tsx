@@ -274,41 +274,6 @@ const NewsTab = () => {
         </section>
       )}
 
-      <div role="group" aria-label="Team" className="en-teams">
-        <button type="button" aria-pressed={team === 'all'} onClick={() => setTeam('all')} className="en-team en-team--all">
-          All teams
-        </button>
-        {teams.map((t) => (
-          <button key={t} type="button" aria-pressed={team === t} aria-label={`${t}, ${teamCount.get(t)} stories`} title={`${t} · ${teamCount.get(t)}`} style={teamVars(t)} onClick={() => setTeam(t)} className="en-team">
-            <TeamLogo team={t} size={22} decorative />
-            <i className="en-team__n" aria-hidden>{teamCount.get(t)}</i>
-          </button>
-        ))}
-      </div>
-
-      {trending.length > 0 && (
-        <section className="en-trend" aria-label="Trending players">
-          <h3 className="en-trend__h">Trending</h3>
-          <ul className="en-trend__list">
-            {trending.map(({ p, n }, i) => {
-              const club = bannerTeamOf(p);
-              return (
-                <li key={keyOfPlayer(p)} className="mo-pop" style={{ ...teamVars(club), '--i': i, '--ink': getTeamTextColor(club) ?? 'var(--tc)' } as CSSProperties}>
-                  <button type="button" className="en-trend__btn" {...peekProps(p)} onClick={() => openDeepDive(p)} aria-label={`${displayName(p.name)}, in ${n} stories. Open his card`}>
-                    <span className="en-trend__sprite" aria-hidden>
-                      <TeamLogo team={club} size={26} decorative backed className="en-trend__logo" />
-                      <GameSprite player={p} team={club} kind="bust" size="m" />
-                    </span>
-                    <span className="en-trend__name">{displayName(p.name)}</span>
-                    <span className="en-trend__n">{n} {n === 1 ? 'story' : 'stories'}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
       {loading && !items.length && <PixelLoader label="Press" what="the headlines" minHeight={360} />}
       {error && !items.length && (
         <div className="en-state en-state--error" role="alert">
@@ -397,6 +362,43 @@ const NewsTab = () => {
             </section>
           )}
 
+          <div className="en-filters">
+        <div role="group" aria-label="Team" className="en-teams">
+          <button type="button" aria-pressed={team === 'all'} onClick={() => setTeam('all')} className="en-team en-team--all">
+            All teams
+          </button>
+          {teams.map((t) => (
+            <button key={t} type="button" aria-pressed={team === t} aria-label={`${t}, ${teamCount.get(t)} stories`} title={`${t} · ${teamCount.get(t)}`} style={teamVars(t)} onClick={() => setTeam(t)} className="en-team">
+              <TeamLogo team={t} size={22} decorative />
+              <i className="en-team__n" aria-hidden>{teamCount.get(t)}</i>
+            </button>
+          ))}
+        </div>
+
+        {trending.length > 0 && (
+          <section className="en-trend" aria-label="Trending players">
+            <h3 className="en-trend__h">Trending</h3>
+            <ul className="en-trend__list">
+              {trending.map(({ p, n }, i) => {
+                const club = bannerTeamOf(p);
+                return (
+                  <li key={keyOfPlayer(p)} className="mo-pop" style={{ ...teamVars(club), '--i': i, '--ink': getTeamTextColor(club) ?? 'var(--tc)' } as CSSProperties}>
+                    <button type="button" className="en-trend__btn" {...peekProps(p)} onClick={() => openDeepDive(p)} aria-label={`${displayName(p.name)}, in ${n} stories. Open his card`}>
+                      <span className="en-trend__sprite" aria-hidden>
+                        <TeamLogo team={club} size={26} decorative backed className="en-trend__logo" />
+                        <GameSprite player={p} team={club} kind="bust" size="m" />
+                      </span>
+                      <span className="en-trend__name">{displayName(p.name)}</span>
+                      <span className="en-trend__n">{n} {n === 1 ? 'story' : 'stories'}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+          </div>
+
           <aside className="ss-side">
             <div className="ss-side__in">
             {top.length > 0 && (
@@ -413,61 +415,6 @@ const NewsTab = () => {
               </section>
             )}
 
-              {videos.length > 0 && !clipsMain && (
-                <section className="ss-dyk en-mod en-mod--video" aria-labelledby="en-vid-title">
-                  <Rubric id="en-vid-title" kicker="Watch" count={Math.min(videos.length, 8)} icon={<Video className="h-4 w-4" aria-hidden="true" />}>Video</Rubric>
-                  <FillGrid
-                    items={videos.slice(0, 8)}
-                    minW={240}
-                    max={2}
-                    gap={10}
-                    className="en-vids"
-                    render={(it, i, cell) => <VideoCard key={it.id} it={it} i={i} onRead={read} style={cell.style} />}
-                  />
-                </section>
-              )}
-
-              {trending.length > 0 && (
-              <section className="en-side__mod en-side__trend en-mod" aria-labelledby="en-trend-title">
-                <Rubric id="en-trend-title" kicker="Trending" count={trending.length}>Players in the news</Rubric>
-                <ol className="en-rank">
-                  {trending.map(({ p, n }, i) => {
-                    const club = bannerTeamOf(p);
-                    return (
-                      <li key={keyOfPlayer(p)} style={{ ...teamVars(club), '--ink': getTeamTextColor(club) ?? 'var(--tc)' } as CSSProperties}>
-                        <button type="button" className="en-rank__btn" {...peekProps(p)} onClick={() => openDeepDive(p)} aria-label={`${displayName(p.name)}, in ${n} stories. Open his card`}>
-                          <span className="en-rank__n">{i + 1}</span>
-                          <span className="en-trend__sprite" aria-hidden>
-                            <TeamLogo team={club} size={22} decorative backed className="en-trend__logo" />
-                            <GameSprite player={p} team={club} kind="bust" size="s" />
-                          </span>
-                          <span className="en-rank__name">{displayName(p.name)}</span>
-                          <span className="en-trend__n">{n} stories</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </section>
-              )}
-              <section className="en-side__mod en-mod" aria-labelledby="en-around-title">
-                <Rubric id="en-around-title" kicker="By club" count={teams.length}>Around the league</Rubric>
-                <FillGrid
-                  items={teams}
-                  minW={64}
-                  max={4}
-                  gap={6}
-                  className="en-around"
-                  render={(t, _i, cell) => (
-                    <li key={t} style={{ ...teamVars(t), ...cell.style }}>
-                      <button type="button" className="en-around__btn" aria-pressed={team === t} onClick={() => setTeam(team === t ? 'all' : t)} aria-label={`${t}, ${teamCount.get(t)} stories`} title={t}>
-                        <TeamLogo team={t} size={26} decorative />
-                        <b>{teamCount.get(t)}</b>
-                      </button>
-                    </li>
-                  )}
-                />
-              </section>
             </div>
           </aside>
 

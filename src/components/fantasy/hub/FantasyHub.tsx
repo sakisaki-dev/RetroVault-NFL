@@ -11,6 +11,8 @@ import { useNflLab, usePrefs, type NflLabReady } from '@/components/teamlab/nfl/
 import type { Turf } from '@/components/teamlab/fieldArt';
 import { useTradeEnv } from '@/components/trade/useTrade';
 import { SCORING_LABELS } from '@/utils/nflFantasy';
+import TeamLogo from '@/components/brand/TeamLogo';
+import { hcVars } from './hubParts';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { usePhone } from '@/hooks/usePhone';
 import { useFantasyHub, type FantasyHub } from './useFantasyHub';
@@ -63,6 +65,20 @@ const Hero = ({ hub, sub, turf, onLeague, summary }: { hub: FantasyHub; sub: Sub
     return order.map((k) => ctx.profiles.get(k)?.player).filter((p): p is NonNullable<typeof p> => !!p).map((player) => ({ player, club: bannerTeamOf(player) }));
   }, [ctx, fctx, cands, fl, week, filled, hub.projectWeek]);
   const proj = filled ? total(fl, week) : 0;
+  if (sub === 'trade' && !phone) return null;
+  // UX audit 5.7: on a phone every sub-tab opens on a 64 px strip (club logo, title, projected total, the league chip), the full stadium stays on desktop
+  if (phone)
+    return (
+      <div className="fh-strip" style={hcVars(clubName)}>
+        <TeamLogo team={clubName} size={36} decorative backed />
+        <div className="fh-strip__t">
+          <small>{`${week ? `Week ${week} · ` : ''}${SUB_TITLE[sub]}`}</small>
+          <b>Fantasy <span className="text-gold">hub</span></b>
+        </div>
+        {filled && sub !== 'trade' ? <div className="fh-strip__n" aria-label="Projected total (PPR)"><ViewCount className="fh-led__n" value={proj} decimals={1} /><i>proj pts</i></div> : null}
+        <LeagueChip summary={summary} onClick={onLeague} />
+      </div>
+    );
   return (
     <StadiumHeader
       club={clubName}
@@ -123,7 +139,7 @@ const Ready = ({ nl }: { nl: NflLabReady }) => {
         <PageTabs<Sub> label="Fantasy pages" value={sub} onChange={go} tabs={SUBS} />
       </PageTabBar>
       <div className="container min-w-0 py-3 sm:py-4">
-        {sub !== 'trade' && <Hero hub={hub} sub={sub} turf={turf} onLeague={() => setOpen(true)} summary={summary} />}
+        <Hero hub={hub} sub={sub} turf={turf} onLeague={() => setOpen(true)} summary={summary} />
         <div key={sub} className="fh-view">
           {sub === 'lineup' && <LineupPage hub={hub} prefs={prefs} setPrefs={setPrefs} turf={turf} />}
           {sub === 'startsit' && <StartSitPage hub={hub} onGo={go} />}

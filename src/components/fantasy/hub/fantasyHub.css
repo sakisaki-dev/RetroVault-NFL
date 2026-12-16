@@ -513,3 +513,23 @@
 .fh-pick__bar:focus-within { border-color: hsl(var(--gold)); box-shadow: 0 0 0 1px hsl(var(--gold) / 0.5); }
 .fh-pick__list li { display: block; }
 .fh-pick .fh-pick__in, .fh-pick .fh-pick__in:focus, .fh-pick .fh-pick__in:focus-visible { outline: 0 !important; box-shadow: none !important; border: 0 !important; background: none !important; border-radius: 0 !important; }
+
+/* UX audit 5.7: the phone's 64 px hero strip on every sub-tab */
+.fh-strip { display: flex; align-items: center; gap: 0.6rem; height: 64px; margin-bottom: 0.6rem; padding: 0 0.6rem; border-radius: 14px; border: 1px solid hsl(var(--line)); border-left: 4px solid var(--hc, hsl(var(--gold))); background: linear-gradient(90deg, color-mix(in srgb, var(--hc, #335) 30%, hsl(var(--night))), hsl(var(--night))); overflow: hidden; }
+.fh-strip__t { display: grid; min-width: 0; flex: 1; }
+.fh-strip__t small { font: 700 10px 'Barlow Condensed', sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.fh-strip__t b { font: 800 1.4rem/1 'Barlow Condensed', sans-serif; text-transform: uppercase; white-space: nowrap; }
+.fh-strip__n { display: grid; justify-items: end; } .fh-strip__n .fh-led__n { font-size: 1.5rem; } .fh-strip__n i { font-style: normal; font: 700 9px 'Barlow Condensed', sans-serif; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.fh-strip .fh-chip { flex: none; min-height: 36px; padding: 0 0.5rem; } .fh-strip .fh-chip__k { display: none; } .fh-strip .fh-chip b { max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Start / sit: needs-attention cards first, clean STARTs as compact 52 px rows (UX audit 5.7) */
+.ss-mini { position: relative; display: flex; align-items: center; gap: 0.5rem; min-height: 52px; padding: 0.25rem 0.6rem; border-radius: 12px; overflow: hidden; }
+.ss-grp__list--calm { display: grid; gap: 0.4rem; }
+.ss-mini__pos { flex: none; width: 2.4rem; font: 800 12px 'Barlow Condensed', sans-serif; letter-spacing: 0.08em; color: hsl(var(--muted-foreground)); }
+.ss-mini__fig { flex: none; width: 36px; }
+.ss-mini__who { flex: 1; min-width: 0; }
+.ss-mini__n { display: grid; justify-items: end; flex: none; }
+.ss-mini__n b { font: 800 1.2rem/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+.ss-mini__n i { font-style: normal; font: 700 9px 'Barlow Condensed', sans-serif; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.ss-mini .ss-stamp { position: static; flex: none; rotate: 0deg; transform: none; }
+@media (max-width: 480px) { .ss-mini .ss-vs { display: none; } .ss-mini .ss-stamp { display: none; } }
