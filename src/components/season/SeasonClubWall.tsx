@@ -321,22 +321,15 @@ const SeasonClubWall = ({ season, upcoming, live }: { season: SeasonView; upcomi
         Club wall
       </SectionTitle>
       {boards ? (
-        <div className="cw-boards">
+        <div className="cw-boards cw-boards--table">
           {boards.map((b) => (
             <Reveal key={b.label} className="cw-board">
               <h3 className="cw-board__h">{b.label}</h3>
-              {phone ? (
-                <div className="cw-board__tiles">
-                  <Tile leader plate at={0} {...shared(b.clubs[0])} />
-                  {b.clubs.length > 1 && <ChaseRows clubs={b.clubs.slice(1)} year={season.season} seeds={seeds} tags={tags} hasSprites={!!sprites} />}
-                </div>
-              ) : (
-                <div className="cw-board__tiles">
-                  {b.clubs.map((c, i) => (
-                    <Tile key={c.row.abbr} leader={i === 0} at={i} {...shared(c)} />
-                  ))}
-                </div>
-              )}
+              {/* the table on every screen (owner: "the new tables section for seasons shows on mobile but not on desktop") */}
+              <div className="cw-board__tiles">
+                <Tile leader plate at={0} {...shared(b.clubs[0])} />
+                {b.clubs.length > 1 && <ChaseRows clubs={b.clubs.slice(1)} year={season.season} seeds={seeds} tags={tags} hasSprites={!!sprites} />}
+              </div>
             </Reveal>
           ))}
         </div>

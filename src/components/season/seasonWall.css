@@ -53,3 +53,5 @@
 .sw-minis .sw-mini:first-of-type { border-top-left-radius: 12px; border-top-right-radius: 12px; }
 .sw-minis .sw-mini:last-of-type { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
 .sw-minis .sw-mini__plate { border-radius: 4px; }
+/* Season › Table on wider screens: two divisions a row so each banner row has room for its numbers plate */
+@media (min-width: 1280px) { .cw-boards.cw-boards--table { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; } }
