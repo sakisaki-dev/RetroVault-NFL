@@ -47,6 +47,12 @@ export const useMeetings = (query: string, limit = 5): Meeting[] => {
   return useMemo(() => (pair && src ? gamesOfQuery(src.ids, pair, limit, src.unplayed) : []), [pair, src, limit]);
 };
 
+/** Starts the game ids and the unplayed list (the search sheet does it as it opens, so games are there with the first keystroke). */
+export const warmMeetings = () => {
+  if (!IS_NFL) return;
+  void loadGameIds().then((ids) => ids && loadUnplayed(ids)).catch(() => undefined);
+};
+
 /** A meeting's score from its season file, and the colour of the winning club (the home club until it is played). */
 const useMeetingResult = (m: Meeting) => {
   const games = useSeasonGames(m.season);

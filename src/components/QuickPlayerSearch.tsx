@@ -17,12 +17,12 @@ import { useSkillRatings } from '@/utils/useSkillRatings';
 import { getTeamColors } from '@/utils/teamColors';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { openTeamPage } from '@/utils/teamSearch';
-import { openSchoolPage, useCollegeSearch } from '@/utils/collegeSearch';
+import { openSchoolPage, useCollegeSearch, warmColleges } from '@/utils/collegeSearch';
 import { CollegeMark } from '@/components/player/DraftTiles';
 import { markInfo } from '@/utils/collegeData';
 import { clubsOfQuery } from '@/utils/gameFinder';
 import { openGame } from '@/utils/nflGames';
-import { MeetingItem, useMeetings } from './search/GameMeetings';
+import { MeetingItem, useMeetings, warmMeetings } from './search/GameMeetings';
 import { normalizeName, usePlayerExtras } from '@/utils/playerExtras';
 import { useCurrentClub } from '@/utils/club';
 import PlayerDetailCard from './PlayerDetailCard';
@@ -274,6 +274,12 @@ const QuickSearchDialog = () => {
   const [pos, setPos] = useState<Position | 'ALL'>('ALL');
   const [active, setActive] = useState('');
   const [recent, setRecent] = useState<string[]>(readRecent);
+  // Colleges and games start loading as the dialog opens, not on the first keystroke (MISC-4)
+  useEffect(() => {
+    if (!open) return;
+    warmColleges();
+    warmMeetings();
+  }, [open]);
   // A quick-look action run from a result (press and hold, or right-click) closes the search, like a pick
   useEffect(() => {
     const on = () => setOpen(false);

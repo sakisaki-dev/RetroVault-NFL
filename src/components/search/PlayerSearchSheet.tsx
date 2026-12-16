@@ -14,7 +14,8 @@ import { bannerTeamOf, usePlayerExtras } from '@/utils/playerExtras';
 import { findNFLTeam, NFL_TEAMS, type NFLTeam } from '@/utils/nflTeams';
 import { searchTeams } from '@/utils/teamSearch';
 import { clubsOfQuery, clubsScore, gamesScore, type Meeting } from '@/utils/gameFinder';
-import { MeetingButton, useGameQuery, useMeetings } from './GameMeetings';
+import { MeetingButton, useGameQuery, useMeetings, warmMeetings } from './GameMeetings';
+import { warmColleges } from '@/utils/collegeSearch';
 import { buildSearchIndex, keyOfPlayer, pushRecent, readRecent, searchPlayers, searchPlayersScored } from '@/utils/playerSearch';
 import { useSwipeToDismiss } from '@/hooks/useSwipeToDismiss';
 import { pushOverlay } from '@/utils/overlayHistory';
@@ -569,6 +570,11 @@ const Sheet = ({
   warm,
   onGone,
 }: PlayerSearchSheetProps & { onGone: () => void }) => {
+  // Colleges and games load as the sheet mounts (open, or its warm copy), not on the first keystroke (MISC-4)
+  useEffect(() => {
+    if (onPickCollege) warmColleges();
+    if (onPickGame) warmMeetings();
+  }, [onPickCollege, onPickGame]);
   const [query, setQuery] = useState('');
   const [pos, setPos] = useState<Position | 'ALL'>('ALL');
   // No viewport refits while the sheet slides in (the keyboard rises on the same frames); it refits once it is in place

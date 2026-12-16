@@ -19,6 +19,11 @@ const load = () =>
     .then((d) => (cached = d.schools.map((r) => ({ ...schoolOfRow(r), slug: r[0], drafted: r[7], active: r[11] }))))
     .catch(() => (cached = [])));
 
+/** Starts the college index download (the search sheet does it as it opens, not on the first keystroke). */
+export const warmColleges = () => {
+  if (IS_NFL && !cached) void load();
+};
+
 export const searchColleges = (all: CollegeHit[], query: string, limit = 4): CollegeHit[] => {
   const q = fold(query).trim();
   if (q.length < 2) return [];
