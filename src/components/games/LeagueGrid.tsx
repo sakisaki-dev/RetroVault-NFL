@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { MpTurn } from './passPlay/types';
 import InLeague from '@/components/InLeague';
 import { usePlayerSearch } from '@/utils/usePlayerSearch';
+import { buildSearchIndex } from '@/utils/playerSearch';
+import { useOfficialOvr } from '@/utils/useOfficialOvr';
+import { idleSlot } from '@/utils/quiet';
 import { normalizeName, usePlayerExtras } from '@/utils/playerExtras';
 import type { Player } from '@/types/player';
 import { isHallOfFamer } from '@/config/stats';
@@ -83,7 +86,13 @@ const franchiseLookup = (history: Record<string, string[]>): FranchiseLookup => 
 };
 
 /** Teams with enough players become rows (legends' "New England Patriots" and league "Patriots" merge); else position groups. */
-const buildRowCriteria = (players: Player[], teamsOf: FranchiseLookup): Criterion[] => {
+const buildRowCriteria = (players: Player[], lookup: FranchiseLookup): Criterion[] => {
+  const seen = new Map<Player, string[]>(); // each player's clubs once, for the count and for every row test
+  const teamsOf: FranchiseLookup = (p) => {
+    let t = seen.get(p);
+    if (!t) seen.set(p, (t = lookup(p)));
+    return t;
+  };
   const byTeam = new Map<string, number>();
   players.forEach((p) => teamsOf(p).forEach((t) => byTeam.set(t, (byTeam.get(t) || 0) + 1)));
   const teams = [...byTeam.entries()].filter(([, n]) => n >= 3).map(([team]) => team);
@@ -128,11 +137,30 @@ const hasFullSolution = (answers: Player[][][]) => {
 
 const makePuzzle = (players: Player[], teamsOf: FranchiseLookup = finalTeamOnly): Puzzle | null => {
   const rowPool = buildRowCriteria(players, teamsOf);
+  // Who meets each criterion, worked out once per criterion (an attempt used to test every player against all nine
+  // squares, up to 400 attempts); a square is the row's players that are also the column's, in pool order as before
+  const matches = new Map<Criterion, { list: Player[]; set?: Set<Player> }>();
+  const entry = (c: Criterion) => {
+    let e = matches.get(c);
+    if (!e) matches.set(c, (e = { list: players.filter((p) => c.test(p)) }));
+    return e;
+  };
+  const matching = (c: Criterion) => entry(c).list;
+  const matchingSet = (c: Criterion) => {
+    const e = entry(c);
+    return (e.set ??= new Set(e.list));
+  };
   for (let attempt = 0; attempt < 400; attempt++) {
     const rows = shuffle(rowPool).slice(0, 3);
     const cols = shuffle(COLUMN_CRITERIA).slice(0, 3);
     if (rows.length < 3) return null;
-    const answers = rows.map((r) => cols.map((c) => players.filter((p) => r.test(p) && c.test(p))));
+    const answers = rows.map((r) => {
+      const inRow = matching(r);
+      return cols.map((c) => {
+        const inCol = matchingSet(c);
+        return inRow.filter((p) => inCol.has(p));
+      });
+    });
     // Every cell needs at least one answer.
     if (answers.some((row) => row.some((cell) => cell.length === 0))) continue;
     // The grid must be completable with no repeats (a perfect matching), not just have 9 names overall.
@@ -414,10 +442,19 @@ const LeagueGrid = ({ players, mp }: { players: Player[]; ovrMap: Map<string, nu
   const [guessesLeft, setGuessesLeft] = useState(MAX_GUESSES);
   // Franchise history loads after the first grid is dealt; re-deal once it arrives if no guess was made yet,
   // so team rows count every franchise a player played for (e.g. Brandson as a Giant).
+  const dealtWith = useRef(teamsOf);
   useEffect(() => {
+    if (dealtWith.current === teamsOf) return; // the first grid above was dealt with this very lookup
+    dealtWith.current = teamsOf;
     if (guessesLeft === MAX_GUESSES) setPuzzle(withSeed(gridSeed, () => makePuzzle(players, teamsOf)));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the franchise history changes
   }, [teamsOf]);
+  // The scout sheet's search index is built here in an idle slot, so a first tap on a square doesn't pay for it
+  const shownOvr = useOfficialOvr();
+  const formerNames = extras.formerNames;
+  useEffect(() => {
+    idleSlot(() => buildSearchIndex(players, { ovr: shownOvr, formerNames }));
+  }, [players, shownOvr, formerNames]);
   const [activeCell, setActiveCell] = useState<[number, number] | null>(null);
   const [focusTick, setFocusTick] = useState(0);
   // Desktop: the search sits docked beside the board and stays open on the square being filled

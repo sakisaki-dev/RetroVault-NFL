@@ -4,7 +4,9 @@ import InLeague from '@/components/InLeague';
 import { cn } from '@/lib/utils';
 import type { MpTurn } from './passPlay/types';
 import { useLeagueContent } from '@/utils/leagueContent';
-import { bannerTeamOf, usePlayerExtras } from '@/utils/playerExtras';
+import { bannerTeamOf, extrasCoreLoaded, extrasHistoryLoaded, usePlayerExtras } from '@/utils/playerExtras';
+import { IS_NFL } from '@/config/edition';
+import PixelLoader from '@/components/ui/PixelLoader';
 import { ArcadeButton, Confetti, CountUp, TeamLogo } from './ArcadeUI';
 import HowToStrip from './HowToStrip';
 import { getTeamTextColor } from '@/utils/teamColors';
@@ -12,7 +14,6 @@ import './sixDegrees.css';
 import GameBanner from './GameBanner';
 import { awardPack, loadGameStat, playerKey, rand, saveGameStat, teamStyle, teamVars, withSeed, type GamePlayer, useRatingTag } from './gameUtils';
 import {
-  buildSixDegreesGraph,
   edgeBetween,
   hintNeighbors,
   makePuzzle,
@@ -21,8 +22,10 @@ import {
   shortestPath,
   type LinkKind,
   type SixDegEdge,
+  type SixDegGraph,
   type SixDegPuzzle,
 } from './sixDegreesGraph';
+import { buildSixDegreesGraphAsync, lastGraphFor } from './sixDegreesAsync';
 import { displayName, firstAndLast } from '@/utils/displayName';
 import { reducedMotion } from '@/utils/motion';
 
@@ -95,11 +98,31 @@ const Token = ({ p, label, ovr, tone, className }: { p: GamePlayer; label: strin
 /** Pass-and-play: a turn that never reaches the target scores par plus this many */
 const MP_NO_FINISH = 3;
 
+/**
+ * The graph is built once everything it reads has arrived (league content, the core extras and, on the NFL edition, the
+ * career history), in a worker, with the cabinet loader up meanwhile. It used to be rebuilt on the main thread as each
+ * piece landed, freezing the page for seconds each time, and the round was re-dealt after each.
+ */
 const SixDegrees = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Map<string, number>; mp?: MpTurn }) => {
-  const { content } = useLeagueContent();
+  const { content, loading } = useLeagueContent();
   const extras = usePlayerExtras();
+  const stintsIn = !IS_NFL || (void extras.stints, extrasHistoryLoaded());
+  const ready = !loading && extrasCoreLoaded() && stintsIn;
+  const [graph, setGraph] = useState<SixDegGraph | null>(() => (content ? lastGraphFor(players, content) : null));
+  useEffect(() => {
+    if (!ready || (graph && lastGraphFor(players, content) === graph)) return;
+    let alive = true;
+    buildSixDegreesGraphAsync({ players, content, extras }).then((g) => alive && setGraph(g));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, players, content]);
+  if (!graph) return <PixelLoader label="Linking" what="the players" minHeight={320} />;
+  return <SixDegreesGame graph={graph} ovrMap={ovrMap} mp={mp} />;
+};
 
-  const graph = useMemo(() => buildSixDegreesGraph({ players, content, extras }), [players, content, extras]);
+const SixDegreesGame = ({ graph, ovrMap, mp }: { graph: SixDegGraph; ovrMap?: Map<string, number>; mp?: MpTurn }) => {
   const pickable = useMemo(() => [...graph.nodes].sort((a, b) => a.name.localeCompare(b.name)), [graph]);
 
   const [streak, setStreak] = useState(0);

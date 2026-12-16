@@ -30,10 +30,42 @@ export interface SixDegEdge {
   reason: string;
 }
 
+/** What the game reads of a node's row: a Map<string, SixDegEdge> for a built graph, a typed-array view for one from the worker. */
+export interface SixDegRow {
+  readonly size: number;
+  get(key: string): SixDegEdge | undefined;
+  keys(): Iterable<string>;
+  forEach(cb: (edge: SixDegEdge, key: string) => void): void;
+}
+
+export interface SixDegAdj {
+  get(key: string): SixDegRow | undefined;
+  forEach(cb: (row: SixDegRow, key: string) => void): void;
+}
+
 export interface SixDegGraph {
   nodes: GamePlayer[];
   byKey: Map<string, GamePlayer>;
-  adj: Map<string, Map<string, SixDegEdge>>;
+  adj: SixDegAdj;
+  /** Typed-array form of `adj` (graphs that came from the worker): BFS and notability run on it directly. */
+  csr?: SixDegCsr;
+}
+
+/**
+ * The graph as flat arrays, so the worker can hand it over by transfer (no clone of hundreds of thousands of Map
+ * entries). Node i is `keys[i]`; its neighbours, in insertion order, are `nbr[off[i]..off[i+1]]` with the edge table
+ * index of each in `eid`. Edge e carries facts `fids[foff[e]..foff[e+1]]` (indexes into `facts`).
+ */
+export interface SixDegCsr {
+  keys: string[];
+  off: Int32Array;
+  nbr: Int32Array;
+  eid: Int32Array;
+  foff: Int32Array;
+  fids: Int32Array;
+  facts: LinkFact[];
+  /** Per node: 1 + 2 if it has an era link + 2 if it has a family / lineage link (see notability) */
+  notab: Uint8Array;
 }
 
 export interface SixDegInput {
@@ -43,6 +75,15 @@ export interface SixDegInput {
 }
 
 const KIND_ORDER: LinkKind[] = ['family', 'lineage', 'team', 'era'];
+
+/** An edge; the reason sentence is only joined when somebody reads it (a few edges on screen, not every pair). */
+class Edge implements SixDegEdge {
+  facts: LinkFact[] = [];
+  private text: string | null = null;
+  get reason() {
+    return (this.text ??= joinFacts(this.facts));
+  }
+}
 
 const isReal = (p: GamePlayer) => p.isRealLegend === true;
 
@@ -136,26 +177,30 @@ export const buildSixDegreesGraph = ({ players, content, extras }: SixDegInput):
     return true;
   });
   const byKey = new Map(nodes.map((p) => [playerKey(p), p]));
-  const adj = new Map<string, Map<string, SixDegEdge>>(nodes.map((p) => [playerKey(p), new Map()]));
+  const adj = new Map<string, Map<string, Edge>>(nodes.map((p) => [playerKey(p), new Map()]));
   const short = shortNameFor(nodes);
 
-  const link = (a: GamePlayer, b: GamePlayer, fact: LinkFact) => {
-    const ka = playerKey(a);
-    const kb = playerKey(b);
+  // One Edge object per pair, shared by both directions; each fact is added once per pair
+  const linkKeys = (ka: string, kb: string, fact: LinkFact) => {
     if (ka === kb) return;
-    for (const [x, y] of [
-      [ka, kb],
-      [kb, ka],
-    ]) {
-      const row = adj.get(x);
-      if (!row) return;
-      const edge = row.get(y) ?? { facts: [], reason: '' };
-      if (!edge.facts.some((f) => f.kind === fact.kind && f.label === fact.label)) edge.facts.push(fact);
-      row.set(y, edge);
+    const rowA = adj.get(ka);
+    const rowB = adj.get(kb);
+    if (!rowA || !rowB) return;
+    let edge = rowA.get(kb);
+    if (!edge) {
+      edge = new Edge();
+      rowA.set(kb, edge);
+      rowB.set(ka, edge);
     }
+    const fs = edge.facts;
+    for (let i = 0; i < fs.length; i++) if (fs[i] === fact || (fs[i].kind === fact.kind && fs[i].label === fact.label)) return;
+    fs.push(fact);
   };
-  const clique = (members: GamePlayer[], fact: (a: GamePlayer, b: GamePlayer) => LinkFact) => {
-    for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) link(members[i], members[j], fact(members[i], members[j]));
+  const link = (a: GamePlayer, b: GamePlayer, fact: LinkFact) => linkKeys(playerKey(a), playerKey(b), fact);
+  const clique = (members: GamePlayer[], fact: LinkFact | ((a: GamePlayer, b: GamePlayer) => LinkFact)) => {
+    const keys = members.map(playerKey);
+    for (let i = 0; i < members.length; i++)
+      for (let j = i + 1; j < members.length; j++) linkKeys(keys[i], keys[j], typeof fact === 'function' ? fact(members[i], members[j]) : fact);
   };
 
   // ---- Franchises: sheet team, note team, card team / former_team / legacy_team ----
@@ -194,6 +239,7 @@ export const buildSixDegreesGraph = ({ players, content, extras }: SixDegInput):
         stays.set(t.id, row);
       });
     });
+    const stayFacts = new Map<string, LinkFact>();
     stays.forEach(({ name, list }) => {
       list.sort((a, b) => a.from - b.from);
       for (let i = 0; i < list.length; i++)
@@ -202,7 +248,10 @@ export const buildSixDegreesGraph = ({ players, content, extras }: SixDegInput):
           const b = list[j];
           const from = Math.max(a.from, b.from);
           const to = Math.min(a.to, b.to);
-          link(a.p, b.p, { kind: 'team', label: name, text: `Teammates on the ${name}, ${from === to ? from : `${from}-${to}`}` });
+          const fk = `${name}|${from}|${to}`;
+          let fact = stayFacts.get(fk);
+          if (!fact) stayFacts.set(fk, (fact = { kind: 'team', label: name, text: `Teammates on the ${name}, ${from === to ? from : `${from}-${to}`}` }));
+          link(a.p, b.p, fact);
         }
     });
   }
@@ -221,7 +270,11 @@ export const buildSixDegreesGraph = ({ players, content, extras }: SixDegInput):
     }
   });
   teams.forEach(({ name, members }) => {
+    const plain: LinkFact = { kind: 'team', label: name, text: `Both ${name}` };
     clique([...members.values()].map((m) => m.p), (a, b) => {
+      const ha = members.get(playerKey(a))?.how;
+      const hb = members.get(playerKey(b))?.how;
+      if (!ha && !hb) return plain;
       const notes = [a, b]
         .map((p) => {
           const how = members.get(playerKey(p))?.how;
@@ -254,7 +307,7 @@ export const buildSixDegreesGraph = ({ players, content, extras }: SixDegInput):
     joinEra(p, tag);
   });
   eraMembers.forEach(({ name, members }) => {
-    clique([...members.values()], () => ({ kind: 'era', label: name, text: eraPhrase(name) }));
+    clique([...members.values()], { kind: 'era', label: name, text: eraPhrase(name) });
   });
 
   // ---- Family ties (player-extras) ----
@@ -274,7 +327,7 @@ export const buildSixDegreesGraph = ({ players, content, extras }: SixDegInput):
     const items = lin.chain.map((text) => ({ text, players: playersInText(text, nodes) }));
     const label = `${lin.label} lineage`;
     items.forEach((item, i) => {
-      clique(item.players, () => ({ kind: 'lineage', label, text: `${label}: ${item.text}` }));
+      clique(item.players, { kind: 'lineage', label, text: `${label}: ${item.text}` });
       const next = items[i + 1];
       if (!next) return;
       item.players.forEach((a) =>
@@ -283,8 +336,109 @@ export const buildSixDegreesGraph = ({ players, content, extras }: SixDegInput):
     });
   });
 
-  adj.forEach((row) => row.forEach((edge) => (edge.reason = joinFacts(edge.facts))));
   return { nodes, byKey, adj };
+};
+
+// ---------- Typed-array form (worker hand-over) ----------
+
+/** Flattens a built graph. Neighbour order is the Map's insertion order, so every walk over it is unchanged. */
+export const exportCsr = (g: SixDegGraph): SixDegCsr => {
+  const keys = g.nodes.map(playerKey);
+  const index = new Map(keys.map((k, i) => [k, i]));
+  const edgeIds = new Map<SixDegEdge, number>();
+  const factIds = new Map<string, number>();
+  const facts: LinkFact[] = [];
+  const foff: number[] = [0];
+  const fids: number[] = [];
+  const off = new Int32Array(keys.length + 1);
+  const nbr: number[] = [];
+  const eid: number[] = [];
+  const notab = new Uint8Array(keys.length);
+  keys.forEach((k, i) => {
+    let kinds = 0;
+    g.adj.get(k)?.forEach((edge, other) => {
+      let e = edgeIds.get(edge);
+      if (e == null) {
+        e = edgeIds.size;
+        edgeIds.set(edge, e);
+        edge.facts.forEach((f) => {
+          const fk = `${f.kind}|${f.label}|${f.text}`;
+          let id = factIds.get(fk);
+          if (id == null) {
+            id = facts.length;
+            factIds.set(fk, id);
+            facts.push(f);
+          }
+          fids.push(id);
+        });
+        foff.push(fids.length);
+      }
+      nbr.push(index.get(other)!);
+      eid.push(e);
+      edge.facts.forEach((f) => (kinds |= f.kind === 'era' ? 1 : f.kind === 'family' || f.kind === 'lineage' ? 2 : 0));
+    });
+    off[i + 1] = nbr.length;
+    notab[i] = 1 + (kinds & 1 ? 2 : 0) + (kinds & 2 ? 2 : 0);
+  });
+  return { keys, off, nbr: Int32Array.from(nbr), eid: Int32Array.from(eid), foff: Int32Array.from(foff), fids: Int32Array.from(fids), facts, notab };
+};
+
+const CSR_INDEX = new WeakMap<SixDegGraph, Map<string, number>>();
+const csrIndex = (g: SixDegGraph) => {
+  let m = CSR_INDEX.get(g);
+  if (!m) CSR_INDEX.set(g, (m = new Map(g.csr!.keys.map((k, i) => [k, i]))));
+  return m;
+};
+
+/** The game's view of a worker-built graph: same `adj` API, rows and edges made only when read. */
+export const graphFromCsr = (csr: SixDegCsr, players: GamePlayer[]): SixDegGraph => {
+  const pool = new Map<string, GamePlayer>();
+  players.forEach((p) => {
+    const k = playerKey(p);
+    if (!pool.has(k)) pool.set(k, p);
+  });
+  const nodes = csr.keys.map((k) => pool.get(k)!);
+  const byKey = new Map(nodes.map((p) => [playerKey(p), p]));
+  const index = new Map(csr.keys.map((k, i) => [k, i]));
+  const edges: (Edge | undefined)[] = [];
+  const edgeOf = (e: number): Edge => {
+    let edge = edges[e];
+    if (!edge) {
+      edge = new Edge();
+      for (let i = csr.foff[e]; i < csr.foff[e + 1]; i++) edge.facts.push(csr.facts[csr.fids[i]]);
+      edges[e] = edge;
+    }
+    return edge;
+  };
+  const slots = new Map<number, Map<number, number>>();
+  const row = (i: number): SixDegRow => ({
+    size: csr.off[i + 1] - csr.off[i],
+    get(key) {
+      const j = index.get(key);
+      if (j == null) return undefined;
+      let m = slots.get(i);
+      if (!m) {
+        slots.set(i, (m = new Map()));
+        for (let s = csr.off[i]; s < csr.off[i + 1]; s++) m.set(csr.nbr[s], s);
+      }
+      const s = m.get(j);
+      return s == null ? undefined : edgeOf(csr.eid[s]);
+    },
+    *keys() {
+      for (let s = csr.off[i]; s < csr.off[i + 1]; s++) yield csr.keys[csr.nbr[s]];
+    },
+    forEach(cb) {
+      for (let s = csr.off[i]; s < csr.off[i + 1]; s++) cb(edgeOf(csr.eid[s]), csr.keys[csr.nbr[s]]);
+    },
+  });
+  const adj: SixDegAdj = {
+    get: (key) => {
+      const i = index.get(key);
+      return i == null ? undefined : row(i);
+    },
+    forEach: (cb) => csr.keys.forEach((k, i) => cb(row(i), k)),
+  };
+  return { nodes, byKey, adj, csr };
 };
 
 // ---------- Queries ----------
@@ -295,6 +449,30 @@ export const degree = (g: SixDegGraph, key: string) => g.adj.get(key)?.size ?? 0
 
 /** BFS hop counts from `from` to every reachable node. */
 export const distancesFrom = (g: SixDegGraph, from: string): Map<string, number> => {
+  const c = g.csr;
+  if (c) {
+    const start = csrIndex(g).get(from);
+    const out = new Map<string, number>([[from, 0]]);
+    if (start == null) return out;
+    const dist = new Int16Array(c.keys.length).fill(-1);
+    const queue = new Int32Array(c.keys.length);
+    dist[start] = 0;
+    queue[0] = start;
+    let tail = 1;
+    for (let head = 0; head < tail; head++) {
+      const cur = queue[head];
+      const d = dist[cur] + 1;
+      for (let e = c.off[cur]; e < c.off[cur + 1]; e++) {
+        const nb = c.nbr[e];
+        if (dist[nb] < 0) {
+          dist[nb] = d;
+          queue[tail++] = nb;
+          out.set(c.keys[nb], d);
+        }
+      }
+    }
+    return out;
+  }
   const dist = new Map<string, number>([[from, 0]]);
   const queue = [from];
   for (let i = 0; i < queue.length; i++) {
@@ -364,6 +542,10 @@ const weightedPick = <T,>(items: T[], weight: (t: T) => number): T => {
 
 /** Players with an editorial hook (era, family, lineage) make friendlier endpoints. */
 const notability = (g: SixDegGraph, key: string) => {
+  if (g.csr) {
+    const i = csrIndex(g).get(key);
+    return i == null ? 1 : g.csr.notab[i];
+  }
   const kinds = new Set<LinkKind>();
   g.adj.get(key)?.forEach((e) => e.facts.forEach((f) => kinds.add(f.kind)));
   return 1 + (kinds.has('era') ? 2 : 0) + (kinds.has('family') || kinds.has('lineage') ? 2 : 0);
