@@ -1,7 +1,7 @@
 import { useAutoReveal } from '@/components/motion/Reveal';
 import '@/styles/interact.css';
 import '@/components/phoneTargets.css';
-import { Suspense, useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { lazyRetry } from '@/utils/lazyRetry';
 import TabBoundary from '@/components/TabBoundary';
 import { toast } from 'sonner';
@@ -92,6 +92,7 @@ const IndexContent = () => {
   }
   // target is its own context (hashRoute HubTargetContext): a tap re-renders the nav highlights, never the old page
   const hub = useMemo(() => ({ route, navigate }), [route, navigate]);
+  const goTab = useCallback((tab: string) => navigate({ tab }), [navigate]);
   // "Deep Dive" requests (player card, Map, Stats search) open Stats › Deep Dive on that player; the view consumes the
   // pending request itself. Head-to-Head hand-offs open Stats › Head-to-Head.
   // A shared transfer link (#sync=<code>) imports progress from another device, after confirmation
@@ -248,7 +249,7 @@ const IndexContent = () => {
         </HubTargetContext.Provider>
         </HubRouteContext.Provider>
 
-        <BottomNav activeTab={navTab} detour={navTab !== target.tab} onTabChange={(tab) => navigate({ tab })} onRoute={(to) => navigate(to)} />
+        <BottomNav activeTab={navTab} detour={navTab !== target.tab} onTabChange={goTab} onRoute={navigate} />
         <AddToHomeScreen />
         {!IS_NFL && <CeremonyHost />}
         {!IS_NFL && <TributeHost />}
