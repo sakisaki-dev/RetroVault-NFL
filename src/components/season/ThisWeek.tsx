@@ -136,15 +136,24 @@ const GotwStadium = ({ g, id }: { g: PickGame; id?: string }) => {
   const toss = Math.abs(g.pHome - 0.5) < 0.03;
   const edge = Math.abs(g.line ?? 0);
   const side = (abbr: string, nick: string, rec: string, p: number, isFav: boolean, role: string) => (
-    <span className={cn('twg-club', isFav && !toss && 'is-fav')}>
+    <span className={cn('twg-club', isFav && !toss && 'is-fav')} style={{ color: clubPlate(nick).ink }}>
       <TeamLogo team={nick} decorative className="twg-logo" />
       <b>{nick}</b>
       <small>{rec} · {role}</small>
       <span className="twg-p">{pc(p)}</span>
     </span>
   );
+  const pA = clubPlate(away);
+  const pH = clubPlate(home);
+  const boardVars = { '--twg-a': pA.fill, '--twg-ae': pA.edge, '--twg-h': pH.fill, '--twg-he': pH.edge } as CSSProperties;
   const plate = (
-    <span className="twg-board">
+    <span className="twg-board" style={boardVars}>
+      {/* each half in its club's plate colours with a logo watermark, like the Next up tickets (owner: "theme the game
+          of the week banner its currently just black background") */}
+      <span className="twg-wm" aria-hidden>
+        <TeamLogo team={away} decorative className="twg-wm__a" />
+        <TeamLogo team={home} decorative className="twg-wm__h" />
+      </span>
       <span className="twg-flag">Game of the week</span>
       {side(g.away, away, g.awayRec, pa, !favHome, 'away')}
       <span className="twg-mid">
