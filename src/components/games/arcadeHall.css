@@ -350,3 +350,31 @@
   .arcade .gamebar .gt { margin-left: auto; }
   .arcade .howto-min { margin-top: -4px; }
 }
+
+/* 18-0 draft on phone: the three prospects sit side by side (A | B | C) so they can be compared on one screen, and the
+   shot clock stays pinned while you scroll (UX plan 5.8). The art-heavy cases stay on desktop. */
+@media (max-width: 639px) {
+  .arcade .draft-head { position: sticky; top: 62px; transition: top 0.25s; z-index: 8; padding: 6px 0; background: color-mix(in srgb, #070b18 94%, transparent); }
+  .arcade .draft-grid.cases { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-top: 0; }
+  .arcade .draft-grid .case { padding: 6px; gap: 6px; }
+  .arcade .draft-grid .case-handle, .arcade .draft-grid .case-dial, .arcade .draft-grid .sheet-head, .arcade .draft-grid .sheet-foot, .arcade .draft-grid .case-pos { display: none; }
+  .arcade .draft-grid .case-tag { font-size: 10px; padding: 4px 5px; }
+  .arcade .draft-grid .case-body { min-height: 0; padding: 4px; }
+  .arcade .draft-grid .case-sheet { padding: 8px 6px 6px; transform: none; }
+  .arcade .draft-grid .stats { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .arcade .draft-grid .case-draft { padding: 10px 2px; font-size: 18px; }
+}
+@media (max-width: 639px) {
+  .arcade .draft-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .arcade .draft-head > :first-child { display: none; }
+  .arcade .draft-head .shotclock { flex: 1 1 0; min-width: 0; padding: 4px 8px; }
+  .arcade .draft-head .ladder { flex: 1 0 100%; }
+  .arcade .round-title + .arc-hint { display: none; }
+}
+html[data-chrome='hidden'] .arcade .draft-head { top: 0; }
+@media (max-width: 639px) {
+  .arcade .draft-grid .stat { padding: 4px 6px; }
+  .arcade .draft-grid .stat .k { font-size: 9px; }
+  .arcade .draft-grid .stat .v { font-size: 18px; }
+  .arcade .draft-grid .stat.sealed-stat .v { font-size: 13px; padding-top: 0; }
+}
