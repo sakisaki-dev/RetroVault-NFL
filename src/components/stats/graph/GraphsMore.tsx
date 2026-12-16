@@ -1,3 +1,4 @@
+import { useAutoReveal } from '@/components/motion/Reveal';
 import { useMemo } from 'react';
 import type { LeagueData, Player } from '@/types/player';
 import DeferredSection from '@/components/ui/DeferredSection';
@@ -16,8 +17,9 @@ import { LEADER_IDS, pickBoards, topBook } from '../records';
 const GraphsMore = ({ data, onSelect }: { data: LeagueData; onSelect: (p: Player) => void }) => {
   const book = useMemo(() => topBook(data), [data]);
   const leaders = useMemo(() => pickBoards(book.boards, LEADER_IDS), [book]);
+  const autoReveal = useAutoReveal<HTMLDivElement>();
   return (
-    <div className="stats-arena flex flex-col gap-10">
+    <div ref={autoReveal} className="stats-arena flex flex-col gap-10">
       <CrowdDivider />
       <DeferredSection ids={['analytics-charts']} minHeight={[3300, 2600]}>
         <LabCharts data={data} onSelect={onSelect} />
