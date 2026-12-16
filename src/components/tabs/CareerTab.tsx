@@ -114,7 +114,7 @@ const CareerTab = () => {
             data={careerData}
             onSelect={setSelectedPlayer}
             initialPlayerKey={route.p}
-            onPlayerChange={(key) => navigate({ tab: 'career', sub: 'deepdive', p: key }, { replace: true })}
+            onPlayerChange={(key) => navigate({ tab: 'career', sub: 'deepdive', p: key })}
           />
         </div>
       )}
