@@ -842,6 +842,8 @@ html.rv-vt main#main { view-transition-name: rv-main; }
 html.rv-vt [data-site-header] { view-transition-name: rv-header; }
 html.rv-vt .bnav { view-transition-name: rv-dock; }
 html.rv-vt .rv-view-in { animation: none; }
+/* entered under a view transition (hashRoute.ts): stays as it is when the transition ends */
+.rv-view-in.rv-view-done { animation: none; }
 ::view-transition-group(rv-header),
 ::view-transition-group(rv-dock),
 ::view-transition-group(rv-main) { animation: none; }

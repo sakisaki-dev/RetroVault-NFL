@@ -250,6 +250,9 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
       root.dataset.vtDir = a < 0 || b < 0 ? '0' : String(Math.sign(b - a));
       root.classList.add('rv-vt');
       const done = () => {
+        // the transition already slid the new page in: its own entrances (held off by html.rv-vt) must not start now, or the
+        // page fades in a second time once the transition ends (Season's pane did: the "reload" on every revisit)
+        document.querySelectorAll('.rv-view-in').forEach((el) => el.classList.add('rv-view-done'));
         root.classList.remove('rv-vt');
         delete root.dataset.vtDir;
       };
