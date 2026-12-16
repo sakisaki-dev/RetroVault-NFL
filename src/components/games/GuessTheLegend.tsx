@@ -6,6 +6,8 @@ import type { Player } from '@/types/player';
 import { findNFLTeam, type NFLTeam } from '@/utils/nflTeams';
 import { cn } from '@/lib/utils';
 import { playerSkillGrades } from '@/config/skillGrades';
+import { CardName } from './cardLink';
+import { teamLook } from './rosterKit';
 import GameBanner from './GameBanner';
 import { ArcadeButton, Confetti, CountUp, Lamp, TeamLogo } from './ArcadeUI';
 import HowToStrip from './HowToStrip';
@@ -425,7 +427,7 @@ const GuessTheLegend = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Ma
               </div>
               <div className="gl-result-name">
                 {solved ? 'It is ' : 'It was '}
-                <b style={{ color: answerInk }}>{displayName(answer.name)}</b> <InLeague player={answer} />
+                <CardName player={answer} style={teamLook(answer).vars} /> <InLeague player={answer} />
               </div>
               {!mp && (
                 <>

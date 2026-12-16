@@ -1,3 +1,4 @@
+import { cardLinkProps } from './cardLink';
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import InLeague from '@/components/InLeague';
@@ -315,7 +316,7 @@ const OverUnder = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Ma
                   className={cn('ou2-ticket', pick.side && 'picked', isShown && (hit ? 'won' : 'lost'), settling && 'settling')}
                   style={{ ...look.vars, animationDelay: phase === 'pick' ? `${i * 60}ms` : undefined } as CSSProperties}
                 >
-                  <div className="ou2-who">
+                  <div className={cn('ou2-who', isShown && !isLegend(prop.player) && 'has-card')} {...cardLinkProps(prop.player, isShown)}>
                     <span className="ou2-badge">
                       <ClubLogo look={look} />
                     </span>
