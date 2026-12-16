@@ -1,3 +1,4 @@
+import { CalendarDays } from 'lucide-react';
 import { useMemo, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import TeamLogo from '@/components/timeline/TeamLogo';
@@ -199,7 +200,7 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
   let n = 0;
   return (
     <div className="sx-block tw" id="this-week">
-      <SectionTitle kicker={`Week ${week} · ${games.length} games`} club={gotw ? nickOf(gotw.home) : undefined}>This week</SectionTitle>
+      <SectionTitle kicker={`Week ${week} · ${games.length} games`} glyph={CalendarDays}>This week</SectionTitle>
       {gotw && <GotwStadium g={gotw} id={regularGameId(ids, odds.season, gotw.week, gotw.away, gotw.home) ?? gotw.id} />}
       <Reveal className="tw-line">
         <span>

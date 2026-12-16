@@ -1,3 +1,4 @@
+import { ListOrdered } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { cn } from '@/lib/utils';
@@ -296,7 +297,7 @@ const SeasonClubWall = ({ season, upcoming, live }: { season: SeasonView; upcomi
     <div className="sx-block cw" id="season-standings" style={{ scrollMarginTop: 80 }}>
       <SectionTitle
         kicker={`${season.season} standings`}
-        club={seasonLead(season)}
+        glyph={ListOrdered}
         right={
           <div className="sw-controls">
             {div && (

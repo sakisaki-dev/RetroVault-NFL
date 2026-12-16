@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Warehouse } from 'lucide-react';
+import { Radio, Warehouse } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { RoundGame, SeasonView } from '@/utils/seasonLive';
 import { WeatherIcons } from './ScoreBar';
@@ -54,7 +54,7 @@ const AroundTheLeague = ({ season, stars = null }: { season: SeasonView; stars?:
   if (!weeks.length || !week) return null;
   return (
     <div className="sx-block">
-      <SectionTitle kicker={`Week ${week.week}`} club={season.coachTeam} right={
+      <SectionTitle kicker={`Week ${week.week}`} glyph={Radio} right={
         <ArcadeToggle
           label="Week"
           size="sm"

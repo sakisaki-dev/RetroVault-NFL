@@ -1,3 +1,4 @@
+import { Star } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { cn } from '@/lib/utils';
@@ -128,7 +129,7 @@ export const SeasonLeaders = ({ season, inProgress }: { season: number; inProgre
   const lead = wins[0]?.w.team ?? board.leaders.pyds?.[0]?.[3];
   return (
     <div id="season-leaders" className="sx-block sl">
-      <SectionTitle kicker={inProgress ? 'The season so far' : 'Final standings'} club={lead ? clubOf(lead) : null}>
+      <SectionTitle kicker={inProgress ? 'The season so far' : 'Final standings'} glyph={Star}>
         {wins.length ? 'Leaders and awards' : 'Leaders'}
       </SectionTitle>
       {wins.length > 0 ? (

@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
-import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
+import { Minus, Trophy, TrendingDown, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { displayName } from '@/utils/displayName';
 import { IS_NFL } from '@/config/edition';
@@ -171,7 +171,7 @@ export const PlayoffBracket = ({ season }: { season: SeasonView }) => {
   const sb = season.superBowl;
   return (
     <div className="sx-block" id="season-bracket" style={{ scrollMarginTop: 80 }}>
-      <SectionTitle kicker="Postseason" club={sb?.winner}>Road to the Super Bowl</SectionTitle>
+      <SectionTitle kicker="Postseason" glyph={Trophy}>Road to the Super Bowl</SectionTitle>
       <Reveal className="sx-field">
         <div className="relative flex min-w-[640px] items-stretch gap-3">
           {rounds.map((r, ri) => (
@@ -226,7 +226,7 @@ export const PowerLadder = ({ season }: { season: SeasonView }) => {
     <div className="sx-block" id="season-power" style={{ scrollMarginTop: 80 }}>
       <SectionTitle
         kicker="Rankings"
-        club={rows[0].team}
+        glyph={TrendingUp}
         right={<ArcadeToggle label="Ladder length" size="sm" value={all} onChange={(v) => setAll(v as '10' | 'all')} options={[{ value: '10', label: 'Top 10' }, { value: 'all', label: `All ${rows.length}` }]} />}
       >
         Power ladder
