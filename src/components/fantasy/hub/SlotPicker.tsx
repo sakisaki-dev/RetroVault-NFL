@@ -173,7 +173,7 @@ const SlotPicker = ({ hub, slot, onClose }: { hub: FantasyHub; slot: FSlot; onCl
               <b className="fh-pick__pos">{r.pos}</b>
               <TeamLogo team={r.club} size={16} decorative backed />
               <span className="fh-pick__name">{r.name}</span>
-              <span className="fh-pick__n">{f1(r.v)}</span>
+              <span className="fh-pick__n">{hub.unavailable(r.key, week) ?? f1(r.v)}</span>
               <span className="fh-pick__s">${r.sal}</span>
               <span className="fh-pick__z">{r.szn != null ? Math.round(r.szn) : ''}</span>
             </button>

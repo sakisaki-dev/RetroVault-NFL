@@ -125,6 +125,13 @@ export const useFantasyHub = (nl: NflLabReady, prefs: Prefs, needOpponents = tru
     return Math.max(0, ...[...per.entries()].filter(([, n]) => n >= 16).map(([w]) => w));
   }, [lab]);
 
+  /** why he projects nothing this week: his club's bye or an Out / IR report (null = he plays) */
+  const unavailable = (key: string, w: number): 'BYE' | 'OUT' | null => {
+    if (!sched || !lab || !key) return null;
+    if (isBye(sched, key.startsWith('DST:') ? key.slice(4) : lab.p[key]?.t ?? '', w)) return 'BYE';
+    const code = injured.get(key);
+    return code === 'IR' || code === 'Out' ? 'OUT' : null;
+  };
   const total = (l: FLineup, w: number) => (fctx ? FANTASY_IDS.reduce((s, id) => s + (l[id] ? projectWeek(fctx, l[id], w) : 0), 0) : 0);
   const restOf = (l: FLineup) => (sched ? sched.weeks.slice(0, 4).reduce((s, w) => s + total(l, w), 0) : 0);
   const filled = fFilled(fl);
@@ -218,7 +225,7 @@ export const useFantasyHub = (nl: NflLabReady, prefs: Prefs, needOpponents = tru
     ctx, lab, injured, sched, saved, fl, setFl, bench, benchN, setBenchN, clearStarters, loadLineup, startFromBench, locks, setLocks, excludes, setExcludes, draft, setDraft, oppId, setOppId,
     clubName, scoring, fctx, cands, board, candBy, cap, capMode, logs, week, played, total, restOf, filled, cost, rows, seasonPts,
     place, build, toggleLock, exclude, startDraft, draftPick, simToEnd, draftTaken, drafting, myTurn, opponents, opp, oppLogs,
-    posFilter, setPosFilter, query, setQuery, isBye, salaryOf, F_SLOTS, canFill, projectWeek, setF, canDraft, fFilled,
+    posFilter, setPosFilter, query, setQuery, isBye, salaryOf, F_SLOTS, canFill, projectWeek, setF, canDraft, fFilled, unavailable,
   };
 };
 export type FantasyHub = ReturnType<typeof useFantasyHub>;
