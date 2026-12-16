@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import PixelLoader from '@/components/ui/PixelLoader';
 import { OPEN_CLUB_SEASON_EVENT, parseClubHash, parseLegacyTeamHash, takePendingClub, type ClubRequest } from '@/utils/openClub';
-import { overlayHistoryOn, overlayOnTop } from '@/utils/overlayHistory';
+import { isOwnPop, overlayHistoryOn, overlayOnTop } from '@/utils/overlayHistory';
 import { releaseClubHash, rememberBase } from './clubRoute';
 
 // The sheet (and its CSS) loads only when a club is first opened
@@ -53,11 +53,16 @@ const ClubSeasonHost = () => {
       show((e as CustomEvent<ClubRequest>).detail);
     };
     // Back, Forward and edited hashes: the URL decides
-    const sync = () => {
+    const sync = (e: Event) => {
+      if (isOwnPop(e)) return; // the Back of an overlay that closed as this sheet opened
       if (legacy() || performance.now() < settle) return;
       const r = parseClubHash(window.location.hash);
       if (r) setState((s) => (s && s.open && s.club === r.club && (s.tab ?? 'season') === (r.tab ?? 'season') ? s : { ...r, open: true, n: (s?.n ?? 0) + 1 }));
-      else setState((s) => (s && s.open ? { ...s, open: false } : s));
+      else {
+        // Back took the sheet's pushed entry (desktop): the next open must push again
+        releaseClubHash();
+        setState((s) => (s && s.open ? { ...s, open: false } : s));
+      }
     };
     window.addEventListener(OPEN_CLUB_SEASON_EVENT, on);
     window.addEventListener('popstate', sync);

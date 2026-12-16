@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom';
 import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { overlayOnTop } from '@/utils/overlayHistory';
+import { afterBack, isOwnPop, overlayOnTop } from '@/utils/overlayHistory';
 import { IS_NFL } from '@/config/edition';
 
 /**
@@ -273,7 +273,8 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
   }, []);
 
   useEffect(() => {
-    const sync = () => {
+    const sync = (e?: Event) => {
+      if (e && isOwnPop(e)) return; // an overlay's own Back: the page under it is the page already shown
       // popstate and hashchange both fire for one Back: only the first one counts
       const id = entryId();
       const entered = id !== current.current;
@@ -307,25 +308,29 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     const hash = buildHash(next);
     const changed = !sameRoute(next, targetRef.current);
     if (hash !== window.location.hash) {
-      if (opts?.replace) {
-        // A replacement made from inside an overlay (a Deep Dive pick in the skill leaderboard sheet or the search
-        // sheet) takes the overlay's entry over: drop its `ov` mark, so the overlay closing does not pop the new route
-        // (owner: picking a player "just reloads the current player")
-        const st = (window.history.state ?? {}) as Record<string, unknown>;
-        if ('ov' in st) {
-          const rest = { ...st };
-          delete rest.ov;
-          window.history.replaceState(rest, '', hash);
-        } else window.history.replaceState(st, '', hash);
-      } else {
-        saved.set(current.current, window.scrollY);
-        const id = ++entrySeq;
-        // An open overlay's entry (utils/overlayHistory) is replaced, not stacked on: Back from the new page returns to
-        // the page under the overlay, never to a duplicate of it
-        if (overlayOnTop()) window.history.replaceState({ rv: id }, '', hash);
-        else window.history.pushState({ rv: id }, '', hash);
-        current.current = id;
-      }
+      if (!opts?.replace) saved.set(current.current, window.scrollY);
+      const id = opts?.replace ? 0 : ++entrySeq;
+      if (id) current.current = id;
+      // Written once an overlay's own Back that is still in flight has landed (a card closing as this route opens), so
+      // that Back neither takes the write nor pops the new page
+      afterBack(() => {
+        if (hash === window.location.hash) return;
+        if (opts?.replace) {
+          // A replacement made from inside an overlay (a Deep Dive pick in the skill leaderboard sheet or the search
+          // sheet) takes the overlay's entry over: drop its `ov` mark, so the overlay closing does not pop the new route
+          // (owner: picking a player "just reloads the current player")
+          const st = (window.history.state ?? {}) as Record<string, unknown>;
+          if ('ov' in st) {
+            const rest = { ...st };
+            delete rest.ov;
+            window.history.replaceState(rest, '', hash);
+          } else window.history.replaceState(st, '', hash);
+        } else if (overlayOnTop()) {
+          // An open overlay's entry (utils/overlayHistory) is replaced, not stacked on: Back from the new page returns
+          // to the page under the overlay, never to a duplicate of it
+          window.history.replaceState({ rv: id }, '', hash);
+        } else window.history.pushState({ rv: id }, '', hash);
+      });
     }
     // A game is a page you open, not a Stats tab: the Stats button never comes back to it (it showed "Pick a game")
     if (next.sub && next.sub !== 'game') lastSub.current = next.sub;

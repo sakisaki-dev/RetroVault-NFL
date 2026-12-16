@@ -1,4 +1,4 @@
-import { overlayHistoryOn } from '@/utils/overlayHistory';
+import { afterBack, overlayHistoryOn } from '@/utils/overlayHistory';
 import { clubHash, parseClubHash, type ClubTab } from '@/utils/openClub';
 
 /*
@@ -17,16 +17,20 @@ export const rememberBase = () => {
 
 export const mirrorClubHash = (club: string, tab: ClubTab, season?: number) => {
   const h = clubHash(club, tab, season);
-  if (window.location.hash === h) return;
-  try {
-    if (overlayHistoryOn() || pushed) window.history.replaceState(window.history.state, '', h);
-    else {
-      window.history.pushState(window.history.state, '', h);
-      pushed = true;
+  // After the Back of an overlay that closed in the same tap (search, a card) has landed: written before, it would
+  // land on that overlay's entry and the Back would take it away again
+  afterBack(() => {
+    if (window.location.hash === h) return;
+    try {
+      if (overlayHistoryOn() || pushed) window.history.replaceState(window.history.state, '', h);
+      else {
+        window.history.pushState(window.history.state, '', h);
+        pushed = true;
+      }
+    } catch {
+      /* a sandboxed frame: the route just isn't mirrored */
     }
-  } catch {
-    /* a sandboxed frame: the route just isn't mirrored */
-  }
+  });
 };
 
 /** The sheet closed: put the page's own hash back (Back from a desktop push, a replace otherwise) */
