@@ -123,6 +123,10 @@ const SeasonTab = () => {
   const [picked, setPicked] = useState<string | null>(() => peekSeasonJump()?.year ?? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('y'));
   const wanted = picked && options.includes(picked) ? picked : options[0] ?? null;
   // picking a year writes it into the hash in place, so a reload or a relaunch keeps it (UX audit 4.7)
+  // a bad ?y= (or a season that does not exist) falls back to the newest season and the hash says so
+  useEffect(() => {
+    if (picked && options.length && !options.includes(picked)) writeHashYear('', options[0] ?? null);
+  }, [picked, options]);
   const pickYear = useCallback((y: string) => {
     setPicked(y);
     writeHashYear(y, options[0] ?? null);
@@ -261,7 +265,7 @@ const SeasonTab = () => {
                           <HighlightReel season={season} stars={stars} />
                         </div>
                       )}
-                      <ScoresBrowser />
+                      <ScoresBrowser year={shown ? seasonNum(shown) : undefined} />
                       <CrowdDivider />
                       <AroundTheLeague season={season} stars={stars} />
                     </>

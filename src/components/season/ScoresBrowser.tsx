@@ -98,9 +98,13 @@ const chip = (on: boolean, off?: boolean) =>
     on ? 'bg-[hsl(var(--gold))] text-black' : off ? 'text-muted-foreground/40' : 'bg-secondary/50 text-muted-foreground hover:text-foreground',
   );
 
-const ScoresBrowser = () => {
-  const [season, setSeason] = useState(memo.season);
-  const [pick, setPick] = useState<string | null>(memo.pick); // week chip, null = the latest played
+// `year`: the season the page is showing; the browser opens on it and follows it when the stepper moves
+const ScoresBrowser = ({ year }: { year?: number }) => {
+  const [season, setSeason] = useState(year && year >= FIRST && year <= LAST ? year : memo.season);
+  useEffect(() => {
+    if (year && year >= FIRST && year <= LAST) setSeason(year);
+  }, [year]);
+  const [pick, setPick] = useState<string | null>(season === memo.season ? memo.pick : null); // week chip, null = the latest played
   const [club, setClub] = useState<string | null>(memo.club);
   const games = useSeasonGames(season);
 
