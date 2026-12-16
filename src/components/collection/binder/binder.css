@@ -27,20 +27,14 @@
   height: 42px;
   border-radius: 12px;
 }
-/* phones: Swipe and Sell are icon buttons beside the search */
+/* phones: search on its own line, then Filters, Swipe and Sell as labelled buttons that share the row (UX plan 5.8) */
 @media (max-width: 639px) {
-  .bk-tools__acts .col-swipe-btn {
-    width: 42px;
-    padding: 0;
-    justify-content: center;
-  }
-  .bk-tools__acts .bk-lbl {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
+  .bk-tools { flex-wrap: wrap; }
+  .bk-tools .bk-search { flex: 1 1 100%; }
+  .bk-tools .bk-filter-btn { flex: 1 1 0; justify-content: center; height: 38px; }
+  .bk-tools__acts { display: contents; }
+  .bk-tools__acts .col-swipe-btn { flex: 1 1 0; width: auto; height: 38px; padding: 0 10px; justify-content: center; gap: 6px; }
+  .bk-tools__acts .bk-lbl { font-size: 13px; white-space: nowrap; }
   .bk-filter-btn {
     padding: 0 12px;
   }

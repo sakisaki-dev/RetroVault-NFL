@@ -21,7 +21,7 @@ import { pushOverlay } from '@/utils/overlayHistory';
 import { warmPlayerCard } from '@/components/player/warmPlayerCard';
 import { PEEK_ACTION_EVENT, peekProps } from '@/components/peek/peekProps';
 import GameSprite from '@/components/GameSprite';
-import InLeague from '@/components/InLeague';
+import InLeague, { isInLeague } from '@/components/InLeague';
 import { RookieBadge } from '@/components/rookie/Rookie';
 import TeamLogo from '@/components/brand/TeamLogo';
 import './searchSheet.css';
@@ -206,6 +206,7 @@ export const Row = memo(({ player: p, number, ovr, grade, showActive, peek, firs
             {firstName && <span className="ss-first">{firstName}</span>}
             {!p.isRealLegend && isHallOfFamer(p) && <Star className="ss-star" aria-label="Hall of Famer" />}
             {p.isRealLegend && <span className="ss-nfl">NFL</span>}
+            {!p.isRealLegend && isHallOfFamer(p) && !isInLeague(p) && <span className="ss-nfl">Legend</span>}
           </span>
           <span className="ss-last">{last}</span>
           <span className="ss-club">

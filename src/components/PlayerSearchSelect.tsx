@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { ChevronsUpDown, Search } from 'lucide-react';
-import InLeague from '@/components/InLeague';
+import { isHallOfFamer } from '@/config/stats';
+import InLeague, { isInLeague } from '@/components/InLeague';
 import { RookieBadge } from '@/components/rookie/Rookie';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -88,6 +89,7 @@ const MiniBanner = ({ player, number, ovr, compact = false }: { player: Player; 
         <span className="flex min-w-0 items-baseline gap-1.5">
           {first && <span className="shrink-0 font-pixel text-[8px] uppercase text-muted-foreground">{first}</span>}
           <InLeague player={player} label={!compact} />
+          {!player.isRealLegend && isHallOfFamer(player) && !isInLeague(player) && <span className="rounded-sm bg-gold/15 px-1 py-px font-pixel text-[8px] uppercase text-gold">Legend</span>}
           <RookieBadge player={player} size={compact ? 13 : 16} />
           {player.nickname && !compact && <span className="truncate text-[10px] italic text-muted-foreground">"{player.nickname}"</span>}
         </span>

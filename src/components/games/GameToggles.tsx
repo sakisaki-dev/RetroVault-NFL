@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { CAREER_LABEL } from '@/config/ovr';
 import type { ArcadeRating } from './gameUtils';
 import { ArcadeToggle } from '@/components/arcade';
+import { InfoTip } from '@/components/ui/InfoTip';
 import { FilterGroup, SettingsPopover } from '@/components/controls';
 import './gameToggles.css';
 
@@ -100,7 +101,12 @@ const GameToggles = ({ settings, onChange, showRating = true, note }: Props) => 
                 { value: 'car', label: CAREER_LABEL },
               ]}
             />
-            <span className="ctl-hint">SZN rates this season, so active players only.</span>
+            <span className="ctl-hint">
+              SZN rates this season, so active players only.
+              <InfoTip label="Rating terms">
+                True Talent is a production score from career stats. Dominance is award points. Career Legacy is 4 × True Talent + 4 × Dominance + 2 × games.
+              </InfoTip>
+            </span>
           </FilterGroup>
         )}
       </SettingsPopover>

@@ -727,16 +727,17 @@ const LeagueGrid = ({ players, mp }: { players: Player[]; ovrMap: Map<string, nu
         </div>
       ) : (
         <div className="lg2-actions">
-          <ArcadeButton
-            tone="ghost"
+          <button
+            type="button"
+            className="lg-giveup"
             onClick={() => {
               setRevealed(true);
               setActiveCell(null);
               recordBest(score);
             }}
           >
-            Give up and reveal
-          </ArcadeButton>
+            Give up
+          </button>
           {!mp && (
             <ArcadeButton tone="ghost" onClick={reset}>
               New grid

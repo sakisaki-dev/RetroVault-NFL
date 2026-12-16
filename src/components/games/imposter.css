@@ -126,3 +126,15 @@
 .arcade .imp-card:has(.imp-sprite) .imp-num { left: 50%; top: 22px; transform: translateX(-50%); font-size: 112px; opacity: 0.32; }
 .arcade .imp-card:has(.imp-sprite) .imp-logo { right: auto; left: 40px; top: 8px; width: 26px; height: 26px; z-index: 1; }
 .arcade .imp-card:has(.imp-sprite) :is(.imp-name, .imp-meta) { position: relative; z-index: 2; }
+
+/* Phone: a 3 x 2 compact grid of suspects; the magnifier on each opens the full card */
+@media (max-width: 639px) {
+  .arcade .imp-lineup { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; padding: 10px 6px; }
+  .arcade .imp-card, .arcade .imp-card:has(.imp-sprite) { min-height: 150px; padding: 6px; }
+  .arcade .imp-sprite { zoom: 0.5; bottom: 40px; }
+  .arcade .imp-num, .arcade .imp-name small { display: none; }
+  .arcade .imp-logo { width: 54px; height: 54px; right: -8px; top: 24px; }
+  .arcade .imp-name > span { font-size: 16px; }
+  .arcade .imp-meta { font-size: 10px; }
+  .arcade .imp-placard { min-width: 22px; height: 22px; font-size: 11px; }
+}

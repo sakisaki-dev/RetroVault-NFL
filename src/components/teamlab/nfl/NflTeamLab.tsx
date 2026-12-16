@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import TeamLogo from '@/components/brand/TeamLogo';
 import PixelLoader from '@/components/ui/PixelLoader';
 import { cn } from '@/lib/utils';
+import { reducedMotion } from '@/utils/motion';
 import { findNFLTeam, NFL_TEAMS } from '@/utils/nflTeams';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import {
@@ -115,7 +116,7 @@ const TeamMode = ({ nl, prefs, setPrefs }: { nl: NflLabReady; prefs: ReturnType<
 
   return (
     <div className="lab nfl-lab nfl-lab--team rv-load-in container min-w-0 py-3 sm:py-4" style={stage.vars}>
-      <div className="lab-stadium">
+      <div className="lab-stadium" id="lab-field">
         <NflHeader
           kitClub={kitClub}
           kicker="Team Lab"
@@ -220,6 +221,8 @@ const TeamMode = ({ nl, prefs, setPrefs }: { nl: NflLabReady; prefs: ReturnType<
         </div>
       </div>
 
+      <LabJump ready={isCompleteN(lineup)} />
+
       {stepAside.length > 0 && (
         <p className="nfl-note" role="status">
           <b>Stepped aside:</b>{' '}
@@ -240,7 +243,9 @@ const TeamMode = ({ nl, prefs, setPrefs }: { nl: NflLabReady; prefs: ReturnType<
 
       {isCompleteN(lineup) && (
         <>
+          <div id="lab-ratings" className="scroll-mt-28" />
           <NflReport ctx={ctx} lineup={lineup} depth={depth} lab={lab} injured={injured} src={src} clubName={clubName} />
+          <div id="lab-h2h" className="scroll-mt-28" />
           <NflH2H ctx={ctx} lineup={lineup} depth={depth} lab={lab} injured={injured} src={src} clubName={clubName} saved={saved.list} kitClub={kitClub} />
         </>
       )}
@@ -261,6 +266,23 @@ const TeamMode = ({ nl, prefs, setPrefs }: { nl: NflLabReady; prefs: ReturnType<
         }}
       />
     </div>
+  );
+};
+
+/** Phone jump strip under the field: Field / Depth / Ratings / Head-to-head, riding just above the dock. */
+const LabJump = ({ ready }: { ready: boolean }) => {
+  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  const items = [
+    ['Field', 'lab-field'],
+    ['Depth', 'lab-depth'],
+    ...(ready ? [['Ratings', 'lab-ratings'], ['Scouting', 'lab-h2h']] : []),
+  ];
+  return (
+    <nav className="lab-jump" aria-label="Jump to">
+      {items.map(([l, id]) => (
+        <button key={id} type="button" onClick={() => go(id)}>{l}</button>
+      ))}
+    </nav>
   );
 };
 

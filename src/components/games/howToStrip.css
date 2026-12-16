@@ -34,4 +34,16 @@
   .arcade .howto li { font-size: 13px; flex-basis: 100%; }
   .arcade .howto li > b { width: 20px; height: 20px; font-size: 10px; }
   .arcade .howto-close { min-height: 36px; padding: 4px 12px; font-size: 14px; margin-left: auto; }
+  /* one line until tapped: the first step, cut with an ellipsis, plus the dismiss button */
+  .arcade .howto { flex-wrap: nowrap; margin-bottom: 10px; cursor: pointer; }
+  .arcade .howto ol { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
+  .arcade .howto:not(.is-open) li:not(:first-child) { display: none; }
+  .arcade .howto:not(.is-open) li { flex-basis: auto; min-width: 0; align-items: center; }
+  .arcade .howto:not(.is-open) li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .arcade .howto.is-open { flex-wrap: wrap; }
+  .arcade .howto.is-open ol { flex-direction: column; flex-basis: 100%; }
+  .arcade .howto-min { margin: -4px 0 6px; }
 }
+.arcade .gamebar-help { display: contents; }
+.arcade .howto-reopen--bar { min-width: 40px; min-height: 40px; justify-content: center; padding: 0; background: #0006; box-shadow: 0 0 0 1px var(--line); }
+.arcade .howto-reopen--bar span { width: 24px; height: 24px; font-size: 13px; }

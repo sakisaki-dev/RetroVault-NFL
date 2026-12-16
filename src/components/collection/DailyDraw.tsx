@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CalendarClock, Gift } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { InfoTip } from '@/components/ui/InfoTip';
-import { DAILY_ODDS, PACKS, claimDaily, dailyReady, msUntilDaily, type CollectionState } from '@/utils/collection';
+import { DAILY_ODDS, PACKS, claimDaily, dailyReady, msUntilDaily, type CollectionState, type PackType } from '@/utils/collection';
 
 const PCT = (n: number) => (n >= 1 ? `${Math.round(n)}%` : `${n}%`);
 const ODDS_LINE = (Object.entries(DAILY_ODDS) as [keyof typeof DAILY_ODDS, number][])
@@ -15,7 +15,7 @@ const countdown = (ms: number) => {
 };
 
 /** The free daily pack (utils/collection.ts claimDaily): one roll per local day, the pack type weighted by DAILY_ODDS. */
-const DailyDraw = ({ state, disabled }: { state: CollectionState; disabled?: boolean }) => {
+const DailyDraw = ({ state, disabled, onDrawn }: { state: CollectionState; disabled?: boolean; onDrawn?: (type: PackType) => void }) => {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 30_000);
@@ -49,7 +49,8 @@ const DailyDraw = ({ state, disabled }: { state: CollectionState; disabled?: boo
         className="col-daily__btn"
         disabled={!ready || disabled}
         onClick={() => {
-          claimDaily();
+          const t = claimDaily();
+          if (t) onDrawn?.(t);
           setNow(new Date());
         }}
       >

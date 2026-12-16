@@ -73,7 +73,7 @@ export const MenuPop = ({ icon, label, aria, children, className }: { icon: Reac
     <PopoverTrigger asChild>
       <button type="button" className={cn('nfl-opt-btn', className)} aria-label={aria}>
         {icon}
-        <span className="hidden lg:inline">{label}</span>
+        <span>{label}</span>
       </button>
     </PopoverTrigger>
     <PopoverContent align="end" sideOffset={8} collisionPadding={12} className="nfl-opt-pop z-[60]">
