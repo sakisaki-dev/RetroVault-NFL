@@ -158,3 +158,6 @@
   .arcade .lg2-recap { justify-self: end; }
   .arcade .lg2-result-side { grid-column: 1 / -1; }
 }
+/* "Give up" is a quiet button next to the primary actions, never a second big button */
+.arcade .lg-giveup { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--muted); font: 400 11px var(--f-pixel); text-transform: uppercase; }
+.arcade .lg-giveup:hover, .arcade .lg-giveup:focus-visible { color: var(--chalk); }

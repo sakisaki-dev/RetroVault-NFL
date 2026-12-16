@@ -264,3 +264,12 @@
 .arcade .fd-ball { position: absolute; z-index: 7; left: 0; top: 0; opacity: 0; pointer-events: none; filter: drop-shadow(0 6px 3px #0008); }
 .arcade .fd-ticker { display: block; }
 @media (min-width: 720px) { .arcade .fd-sideline { height: 48px; } .arcade .fd-ref-svg { width: 30px; height: 45px; } .arcade .fd-ref-call { font-size: 10px; } }
+
+/* Phone: the drive number repeats the Daily Drive tab, so the scoreboard keeps down and distance only; and no
+   player or label text under 10px (UX plan 5.8) */
+@media (max-width: 639px) {
+  .arcade .fd-board > .fd-board-cell:not(.fd-down-cell) { display: none; }
+  .arcade .fd-board { grid-template-columns: minmax(0, 1fr) auto; }
+  .arcade .fd-mode i, .arcade .fd-board-cell i, .arcade .fd-chain-k, .arcade .fd-huddle-tier, .arcade .fd-chart-r, .arcade .fd-herring span,
+  .arcade .fd-tile-pos, .arcade .fd-tile-plate small, .arcade .fd-result-k, .arcade .fd-chart-n { font-size: 10px; }
+}
