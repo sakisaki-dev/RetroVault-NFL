@@ -4,7 +4,7 @@ import { findNFLTeam } from '@/utils/nflTeams';
 import { loadScheduleSeason, type ScheduleSeason, type TableRow } from '@/utils/schedule';
 import { openClub } from '@/utils/openClub';
 import { loadStaticGameSeason, type GameDetail } from '@/utils/nflGames';
-import { useLiveLayer } from '@/utils/liveLayer';
+import { useLiveLayer, useLiveSettled } from '@/utils/liveLayer';
 import { overlayGame, overlayRoster, overlayStandings } from '@/utils/liveOverlay';
 
 /**
@@ -86,8 +86,11 @@ export interface ClubSeasonData {
 export const useClubSeason = (abbr: string | undefined, year: number): ClubSeasonData | undefined => {
   const base = useStaticClubSeason(abbr, year);
   const layer = useLiveLayer();
+  const settled = useLiveSettled();
   // ESPN's games over the static season (roster lines, the club's row in the table, the game list): liveOverlay.ts
   return useMemo(() => {
+    // a season with games that should be over but have no score yet waits for ESPN's first answer, so the record is drawn once, not 5-5 then 7-6 (UX audit SEASON-12)
+    if (base && !settled && base.games?.some((g) => !played(g) && Date.parse(g.date) < Date.now() + 864e5)) return undefined;
     if (!base || !abbr || !layer.games.length) return base;
     return {
       ...base,
@@ -96,7 +99,7 @@ export const useClubSeason = (abbr: string | undefined, year: number): ClubSeaso
       cell: base.schedule ? overlayStandings(base.schedule, layer).table.find((t) => t.abbr === abbr) ?? base.cell : base.cell,
       games: base.games ? base.games.map((g) => overlayGame(g, layer)) : base.games,
     };
-  }, [base, abbr, year, layer]);
+  }, [base, abbr, year, layer, settled]);
 };
 const useStaticClubSeason = (abbr: string | undefined, year: number): ClubSeasonData | undefined => {
   const [v, setV] = useState<ClubSeasonData | undefined>();
