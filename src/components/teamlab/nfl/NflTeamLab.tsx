@@ -52,16 +52,37 @@ import './nflLab.css';
  * Engine: utils/nflLab.ts (team) and utils/nflFantasy.ts (fantasy); data: scripts/nfl/depth_charts.py, lab_data.py.
  */
 
+// The lineup you edited is kept on this device (UX audit lab-2); an untouched real depth chart is always read fresh.
+const LAB_LS = 'retroVault:nflLab:team';
+interface LabKept { lineup: NLineup; club: string }
+const readKept = (): LabKept | null => {
+  try {
+    const o = JSON.parse(localStorage.getItem(LAB_LS) ?? 'null') as LabKept | null;
+    return o && o.lineup && o.lineup.s && typeof o.lineup.off === 'string' && typeof o.lineup.def === 'string' ? o : null;
+  } catch {
+    return null;
+  }
+};
+
 const TeamMode = ({ nl, prefs, setPrefs }: { nl: NflLabReady; prefs: ReturnType<typeof usePrefs>[0]; setPrefs: ReturnType<typeof usePrefs>[1] }) => {
   const { ctx, data, injured } = nl;
   const saved = useSavedLabs();
-  const [lineup, setLineup] = useState<NLineup>(() => emptyNLineup());
-  const [loaded, setLoaded] = useState<{ club: string; skipped: Skipped[]; filled: string[] } | null>(null);
+  const kept = useMemo(readKept, []);
+  const [lineup, setLineupRaw] = useState<NLineup>(() => {
+    if (!kept) return emptyNLineup();
+    // a player the league no longer has leaves his slot empty
+    const s = Object.fromEntries(Object.entries(kept.lineup.s).map(([id, k]) => [id, k && ctx.profiles.has(k) ? k : ''])) as NLineup['s'];
+    return { ...kept.lineup, s };
+  });
+  const [loaded, setLoaded] = useState<{ club: string; skipped: Skipped[]; filled: string[] } | null>(() => (kept?.club ? { club: kept.club, skipped: [], filled: [] } : null));
+  // true once the lineup is no longer the club's real depth chart as loaded
+  const [edited, setEdited] = useState(!!kept);
+  const setLineup = (v: NLineup | ((l: NLineup) => NLineup)) => { setEdited(true); setLineupRaw(v); };
   const [anyPlayer, setAnyPlayer] = useState(false);
   const [card, setCard] = useState<Player | null>(null);
   const [src, setSrc] = useState<RatingSource>('szn');
   const [kit, setKit] = useState('');
-  const auto = useRef(false);
+  const auto = useRef(!!kept);
   const depth = data?.depth ?? null;
   const lab = data?.lab ?? null;
 
@@ -72,7 +93,8 @@ const TeamMode = ({ nl, prefs, setPrefs }: { nl: NflLabReady; prefs: ReturnType<
       if (!depth) return;
       const r = loadClub(ctx, depth, club, off, def, injured);
       if (!r) return;
-      setLineup(r.lineup);
+      setLineupRaw(r.lineup);
+      setEdited(false);
       setLoaded({ club, skipped: r.skipped, filled: r.filled });
       setKit('');
     },
@@ -85,6 +107,16 @@ const TeamMode = ({ nl, prefs, setPrefs }: { nl: NflLabReady; prefs: ReturnType<
     load(prefs.club, '11', null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the data lands
   }, [depth, data]);
+
+  // keep an edited lineup (an empty field, or the untouched real chart, is not kept: the page then reopens on the real starters)
+  useEffect(() => {
+    try {
+      if (edited && filledN(lineup) > 0) localStorage.setItem(LAB_LS, JSON.stringify({ lineup, club: loaded?.club ?? '' } satisfies LabKept));
+      else localStorage.removeItem(LAB_LS);
+    } catch {
+      /* storage blocked: the lineup lasts for this visit */
+    }
+  }, [edited, lineup, loaded]);
 
   const autoKit = useMemo(() => {
     const count = new Map<string, number>();
@@ -112,7 +144,9 @@ const TeamMode = ({ nl, prefs, setPrefs }: { nl: NflLabReady; prefs: ReturnType<
     else setLineup((l) => reformN(l, off, def));
   };
   const poolClub = anyPlayer ? '' : loaded?.club ?? '';
-  const stepAside = loaded?.skipped ?? [];
+  const stepAside = (!edited && loaded?.skipped) || [];
+  // a hurt player you put in is rated on his stats, as if he were playing (UX audit lab-1)
+  const injuredIn = keysOf(lineup).flatMap((k) => { const code = injured.get(k); return code === 'IR' || code === 'Out' ? [{ key: k, code }] : []; });
 
   return (
     <div className="lab nfl-lab nfl-lab--team rv-load-in container min-w-0 py-3 sm:py-4" style={stage.vars}>
@@ -122,15 +156,15 @@ const TeamMode = ({ nl, prefs, setPrefs }: { nl: NflLabReady; prefs: ReturnType<
           kicker="Team Lab"
           title={
             <>
-              {loaded && depth ? `${clubTeam?.name ?? ''} ` : 'Team '}
-              <span className="text-gold">{loaded ? 'starters' : 'Lab'}</span>
+              {loaded && depth && !edited ? `${clubTeam?.name ?? ''} ` : 'Team '}
+              <span className="text-gold">{loaded && !edited ? 'starters' : 'Lab'}</span>
             </>
           }
           sub={
             filled === 0
               ? 'Load a club’s starters, or build any 22'
               : isCompleteN(lineup)
-                ? `${loaded ? `${clubTeam?.fullName}${clubTeam?.fullName.endsWith('s') ? "'" : "'s"} depth chart as of ${depth?.at ?? 'now'}` : 'Your lineup'}${stepAside.length ? `; ${stepAside.length} injured starter${stepAside.length === 1 ? '' : 's'} stepped aside` : ''}.`
+                ? `${loaded && !edited ? `${clubTeam?.fullName}${clubTeam?.fullName.endsWith('s') ? "'" : "'s"} depth chart as of ${depth?.at ?? 'now'}` : 'Your lineup'}${stepAside.length ? `; ${stepAside.length} injured starter${stepAside.length === 1 ? '' : 's'} stepped aside` : ''}.`
                 : `${filled} of 22 on the field. The full report appears when all 22 are in.`
           }
           leds={[
@@ -157,6 +191,9 @@ const TeamMode = ({ nl, prefs, setPrefs }: { nl: NflLabReady; prefs: ReturnType<
                 </button>
                 <button type="button" className="nfl-act" onClick={() => { setLineup(randomN(ctx, lineup.off, lineup.def, Math.floor(Math.random() * 1e9))); setLoaded(null); }}>
                   <Dices aria-hidden="true" /><span><b>Random</b><i>Twenty-two players off the street</i></span>
+                </button>
+                <button type="button" className="nfl-act" disabled={!depth} onClick={() => load(prefs.club, lineup.off, null)}>
+                  <Plane aria-hidden="true" /><span><b>{clubName} starters</b><i>Back to the real depth chart</i></span>
                 </button>
                 <button type="button" className={cn('nfl-act', anyPlayer && 'is-on')} onClick={() => setAnyPlayer((v) => !v)} aria-pressed={anyPlayer}>
                   <Users aria-hidden="true" /><span><b>Any player</b><i>{anyPlayer ? 'On: pickers list everyone' : 'Off: pickers list the club’s roster'}</i></span>
@@ -222,6 +259,12 @@ const TeamMode = ({ nl, prefs, setPrefs }: { nl: NflLabReady; prefs: ReturnType<
       </div>
 
       <LabJump ready={isCompleteN(lineup)} />
+
+      {injuredIn.length > 0 && (
+        <p className="nfl-note" role="status">
+          <b>Not playing:</b> {injuredIn.map((s) => `${s.key.slice(s.key.indexOf(':') + 1)} (${s.code})`).join(', ')}. The grades count {injuredIn.length === 1 ? 'him' : 'them'} as healthy.
+        </p>
+      )}
 
       {stepAside.length > 0 && (
         <p className="nfl-note" role="status">
