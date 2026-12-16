@@ -86,13 +86,25 @@ button.twb-card { cursor: pointer; }
 button.twb-card:hover .twb-bar, button.twb-card:focus-visible .twb-bar { border-color: rgb(255 255 255 / .35); }
 .twb.is-gotw .twb-bar { border-color: hsl(var(--gold)); box-shadow: 0 0 0 1px hsl(var(--gold) / .55); }
 .twb-bar em { display: grid; place-items: center; padding: 0 5px; font-style: normal; font-family: var(--font-pixel); font-size: 7px; letter-spacing: .1em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
-.twb-half { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; height: 48px; padding: 0 9px 0 0; overflow: hidden; box-shadow: inset 0 -3px 0 var(--twb-edge); }
+.twb-half { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; height: 54px; padding: 0 9px 0 0; overflow: hidden; container-type: inline-size; box-shadow: inset 0 -3px 0 var(--twb-edge);
+  /* a mini club banner: the club fill fading toward the seam, its logo as a watermark (owner: "i want the mini club banners in the main season view") */
+  background: linear-gradient(100deg, var(--twb-fill) 0 55%, color-mix(in srgb, var(--twb-fill) 62%, #0b1124) 100%), #0b1124; }
+.twb-half.is-home { background: linear-gradient(260deg, var(--twb-fill) 0 55%, color-mix(in srgb, var(--twb-fill) 62%, #0b1124) 100%), #0b1124; }
+.twb-half > :not(.twb-wm) { position: relative; }
+.twb-wm { position: absolute; width: 96px; height: 96px; top: -24px; right: 24%; opacity: .16; pointer-events: none; }
+.twb-half.is-home .twb-wm { right: auto; left: 24%; }
 .twb-half.is-home { flex-direction: row-reverse; padding: 0 0 0 9px; text-align: right; }
 .twb-half:not(.is-fav) .twb-p { opacity: .72; }
 .twb-half:not(.is-fav) { filter: saturate(.75) brightness(.92); }
-.twb-fig { flex: none; align-self: end; width: 42px; height: 46px; display: grid; place-items: end center; overflow: hidden; }
+.twb-fig { flex: none; align-self: end; height: 52px; display: flex; align-items: flex-end; overflow: hidden; }
 .twb-fig:empty { width: 4px; }
+.twb-f { width: 46px; height: 52px; display: grid; place-items: end center; overflow: hidden; }
+.twb-f .game-sprite { margin-bottom: -14px; }
+.twb-f--2, .twb-f--3 { display: none; margin-inline: -6px; filter: brightness(.88); }
 .twb-fig .game-sprite { margin-bottom: -10px; }
+/* wider halves take a second and third player */
+@container (min-width: 260px) { .twb-f--2 { display: grid; } }
+@container (min-width: 360px) { .twb-f--3 { display: grid; } }
 .twb-logo { flex: none; width: 22px; height: 22px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .45)); }
 .twb-id { display: grid; min-width: 0; line-height: 1.05; margin-right: 6px; }
 .twb-half.is-home .twb-id { margin-right: 0; margin-left: 6px; }

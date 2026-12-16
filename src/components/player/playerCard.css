@@ -857,13 +857,3 @@
 @media (min-width: 900px) {
   .pc-ids.pc-ids--strip { margin: 0 -0.5rem; background: none; }
 }
-
-/* Phones: the card's hero is a slim band (UX audit "heroes on phone"): the player and pedestal at about half size, the
-   name and numbers tucked under, so the tabs start in the first screen. Desktop keeps the full hero. */
-@media (max-width: 639px) {
-  .pc-root .ppb--hero:has(.ppb__stage .game-sprite) .ppb__top { padding-top: 3.2rem; }
-  .pc-root .ppb--hero:has(.ppb__stage .game-sprite) .ppb__stage { zoom: 0.55; padding: 0.25rem 0 0.5rem; margin-top: -3rem; }
-  .pc-root .ppb--hero:has(.ppb__stage .game-sprite) .ppb__number { font-size: 8rem; top: 2.2rem; }
-  .pc-root .ppb--hero:has(.ppb__stage .game-sprite) .ppb__side { padding-top: 0.3rem; padding-bottom: 0.6rem; }
-  .pc-root .ppb--hero .ppb__last { font-size: 2.2rem; }
-}

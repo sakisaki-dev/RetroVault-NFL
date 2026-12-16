@@ -8,6 +8,9 @@
 }
 .fs--heat-2 { --fs-accent: var(--ss-orange, #ff9f43); --heat: var(--ss-orange, #ff9f43); }
 .fs--heat-3 { --fs-accent: var(--ss-flag, #ff5a61); --heat: var(--ss-flag, #ff5a61); }
+/* rows sized to their content: held to the sheet's height, the article's sticky bar (Read on ESPN) let go after one screen */
+.fs.dlg { align-content: start; grid-auto-rows: auto; }
+.fs.dlg > .fs__inner { height: max-content; min-height: 100%; }
 .fs:focus { outline: none; } /* the sheet itself takes focus on open; its controls keep their rings */
 .fs__inner { display: flex; flex-direction: column; min-width: 0; min-height: 100%; }
 
@@ -281,3 +284,12 @@
 @media (min-width: 1024px) { .fs-grid--solo { max-width: 860px; width: 100%; margin: 0 auto; } }
 .fs-chiprow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .fs-chiprow .fs-club { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 3px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+/* Phones: the top stays as every sheet's (grab handle and X); the bar moves to a long button pinned to the bottom
+   (owner: "i want it as a long button on the very bottom keeping the top normal"). Desktop keeps the top bar. */
+.fs-dock { display: none; }
+@media (max-width: 640px) {
+  .fs-bar { display: none; }
+  .fs-dock { position: sticky; bottom: 0; z-index: 5; display: flex; margin-top: auto; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, #0b1122 26%); }
+  .fs-dock .en-espn { display: none; }
+  .fs-dock .en-read--solid { flex: 1; justify-content: center; min-height: 50px; font-size: 16px; border-radius: 14px; box-shadow: 0 6px 18px rgb(0 0 0 / .45); }
+}

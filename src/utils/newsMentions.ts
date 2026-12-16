@@ -55,7 +55,10 @@ export const nameIndexOf = (players: Player[]): NameIndex => {
  * retired safety), and their names fill the feed ("Fantasy football rankings from Matt Bowen, ..."). Every byline the
  * feeds carry is noted here, and a writer's name never counts as a mention of an untagged player.
  */
-const writers = new Set<string>();
+// seeded with the ESPN writers known to share a player's name, so the guard holds before any byline has been seen this
+// session (owner: "fix the matt bowen news thing": he showed up as a player in the news on the first load)
+const KNOWN_WRITERS = ['Matt Bowen', 'Mike Clay', 'Field Yates', 'Eric Moody', 'Tristan H. Cockcroft', 'Liz Loza', 'Jeremy Fowler', 'Dan Graziano', 'Adam Schefter', 'Kevin Seifert', 'Seth Walder', 'Bill Barnwell', 'Mina Kimes', 'Aaron Schatz', 'Ben Solak', 'Jordan Reid', 'Matt Miller', 'Mel Kiper Jr.', 'Ryan McCrystal', 'Pamela Maldonado', 'Tyler Fulghum', 'Daniel Dopp'];
+const writers = new Set<string>(KNOWN_WRITERS.map((w) => nameKey(w)));
 const WRITERS_KEY = 'rv:espn:writers';
 try {
   (JSON.parse(sessionStorage.getItem(WRITERS_KEY) ?? '[]') as string[]).forEach((w) => writers.add(w));

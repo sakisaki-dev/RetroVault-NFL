@@ -41,7 +41,7 @@ const groupBy = <T,>(xs: T[], key: (x: T) => string) => {
 };
 
 /** One game as a slim banner: each club's half in its own colours with its star's bust, logo, record and win chance. */
-const Banner = ({ g, stars, id, i }: { g: PickGame; stars: ReturnType<typeof useClubStars>; id?: string; i: number }) => {
+const Banner = ({ g, stars, starters, id, i }: { g: PickGame; stars: ReturnType<typeof useClubStars>; starters: Map<string, Player[]>; id?: string; i: number }) => {
   const away = nickOf(g.away);
   const home = nickOf(g.home);
   const pa = 1 - g.pHome;
@@ -51,11 +51,18 @@ const Banner = ({ g, stars, id, i }: { g: PickGame; stars: ReturnType<typeof use
   const edge = Math.abs(g.line ?? 0);
   const half = (abbr: string, nick: string, rec: string, p: number, isFav: boolean, isHome: boolean) => {
     const star = stars.get(nick);
+    // up to three of the club's best players; the bar shows as many as its width holds (owner: "more sprites for the longer ones")
+    const figs = starters.get(nick)?.length ? starters.get(nick)! : star ? [star] : [];
     const pl = clubPlate(nick);
     return (
-      <span className={cn('twb-half', isHome && 'is-home', isFav && !toss && 'is-fav')} style={{ background: pl.fill, color: pl.ink, '--twb-edge': pl.edge } as CSSProperties}>
+      <span className={cn('twb-half', isHome && 'is-home', isFav && !toss && 'is-fav')} style={{ '--twb-fill': pl.fill, color: pl.ink, '--twb-edge': pl.edge } as CSSProperties}>
+        <TeamLogo team={nick} decorative className="twb-wm" />
         <span className="twb-fig" aria-hidden>
-          {star ? <StarSprite name={star.name} pos={star.position} team={nick} size="s" kind="bust" /> : null}
+          {(isHome ? figs : [...figs].reverse()).map((f) => (
+            <span key={f.name} className={`twb-f twb-f--${figs.indexOf(f) + 1}`}>
+              <StarSprite name={f.name} pos={f.position} team={nick} size="m" kind="bust" />
+            </span>
+          ))}
         </span>
         <TeamLogo team={nick} decorative className="twb-logo" />
         <span className="twb-id">
@@ -179,6 +186,7 @@ const GotwStadium = ({ g, id }: { g: PickGame; id?: string }) => {
 
 const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
   const stars = useClubStars();
+  const starters = useStarters(useMemo(() => odds.picks.games.flatMap((g) => [nickOf(g.away), nickOf(g.home)]), [odds.picks.games]));
   const ids = useGameIds(true);
   const { week, games, scorecard: sc } = odds.picks;
   const days = useMemo(() => {
@@ -223,7 +231,7 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
               </span>
               <ul className="tw-games">
                 {gs.map((g) => (
-                  <Banner key={g.id} g={g} stars={stars} id={regularGameId(ids, odds.season, g.week, g.away, g.home) ?? g.id} i={n++} />
+                  <Banner key={g.id} g={g} stars={stars} starters={starters} id={regularGameId(ids, odds.season, g.week, g.away, g.home) ?? g.id} i={n++} />
                 ))}
               </ul>
             </div>

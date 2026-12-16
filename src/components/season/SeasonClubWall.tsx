@@ -146,39 +146,51 @@ const Tile = ({ club, leader, big, at, seed, tag, champion, made, done, hasSprit
   );
 };
 
-/** The division's chasers on phone: compact rows with a club-colour edge (W-L, PCT, point difference, streak) */
-const ChaseRows = ({ clubs, year, seeds, tags }: { clubs: Club[]; year: string; seeds: Map<string, number>; tags: Map<string, Clinch> }) => (
-  <div className="sw-rows" role="table" aria-label="Standings">
-    <div className="sw-rows__h" role="row">
+/** The division's chasers on phone (owner picked the mini banners: "some of the rows look bland"): each a 56 px club
+ *  banner with its best player's bust, a logo watermark and the numbers on a glass plate (W-L, PCT, point diff, streak) */
+const ChaseRows = ({ clubs, year, seeds, tags, hasSprites }: { clubs: Club[]; year: string; seeds: Map<string, number>; tags: Map<string, Clinch>; hasSprites: boolean }) => (
+  <div className="sw-minis" role="table" aria-label="Standings">
+    <div className="sw-minis__h" role="row">
       <span role="columnheader">Team</span>
       <span role="columnheader">W-L</span>
       <span role="columnheader">PCT</span>
       <span role="columnheader">Diff</span>
       <span role="columnheader">Strk</span>
     </div>
-    {clubs.map(({ row }, i) => {
+    {clubs.map(({ row, top }, i) => {
       const t = findNFLTeam(row.team);
       if (!t) return null;
       const seed = seeds.get(row.abbr);
       const tag = tags.get(row.abbr);
+      const star = top[0];
       return (
         <button
           key={row.abbr}
           type="button"
           role="row"
-          className="sw-row mo-rise"
-          style={{ ...stag(i + 1, 40), ['--p' as string]: `hsl(${t.primaryColor})` }}
+          className="sw-mini mo-rise"
+          style={{ ...stag(i + 1, 40), background: `linear-gradient(100deg, hsl(${t.primaryColor}) 0 58%, hsl(${t.primaryColor} / .55) 100%), #0b1124`, color: getReadableTextOn(t.primaryColor), ['--s' as string]: `hsl(${t.secondaryColor})` }}
           onClick={() => openClubSeason(row.team, Number(year))}
           onPointerEnter={prefetchClubSeason}
           aria-label={`${t.fullName}, ${row.record}. Open club page`}
         >
-          <span className="sw-row__tm" role="cell">
-            <TeamLogo team={t} size={22} decorative />
-            <b>{t.name}</b>
-            {seed ? <span className="sw-tag">#{seed}</span> : null}
-            {tag ? <span className={cn('sw-tag', tag === 'out' && 'sw-tag--out')}>{tag === 'div' ? 'Div' : tag === 'in' ? 'In' : 'Out'}</span> : null}
+          <span className="sw-mini__wm" aria-hidden="true">
+            <TeamLogo team={t} size={110} decorative />
           </span>
-          <Nums row={row} />
+          <span className="sw-mini__fig" aria-hidden="true">
+            {hasSprites && star ? <StarSprite name={star.name} pos={star.position} team={t.name} size="s" kind="bust" /> : <TeamLogo team={t} size={28} decorative />}
+          </span>
+          <span className="sw-mini__id" role="cell">
+            <b>{t.name}</b>
+            <small>
+              #{i + 2} in division
+              {seed ? <span className="sw-tag">#{seed}</span> : null}
+              {tag ? <span className={cn('sw-tag', tag === 'out' && 'sw-tag--out')}>{tag === 'div' ? 'Div' : tag === 'in' ? 'In' : 'Out'}</span> : null}
+            </small>
+          </span>
+          <span className="sw-mini__plate">
+            <Nums row={row} />
+          </span>
         </button>
       );
     })}
@@ -315,7 +327,7 @@ const SeasonClubWall = ({ season, upcoming, live }: { season: SeasonView; upcomi
               {phone ? (
                 <div className="cw-board__tiles">
                   <Tile leader plate at={0} {...shared(b.clubs[0])} />
-                  {b.clubs.length > 1 && <ChaseRows clubs={b.clubs.slice(1)} year={season.season} seeds={seeds} tags={tags} />}
+                  {b.clubs.length > 1 && <ChaseRows clubs={b.clubs.slice(1)} year={season.season} seeds={seeds} tags={tags} hasSprites={!!sprites} />}
                 </div>
               ) : (
                 <div className="cw-board__tiles">

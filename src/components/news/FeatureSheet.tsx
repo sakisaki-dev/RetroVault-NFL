@@ -298,6 +298,9 @@ export const FeatureSheet = ({ piece, onClose, prev, next, players, onPlayer }: 
             <p className="fs-keys" aria-hidden="true">
               Tip: the Left and Right arrow keys move between pieces.
             </p>
+            {/* phones: the bar rides the bottom of the sheet as one long button instead of the top (owner: "i want it as a
+                long button on the very bottom keeping the top normal") */}
+            {p.bar && <div className="fs-dock">{p.bar}</div>}
           </article>
         )}
       </DialogContent>
