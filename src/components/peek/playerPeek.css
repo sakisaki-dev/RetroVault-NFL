@@ -223,7 +223,7 @@
   content: 'Career';
   position: absolute;
   top: -7px;
-  right: 12px;
+  left: 12px;
   padding: 1px 5px;
   border-radius: 4px;
   background: hsl(var(--night));
