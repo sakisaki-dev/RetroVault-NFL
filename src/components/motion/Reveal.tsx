@@ -86,7 +86,9 @@ export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
       window.addEventListener('rv:boot-lift', lift);
       setTimeout(lift, 8000); // the loader never lifted (an error path): never leave the page hidden
     }
-    const skip = (el: HTMLElement) => !!el.dataset.mo || !!el.closest('[data-mo], [data-no-mo]');
+    // an element that already carries its own entrance (.rv-view-in, a pane or a tab) is never given the cascade as well: two animations on one
+    // element made it play the entrance, then drop to ~35% and fade in a second time (owner: Season "loads twice")
+    const skip = (el: HTMLElement) => !!el.dataset.mo || el.classList.contains('rv-view-in') || !!el.closest('[data-mo], [data-no-mo]');
     const scan = (scopes: Element[] = [root]) => {
       // owner: "everything just goes into the page" (the Game page has its own entrance). While the page is opening,
       // what is on screen cascades in top to bottom, as the Game page's header does; later blocks (below the fold,
