@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { cn } from '@/lib/utils';
-import { PACKS, type PackType, type Tier } from '@/utils/collection';
+import { PACKS, aPack, type PackType, type Tier } from '@/utils/collection';
 import { fmtCoins } from '@/utils/cardMarket';
 import { SELL_RATE, SHOP_PACKS, SHOP_PRICES, buyPack, expectedPackPrice } from '@/utils/economy';
 import { PackArt } from '../PackOpening';
@@ -20,7 +20,7 @@ interface ShopProps {
 const Shop = ({ coins, meanValue, onOpenPack }: ShopProps) => {
   const buy = (t: (typeof SHOP_PACKS)[number]) => {
     if (!buyPack(t)) {
-      toast(`Not enough coins for a ${PACKS[t].label}.`);
+      toast(`Not enough coins for ${aPack(t)}.`);
       return;
     }
     toast.success(`${PACKS[t].label} bought`, { description: 'It is on your pack shelf.', action: { label: 'Open', onClick: () => onOpenPack(t) } });
@@ -45,7 +45,7 @@ const Shop = ({ coins, meanValue, onOpenPack }: ShopProps) => {
               <span className="text-[11px] leading-tight text-muted-foreground">
                 {PACKS[t].size} cards{back != null ? ` · sell back about ${fmtCoins(back)} on average` : ''}
               </span>
-              <button type="button" className="ec-btn ec-btn--gold ec-btn--sm" onClick={() => buy(t)} disabled={short > 0} aria-label={`Buy a ${PACKS[t].label} for ${fmtCoins(price)} coins`}>
+              <button type="button" className="ec-btn ec-btn--gold ec-btn--sm" onClick={() => buy(t)} disabled={short > 0} aria-label={`Buy ${aPack(t)} for ${fmtCoins(price)} coins`}>
                 {short > 0 ? `${fmtCoins(short)} short` : 'Buy'}
               </button>
             </li>

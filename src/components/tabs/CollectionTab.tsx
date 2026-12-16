@@ -71,6 +71,7 @@ import {
   variantsOwned,
   type EarnablePack,
   type PackType,
+  aPack,
   grantDemoPacks,
   resetCollection,
 } from '@/utils/collection';
@@ -620,7 +621,7 @@ const CollectionTab = () => {
                       className="col-pack"
                       onClick={() => setOpening(t)}
                       disabled={!loaded || !cards.length}
-                      aria-label={`Open a ${PACKS[t].label}, ${n} unopened`}
+                      aria-label={`Open ${aPack(t)}, ${n} unopened`}
                     >
                       {n > 1 && <span className="col-pack__stack" aria-hidden="true" />}
                       <span className={cn('pk-pack', `pk-pack--${t}`)}>
