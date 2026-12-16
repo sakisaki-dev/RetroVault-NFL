@@ -25,7 +25,6 @@ import ScreensaverHost from '@/components/screensaver/ScreensaverHost';
 import { LeagueProvider } from '@/context/LeagueContext';
 import { onCompFinderRequest, onHeadToHeadRequest } from '@/components/stats/comps/compFinderLink';
 import { HubRouteContext, HubTargetContext, VIEW_ORDER, useHashRoute } from '@/components/stats/hub/hashRoute';
-import { Helmet } from 'react-helmet-async';
 import { IS_NFL } from '@/config/edition';
 import { getNFLTeamById } from '@/utils/nflTeams';
 import { openTeamPage } from '@/utils/teamSearch';
@@ -79,6 +78,9 @@ if (IS_NFL && typeof window !== 'undefined') {
 }
 
 const IndexContent = () => {
+  useEffect(() => {
+    document.title = IS_NFL ? 'Retro Vault NFL — League Hub' : 'Retro Vault — League Hub';
+  }, []);
   const scrollIn = useAutoReveal<HTMLDivElement>();
   // The visible page lives in the URL hash (#stats/teams, #stats/deepdive?p=…) so it is linkable and Back works.
   const { route, target, navigate } = useHashRoute(IS_NFL ? 'season' : 'games', (tab) => TAB_CHUNKS[tab]?.loaded === true);
@@ -225,14 +227,6 @@ const IndexContent = () => {
   const navTab = gameFrom ?? target.tab;
   return (
     <>
-      <Helmet>
-        <title>{IS_NFL ? 'Retro Vault NFL — League Hub' : 'Retro Vault — League Hub'}</title>
-        <meta
-          name="description"
-          content="Retro Vault is the league hub for your Retro Bowl franchise: career stats, team pages, records and the Hall of Fame."
-        />
-      </Helmet>
-
       <div className="min-h-screen flex flex-col">
         <Header activeTab={navTab} onTabChange={(tab) => navigate({ tab })} />
 
