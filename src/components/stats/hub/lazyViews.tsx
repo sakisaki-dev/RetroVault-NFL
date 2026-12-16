@@ -3,12 +3,11 @@ import PixelLoader from '@/components/ui/PixelLoader';
 import type { StatsSub } from './hashRoute';
 
 /**
- * Code-split Stats views. Each sub-tab (and the heavy middle of Players) is its own chunk, so the default Players
+ * Code-split Stats views. Each sub-tab is its own chunk, so the default Home
  * view loads without the Graph Builder, Deep Dive, Head-to-Head or Teams code. `prefetchStatsSub` warms a chunk
  * (sub-nav hover / focus) so the switch is usually instant.
  */
 const loaders = {
-  insights: () => import('./PlayersInsights'),
   teams: () => import('../../tabs/TeamRankingsTab'),
   graphs: () => import('../graph/GraphsPage'),
   h2h: () => import('../HeadToHead'),
@@ -17,7 +16,6 @@ const loaders = {
   game: () => import('../../game/GamePage'),
 };
 
-export const PlayersInsights = lazyRetry(loaders.insights);
 export const TeamRankingsTab = lazyRetry(loaders.teams);
 export const GraphsPage = lazyRetry(loaders.graphs);
 export const HeadToHead = lazyRetry(loaders.h2h);
@@ -25,12 +23,13 @@ export const PlayerDeepDive = lazyRetry(loaders.deepdive);
 export const ClockPage = lazyRetry(loaders.clock);
 export const GamePage = lazyRetry(loaders.game, 'game');
 
-const views = { insights: PlayersInsights, teams: TeamRankingsTab, graphs: GraphsPage, h2h: HeadToHead, deepdive: PlayerDeepDive, clock: ClockPage, game: GamePage };
+const views = { teams: TeamRankingsTab, graphs: GraphsPage, h2h: HeadToHead, deepdive: PlayerDeepDive, clock: ClockPage, game: GamePage };
 const warmed = new Set<string>();
-export const prefetchStatsSub = (sub: StatsSub | 'insights') => {
-  if (sub === 'players' || warmed.has(sub)) return;
+export const prefetchStatsSub = (sub: StatsSub) => {
+  // Home and Players are in the Stats tab's own chunk
+  if (!(sub in loaders) || warmed.has(sub)) return;
   warmed.add(sub);
-  views[sub].preload().then(() => undefined, () => warmed.delete(sub));
+  views[sub as keyof typeof views].preload().then(() => undefined, () => warmed.delete(sub));
 };
 
 /** Suspense fallback: the pixel football, holding the panel's height so the page doesn't jump (it shows after ~180 ms). */

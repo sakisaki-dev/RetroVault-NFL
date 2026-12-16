@@ -194,3 +194,92 @@ button.rb-plaque:focus-visible {
     scale: 1.5;
   }
 }
+
+/* Stats Home: the career records as a swipe row, with category chips that scroll it and follow it */
+.rb-cats {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: -16px;
+  padding-inline: 16px;
+}
+.rb-cats::-webkit-scrollbar {
+  display: none;
+}
+.rb-cat {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid hsl(var(--line));
+  background: hsl(var(--night) / 0.6);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: hsl(var(--secondary-foreground));
+}
+.rb-cat--on {
+  border-color: hsl(var(--gold));
+  background: hsl(var(--gold));
+  color: hsl(var(--night));
+}
+.rb-snap-wrap {
+  position: relative;
+}
+.rb-snap {
+  display: flex;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 0 16px 4px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.rb-snap::-webkit-scrollbar {
+  display: none;
+}
+.rb-snap > li {
+  flex: 0 0 min(86%, 360px);
+  scroll-snap-align: start;
+}
+.rb-snap .rb-plaque {
+  min-height: 150px;
+}
+.rb-snap__btn {
+  display: none;
+}
+@media (min-width: 768px) and (pointer: fine) {
+  .rb-snap > li {
+    flex-basis: 340px;
+  }
+  .rb-snap__btn {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-top: -22px;
+    border-radius: 999px;
+    border: 1px solid hsl(var(--gold) / 0.7);
+    background: hsl(var(--night) / 0.92);
+    color: hsl(var(--gold));
+  }
+  .rb-snap__btn:disabled {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .rb-snap__btn--l {
+    left: -6px;
+  }
+  .rb-snap__btn--r {
+    right: -6px;
+  }
+}

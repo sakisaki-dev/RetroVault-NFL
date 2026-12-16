@@ -1,4 +1,5 @@
-import { Star } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown, Star } from 'lucide-react';
 import FitName from '../FitName';
 import type { Player } from '@/types/player';
 import { isHallOfFamer } from '@/config/stats';
@@ -49,29 +50,57 @@ const TierChip = ({ e, onSelect }: { e: TierEntry; onSelect: (p: Player) => void
   );
 };
 
-/** Tier-list graphic: one row per letter, player chips in team colours (gold ring + star = Hall of Famer). */
-const TierBoard = ({ tiers, onSelect }: { tiers: Tier[]; onSelect: (p: Player) => void }) => (
-  <ol className="overflow-hidden rounded-lg border border-line" aria-label="Tier list">
-    {tiers.map((t) => (
-      <li key={t.letter} className="grid grid-cols-[3.25rem_minmax(0,1fr)] border-t border-line first:border-t-0 sm:grid-cols-[4.5rem_minmax(0,1fr)]">
-        <div className="flex flex-col items-center justify-center px-1 py-2 text-center" style={{ background: letterColor(t.letter), color: '#0b1020' }}>
-          <span className="font-display text-3xl font-extrabold italic leading-none sm:text-4xl">{t.letter}</span>
-          <span className="mt-0.5 font-pixel text-[8px] uppercase leading-tight">{t.label}</span>
-        </div>
-        <div className="min-h-[3rem] bg-night/40 p-2">
-          {t.entries.length ? (
-            <ul className="flex flex-wrap gap-1.5" aria-label={`${t.letter} tier`}>
-              {t.entries.map((e) => (
-                <TierChip key={`${e.player.position}:${displayName(e.player.name)}`} e={e} onSelect={onSelect} />
-              ))}
-            </ul>
-          ) : (
-            <p className="py-2 text-xs text-muted-foreground">Nobody yet</p>
-          )}
-        </div>
-      </li>
-    ))}
-  </ol>
-);
+/** Collapsed, the list stops after the first tiers holding this many players (the full QB list is 8,000+ px on a phone) */
+const COLLAPSED_PLAYERS = 24;
+
+/** Tier-list graphic: one row per letter, player chips in team colours (gold ring + star = Hall of Famer). Opens on the top tiers. */
+const TierBoard = ({ tiers, onSelect }: { tiers: Tier[]; onSelect: (p: Player) => void }) => {
+  const [all, setAll] = useState(false);
+  // the top tiers until they hold enough players (at least two), the rest behind "Show all"
+  let seen = 0;
+  let cut = tiers.length;
+  tiers.forEach((t, i) => {
+    seen += t.entries.length;
+    if (cut === tiers.length && i >= 1 && seen >= COLLAPSED_PLAYERS) cut = i + 1;
+  });
+  const shown = all ? tiers : tiers.slice(0, cut);
+  const hidden = tiers.slice(cut).reduce((n, t) => n + t.entries.length, 0);
+  return (
+    <>
+      <ol className="overflow-hidden rounded-lg border border-line" aria-label="Tier list">
+        {shown.map((t) => (
+          <li key={t.letter} className="grid grid-cols-[3.25rem_minmax(0,1fr)] border-t border-line first:border-t-0 sm:grid-cols-[4.5rem_minmax(0,1fr)]">
+            <div className="flex flex-col items-center justify-center px-1 py-2 text-center" style={{ background: letterColor(t.letter), color: '#0b1020' }}>
+              <span className="font-display text-3xl font-extrabold italic leading-none sm:text-4xl">{t.letter}</span>
+              <span className="mt-0.5 font-pixel text-[8px] uppercase leading-tight">{t.label}</span>
+            </div>
+            <div className="min-h-[3rem] bg-night/40 p-2">
+              {t.entries.length ? (
+                <ul className="flex flex-wrap gap-1.5" aria-label={`${t.letter} tier`}>
+                  {t.entries.map((e) => (
+                    <TierChip key={`${e.player.position}:${displayName(e.player.name)}`} e={e} onSelect={onSelect} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="py-2 text-xs text-muted-foreground">Nobody yet</p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          aria-expanded={all}
+          className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-gold/60 bg-night/60 font-display text-sm font-bold uppercase tracking-wide text-gold"
+        >
+          {all ? 'Show top tiers' : `Show all (${hidden.toLocaleString()} more)`}
+          <ChevronDown className={`h-4 w-4 ${all ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+      )}
+    </>
+  );
+};
 
 export default TierBoard;

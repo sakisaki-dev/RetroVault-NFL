@@ -1,5 +1,5 @@
 import { useProgressiveRows } from '@/hooks/useProgressiveRows';
-import { useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import type { Player, Position } from '@/types/player';
 import { cn } from '@/lib/utils';
@@ -62,7 +62,7 @@ interface PlayerStatTableProps<T extends Player> {
 }
 
 /** Per position: the headline stat (the table opens sorted by it) and the one more stat the Key view shows */
-const KEY_VIEW: Record<Position, { headline: string; second: string }> = {
+export const KEY_VIEW: Record<Position, { headline: string; second: string }> = {
   QB: { headline: 'passYds', second: 'passTD' },
   RB: { headline: 'rushYds', second: 'rushTD' },
   WR: { headline: 'recYds', second: 'recTD' },
@@ -73,6 +73,9 @@ const KEY_VIEW: Record<Position, { headline: string; second: string }> = {
   DL: { headline: 'sacks', second: 'tackles' },
   K: { headline: 'fgMade', second: 'fgPct' },
 };
+
+/** A provider limits every table under it to its top N by the headline stat (Stats › Players' top 10) */
+export const TableLimit = createContext<number | null>(null);
 
 const RATING_KEYS = new Set(['car', 'skill']);
 
@@ -145,6 +148,7 @@ function PlayerStatTable<T extends Player>({
   // The table opens sorted by the position's headline stat, with its arrow showing
   const kv = KEY_VIEW[position];
   const headlineKey = columns.some((c) => c.key === kv.headline) ? kv.headline : columns[0]?.key;
+  const limit = useContext(TableLimit);
   const [sort, setSort] = useState<SortState>({ key: headlineKey, dir: 'desc' });
   // Key (4 columns) by default: the headline stat, one more, Legacy and OVR; "All columns" is the whole career line
   const [allCols, setAllCols] = useState(false);
@@ -159,11 +163,14 @@ function PlayerStatTable<T extends Player>({
 
   const filteredPlayers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return players.filter((p) => {
+    const hits = players.filter((p) => {
       const matchesSearch = !q || p.name.toLowerCase().includes(q) || (p.nickname ?? '').toLowerCase().includes(q);
       return matchesSearch;
     });
-  }, [players, searchQuery]);
+    if (!limit) return hits;
+    const by = columns.find((c) => c.key === headlineKey)?.get ?? (() => 0);
+    return [...hits].sort((a, b) => (by(b) || 0) - (by(a) || 0)).slice(0, limit);
+  }, [players, searchQuery, limit, columns, headlineKey]);
 
   const leaders = useMemo(
     () =>
@@ -204,7 +211,7 @@ function PlayerStatTable<T extends Player>({
         <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-border">
           <PositionBadge position={position} />
           <h3 className="font-display text-xl font-bold uppercase tracking-wide">{title}</h3>
-          <span className="font-pixel text-[10px] text-muted-foreground">{filteredPlayers.length} PLAYERS</span>
+          <span className="font-pixel text-[10px] text-muted-foreground">{limit ? `TOP ${filteredPlayers.length}` : `${filteredPlayers.length} PLAYERS`}</span>
           <div className="ml-auto flex items-center gap-2">
             {headerActions}
             <div role="group" aria-label="Columns" className="flex gap-1 rounded-lg bg-secondary/50 p-1">
