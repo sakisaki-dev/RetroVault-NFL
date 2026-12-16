@@ -94,17 +94,22 @@ export const buildTeamSummaries = (
   const stops = new Map<string, FranchiseStop[]>();
   players.forEach((p) => {
     const c = p.isRealLegend ? undefined : careers[normalizeName(p.name)];
+    // a stop can only repeat within one player's own stints, so repeats are found in a per-player map (a scan of the franchise's
+    // whole list per stint made this quadratic: ~200 ms of the Teams tab's open on a phone)
+    const own = new Map<string, FranchiseStop>();
     c?.stints.forEach((st) => {
       const key = ensure(st.team);
       if (!key) return;
       const list = stops.get(key) ?? [];
-      const mine = list.find((x) => x.player === p);
+      const mine = own.get(key);
       if (mine) {
         mine.from = Math.min(mine.from, st.from);
         mine.to = Math.max(mine.to, st.to);
         mine.rings = [...mine.rings, ...st.rings].sort((a, b) => a - b);
       } else {
-        list.push({ player: p, from: st.from, to: st.to, rings: [...st.rings], confidence: c.confidence, approx: !!c.approx });
+        const stop: FranchiseStop = { player: p, from: st.from, to: st.to, rings: [...st.rings], confidence: c.confidence, approx: !!c.approx };
+        own.set(key, stop);
+        list.push(stop);
       }
       stops.set(key, list);
     });

@@ -87,6 +87,18 @@ const POSITIONS = new Set(['QB', 'RB', 'WR', 'TE', 'OL', 'LB', 'DB', 'DL', 'K'])
 
 const CACHE = new WeakMap<CareerSeasonsFile, Map<string, LeagueSeasons>>();
 
+/** How many values of a list sorted high to low are above `v` (binary search; a filter per player was quadratic over the league: ~1.4 s on a phone) */
+const countAbove = (desc: number[], v: number) => {
+  let lo = 0;
+  let hi = desc.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (desc[mid] > v) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+};
+
 /** Every recorded player's seasons, ranks, Hall of Fame Score by season, and the percentile pools. Cached per file. */
 export const buildLeague = (file: CareerSeasonsFile, save: SaveState | null): LeagueSeasons => {
   let bySave = CACHE.get(file);
@@ -200,16 +212,19 @@ export const buildLeague = (file: CareerSeasonsFile, save: SaveState | null): Le
     const posLeg = new Map<Position, number[]>();
     at.forEach(([k, p]) => {
       const pos = posOf(k);
-      posLeg.set(pos, [...(posLeg.get(pos) ?? []), p.legacy]);
+      const list = posLeg.get(pos);
+      if (list) list.push(p.legacy);
+      else posLeg.set(pos, [p.legacy]);
     });
+    posLeg.forEach((list) => list.sort((a, b) => b - a));
     const best = new Map<string, number>();
     HOF_RECORDS.forEach(([label, poss, f]) =>
       best.set(label, Math.max(0, ...at.filter(([k]) => poss.includes(posOf(k))).map(([, p]) => p.totals[f] ?? 0))),
     );
     at.forEach(([k, p]) => {
       const pos = posOf(k);
-      p.legacyRank = 1 + all.filter((v) => v > p.legacy).length;
-      p.posRank = 1 + (posLeg.get(pos) ?? []).filter((v) => v > p.legacy).length;
+      p.legacyRank = 1 + countAbove(all, p.legacy);
+      p.posRank = 1 + countAbove(posLeg.get(pos) ?? [], p.legacy);
       const t = p.totals;
       const honours = Math.round(Math.min(30 * (t.mvp ?? 0) + 18 * ((t.opoy ?? 0) + (t.dpoy ?? 0)) + 12 * (t.sbmvp ?? 0) + 4 * (t.rings ?? 0), 40) * 0.6);
       const records = HOF_RECORDS.filter(([label, poss, f]) => poss.includes(pos) && (t[f] ?? 0) > 0 && (t[f] ?? 0) >= (best.get(label) ?? 0)).map(([l]) => l);
@@ -238,7 +253,12 @@ export const buildLeague = (file: CareerSeasonsFile, save: SaveState | null): Le
       if (!ok || !p.box) return;
       let m = byYear!.get(p.year);
       if (!m) byYear!.set(p.year, (m = new Map()));
-      const add = (id: string, v: number) => Number.isFinite(v) && m!.set(id, [...(m!.get(id) ?? []), v]);
+      const add = (id: string, v: number) => {
+        if (!Number.isFinite(v)) return;
+        const list = m!.get(id);
+        if (list) list.push(v);
+        else m!.set(id, [v]);
+      };
       BOX[groupOf(pos)].forEach((b) => add(b.key, p.box![b.key] / Math.max(1, p.games)));
       Object.entries(p.rates).forEach(([id, v]) => add(id, v));
     });

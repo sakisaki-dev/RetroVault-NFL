@@ -23,7 +23,7 @@ export const usePageSwipeBack = <T extends HTMLElement>(fallback: Route, label =
     },
   });
   const hint = (
-    <div ref={hintRef} className="swipe-back-hint" aria-hidden="true">
+    <div ref={hintRef} className="swipe-back-hint" aria-hidden="true" data-no-mo="">
       <ChevronLeft className="h-5 w-5" />
       <span>{label}</span>
     </div>

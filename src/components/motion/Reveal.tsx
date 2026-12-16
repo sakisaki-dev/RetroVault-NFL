@@ -51,10 +51,14 @@ const shared = () =>
     { threshold: 0, rootMargin: '0px 0px 60% 0px' },
   ));
 
+/** The hash of a page being shown again (see claimPage): its scroll reveals stay off, the page looks as it was left */
+let revisitKey: string | null = null;
+
 /** A callback ref: the element waits, then goes once when it is on screen. */
 export const useReveal = <T extends HTMLElement>(skipFold = false): RefCallback<T> =>
   useCallback((el: T | null) => {
     if (!el || !motionOk()) return;
+    if (revisitKey !== null && revisitKey === window.location.hash) return;
     // skipFold: a block already on screen when it mounts stays as it is (no blank flash); the rest wait for the scroll
     if (skipFold && el.getBoundingClientRect().top < window.innerHeight - 24) return;
     if (playedBefore(el)) {
@@ -129,13 +133,28 @@ const COARSE = '.container > *';
 const OPEN_MS = 900;
 const OPEN_CAP = 9;
 
+/** Pages (the exact hash) that already played their open cascade this session: coming back to one shows it whole, as it was left */
+const shownPages = new Set<string>();
+const pageKey = () => window.location.hash;
+const claimPage = () => {
+  const k = pageKey();
+  const seen = shownPages.has(k);
+  shownPages.add(k);
+  revisitKey = seen ? k : null;
+  return seen;
+};
+
 export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
   useCallback((root: T | null) => {
     if (!root || !motionOk()) return;
-    let opened = performance.now();
+    let revisit = claimPage() && !document.getElementById('rv-boot');
+    let opened = revisit ? -Infinity : performance.now();
     // a route inside the tab (a club, a school, a game, a player) opens like a page too: what it mounts cascades in
     const reopen = () => {
-      if (root.isConnected) opened = performance.now();
+      if (root.isConnected) {
+        revisit = claimPage();
+        opened = revisit ? -Infinity : performance.now();
+      }
       else ['rv:page', 'popstate'].forEach((t) => window.removeEventListener(t, reopen));
     };
     ['rv:page', 'popstate'].forEach((t) => window.addEventListener(t, reopen));
@@ -151,7 +170,9 @@ export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
       window.addEventListener('rv:boot-lift', lift);
       setTimeout(lift, 8000); // the loader never lifted (an error path): never leave the page hidden
     }
-    const skip = (el: HTMLElement) => !!el.dataset.mo || !!el.closest('[data-mo], [data-no-mo]');
+    // an element that already carries its own entrance (.rv-view-in, a pane or a tab) is never given the cascade as well: two animations on one
+    // element made it play the entrance, then drop to ~35% and fade in a second time (owner: Season "loads twice")
+    const skip = (el: HTMLElement) => !!el.dataset.mo || el.classList.contains('rv-view-in') || !!el.closest('[data-mo], [data-no-mo]');
     const scan = (scopes: Element[] = [root]) => {
       // owner: "everything just goes into the page" (the Game page has its own entrance). While the page is opening,
       // what is on screen cascades in top to bottom, as the Game page's header does; later blocks (below the fold,
@@ -199,8 +220,9 @@ export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
           } else el.dataset.mo = 'go';
           continue;
         }
-        if (playedBefore(el)) {
-          el.dataset.mo = 'seen'; // scrolled in earlier this session: shown as it was left
+        if (revisit || playedBefore(el)) {
+          // a page shown again (Back from a game restores the scroll), or a block scrolled in earlier this session: as it was left
+          el.dataset.mo = 'seen';
           el.classList.remove('mo-auto');
           continue;
         }

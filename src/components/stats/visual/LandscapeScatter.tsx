@@ -243,7 +243,7 @@ const PointMark = ({
       tabIndex={0}
       data-rk={pt.key}
       aria-label={`${displayName(p.name)}, ${p.position}${p.team ? `, ${p.team}` : ''}${pt.nfl ? ', real NFL player, not in the league baseline' : hof ? ', Hall of Famer' : ''}: ${pt.xText}, ${pt.yText}${pt.sizeText ? `, ${pt.sizeText}` : ''}. Open player`}
-      className="outline-none [&:focus-visible>.ring]:stroke-[hsl(43_100%_62%)]"
+      className="outline-none [&:focus-visible>.rv-hit]:stroke-[hsl(43_100%_62%)]"
       {...peekProps(p)}
       onClick={() => onSelect(p)}
       onKeyDown={onKey}
@@ -251,7 +251,7 @@ const PointMark = ({
       onBlur={() => onShow(null)}
     >
       {/* ≥ 24px target; doubles as the focus ring */}
-      <circle className="ring" cx={cx} cy={cy} r={Math.max(12, r + 4)} fill="transparent" stroke="transparent" strokeWidth={2} />
+      <circle className="rv-hit" cx={cx} cy={cy} r={Math.max(12, r + 4)} fill="transparent" stroke="transparent" strokeWidth={2} />
       {highlight && <circle cx={cx} cy={cy} r={r + 8} fill="none" stroke={GOLD} strokeWidth={2} strokeDasharray="3 2" />}
       <PointShape pt={pt} cx={cx} cy={cy} r={r} logo={logo} />
     </g>
@@ -260,6 +260,9 @@ const PointMark = ({
 
 /** The most dots the plot draws (see `screen`): today's roster is under it, so every dot shows */
 const MAX_DRAWN = 3500;
+
+/** Dots mounted per frame while the plot fills in */
+const DOT_SLICE = 500;
 
 /** Pick radius (px): a click or hover anywhere within this of a point counts. */
 const PICK = 30;
@@ -538,6 +541,14 @@ const LandscapeScatter = ({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo, drawOrder, zoomed]);
+  // Thousands of dots mounted in one commit froze iOS Safari for ~400 ms: the first slice paints at once, the rest follows a slice per frame
+  // (draw order is kept, so Hall of Famers still land on top). It only grows: zooming or re-plotting never takes dots away again.
+  const [drawn, setDrawn] = useState(DOT_SLICE);
+  useEffect(() => {
+    if (drawn >= screen.length) return;
+    const id = requestAnimationFrame(() => setDrawn((d) => d + DOT_SLICE));
+    return () => cancelAnimationFrame(id);
+  }, [drawn, screen.length]);
   const screenByKey = useMemo(() => new Map(screen.map((s) => [s.pt.key, s])), [screen]);
   // Zones only ever wrap the zone position's league dots (NFL keys carry an "nfl:" prefix, so they never match).
   const famOf = (key: string) => zones?.fams.of.get(key);
@@ -847,7 +858,7 @@ const LandscapeScatter = ({
             )}
 
             <g ref={pointsRef} pointerEvents="none" clipPath={clip}>
-              {screen.map(({ pt, cx, cy, r }) => (
+              {(drawn >= screen.length ? screen : screen.slice(0, drawn)).map(({ pt, cx, cy, r }) => (
                 <g key={pt.key} className="fz-dot" opacity={famActive != null && famOf(pt.key) !== famActive ? 0.18 : 1}>
                   <PointMark
                     pt={pt}

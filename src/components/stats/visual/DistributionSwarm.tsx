@@ -105,7 +105,7 @@ const DotMark = ({
     tabIndex={tabIndex}
     data-rk={dot.key}
     aria-label={`${displayName(dot.player.name)}, ${dot.player.position}${dot.player.team ? `, ${dot.player.team}` : ''}: ${fmtNum(dot.value, decimals)}${dot.hof ? ', Hall of Famer' : ''}. Open player`}
-    className="cursor-pointer outline-none [&:focus-visible>.ring]:stroke-[hsl(43_100%_62%)]"
+    className="cursor-pointer outline-none [&:focus-visible>.rv-hit]:stroke-[hsl(43_100%_62%)]"
     {...peekProps(dot.player)}
     onClick={() => onSelect(dot.player)}
     onKeyDown={onKey}
@@ -113,7 +113,7 @@ const DotMark = ({
     onFocus={() => onShow(dot)}
     onBlur={() => onShow(null)}
   >
-    <circle className="ring" cx={dot.cx} cy={cy} r={12} fill="transparent" stroke="transparent" strokeWidth={2} />
+    <circle className="rv-hit" cx={dot.cx} cy={cy} r={12} fill="transparent" stroke="transparent" strokeWidth={2} />
     {dot.hof ? (
       <rect x={dot.cx - r - 1} y={cy - r - 1} width={r * 2 + 2} height={r * 2 + 2} rx={1.5} transform={`rotate(45 ${dot.cx} ${cy})`} fill={GOLD} stroke="#fff6d0" strokeWidth={1} filter="url(#swarm-glow)" />
     ) : (
