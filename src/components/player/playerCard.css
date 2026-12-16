@@ -915,3 +915,11 @@
   .pc-ids.pc-ids--strip .pc-tile--bio { height: 54px; padding: 6px 12px; gap: 12px; }
   .pc-ids.pc-ids--strip .pc-ids__retired { max-height: 54px; }
 }
+/* Desktop: the identity tiles line up with the numbers row below (same left and right edges, owner: "same goes for the
+   padding fix which is also on desktop"), and a retired player's banner tile takes the row's empty fourth column
+   instead of dropping to a row of its own under the bio */
+@media (min-width: 900px) {
+  .pc-ids.pc-ids--strip { padding-inline: 8px; }
+  .pc-ids--retired > .pc-ids__retired { grid-column: 4; grid-row: 1; }
+  .pc-ids--retired > .pc-tile--bio { grid-row: 2; }
+}

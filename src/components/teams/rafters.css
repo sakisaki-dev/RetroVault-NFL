@@ -786,3 +786,16 @@ button.rafter__hit:focus-visible {
     height: 8px;
   }
 }
+/* Phones: the banner sits tucked in the top right under the Deep Dive / edit / close row, on its own short bar, instead
+   of hanging on long wires behind those buttons (owner: "the banner shows up really weird when it could be in the top
+   right") */
+@media (max-width: 639px) {
+  .pc-hangers { top: 64px; right: 14px; }
+  .pc-hangers .raf-hanger__wires { height: 4px; }
+}
+/* Desktop: the banner sits top right, under the Deep Dive / Share / Edit / close row and beside the career numbers,
+   instead of hanging over the art at the top edge (owner: "it could be in the top right", "on desktop") */
+@media (min-width: 640px) {
+  .pc-hangers { left: auto; right: 196px; top: 54px; }
+  .pc-hangers .raf-hanger__wires { height: 4px; }
+}
