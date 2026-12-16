@@ -237,7 +237,7 @@ const QuickSearchPhone = () => {
         }}
         title={open && onDeepDive() ? 'Deep Dive' : undefined}
         suggestions={suggestions}
-        footer={`${league.length} league · ${legends.length} NFL players · 32 clubs`}
+        footer={`${league.length.toLocaleString('en-US')} players${legends.length > 0 ? ` · ${legends.length} NFL players` : ''} · 32 clubs`}
         onPickTeam={(t) => {
           setOpen(false);
           openTeamPage(t.name);
@@ -597,7 +597,7 @@ const QuickSearchDialog = () => {
               <div className="flex items-center gap-2 py-1 pl-4 pr-2">
                 <span className="font-pixel text-[9px] uppercase text-gold">Retro Vault · Scouting desk</span>
                 <span className="ml-auto hidden font-pixel text-[8px] uppercase text-muted-foreground sm:inline">
-                  {league.length} league{legends.length > 0 && ` · ${legends.length} NFL`}
+                  {league.length.toLocaleString('en-US')} players{legends.length > 0 && ` · ${legends.length} NFL`}
                 </span>
                 <DialogClose className="qs-x ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-panel-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:ml-2">
                   <X className="h-4 w-4" aria-hidden="true" />
