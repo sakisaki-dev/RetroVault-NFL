@@ -138,7 +138,7 @@
    height follows the window height so the More / Fewer calls and the verdict stay above the fold at 1280x800; the wide,
    short card puts the player on its right and the name on its left. */
 @media (min-width: 1100px) {
-  .arcade .hl { max-width: none; --hl-card-h: clamp(168px, calc(100vh - 650px), 330px); }
+  .arcade .hl { max-width: none; --hl-card-h: clamp(150px, calc(100vh - 700px), 330px); }
   .arcade .hl-arena { padding: 0 22px 18px; }
   .arcade .hl-crowd { position: relative; height: 40px; margin: 0 -22px 6px; background: radial-gradient(circle, rgb(255 255 255 / 0.45) 0 1.5px, transparent 2px) 0 0 / 14px 11px, linear-gradient(180deg, #232b55, #151b3a); box-shadow: 0 6px 14px #0007; }
   .arcade .hl-crowd--art { background-size: auto 100%; background-repeat: repeat-x; background-position: center bottom; image-rendering: pixelated; }
