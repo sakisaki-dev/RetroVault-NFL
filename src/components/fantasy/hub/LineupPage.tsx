@@ -85,7 +85,7 @@ const LineupPage = ({ hub, prefs, setPrefs, turf }: { hub: FantasyHub; prefs: Pr
         </Popover>
         {prefs.fmode !== 'draft' ? (
           <button type="button" className="fh-btn fh-btn--go" onClick={hub.build} disabled={!cands.length} title="Best projected lineup for the next four weeks, honouring locks and removed players">
-            <Wallet className="h-4 w-4" aria-hidden="true" /> {capMode ? `Build under ${cap}` : 'Best lineup'}
+            <Wallet className="h-4 w-4" aria-hidden="true" /> {capMode ? `Build under ${cap}` : 'Best next 4 weeks'}
           </button>
         ) : (
           <>
