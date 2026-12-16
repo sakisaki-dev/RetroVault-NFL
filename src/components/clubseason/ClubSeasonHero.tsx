@@ -11,6 +11,7 @@ import { useGameSprites } from '@/utils/gameSprites';
 import type { SeasonResult, Ticket } from '@/utils/clubSeason';
 import type { TableRow } from '@/utils/schedule';
 import type { RosterEntry } from './ClubSeasonParts';
+import { CountText } from '@/components/brand/CountUp';
 
 const nf = (n: number) => n.toLocaleString('en-US');
 export const ordinal = (n: number) => {
@@ -125,7 +126,7 @@ const ClubSeasonHero = ({ club, year, record, cell, result, lastPost, rows, onPi
       )}
       <div className="pg-badge mo-pop" aria-label={`Record ${record}${place ? `, ${place}` : ''}`}>
         {result.champion && <PixelIcon name="trophy" size={16} />}
-        <b className="num">{record || '–'}</b>
+        <b className="num">{record ? <CountText text={record} /> : '–'}</b>
         {place && <span>{place}</span>}
       </div>
       {lines.length > 0 && (

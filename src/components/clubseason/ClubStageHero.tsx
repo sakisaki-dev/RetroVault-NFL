@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import type { Player } from '@/types/player';
-import CountUp from '@/components/brand/CountUp';
+import CountUp, { CountText } from '@/components/brand/CountUp';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { ClubStrip, LedBoard, PixelIcon, StadiumHeader, type StagePlayer } from '@/components/arcade';
 import { peekProps } from '@/components/peek/peekProps';
@@ -93,7 +93,7 @@ const ClubStageHero = ({ club, kicker, title, players, led, tiles, ribbon, champ
           {led && (
             <li className="ch-tile ch-tile--led mo-pop">
               <span className="ch-tile__wm" aria-hidden="true"><TeamLogo team={club} size={64} decorative /></span>
-              <b className="num is-gold">{led.value}</b>
+              <b className="num is-gold"><CountText text={String(led.value)} /></b>
               <span>{led.label}{led.sub ? ` · ${led.sub}` : ''}</span>
             </li>
           )}

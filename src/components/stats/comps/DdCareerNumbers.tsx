@@ -6,6 +6,7 @@ import TeamLogo from '@/components/brand/TeamLogo';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { headlineStats } from '@/components/player/statLines';
 import { useSeasonView } from '@/components/player/seasonView';
+import CountUp from '@/components/brand/CountUp';
 
 const fmt = (v: number, d: number) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -49,7 +50,7 @@ const DdCareerNumbers = ({ player }: { player: Player }) => {
           {big.map((t, i) => (
             <div key={t.key} className="ts__tile ts__tile--big mo-rise" style={stag(i + 1)}>
               <span className="ts__tk">{t.label}</span>
-              <span className="ts__tv">{t.value == null ? '—' : fmt(t.value, t.d)}</span>
+              <span className="ts__tv">{t.value == null ? '—' : <CountUp value={t.value} decimals={t.d} />}</span>
             </div>
           ))}
         </div>
@@ -62,7 +63,7 @@ const DdCareerNumbers = ({ player }: { player: Player }) => {
                 style={{ ...stag(big.length + i + 1), ...(i === k - 1 ? { '--sp-m': lastSpanM } : {}) } as CSSProperties}
               >
                 <span className="ts__tk">{t.label}</span>
-                <span className="ts__tv">{t.value == null ? '—' : fmt(t.value, t.d)}</span>
+                <span className="ts__tv">{t.value == null ? '—' : <CountUp value={t.value} decimals={t.d} />}</span>
               </div>
             ))}
           </div>

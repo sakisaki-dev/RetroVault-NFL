@@ -13,6 +13,7 @@ import { PixelPanel, ClubStrip, clubVars } from '@/components/arcade';
 import { liftForDarkBg } from '@/utils/teamColors';
 import { Reveal, ViewCount, stag } from '@/components/motion/Reveal';
 import { score, sitePos, unitOf, v, impact, type Side } from './gameModel';
+import { CountText } from '@/components/brand/CountUp';
 
 /** Shared bits and the data-dense sections of the game page (QB duel, ground game, air attack, pass rush, tiles, fantasy, special teams). */
 
@@ -302,7 +303,7 @@ export const Efficiency = ({ g }: { g: GameDetail }) => {
         {tiles.map((t, i) => (
           <div key={t.label} className="gm-led__tile mo-pop" style={stag(i)}>
             <span className="gm-led__l">{t.label}</span>
-            <span className="gm-led__v"><b className={cn('is-a', t.ba && 'is-better')}>{t.a}</b><b className={cn('is-h', t.bh && 'is-better')}>{t.h}</b></span>
+            <span className="gm-led__v"><b className={cn('is-a', t.ba && 'is-better')}><CountText text={t.a} /></b><b className={cn('is-h', t.bh && 'is-better')}><CountText text={t.h} /></b></span>
           </div>
         ))}
       </Reveal>

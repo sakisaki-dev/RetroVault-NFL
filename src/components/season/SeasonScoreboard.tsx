@@ -19,6 +19,7 @@ import {
   signedDec,
   stars,
 } from './seasonGamesUi';
+import CountUp, { CountText } from '@/components/brand/CountUp';
 
 /**
  * The coached club's season as a stadium scoreboard: W / L / T lamps, the season line, a results ribbon from
@@ -31,7 +32,7 @@ const shortRound = (g: CoachGame) => (g.playoff ? SHORT_ROUND[g.round] ?? g.roun
 const Lamp = ({ label, value }: { label: string; value: number }) => (
   <div className="flex min-w-[3.5rem] flex-col items-center rounded-md border border-[hsl(var(--line)/0.8)] bg-black/50 px-2 pb-1 pt-1.5 sm:min-w-[4.5rem]">
     <span className="font-pixel text-[9px] uppercase tracking-widest text-muted-foreground">{label}</span>
-    <span className={cn('font-pixel-art text-3xl leading-none tabular-nums sm:text-4xl', lampText)}>{value}</span>
+    <span className={cn('font-pixel-art text-3xl leading-none tabular-nums sm:text-4xl', lampText)}><CountUp value={value} /></span>
   </div>
 );
 
@@ -161,7 +162,7 @@ export const SeasonScoreboard = ({ season, status, badge }: { season: ScheduleSe
           {lamps.map((s) => (
             <div key={s.label} className="min-w-0 rounded-md border border-[hsl(var(--line)/0.6)] bg-black/40 px-2 py-1.5">
               <dt className="truncate font-pixel text-[8px] uppercase tracking-wider text-muted-foreground sm:text-[9px]">{s.label}</dt>
-              <dd className={cn('font-display text-xl font-bold tabular-nums leading-tight', lampText)}>{s.value}</dd>
+              <dd className={cn('font-display text-xl font-bold tabular-nums leading-tight', lampText)}>{typeof s.value === 'number' ? <CountUp value={s.value} /> : <CountText text={String(s.value)} />}</dd>
             </div>
           ))}
         </dl>

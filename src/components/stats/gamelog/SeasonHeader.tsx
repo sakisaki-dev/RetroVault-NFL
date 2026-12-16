@@ -7,6 +7,7 @@ import { useThisSeason, type NextGame } from '@/utils/thisSeason';
 import { cn } from '@/lib/utils';
 import LiveDot from '@/components/LiveDot';
 import { keyOf } from '../records';
+import CountUp from '@/components/brand/CountUp';
 
 const ABBR: Record<string, string> = { LA: 'LAR' };
 const ord = (n: number) => {
@@ -54,7 +55,7 @@ const SeasonHeader = ({ player, hidePpr }: { player: Player; /** the Deep Dive's
         {tiles.map((s, i) => (
           <div key={s.label} className={cn('ts__tile mo-rise', i === tiles.length - 1 && 'ts__tile--last')} style={stag(i + 1)}>
             <span className="ts__tk">{s.label}</span>
-            <span className="ts__tv">{Number.isInteger(s.value) ? fmt(s.value) : s.value.toFixed(1)}</span>
+            <span className="ts__tv"><CountUp value={s.value} decimals={Number.isInteger(s.value) ? 0 : 1} /></span>
             <span className="ts__tr" title={s.rank ? `Among ${s.of} ${player.position}s with a game this season` : undefined}>
               {s.rank ? <><b>{ord(s.rank)}</b> of {s.of}</> : ' '}
             </span>

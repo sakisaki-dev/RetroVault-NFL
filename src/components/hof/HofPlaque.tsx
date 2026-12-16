@@ -15,6 +15,7 @@ import TributeButton from '../tribute/TributeButton';
 import { Laurel, RibbonBanner } from './hofParts';
 import { POS_NAMES, careerLine, clubColors, fmt, ordinal, yearsOf } from './hofUtils';
 import { displayName } from '@/utils/displayName';
+import CountUp from '@/components/brand/CountUp';
 
 /** "+15 for one league career record, +5 each for 2 season records" */
 const recordsNote = (career: number, season: number): string => {
@@ -67,7 +68,7 @@ const ScorePart = ({ label, value, max, note }: { label: string; value: number; 
         {label}
       </span>
       <span className="font-mono text-xs tabular-nums" style={{ color: PLAQUE_INK }}>
-        {value} / {max}
+        <CountUp now value={value} /> / {max}
       </span>
     </div>
     <div className="mt-1 h-2 rounded-full" style={{ background: 'hsl(30 30% 8% / 0.7)' }} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>

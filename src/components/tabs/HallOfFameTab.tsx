@@ -20,6 +20,7 @@ import { Laurel, MedalCoin, RibbonBanner } from '../hof/hofParts';
 import { roman } from '../hof/hofUtils';
 import PixelLoader from '@/components/ui/PixelLoader';
 import { displayName } from '@/utils/displayName';
+import CountUp from '@/components/brand/CountUp';
 
 const keyOf = (p: Pick<Player, 'name' | 'position'>) => `${p.position}:${displayName(p.name)}`;
 const shortClass = (label: string, season: string) => (/inaugural/i.test(label) ? 'Inaugural' : season);
@@ -168,7 +169,7 @@ const HallOfFameTab = () => {
         </h1>
         <p className="hof-inscription mt-3 text-[13px] sm:text-base" aria-label={`${hof.members.length} members enshrined`}>
           <span aria-hidden="true">
-            {roman(hof.members.length)} <span className="text-gold/70">·</span> {hof.members.length} enshrined
+            {roman(hof.members.length)} <span className="text-gold/70">·</span> <CountUp value={hof.members.length} /> enshrined
           </span>
         </p>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground sm:text-base">

@@ -124,7 +124,7 @@ const StatsStadium = ({ data, book, headline, onSelect }: { data: LeagueData; bo
             <i className="mo-grow" style={{ width: `${Math.min(100, chase.percentToRecord)}%`, ...stag(7, 70) }} />
           </span>
           <span className="ss__chase-num">
-            <b>{Math.floor(chase.percentToRecord)}%</b> of {fmtNum(chase.recordValue, 0)} · ETA {chase.seasonsToBreak} {chase.seasonsToBreak === 1 ? 'season' : 'seasons'}
+            <b><ViewCount value={Math.floor(chase.percentToRecord)} suffix="%" /></b> of {fmtNum(chase.recordValue, 0)} · ETA {chase.seasonsToBreak} {chase.seasonsToBreak === 1 ? 'season' : 'seasons'}
           </span>
         </button>
       )}
@@ -147,13 +147,13 @@ const StatsStadium = ({ data, book, headline, onSelect }: { data: LeagueData; bo
                   {b ? (
                     <>
                       <span className="ss__plate-k">{b.short}</span>
-                      <span className="ss__plate-v">{fmtNum(b.entries[0].value, b.decimals)}</span>
+                      <span className="ss__plate-v"><ViewCount value={b.entries[0].value} decimals={b.decimals} /></span>
                       {h.boards.length > 1 && <span className="ss__plate-more">+{h.boards.length - 1}</span>}
                     </>
                   ) : (
                     <>
                       <span className="ss__plate-k">Legacy</span>
-                      <span className="ss__plate-v">{fmtNum(h.player.careerLegacy, 0)}</span>
+                      <span className="ss__plate-v"><ViewCount value={h.player.careerLegacy} /></span>
                     </>
                   )}
                 </span>

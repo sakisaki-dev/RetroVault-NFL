@@ -17,6 +17,7 @@ import { StageFigure } from '../visual/ClubStage';
 import { clubStyle } from '../visual/clubTone';
 import { fmtNum } from '../analytics/viz';
 import './playersLobby.css';
+import CountUp from '@/components/brand/CountUp';
 
 /*
  * Stats › Players (owner: "pick a position, see the top 10, open the full table"): a lobby. The search, then a puck per
@@ -69,7 +70,7 @@ const Puck = ({ row, on, onPick }: { row: Row; on: boolean; onPick: () => void }
       <StageFigure player={lead} action={on ? 'celebrate' : 'idle'} size="m" className="pl-puck__fig" />
       <span className="pl-puck__name">
         <b>{surnameOf(lead.name)}</b>
-        <small>{fmtNum(valueOf(lead, row.stat), 0)}</small>
+        <small><CountUp value={valueOf(lead, row.stat)} /></small>
       </span>
     </button>
   );
@@ -82,7 +83,7 @@ const Step = ({ player, rank, stat, onSelect }: { player: Player; rank: 1 | 2 | 
       <span className="pl-step__rank">#{rank}</span>
       <StageFigure player={player} action={rank === 1 ? 'celebrate' : 'idle'} size={rank === 1 ? 'm' : 's'} className="pl-step__fig" />
       <Banner player={player} />
-      <span className="pl-step__block">{fmtNum(valueOf(player, stat), 0)}</span>
+      <span className="pl-step__block"><CountUp value={valueOf(player, stat)} /></span>
     </button>
   </li>
 );

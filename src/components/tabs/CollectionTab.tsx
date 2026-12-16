@@ -77,6 +77,7 @@ import {
 } from '@/utils/collection';
 import PixelLoader from '@/components/ui/PixelLoader';
 import { displayName, surnameOf } from '@/utils/displayName';
+import CountUp from '@/components/brand/CountUp';
 
 // The Card designs gallery and the Art lab are their own chunks, loaded the first time they open
 /** The market view draws the whole price history (market.json, ~3 MB): it mounts, and asks for the file, only once it is near the screen. */
@@ -535,7 +536,7 @@ const CollectionTab = () => {
             aria-label={`${ownedCount} of ${cards.length} players collected`}
           >
             <span className="text-center leading-none">
-              <span className="block font-display text-4xl font-extrabold tabular-nums">{ownedCount}</span>
+              <span className="block font-display text-4xl font-extrabold tabular-nums"><CountUp value={ownedCount} /></span>
               <span className="font-mono text-xs text-muted-foreground">/ {cards.length}</span>
             </span>
           </div>
@@ -557,18 +558,18 @@ const CollectionTab = () => {
                   <i aria-hidden="true" />
                   <span className="font-semibold">{t.label}</span>
                   <span className="font-mono tabular-nums text-muted-foreground">
-                    {t.have}/{t.total}
+                    <CountUp value={t.have} />/{t.total}
                   </span>
                 </li>
               ))}
             </ul>
             <div className="col-hero__stats flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
               <span className="col-hero__variants">
-                <span className="font-mono text-foreground">{variantCount}</span> / {cards.length * VARIANTS.length} variants
+                <span className="font-mono text-foreground"><CountUp value={variantCount} /></span> / {cards.length * VARIANTS.length} variants
               </span>
               <span className="inline-flex items-center gap-1">
                 <Hammer className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
-                <span className="font-mono text-foreground">{state.shards.toLocaleString()}</span> shards
+                <span className="font-mono text-foreground"><CountUp value={state.shards} /></span> shards
               </span>
               <button
                 type="button"
@@ -577,7 +578,7 @@ const CollectionTab = () => {
                 aria-label={`${state.coins.toLocaleString()} coins: open the Exchange`}
               >
                 <Coins className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-                <span className="font-mono text-foreground">{state.coins.toLocaleString()}</span> coins
+                <span className="font-mono text-foreground"><CountUp value={state.coins} /></span> coins
               </button>
               <button type="button" onClick={() => setManage((m) => !m)} aria-expanded={manage} aria-controls="col-manage" className="link-chip text-gold">
                 <Settings2 className="h-3.5 w-3.5" aria-hidden="true" /> Manage

@@ -24,6 +24,7 @@ import './seasonWall.css';
 import { reducedMotion } from '@/utils/motion';
 import { usePhone } from '@/hooks/usePhone';
 import { seasonLead } from '@/utils/seasonLive';
+import { CountText } from '@/components/brand/CountUp';
 
 type Row = SeasonView['table'][number];
 type Sort = 'division' | 'power' | 'record' | 'name';
@@ -69,7 +70,7 @@ const num = (n: number, f: (n: number) => string) => (Number.isFinite(n) ? f(n) 
 const pctText = (p: number) => num(p, (v) => v.toFixed(3).replace(/^0/, ''));
 const Nums = ({ row }: { row: Row }) => (
   <>
-    <span role="cell">{row.record}</span>
+    <span role="cell"><CountText text={row.record} /></span>
     <span role="cell">{pctText(row.pct)}</span>
     <span role="cell">{num(row.diff, signed)}</span>
     <span role="cell" className={cn(row.streak?.startsWith('W') && 'sw-w', row.streak?.startsWith('L') && 'sw-l')}>{row.streak || '–'}</span>
@@ -122,7 +123,7 @@ const Tile = ({ club, leader, big, at, seed, tag, champion, made, done, hasSprit
           </span>
         </span>
         <span className="cw-row">
-          <span className="cw-rec">{row.record}</span>
+          <span className="cw-rec"><CountText text={row.record} /></span>
           {leader && <span aria-hidden="true" className="cw-rank cw-rank--inline">DIV LEADER</span>}
           {seed ? <span className="sw-tag" title="Playoff seed">#{seed}</span> : null}
           {tag ? <span className={cn('sw-tag', tag === 'out' && 'sw-tag--out')} title="Clinched or eliminated by the games left">{tag === 'div' ? 'Div' : tag === 'in' ? 'In' : 'Out'}</span> : null}

@@ -143,3 +143,21 @@ const CountUp = ({ value, duration = 700, decimals = 0, className, prefix = '', 
 };
 
 export default CountUp;
+
+/**
+ * A figure written as text ("12-5-1", "63%", "$4.2M", "+31"): each number in it counts up, the rest stays as written
+ * (so a record, a percentage or a signed margin counts without a formatter of its own).
+ */
+export const CountText = ({ text, duration, className, now }: { text: string; duration?: number; className?: string; now?: boolean }) => {
+  const parts = text.split(/(\d[\d,]*(?:\.\d+)?)/);
+  if (parts.length < 2) return <span className={className}>{text}</span>;
+  return (
+    <span className={className}>
+      {parts.map((p, i) => {
+        if (i % 2 === 0) return p || null;
+        const dot = p.indexOf('.');
+        return <CountUp key={i} value={Number(p.replace(/,/g, ''))} decimals={dot < 0 ? 0 : p.length - dot - 1} duration={duration} now={now} />;
+      })}
+    </span>
+  );
+};

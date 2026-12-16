@@ -14,6 +14,7 @@ import type { GameDetail } from '@/utils/nflGames';
 import { roofLabel, roundLabel } from '../gameModel';
 import { stag, useReveal } from '@/components/motion/Reveal';
 import './concept.css';
+import CountUp from '@/components/brand/CountUp';
 
 /**
  * The game page's arcade pieces (owner-approved mockup "Game View Concepts": A versus final, B gameday ticket, C live
@@ -104,9 +105,9 @@ export const VersusStage = ({
       {score && (
         <div className="cx-vs__sc" role="img" aria-label={`${nick(away)} ${score.a}${score.unit ?? ''}, ${nick(home)} ${score.h}${score.unit ?? ''}`}>
           <div className="cx-vs__n">
-            <b className={cn(lit(0) && 'is-lit')}>{score.a}{score.unit && <small>{score.unit}</small>}</b>
+            <b className={cn(lit(0) && 'is-lit')}>{typeof score.a === 'number' ? <CountUp value={score.a} /> : score.a}{score.unit && <small>{score.unit}</small>}</b>
             <u>–</u>
-            <b className={cn(lit(1) && 'is-lit')}>{score.h}{score.unit && <small>{score.unit}</small>}</b>
+            <b className={cn(lit(1) && 'is-lit')}>{typeof score.h === 'number' ? <CountUp value={score.h} /> : score.h}{score.unit && <small>{score.unit}</small>}</b>
           </div>
           {sub && <span className="cx-vs__sub">{sub}</span>}
         </div>
