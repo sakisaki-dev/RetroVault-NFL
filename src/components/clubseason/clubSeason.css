@@ -787,3 +787,4 @@ button.pg-fx:focus-visible { outline: 2px solid var(--cs-lift); }
   .pg-inside .pg-sec--ln { order: -1; }
   .pg-table { gap: 6px; }
 }
+.cs-swap { min-width: 0; }

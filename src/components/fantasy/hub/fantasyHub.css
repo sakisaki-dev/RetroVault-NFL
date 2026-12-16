@@ -538,3 +538,6 @@
 .fh-opp-pill.is-link, .ss-vs.is-link { cursor: pointer; color: inherit; font-family: inherit; }
 .fh-opp-pill.is-link:hover, .ss-vs.is-link:hover { filter: brightness(1.25); }
 .fh-opp-pill.is-link:focus-visible, .ss-vs.is-link:focus-visible { outline: 2px solid hsl(var(--gold, 45 100% 60%)); outline-offset: 2px; }
+/* A page change slides in from the side of the tab it came from (useSlideDir), as the other pages' tab bars do */
+.fh-view[data-view-dir='1'] { animation: rv-view-from-r var(--dur-view, 220ms) var(--ease-out, ease-out) both; }
+.fh-view[data-view-dir='-1'] { animation: rv-view-from-l var(--dur-view, 220ms) var(--ease-out, ease-out) both; }

@@ -35,6 +35,7 @@ import { IS_NFL, seasonLabel } from '@/config/edition';
 import { displayName } from '@/utils/displayName';
 import { SEASON_PANES, SEASON_PANE_EVENT, clearSeasonJump, goSeasonSection, hashPane, peekSeasonJump, writeHashPane, writeHashYear, type SeasonPane } from '@/utils/seasonLink';
 import { reducedMotion } from '@/utils/motion';
+import { useSlideDir } from '@/hooks/useSlideDir';
 import { seasonLead } from '@/utils/seasonLive';
 
 /** The NFL Season page's views (UX audit 4.6 A): one short page each, Scores first */
@@ -165,6 +166,7 @@ const SeasonTab = () => {
   const nextUpOn = IS_NFL && !!odds && odds.status === 'live' && !!wanted && String(odds.season) === wanted.replace(/\D/g, '');
   // the view (#season?v=standings): a link into a section (the tab's section menu, Next up, a division chip) switches it
   const [pane, setPaneState] = useState<SeasonPane>(() => hashPane() ?? (peekSeasonJump() ? 'standings' : 'scores'));
+  const paneDir = useSlideDir(PANE_TABS.findIndex((t) => t.value === pane));
   const barRef = useRef<HTMLDivElement | null>(null);
   const swipeRef = useRef<HTMLDivElement | null>(null);
   const setPane = useCallback((p: SeasonPane) => {
@@ -248,7 +250,7 @@ const SeasonTab = () => {
             <PageTabBar barRef={barRef} className="sx-panebar">
               <PageTabs<SeasonPane> label="Season views" value={pane} onChange={pickPane} tabs={PANE_TABS} />
             </PageTabBar>
-            <div ref={swipeRef} key={pane} className="sx-pane space-y-4 rv-view-in">
+            <div ref={swipeRef} key={pane} data-view-dir={paneDir || undefined} className="sx-pane space-y-4 rv-view-in">
               {pane === 'scores' && (
                 <>
                   {thisWeekOn ? <ThisWeek odds={odds!} /> : <SeasonJumbo season={season} live={isLive || !season.superBowl} />}

@@ -25,7 +25,7 @@ import SpriteNameToast from '@/components/hovername/SpriteNameToast';
 import ScreensaverHost from '@/components/screensaver/ScreensaverHost';
 import { LeagueProvider } from '@/context/LeagueContext';
 import { onCompFinderRequest, onHeadToHeadRequest } from '@/components/stats/comps/compFinderLink';
-import { HubRouteContext, HubTargetContext, VIEW_ORDER, useHashRoute } from '@/components/stats/hub/hashRoute';
+import { HubRouteContext, HubTargetContext, VIEW_ORDER, lastNavKind, useHashRoute } from '@/components/stats/hub/hashRoute';
 import { cn } from '@/lib/utils';
 import { IS_NFL } from '@/config/edition';
 import { getNFLTeamById } from '@/utils/nflTeams';
@@ -88,12 +88,16 @@ const IndexContent = () => {
   const { route, target, navigate } = useHashRoute(IS_NFL ? 'season' : 'games', (tab) => TAB_CHUNKS[tab]?.loaded === true);
   const activeTab = route.tab;
   // Direction of the last tab change (+1: to a tab further right, -1: further left, 0: unknown, a plain fade)
-  const viewRef = useRef({ tab: activeTab, dir: 0 });
+  const inGame = activeTab === 'career' && route.sub === 'game';
+  const viewRef = useRef({ tab: activeTab, dir: 0, game: inGame });
   if (viewRef.current.tab !== activeTab) {
     const a = VIEW_ORDER.indexOf(viewRef.current.tab);
     const b = VIEW_ORDER.indexOf(activeTab);
-    viewRef.current = { tab: activeTab, dir: a < 0 || b < 0 ? 0 : Math.sign(b - a) };
-  }
+    let dir = a < 0 || b < 0 ? 0 : Math.sign(b - a);
+    // Back is the mirror of the push: leaving a game, or any page with no place on the bar, enters from the left
+    if (lastNavKind() === 'pop' && (viewRef.current.game || dir === 0)) dir = -1;
+    viewRef.current = { tab: activeTab, dir, game: inGame };
+  } else viewRef.current.game = inGame;
   // target is its own context (hashRoute HubTargetContext): a tap re-renders the nav highlights, never the old page
   const hub = useMemo(() => ({ route, navigate }), [route, navigate]);
   const goTab = useCallback((tab: string) => navigate({ tab }), [navigate]);
@@ -231,7 +235,7 @@ const IndexContent = () => {
   // The page itself only re-renders when the shown tab changes: the tap's urgent update (the bar's highlight, the
   // pill) stays a few small components, so the bar's own motion starts in the tap's frame
   const viewDir = viewRef.current.dir;
-  const isGame = activeTab === 'career' && route.sub === 'game';
+  const isGame = inGame;
   const view = useMemo(
     () => (
       <div key={activeTab} style={{ '--view-dir': viewDir } as CSSProperties} data-view-dir={viewDir || undefined} ref={OWN_REVEAL_TABS.has(activeTab) ? undefined : scrollIn} className={cn(OWN_REVEAL_TABS.has(activeTab) ? 'rv-view-in' : 'rv-view-in rv-view-fade', isGame && 'rv-view-game')}>

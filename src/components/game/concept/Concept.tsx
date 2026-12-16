@@ -12,6 +12,7 @@ import { openPlayerCard } from '@/utils/playerCardLink';
 import { displayName } from '@/utils/displayName';
 import type { GameDetail } from '@/utils/nflGames';
 import { roofLabel, roundLabel } from '../gameModel';
+import { stag, useReveal } from '@/components/motion/Reveal';
 import './concept.css';
 
 /**
@@ -144,22 +145,23 @@ const litOf = (x: number, o: number, low?: boolean): number => {
   return max === 0 ? 0 : Math.max(X > 0 ? 1 : 0, Math.round((SEGS * X) / max));
 };
 
-const Hp = ({ n, right }: { n: number; right?: boolean }) => (
-  <span className={cn('cx-hp', right && 'is-r')} aria-hidden>
+const Hp = ({ n, right, i = 0 }: { n: number; right?: boolean; i?: number }) => (
+  <span className={cn('cx-hp mo-grow', !right && 'mo-grow--r')} style={stag(i)} aria-hidden>
     {Array.from({ length: SEGS }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}
   </span>
 );
 
 export const MoveList = ({ away, home, rows, title = 'Move list', className }: { away: string; home: string; rows: MoveRow[]; title?: string; className?: string }) => {
+  const reveal = useReveal<HTMLDivElement>();
   if (!rows.length) return null;
   return (
-    <div className={cn('cx-ml', className)} style={{ ['--cx-a' as string]: fill(away), ['--cx-h' as string]: fill(home) } as CSSProperties}>
+    <div ref={reveal} className={cn('cx-ml', className)} style={{ ['--cx-a' as string]: fill(away), ['--cx-h' as string]: fill(home) } as CSSProperties}>
       <div className="cx-ml__t">
         <span className="cx-ml__club"><TeamLogo team={away} decorative className="cx-ml__logo" />{abbr(away)}</span>
         <span className="cx-k cx-ml__title">{title}</span>
         <span className="cx-ml__club is-r">{abbr(home)}<TeamLogo team={home} decorative className="cx-ml__logo" /></span>
       </div>
-      {rows.map((r) => {
+      {rows.map((r, ri) => {
         const aw = r.a === r.h ? false : r.lowerBetter ? r.a < r.h : r.a > r.h;
         const hw = r.a === r.h ? false : !aw;
         return (
@@ -167,9 +169,9 @@ export const MoveList = ({ away, home, rows, title = 'Move list', className }: {
             <span className={cn('cx-ml__v', aw && 'is-win')}>{r.sa ?? r.a}</span>
             <span className="cx-ml__lab">{r.label}</span>
             <span className={cn('cx-ml__v is-r', hw && 'is-win')}>{r.sh ?? r.h}</span>
-            <Hp n={litOf(r.a, r.h, r.lowerBetter)} />
+            <Hp n={litOf(r.a, r.h, r.lowerBetter)} i={ri} />
             <span className="cx-ml__gap" />
-            <Hp n={litOf(r.h, r.a, r.lowerBetter)} right />
+            <Hp n={litOf(r.h, r.a, r.lowerBetter)} right i={ri} />
           </div>
         );
       })}
@@ -283,6 +285,7 @@ export const SkyScene = ({ away, home, season, tag, a, h, night }: { away: strin
 
 const pickKey = (id: string) => `rv-game-pick:${id}`;
 export const WhoYouGot = ({ id, away, home, pA, line }: { id: string; away: string; home: string; pA?: number; line?: string }) => {
+  const reveal = useReveal<HTMLDivElement>();
   const [pick, setPick] = useState<string | null>(null);
   useEffect(() => {
     try {
@@ -316,12 +319,12 @@ export const WhoYouGot = ({ id, away, home, pA, line }: { id: string; away: stri
     );
   };
   return (
-    <div className="cx-pick" style={{ ['--cx-a' as string]: fill(away), ['--cx-h' as string]: fill(home) } as CSSProperties}>
+    <div ref={reveal} className="cx-pick" style={{ ['--cx-a' as string]: fill(away), ['--cx-h' as string]: fill(home) } as CSSProperties}>
       <div className="cx-pick__row">{btn(away)}{btn(home)}</div>
       {pA !== undefined && (
         <div className="cx-pick__bar" role="img" aria-label={`Win chance: ${abbr(away)} ${pct(away)}%, ${abbr(home)} ${pct(home)}%`}>
           <b style={{ color: 'var(--cx-a)' }}>{pct(away)}%</b>
-          <span className="cx-seg">{Array.from({ length: segs }, (_, i) => <i key={i} className={i < litA ? 'a' : 'h'} />)}</span>
+          <span className="cx-seg mo-grow" style={stag(1)}>{Array.from({ length: segs }, (_, i) => <i key={i} className={i < litA ? 'a' : 'h'} />)}</span>
           <b style={{ color: 'var(--cx-h)' }}>{pct(home)}%</b>
         </div>
       )}

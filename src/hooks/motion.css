@@ -8,7 +8,7 @@
  */
 @media (prefers-reduced-motion: no-preference) {
   [data-mo='wait'].mo-auto { opacity: 0; }
-  [data-mo='go'].mo-auto { animation: mo-rise var(--mo-dur) var(--ease-out) backwards; animation-delay: min(calc(var(--i, 0) * var(--mo-gap)), var(--mo-gap-max)); }
+  [data-mo='go'].mo-auto { animation: mo-auto-in var(--mo-dur) var(--ease-out) backwards; animation-delay: min(calc(var(--i, 0) * var(--mo-gap)), var(--mo-gap-max)); }
   [data-mo='wait'] :is(.mo-rise, .mo-fade, .mo-pop, .mo-run-l, .mo-run-r, .mo-step) {
     opacity: 0;
   }
@@ -36,6 +36,8 @@
   /* Literal values (--mo-rise 14px, --mo-run 34px): iOS runs a keyframe that reads var() on the main thread */
   @keyframes mo-grow-y { from { scale: 1 0; } to { scale: 1 1; } }
   @keyframes mo-rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+  /* an opening page's blocks wait at 35%, not at nothing, so a tab never shows an empty page between the cut and the cascade */
+  @keyframes mo-auto-in { from { opacity: 0.35; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
   @keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes mo-pop { from { opacity: 0; scale: 0.86; } to { opacity: 1; scale: 1; } }
   @keyframes mo-run-l { from { opacity: 0; translate: -34px 0; } to { opacity: 1; translate: 0 0; } }

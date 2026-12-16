@@ -108,3 +108,8 @@
   .gm-qb__name .ax-strip__txt { font-size: 1.05rem; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.05; }
   .gm-qb__id { padding-bottom: 0.2rem; }
 }
+
+/* Space held for a section that is still on its way (a lazy chunk), so what is above and below it never shoves
+   (owner: the hero popped in and pushed the list down). The sizes are the sections' usual first-screen heights. */
+.gm-hold--hero { min-height: 21rem; }
+.gm-hold--pre { min-height: 70vh; }

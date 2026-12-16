@@ -16,7 +16,8 @@ import '../stats/visual/statsArena.css';
 import { HEADLINE_IDS, LEADER_IDS, buildRecordBook, pickBoards } from '../stats/records';
 import StatsHub from '../stats/hub/StatsHub';
 import { ClockPage, GamePage, GraphsPage, HeadToHead, PlayerDeepDive, PlayersInsights, TeamRankingsTab, ViewLoading, prefetchStatsSub } from '../stats/hub/lazyViews';
-import { buildHash, useHubRoute, type StatsSub } from '../stats/hub/hashRoute';
+import { STATS_SUBS, buildHash, useHubRoute, type StatsSub } from '../stats/hub/hashRoute';
+import { useSlideDir } from '@/hooks/useSlideDir';
 import { reducedMotion } from '@/utils/motion';
 import { usePhone } from '@/hooks/usePhone';
 import { cn } from '@/lib/utils';
@@ -152,6 +153,7 @@ const CareerTab = () => {
     if (sub !== firstSub) setMoved(true);
   }, [sub, firstSub]);
   const enters = moved || sub !== firstSub;
+  const subDir = useSlideDir(STATS_SUBS.indexOf(sub));
   const phone = usePhone();
   const autoReveal = useAutoReveal<HTMLDivElement>();
   const tableOn = useTabRest();
@@ -186,7 +188,7 @@ const CareerTab = () => {
           Suspense below stays mounted, so the old sub-tab stays up until a lazy one has loaded. */}
       {/* Players: the opener, then the search + filters + table, then the position leaders (UX audit 5.4 A) */}
       {sub === 'players' && (
-        <div ref={autoReveal} className={cn(enters && 'rv-view-in', 'stats-arena container flex flex-col gap-8 py-6 sm:gap-10 sm:py-8')}>
+        <div ref={autoReveal} data-view-dir={subDir || undefined} className={cn(enters && 'rv-view-in', 'stats-arena container flex flex-col gap-8 py-6 sm:gap-10 sm:py-8')}>
           <StatsStadium data={careerData} book={book} headline={headline} onSelect={setSelectedPlayer} />
 
           <Reveal>
@@ -216,7 +218,7 @@ const CareerTab = () => {
 
       {/* Insights: the record strip, Analytics Lab, Landscape, Hidden Gems, League Shape, Record Book and Efficiency */}
       {sub === 'insights' && (
-        <div ref={autoReveal} className={cn(enters && 'rv-view-in', 'stats-arena container flex flex-col gap-10 py-6 sm:py-8')}>
+        <div ref={autoReveal} data-view-dir={subDir || undefined} className={cn(enters && 'rv-view-in', 'stats-arena container flex flex-col gap-10 py-6 sm:py-8')}>
           <h1 className="section-title text-3xl">Insights</h1>
           <nav aria-label="On this page" className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-sm max-sm:hidden">
             {JUMPS.map((j) => (
@@ -273,7 +275,7 @@ const CareerTab = () => {
       )}
 
       <Suspense fallback={<ViewLoading label={sub} />}>
-      <div key={sub} className={sub === 'players' || sub === 'insights' || !enters ? undefined : 'rv-view-in'}>
+      <div key={sub} ref={sub === 'game' ? undefined : autoReveal} data-view-dir={subDir || undefined} className={sub === 'players' || sub === 'insights' || !enters ? undefined : 'rv-view-in'}>
       {sub === 'teams' && <TeamRankingsTab />}
       {sub === 'game' && <GamePage gameId={route.q?.id} />}
 

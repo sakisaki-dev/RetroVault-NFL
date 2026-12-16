@@ -683,7 +683,7 @@
     --dur-2: 300ms;
     --dur-3: 360ms;
     --dur-4: 480ms;
-    --dur-view: 320ms;
+    --dur-view: 220ms;
     --dur-open: 420ms;
     --dur-close: 320ms;
     --dur-sheet-open: 420ms;
@@ -696,7 +696,7 @@
     --stagger: 45ms;
     --rise: var(--mo-rise);
     --rise-view: 18px;
-    --press-scale: 0.98;
+    --press-scale: 0.97;
   }
 }
 
@@ -747,21 +747,21 @@
 }
 @keyframes rv-rise-view {
   from {
-    opacity: 0;
+    opacity: 0.3;
     transform: translate3d(0, 14px, 0);
   }
 }
 /* A tab change from the bar: in from the right (moving to a tab further right) or from the left */
 @keyframes rv-view-from-r {
   from {
-    opacity: 0;
-    transform: translate3d(28px, 0, 0);
+    opacity: 0.3;
+    transform: translate3d(20px, 0, 0);
   }
 }
 @keyframes rv-view-from-l {
   from {
-    opacity: 0;
-    transform: translate3d(-28px, 0, 0);
+    opacity: 0.3;
+    transform: translate3d(-20px, 0, 0);
   }
 }
 @media (pointer: coarse), (max-width: 640px) {
@@ -806,7 +806,13 @@
 }
 /* a page whose blocks cascade in themselves (useAutoReveal) only fades, so nothing rises twice */
 .rv-view-in.rv-view-fade {
-  animation-name: rv-fade-in;
+  animation-name: rv-view-fade;
+}
+/* a view never starts blank: the old page is gone in one frame, so the new one begins at 30% rather than at nothing */
+@keyframes rv-view-fade {
+  from {
+    opacity: 0.3;
+  }
 }
 /* A tab change from the bottom bar slides in from the side of the tab it came from (Index.tsx sets --view-dir), never
    rising: the page reads as moving along the bar (owner, 2026-12-05: "items should be clear on where they're going") */
