@@ -9,6 +9,7 @@ import { openInCompFinder } from '@/components/stats/comps/compFinderLink';
 import { headlineStats } from './statLines';
 import { peekProps } from '@/components/peek/peekProps';
 import { displayName, surnameOf } from '@/utils/displayName';
+import { growProps } from '@/components/motion/Reveal';
 
 interface Props {
   player: Player;
@@ -67,7 +68,7 @@ const CompsPanel = ({ player, players, numberFor, onSelect, onNavigate }: Props)
                     <span className="font-display text-2xl font-bold tabular-nums text-chalk">{Math.round(similarity)}</span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-sm bg-[color:var(--tc-track)]" aria-hidden="true">
-                    <div className="h-full rounded-r-[4px] bg-[color:var(--tc-accent)]" style={{ width: `${similarity}%` }} />
+                    <div {...growProps(0)} className="h-full rounded-r-[4px] bg-[color:var(--tc-accent)]" style={{ width: `${similarity}%` }} />
                   </div>
                   <table className="mt-1 w-full text-[11px]">
                     <thead>

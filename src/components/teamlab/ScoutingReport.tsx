@@ -11,6 +11,7 @@ import { labLedger } from './labOffice';
 import { PixelStars } from './labArt';
 import { peekProps } from '@/components/peek/peekProps';
 import { displayName } from '@/utils/displayName';
+import { growProps } from '@/components/motion/Reveal';
 
 /**
  * The broadcast half of the scouting report: the lineup through the game's own rules, from the live save. Team
@@ -151,7 +152,7 @@ const ScoutingReport = ({ ctx, lineup, office }: { ctx: LabContext; lineup: Line
                   </span>
                 </span>
                 <span role="cell" className="lab-years" aria-label={`Final season Y${row.finalSeason}`}>
-                  <i style={{ width: `${Math.min(100, pct(row.finalSeason))}%` }} data-last={row.finalSeason === L.season ? '1' : '0'} />
+                  <i {...growProps(0)} style={{ width: `${Math.min(100, pct(row.finalSeason))}%` }} data-last={row.finalSeason === L.season ? '1' : '0'} />
                   <b>Y{row.finalSeason}</b>
                 </span>
               </div>

@@ -661,7 +661,7 @@
 .fo-seg--afc { background: hsl(0 70% 62%); }
 .fo-seg--nfc { background: hsl(214 75% 66%); }
 @media (prefers-reduced-motion: no-preference) {
-  .fo-minibar > span { animation: fo-grow 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .fo-minibar > span:not([data-grow]) { animation: fo-grow 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
 }
 @keyframes fo-grow {
   from { transform: scaleX(0); }

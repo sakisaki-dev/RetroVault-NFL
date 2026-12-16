@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import type { Player, Position } from '@/types/player';
 import TeamLogo from '@/components/brand/TeamLogo';
 import GameSprite from '@/components/GameSprite';
-import { Reveal, stag } from '@/components/motion/Reveal';
+import { Reveal, stag, growProps } from '@/components/motion/Reveal';
 import { cn } from '@/lib/utils';
 import { displayName } from '@/utils/displayName';
 import { useGameLog } from '@/utils/gameLogs';
@@ -193,7 +193,7 @@ const SeasonCard = ({ player, career, row, rank, thin, games, open, onToggle, to
                     <div key={r.id} className="ss-trait" title={`${r.name}: ${fmtRate(r, p.rates[r.id])}`}>
                       <span>{r.name}</span>
                       <span className="ss-bar" aria-hidden="true">
-                        <i style={{ width: `${Math.max(3, pc)}%` }} />
+                        <i {...growProps(0)} style={{ width: `${Math.max(3, pc)}%` }} />
                       </span>
                       <b>{ordinal(pc)}</b>
                     </div>

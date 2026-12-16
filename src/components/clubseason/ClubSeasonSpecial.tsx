@@ -1,4 +1,4 @@
-import { Reveal } from '@/components/motion/Reveal';
+import { Reveal, growProps } from '@/components/motion/Reveal';
 import { StarSprite } from '@/components/season/NflSeasonExtras';
 import ClubStrip from '@/components/brand/ClubStrip';
 import { InfoTip } from '@/components/ui/InfoTip';
@@ -49,7 +49,7 @@ const ClubSeasonSpecial = ({ st, club, year, onPick }: { st: ClubSpecial | null;
             {st.b.map(([m, a], i) => (
               <li key={BANDS[i]}>
                 <span>{BANDS[i]} yds</span>
-                <i aria-hidden="true"><u style={{ width: a ? `${(100 * m) / a}%` : 0 }} /></i>
+                <i aria-hidden="true"><u {...growProps(i)} style={{ width: a ? `${(100 * m) / a}%` : 0 }} /></i>
                 <b className="num">{a ? `${m}/${a}` : '–'}</b>
               </li>
             ))}

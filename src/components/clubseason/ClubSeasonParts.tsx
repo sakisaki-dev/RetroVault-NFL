@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { cn } from '@/lib/utils';
 import TeamLogo from '@/components/brand/TeamLogo';
-import { Reveal, stag } from '@/components/motion/Reveal';
+import { Reveal, stag, growProps } from '@/components/motion/Reveal';
 import { PixelIcon } from '@/components/arcade';
 import { StarSprite } from '@/components/season/NflSeasonExtras';
 import { peekKeyProps } from '@/components/peek/peekProps';
 import { findNFLTeam } from '@/utils/nflTeams';
 import type { CapFile, RosterRow, Ticket } from '@/utils/clubSeason';
 import { surname } from './ClubSeasonHero';
+import CountUp from '@/components/brand/CountUp';
 
 const nf = (n: number) => n.toLocaleString('en-US');
 const ROUND_SHORT: Record<string, string> = { WC: 'WC', DIV: 'DIV', CON: 'CONF', SB: 'SB' };
@@ -180,10 +181,10 @@ export const CapBreakdown = ({ cap, club, clubName, year }: { cap: CapFile | nul
     <div className="cs-cap">
       <div className="cs-cap__stats num">
         <div><span>League cap</span><b>{cap.cap ? `$${cap.cap.toFixed(1)}M` : 'n/a'}</b><small>{cap.cap ? 'derived from each deal’s cap share' : 'too few deals to derive'}</small></div>
-        <div><span>Contracts on file</span><b>{c.n}</b><small>players with a deal in force</small></div>
+        <div><span>Contracts on file</span><b><CountUp value={c.n} /></b><small>players with a deal in force</small></div>
         <div><span>Average per year</span><b>{money(total)}</b><small>{cap.cap ? `${((total / 1e6 / cap.cap) * 100).toFixed(0)}% of the cap` : 'sum of those deals'}</small></div>
       </div>
-      <div className="cs-bar" role="img" aria-label={`Contract value by position group: ${groups.map(([g, v]) => `${GROUP_NAME[g] ?? g} ${((v / total) * 100).toFixed(0)}%`).join(', ')}`}>
+      <div {...growProps(0)} className="cs-bar" role="img" aria-label={`Contract value by position group: ${groups.map(([g, v]) => `${GROUP_NAME[g] ?? g} ${((v / total) * 100).toFixed(0)}%`).join(', ')}`}>
         {groups.map(([g, v], i) => (
           <span key={g} style={{ width: `${(v / total) * 100}%`, background: colour(i) }} title={`${GROUP_NAME[g] ?? g}: ${money(v)}`}>
             {v / total > 0.07 && <i>{GROUP_NAME[g] ?? g}</i>}

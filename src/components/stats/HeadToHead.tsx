@@ -34,6 +34,7 @@ import { useHubRoute } from './hub/hashRoute';
 import { barFill } from '@/utils/barFill';
 import { latestSeasonYear, useLeagueContent } from '@/utils/leagueContent';
 import { loadStars } from '../season/NflSeasonExtras';
+import { growProps } from '@/components/motion/Reveal';
 
 const PICKS_KEY = 'retroVault:h2h:picks';
 const readPicks = (): [string, string] | null => {
@@ -284,7 +285,7 @@ const LegacyBars = ({ p1, p2, m }: { p1: Player; p2: Player; m: Matchup }) => {
           <div key={keyOf(p)} className="grid grid-cols-[minmax(0,6rem)_1fr] items-center gap-2 sm:grid-cols-[minmax(0,10rem)_1fr]" aria-hidden="true">
             <span className="truncate text-xs font-semibold sm:text-sm">{displayName(p.name)}</span>
             <span className="flex items-center gap-2">
-              <span className="flex h-3.5 gap-[2px] motion-safe:transition-[width] motion-safe:duration-500" style={{ width: `${(mix.total / max) * 100}%` }}>
+              <span {...growProps(i)} className="flex h-3.5 gap-[2px] motion-safe:transition-[width] motion-safe:duration-500" style={{ width: `${(mix.total / max) * 100}%` }}>
                 {LEGACY_PARTS.filter((part) => mix[part.key] > 0).map((part, j, shown) => (
                   <span
                     key={part.key}

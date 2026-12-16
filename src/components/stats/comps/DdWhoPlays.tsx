@@ -18,6 +18,7 @@ import { MIN_RADAR_AXES, type PositionModel } from './compModel';
 import { SmallSampleChip } from './ddParts';
 import { isApproxTotals } from './DdRealComps';
 import { displayName, surnameOf } from '@/utils/displayName';
+import { growProps } from '@/components/motion/Reveal';
 
 type Overlay = 'comp' | 'avg' | 'none';
 const AVG_COLOR = 'hsl(226 20% 72%)';
@@ -114,7 +115,7 @@ const DdWhoPlays = ({ player, model, mode, onMode, comps, topSets, overlay, onOv
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-1 w-14 overflow-hidden rounded-sm sm:w-20" style={{ background: VIZ.track }} aria-hidden="true">
-                <span className="block h-full rounded-r-[3px]" style={{ width: `${c.similarity}%`, background: on ? GOLD : VIZ.bar }} />
+                <span {...growProps(0)} className="block h-full rounded-r-[3px]" style={{ width: `${c.similarity}%`, background: on ? GOLD : VIZ.bar }} />
               </span>
               <span className="font-mono text-[11px] tabular-nums text-chalk">{Math.round(c.similarity)}%</span>
             </span>

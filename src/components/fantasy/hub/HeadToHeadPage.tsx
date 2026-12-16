@@ -2,7 +2,7 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LedDigits } from '@/components/arcade';
-import { Reveal, stag } from '@/components/motion/Reveal';
+import { Reveal, stag, growProps } from '@/components/motion/Reveal';
 import { useFieldArt } from '@/components/teamlab/fieldArt';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { cn } from '@/lib/utils';
@@ -108,7 +108,7 @@ const HeadToHeadPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void
           <div className="fh-vs__chance">
             <span>Win chance</span>
             <b>{winA}<small>%</small></b>
-            <span className="fh-vs__meter" aria-hidden="true"><i style={{ width: `${winA}%` }} /></span>
+            <span className="fh-vs__meter" aria-hidden="true"><i {...growProps(0)} style={{ width: `${winA}%` }} /></span>
           </div>
           <div className={cn('fh-vs__team', b > a && 'is-lead')}><span className="fh-vs__nm">{displayName(opp.name)}</span><LedDigits value={f1(b)} dot={3} /></div>
         </div>

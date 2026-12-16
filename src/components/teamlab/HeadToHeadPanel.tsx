@@ -10,6 +10,7 @@ import { Card, GradeChip, PlayerChip } from './parts';
 import { NumberPlate, SituationIcon, WhyButton } from './CallSheet';
 import { displayName } from '@/utils/displayName';
 import { barFill } from '@/utils/barFill';
+import { growProps } from '@/components/motion/Reveal';
 
 interface HeadToHeadPanelProps {
   ctx: LabContext;
@@ -39,6 +40,7 @@ const MatchupRow = ({ m }: { m: Matchup }) => {
         <span className="font-pixel text-[8px] uppercase text-muted-foreground">Them</span>
         <span className="h-2 overflow-hidden rounded-sm bg-black/50">
           <span
+            {...growProps(1)}
             className="block h-full rounded-sm bg-[repeating-linear-gradient(135deg,hsl(var(--muted-foreground))_0_4px,hsl(var(--line))_4px_7px)] motion-safe:transition-[width] motion-safe:duration-500"
             style={{ width: `${Math.max(2, m.theirScore)}%` }}
           />

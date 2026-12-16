@@ -9,6 +9,7 @@ import type { CoachInfo } from '@/utils/leagueContent';
 import { FinishTag } from './SeasonLog';
 import { FINISH_ICONS } from './finishIcons';
 import { staggerStyle, teamColor, yearSpan } from './shared';
+import { growProps } from '@/components/motion/Reveal';
 
 const abbrOf = (team: string) => findNFLTeam(team)?.abbreviation ?? team;
 const pct1 = (n: number) => `${Math.round(n * 100)}%`;
@@ -275,11 +276,11 @@ const RebuildSpeed = ({ a }: { a: CoachAnalytics }) => {
         {a.avgToFirstTitle != null && ` · avg ${a.avgToFirstTitle.toFixed(1)} seasons to a first title (${a.stintsWithTitle} stops with one)`}
       </p>
       <ul className="mt-3 space-y-1.5" aria-label="Stints by season of first title">
-        {a.rebuild.map((b) => (
+        {a.rebuild.map((b, bi) => (
           <li key={b.bucket} className="grid grid-cols-[4.25rem_minmax(0,1fr)_1.5rem] items-center gap-2 text-xs">
             <span className="text-muted-foreground">{b.bucket}</span>
             <span className="fo-minibar fo-minibar--tall" aria-hidden="true">
-              <span className={cn(b.bucket === 'Never' && 'is-never')} style={{ width: `${(b.count / max) * 100}%` }} />
+              <span {...growProps(bi)} className={cn(b.bucket === 'Never' && 'is-never')} style={{ width: `${(b.count / max) * 100}%` }} />
             </span>
             <b className="text-right font-mono tabular-nums">{b.count}</b>
           </li>
@@ -344,7 +345,7 @@ const PlayoffEdge = ({ a }: { a: CoachAnalytics }) => {
               <span className="block font-mono text-[10px]">{r.rec}</span>
             </span>
             <span className="fo-minibar fo-minibar--tall" aria-hidden="true">
-              <span className={i ? 'is-gold' : undefined} style={{ width: `${r.pct * 100}%` }} />
+              <span {...growProps(i)} className={i ? 'is-gold' : undefined} style={{ width: `${r.pct * 100}%` }} />
             </span>
             <b className="text-right font-mono">{fmtPct(r.pct)}</b>
           </li>

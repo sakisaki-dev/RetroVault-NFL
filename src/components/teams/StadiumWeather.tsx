@@ -2,6 +2,7 @@ import { CloudRain, Snowflake, Warehouse } from 'lucide-react';
 import { useSaveState } from '@/components/clock/saveData';
 import { pctText, stadiumWeather, type StadiumFigures } from '@/utils/stadiumWeather';
 import './stadiumWeather.css';
+import { growProps } from '@/components/motion/Reveal';
 
 /**
  * A club's stadium weather odds on its franchise sheet: the game's own rule (src/utils/stadiumWeather.ts) over the
@@ -39,14 +40,14 @@ const StadiumWeather = ({ teamName, accent }: { teamName: string; accent?: strin
                 <span className="swx-row" aria-hidden="true">
                   <CloudRain className="swx-ic swx-ic--rain" />
                   <span className="swx-bar">
-                    <i className="swx-fill swx-fill--rain" style={{ width: `${Math.round(p.rain * 100)}%` }} />
+                    <i {...growProps(0)} className="swx-fill swx-fill--rain" style={{ width: `${Math.round(p.rain * 100)}%` }} />
                   </span>
                   <b className="num">{pctText(p.rain)}</b>
                 </span>
                 <span className="swx-row" aria-hidden="true">
                   <Snowflake className="swx-ic swx-ic--snow" />
                   <span className="swx-bar">
-                    <i className="swx-fill swx-fill--snow" style={{ width: `${Math.round(p.snow * 100)}%` }} />
+                    <i {...growProps(1)} className="swx-fill swx-fill--snow" style={{ width: `${Math.round(p.snow * 100)}%` }} />
                   </span>
                   <b className="num">{pctText(p.snow)}</b>
                 </span>

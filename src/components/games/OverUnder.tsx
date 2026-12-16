@@ -30,6 +30,7 @@ import { ClubLogo, playerClub, splitName, useReducedMotion } from './stageKit';
 import HowToStrip from './HowToStrip';
 import './overUnder.css';
 import { displayName } from '@/utils/displayName';
+import { growProps } from '@/components/motion/Reveal';
 
 const BANK_KEY = 'ou:bank';
 const BEST_KEY = 'ou:best';
@@ -278,7 +279,7 @@ const OverUnder = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Ma
             </span>
             {nextAt != null && (
               <span className="ou2-level-bar" aria-label={`${nextAt - liveStreak} more right picks for ${LEVEL_NAMES[(level + 1) as OULevel]} lines`}>
-                <i style={{ width: `${Math.min(100, (liveStreak / nextAt) * 100)}%` }} />
+                <i {...growProps(0)} style={{ width: `${Math.min(100, (liveStreak / nextAt) * 100)}%` }} />
               </span>
             )}
           </span>

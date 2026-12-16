@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { cn } from '@/lib/utils';
 import { tierClass, tierOf } from './hofUtils';
 import './hof.css';
+import { growProps } from '@/components/motion/Reveal';
 
 /** The 0-100 Hall of Fame Score as a small gold medal. */
 export const ScoreMedal = ({ score, size = 'md', className }: { score: number; size?: 'sm' | 'md' | 'lg'; className?: string }) => {
@@ -183,6 +184,7 @@ export const ScoreGauge = ({ score, bar, label, className }: { score: number; ba
       aria-valuetext={`${score} of 100; the bar is ${bar}`}
     >
       <span
+        {...growProps(0)}
         className="absolute inset-y-0 left-0 rounded-full"
         style={{
           width: `${Math.max(2, Math.min(100, score))}%`,

@@ -11,6 +11,7 @@ import { FAIR_PCT, LEAN_PCT, suggestPartner, type TradeModel, type TradeResult }
 import { ClubMark, fxTone } from '@/components/fantasy/ClubMark';
 import { Fig, pts, signed, TEAM_LABELS, teamVars } from './TradeParts';
 import type { Player } from '@/types/player';
+import { growProps } from '@/components/motion/Reveal';
 
 const verdictText = (r: TradeResult, n: number) => {
   if (r.verdict === 'Empty') return 'Add players to each side';
@@ -28,7 +29,7 @@ export const NetBars = ({ r }: { r: TradeResult }) => {
         <li key={i} style={teamVars(i)} className={cn(r.winner === i && 'is-win')}>
           <span className="tr-nets__n">{TEAM_LABELS[i]}</span>
           <span className="tr-nets__bar" aria-hidden="true">
-            <i className={cn(t.net >= 0 ? 'is-pos' : 'is-neg')} style={{ width: `${(Math.abs(t.net) / max) * 50}%` }} />
+            <i {...growProps(i)} className={cn(t.net >= 0 ? 'is-pos' : 'is-neg')} style={{ width: `${(Math.abs(t.net) / max) * 50}%` }} />
           </span>
           <b className={cn('tr-nets__v', t.net < -0.05 && 'is-neg')}>{signed(t.net)}</b>
         </li>

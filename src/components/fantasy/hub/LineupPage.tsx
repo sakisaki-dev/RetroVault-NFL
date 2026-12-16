@@ -6,7 +6,7 @@ import TeamLogo from '@/components/brand/TeamLogo';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Reveal, stag, ViewCount } from '@/components/motion/Reveal';
+import { Reveal, stag, ViewCount, growProps } from '@/components/motion/Reveal';
 import { useFieldArt } from '@/components/teamlab/fieldArt';
 import NflSaved from '@/components/teamlab/nfl/NflSaved';
 import { useMedia } from '@/components/teamlab/useMedia';
@@ -147,7 +147,7 @@ const LineupPage = ({ hub, prefs, setPrefs, turf }: { hub: FantasyHub; prefs: Pr
           </ul>
           {capMode && (
             <div className="fh-cap" aria-label={`Payroll ${cost} of ${cap}`}>
-              <span className="fh-cap__bar"><i className={cn(cost > cap && 'over')} style={{ width: `${Math.min(100, (cost / cap) * 100)}%` }} /></span>
+              <span className="fh-cap__bar"><i {...growProps(0)} className={cn(cost > cap && 'over')} style={{ width: `${Math.min(100, (cost / cap) * 100)}%` }} /></span>
               <span className={cn('fh-cap__t', cost > cap && 'is-over')}><ViewCount value={cost} prefix="$" /> of ${cap} · {cost > cap ? `$${cost - cap} over` : `$${cap - cost} room`}</span>
             </div>
           )}
@@ -216,7 +216,7 @@ const BoardRow = ({ c, i, max, week, fh, prefs, inLineup, inj }: { c: Cand; i: n
       <span className="fh-brow__n"><b>{fh.unavailable(c.key, week) ?? f1(fh.fctx ? projectWeek(fh.fctx, c.key, week) : 0)}</b><i>Wk {week} proj pts</i></span>
       <span className="fh-brow__n fh-brow__n--sm"><b>{f1(c.value)}</b><i>Next 4</i></span>
       <span className="fh-brow__n fh-brow__n--sm"><b>${c.salary}</b><i>{c.salary ? (c.value / c.salary).toFixed(2) : '—'} /$</i></span>
-      <span className="fh-brow__bar" aria-hidden="true"><i style={{ width: `${(c.value / max) * 100}%` }} /></span>
+      <span className="fh-brow__bar" aria-hidden="true"><i {...growProps(0)} style={{ width: `${(c.value / max) * 100}%` }} /></span>
       <span className="fh-brow__act">
         {prefs.fmode === 'draft' ? (
           <button type="button" className="fh-btn fh-btn--sm" disabled={!fh.myTurn || !fh.draft || !canDraft(fh.draft, fh.draft.me, c.key)} onClick={() => fh.draftPick(c.key)}>Draft</button>

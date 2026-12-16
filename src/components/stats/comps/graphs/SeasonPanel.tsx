@@ -9,6 +9,7 @@ import { BOX, fmtRate, groupOf, seasonRates } from './statDefs';
 import { EVENT_LABEL, GlyphIcon, clubInk, shortNum, yLabel } from './graphKit';
 import { IS_NFL, seasonLabel } from '@/config/edition';
 import { CAREER_LABEL } from '@/config/ovr';
+import { growProps } from '@/components/motion/Reveal';
 
 const STATUS_NOTE: Record<string, string> = {
   first: IS_NFL ? 'First season in the data: no earlier season to measure it against' : 'First recorded season: no snapshot before it, so no season line',
@@ -22,7 +23,7 @@ const PctBar = ({ pct }: { pct: number | undefined }) => {
   return (
     <span className="flex items-center gap-1.5">
       <span className="relative h-1.5 w-14 overflow-hidden rounded-sm bg-panel-2" aria-hidden="true">
-        <span className="absolute inset-y-0 left-0" style={{ width: `${pct == null ? 0 : Math.max(3, pct)}%`, background: pct == null ? 'transparent' : `hsl(213 80% ${42 + (pct / 100) * 26}%)` }} />
+        <span {...growProps(0)} className="absolute inset-y-0 left-0" style={{ width: `${pct == null ? 0 : Math.max(3, pct)}%`, background: pct == null ? 'transparent' : `hsl(213 80% ${42 + (pct / 100) * 26}%)` }} />
       </span>
       <span className="w-8 text-right font-mono text-[10px] tabular-nums text-muted-foreground">{pct == null ? '—' : ordinal(pct)}</span>
     </span>

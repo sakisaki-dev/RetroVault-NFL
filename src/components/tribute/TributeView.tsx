@@ -15,6 +15,7 @@ import { tributeEntryOf, useLeagueContent, useTribute, type StoryStat, type Trib
 import './tribute.css';
 import { displayName, surnameOf } from '@/utils/displayName';
 import { CAREER_LABEL } from '@/config/ovr';
+import { growProps } from '@/components/motion/Reveal';
 
 /**
  * A Player Tribute (the fifth AI-authored lane: data/y80/tributes.json, written only by tribute.set; every figure
@@ -209,7 +210,7 @@ const MarketCard = ({ c, journey, names }: { c: TributeChapter; journey: Tribute
                 <li key={r.season} className={cn('trib-chart__row', r.season === passed && 'is-passed')} style={{ ...clubVars(clubIn(r.season)), '--i': i } as CSSProperties}>
                   <span className="trib-chart__season">{r.season}</span>
                   <span className="trib-chart__track" aria-hidden="true">
-                    <span className="trib-chart__bar" style={{ width: `${Math.max(1.5, ((v ?? 0) / max) * 100)}%` }} />
+                    <span {...growProps(i)} className="trib-chart__bar" style={{ width: `${Math.max(1.5, ((v ?? 0) / max) * 100)}%` }} />
                     {o != null && <span className="trib-chart__tick" style={{ left: `${(o / max) * 100}%` }} />}
                   </span>
                   <span className="trib-chart__value">

@@ -16,6 +16,7 @@ import { Legend } from './chartParts';
 import { useStagger } from '@/utils/motion';
 import { displayName } from '@/utils/displayName';
 import { barFill } from '@/utils/barFill';
+import { growProps } from '@/components/motion/Reveal';
 
 // ---------- Hall of Fame tiers by position ----------
 
@@ -62,7 +63,7 @@ const TierBar = ({ row, max }: { row: TierRow; max: number }) => {
       <span className="font-display text-sm font-bold" title={POSITION_NAMES[row.pos]}>
         {row.pos}
       </span>
-      <span className="flex h-6 gap-[2px]" style={{ width: `${(row.total / max) * 100}%` }} aria-hidden="true">
+      <span {...growProps(0)} className="flex h-6 gap-[2px]" style={{ width: `${(row.total / max) * 100}%` }} aria-hidden="true">
         {BANDS.map(({ key, label }) => {
           const n = row.counts[key];
           if (!n) return null;

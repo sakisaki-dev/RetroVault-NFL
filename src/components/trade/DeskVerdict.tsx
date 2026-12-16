@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { BarChart3, ChevronDown } from 'lucide-react';
-import { ViewCount } from '@/components/motion/Reveal';
+import { ViewCount, growProps } from '@/components/motion/Reveal';
 import { clubPlate } from '@/components/arcade/clubInk';
 import { cn } from '@/lib/utils';
 import { f1 } from '@/utils/fantasy';
@@ -136,8 +136,8 @@ export const DeskVerdict = ({
       <p className="dk-jb__read">{readOf(r, n)}</p>
       {n > 2 && !empty && <NetBars r={r} />}
       <div className="dk-meter" role="img" aria-label={`Gap ${gap.toFixed(1)} percent: Fair under ${FAIR_PCT}, Leans to ${LEAN_PCT}, Lopsided above`}>
-        <span className="dk-meter__z dk-meter__z--fair" style={{ width: `${(FAIR_PCT / METER_MAX) * 100}%` }} />
-        <span className="dk-meter__z dk-meter__z--lean" style={{ width: `${((LEAN_PCT - FAIR_PCT) / METER_MAX) * 100}%` }} />
+        <span {...growProps(0)} className="dk-meter__z dk-meter__z--fair" style={{ width: `${(FAIR_PCT / METER_MAX) * 100}%` }} />
+        <span {...growProps(1)} className="dk-meter__z dk-meter__z--lean" style={{ width: `${((LEAN_PCT - FAIR_PCT) / METER_MAX) * 100}%` }} />
         <span className="dk-meter__z dk-meter__z--lop" />
         {!empty && <i className="dk-meter__mark" style={{ left: `${Math.min(100, (gap / METER_MAX) * 100)}%` }} />}
       </div>
