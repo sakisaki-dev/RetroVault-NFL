@@ -55,3 +55,36 @@
 .sw-minis .sw-mini__plate { border-radius: 4px; }
 /* Season › Table on wider screens: two divisions a row so each banner row has room for its numbers plate */
 @media (min-width: 1280px) { .cw-boards.cw-boards--table { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; } }
+/* the banner rows wear the club wall tiles' look: a bigger watermark, a drop shadow, and from 768 px the logo chip,
+   the points and power line and a taller row (owner: "the bars seem plain can we combine the old design with the new
+   layout and the information") */
+.sw-mini { box-shadow: inset 0 -3px 0 var(--s), 0 4px 12px rgb(0 0 0 / .22); }
+.sw-mini__wm { right: 22%; top: -52px; opacity: .22; }
+.sw-mini__logo, .sw-mini__more { display: none; }
+.sw-mini__logo { position: relative; flex: none; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .45)); }
+@media (min-width: 768px) {
+  .sw-mini { height: 66px; gap: 10px; padding-right: 8px; }
+  .sw-mini__logo { display: block; }
+  .sw-mini__more { display: inline; }
+  .sw-mini__id b { font-size: 21px; }
+  .sw-mini__id small { font-size: 11px; }
+  .sw-mini__fig { width: 52px; height: 62px; }
+  .sw-mini__plate { padding: 8px 4px; font-size: 13px; grid-template-columns: 54px 50px 48px 40px; }
+  .sw-minis__h { grid-template-columns: minmax(0, 1fr) 54px 50px 48px 40px; padding-right: 16px; }
+}
+/* desktop rows: the club's three best players as busts beside the numbers, the phone's single bust at the left goes */
+.sw-mini__crew { display: none; }
+@media (min-width: 768px) {
+  .sw-mini__fig { display: none; }
+  .sw-mini { padding-left: 12px; }
+  .sw-mini__crew { position: relative; display: flex; align-self: flex-end; align-items: flex-end; height: 64px; overflow: hidden; margin-left: auto; }
+  .sw-mini__bust { width: 50px; display: grid; place-items: end center; margin-inline: -3px; }
+  .sw-mini__bust .game-sprite { margin-bottom: -14px; }
+  .sw-mini__bust:not(:first-child) { filter: brightness(.9); }
+  .cw-tile.cw-tile--plate.cw-tile--lead { min-height: 204px; }
+}
+@media (min-width: 768px) {
+  /* the leader's three players larger, standing clear above the numbers plate */
+  .cw-tile.cw-tile--plate .cw-sprites--lead { --k: 1.6; bottom: 46px; right: 32px; width: auto; }
+  .cw-tile.cw-tile--plate .cw-sprites--lead .cw-fig { margin-right: -18px; }
+}

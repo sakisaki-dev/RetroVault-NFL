@@ -164,31 +164,46 @@ const ChaseRows = ({ clubs, year, seeds, tags, hasSprites }: { clubs: Club[]; ye
       const seed = seeds.get(row.abbr);
       const tag = tags.get(row.abbr);
       const star = top[0];
+      const power = Number.isFinite(row.power) ? row.power : null;
+      const secondary = t.secondaryColor !== t.primaryColor ? t.secondaryColor : '226 33% 18%';
+      // the club wall tiles' look (owner: "the bars seem plain can we combine the old design with the new layout and the
+      // information"): the primary fading into the secondary, a big logo watermark, the logo chip and the points and power line
       return (
         <button
           key={row.abbr}
           type="button"
           role="row"
           className="sw-mini mo-rise"
-          style={{ ...stag(i + 1, 40), background: `linear-gradient(100deg, hsl(${t.primaryColor}) 0 58%, hsl(${t.primaryColor} / .55) 100%), #0b1124`, color: getReadableTextOn(t.primaryColor), ['--s' as string]: `hsl(${t.secondaryColor})` }}
+          style={{ ...stag(i + 1, 40), background: `linear-gradient(155deg, hsl(${t.primaryColor}) 0%, hsl(${t.primaryColor}) 55%, hsl(${secondary}) 150%)`, color: getReadableTextOn(t.primaryColor), ['--s' as string]: `hsl(${secondary})` }}
           onClick={() => openClubSeason(row.team, Number(year))}
           onPointerEnter={prefetchClubSeason}
           aria-label={`${t.fullName}, ${row.record}. Open club page`}
         >
           <span className="sw-mini__wm" aria-hidden="true">
-            <TeamLogo team={t} size={110} decorative />
+            <TeamLogo team={t} size={170} decorative />
           </span>
           <span className="sw-mini__fig" aria-hidden="true">
             {hasSprites && star ? <StarSprite name={star.name} pos={star.position} team={t.name} size="s" kind="bust" /> : <TeamLogo team={t} size={28} decorative />}
           </span>
+          <TeamLogo team={t} size={26} decorative className="sw-mini__logo" />
           <span className="sw-mini__id" role="cell">
             <b>{t.name}</b>
             <small>
               #{i + 2} in division
+              <span className="sw-mini__more"> · {num(row.diff, signed)} pts{power ? ` · power #${power}` : ''}</span>
               {seed ? <span className="sw-tag">#{seed}</span> : null}
               {tag ? <span className={cn('sw-tag', tag === 'out' && 'sw-tag--out')}>{tag === 'div' ? 'Div' : tag === 'in' ? 'In' : 'Out'}</span> : null}
             </small>
           </span>
+          {hasSprites && top.length > 0 && (
+            <span className="sw-mini__crew" aria-hidden="true">
+              {top.slice(0, 3).map((p) => (
+                <span key={p.name + p.position} className="sw-mini__bust">
+                  <StarSprite name={p.name} pos={p.position} team={t.name} size="m" kind="bust" />
+                </span>
+              ))}
+            </span>
+          )}
           <span className="sw-mini__plate">
             <Nums row={row} />
           </span>
