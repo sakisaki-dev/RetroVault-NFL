@@ -8,7 +8,7 @@ import { IS_NFL } from '@/config/edition';
  * and the back button works:
  *
  *   #games                       top-level tab (games, stats, season, hof, collection, timeline, office)
- *   #stats/teams                 Stats sub-tab (players, insights, teams, graphs, h2h, deepdive)
+ *   #stats/teams                 Stats sub-tab (home, players, teams, graphs, h2h, deepdive)
  *   #stats/players/leaders       ...plus a section id to scroll to inside the sub-tab
  *   #stats/deepdive?p=QB:Name    Player Deep Dive with a player preselected
  *   #stats/game?id=<game id>     One game in depth (NFL edition: box score, rosters, advanced stats)
@@ -23,7 +23,7 @@ import { IS_NFL } from '@/config/edition';
  * Unknown hashes are ignored (the current page stays), so plain in-page anchors keep working.
  */
 
-export const STATS_SUBS = ['players', 'insights', 'teams', 'graphs', 'h2h', 'deepdive', 'clock', 'game'] as const;
+export const STATS_SUBS = ['home', 'players', 'teams', 'graphs', 'h2h', 'deepdive', 'clock', 'game'] as const;
 export type StatsSub = (typeof STATS_SUBS)[number];
 
 /** Internal tab ids (as used by Header / Index) → hash names. */
@@ -34,17 +34,29 @@ const KNOWN_TABS = new Set(['games', 'career', 'season', 'lab', 'collection', ..
 /** Is this a top-level tab the router knows in this edition? (the nav hides entries whose route isn't there yet) */
 export const isKnownTab = (tab: string): boolean => KNOWN_TABS.has(tab);
 
-/** Legacy section anchors from the old one-page Stats layout → where they live now. */
-/** Sections that live on the Insights sub-tab (the Players page keeps only leaders and the tables) */
-const INSIGHT_SECTIONS = new Set(['record-book', 'efficiency', 'analytics', 'landscape', 'hidden-gems', 'league-shape']);
+/**
+ * The retired Insights sub-tab (stats front page redesign): each of its sections now lives on Home or Graphs, so every
+ * #stats/insights[/<section>] link and old anchor lands there. `section` is an element id on the target page.
+ */
+const INSIGHT_HOME: Record<string, { sub: StatsSub; section?: string }> = {
+  'record-book': { sub: 'home', section: 'record-book' },
+  analytics: { sub: 'home', section: 'analytics' },
+  'hidden-gems': { sub: 'home', section: 'hidden-gems' },
+  landscape: { sub: 'graphs', section: 'landscape' },
+  'league-shape': { sub: 'graphs', section: 'league-shape' },
+  efficiency: { sub: 'graphs', section: 'efficiency' },
+};
+/** Where a #stats/insights[/<section>] link lands now */
+const insightsRoute = (section?: string): { sub: StatsSub; section?: string } => (section && INSIGHT_HOME[section]) || { sub: 'home' };
 
+/** Legacy section anchors from the old one-page Stats layout → where they live now. */
 const LEGACY_SECTIONS: Record<string, { sub: StatsSub; section?: string }> = {
-  'record-book': { sub: 'insights', section: 'record-book' },
-  efficiency: { sub: 'insights', section: 'efficiency' },
+  'record-book': INSIGHT_HOME['record-book'],
+  efficiency: INSIGHT_HOME.efficiency,
   leaders: { sub: 'players', section: 'leaders' },
   tables: { sub: 'players', section: 'tables' },
-  analytics: { sub: 'insights', section: 'analytics' },
-  advanced: { sub: 'insights', section: 'analytics' },
+  analytics: INSIGHT_HOME.analytics,
+  advanced: INSIGHT_HOME.analytics,
   'head-to-head': { sub: 'h2h' },
   'comp-finder': { sub: 'deepdive' },
 };
@@ -89,11 +101,12 @@ export const parseHash = (hash: string): Route | null => {
   if (!KNOWN_TABS.has(tab)) return null;
   if (tab === 'career') {
     const alias: Record<string, StatsSub> = { compare: 'h2h', comps: 'deepdive', 'deep-dive': 'deepdive', graph: 'graphs', 'graph-builder': 'graphs' };
-    // The Analytics Lab lives on the Insights sub-tab
-    if (segs[1] === 'advanced') return { tab, sub: 'insights', section: 'analytics', p };
-    let sub = isSub(segs[1]) ? segs[1] : alias[segs[1]];
-    // old #stats/players/<analytics section> links land on Insights
-    if (sub === 'players' && segs[2] && INSIGHT_SECTIONS.has(segs[2])) sub = 'insights';
+    // The Analytics Lab lives on Home
+    if (segs[1] === 'advanced') return { tab, ...INSIGHT_HOME.analytics, p };
+    // the retired Insights sub-tab, and old #stats/players/<analytics section> links, land on Home or Graphs
+    if (segs[1] === 'insights') return { tab, ...insightsRoute(segs[2]), p };
+    if (segs[1] === 'players' && segs[2] && INSIGHT_HOME[segs[2]]) return { tab, ...INSIGHT_HOME[segs[2]], p };
+    const sub = isSub(segs[1]) ? segs[1] : alias[segs[1]];
     const q: Record<string, string> = {};
     params.forEach((v, k) => {
       if (k !== 'p' && k !== 'card') q[k] = v;
@@ -209,14 +222,14 @@ type ViewTransitionDoc = Document & {
 export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => boolean) => {
   const readyRef = useRef(ready);
   readyRef.current = ready;
-  const lastSub = useRef<StatsSub>('players');
+  const lastSub = useRef<StatsSub>('home');
   const read = useCallback((): Route => {
     const r = typeof window === 'undefined' ? null : parseHash(window.location.hash);
     return r ?? { tab: defaultTab };
   }, [defaultTab]);
   const [route, setRoute] = useState<Route>(() => {
     const r = read();
-    return r.tab === 'career' && !r.sub ? { ...r, sub: 'players' } : r;
+    return r.tab === 'career' && !r.sub ? { ...r, sub: 'home' } : r;
   });
   const [target, setTarget] = useState<Route>(route);
   if (route.sub && route.sub !== 'game') lastSub.current = route.sub;
@@ -263,6 +276,25 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     if (!firstEntry) firstEntry = current.current;
     // A Home Screen launch opens the bare start_url (no hash): give that first entry its real route, so Back to it
     // returns to the landing page instead of leaving you where you are (UX audit 1.1)
+    // An old #stats/insights… link shows its new address (Home or Graphs) in the bar
+    const shown = window.location.hash;
+    const landed = /^#\/?stats\/insights|^#\/?stats\/advanced/i.test(shown) ? parseHash(shown) : null;
+    if (landed) {
+      try {
+        window.history.replaceState(window.history.state, '', buildHash(landed));
+      } catch {
+        /* not allowed: the route is right, only the bar's text is the old link */
+      }
+    }
+    // A bare #stats means "the last page used" while the app runs; as the first entry it is Home, so Back to it lands there
+    const first0 = parseHash(window.location.hash);
+    if (first0?.tab === 'career' && !first0.sub) {
+      try {
+        window.history.replaceState(window.history.state, '', buildHash({ ...first0, sub: targetRef.current.sub ?? 'home' }));
+      } catch {
+        /* not allowed: Back to it follows the last page used */
+      }
+    }
     if (!window.location.hash.replace(/^#\/?/, '')) {
       try {
         window.history.replaceState(window.history.state, '', buildHash(targetRef.current));
@@ -285,6 +317,14 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
       const bare = !window.location.hash.replace(/^#\/?/, '');
       const r = bare ? { tab: defaultTab } : parseHash(window.location.hash);
       if (!r) return; // plain anchor: stay where we are (the browser jumps to it)
+      // an old #stats/insights… link followed inside the app shows its new address too
+      if (/^#\/?stats\/(insights|advanced)/i.test(window.location.hash)) {
+        try {
+          window.history.replaceState(window.history.state, '', buildHash(r));
+        } catch {
+          /* not allowed: the route is right, only the bar's text is the old link */
+        }
+      }
       const next = r.tab === 'career' && !r.sub ? { ...r, sub: lastSub.current } : r;
       if (sameRoute(next, targetRef.current)) return;
       if (entered) {

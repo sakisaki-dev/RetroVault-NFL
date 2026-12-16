@@ -84,7 +84,7 @@ const StatsStadium = ({ data, book, headline, onSelect }: { data: LeagueData; bo
 
       {/* The jumbotron: the page title and the league's counts */}
       <div className="ss__tron">
-        <p className="ss__kick mo-fade">League Hub · Players{season ? ` · ${seasonLabel(season)}` : ''}</p>
+        <p className="ss__kick mo-fade">League Hub · Stats{season ? ` · ${seasonLabel(season)}` : ''}</p>
         <h1 id="stats-title" className="ss__title mo-rise" style={stag(1)}>
           Stats <span>&amp;</span> Records
         </h1>

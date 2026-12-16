@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { gameOrigin, hashGameId } from '@/utils/nflGames';
-import { Building2, ChartScatter, Hourglass, Lightbulb, Radar, Swords, Users } from 'lucide-react';
+import { Building2, ChartScatter, Hourglass, House, Radar, Swords, Users } from 'lucide-react';
 import type { Player } from '@/types/player';
 import { PageTabs } from '@/components/nav/PageTabs';
 import PlayerSearchSelect from '../../PlayerSearchSelect';
@@ -13,10 +13,10 @@ import { IS_NFL } from '@/config/edition';
 import '@/styles/interact.css';
 
 const ALL_SUB_TABS: { id: StatsSub; label: string; short: string; Icon: typeof Users; blurb: string }[] = [
-  { id: 'players', label: 'Players', short: 'Players', Icon: Users, blurb: 'Search, the full stat tables and position leaders' },
-  { id: 'insights', label: 'Insights', short: 'Insights', Icon: Lightbulb, blurb: 'Record book, advanced analytics, landscape, hidden gems and efficiency' },
+  { id: 'home', label: 'Home', short: 'Home', Icon: House, blurb: 'The league\'s best: records, the lab and doors into the rest' },
+  { id: 'players', label: 'Players', short: 'Players', Icon: Users, blurb: 'Pick a position: podium, top 10 and the full table' },
   { id: 'teams', label: 'Teams', short: 'Teams', Icon: Building2, blurb: 'Every franchise and its roster' },
-  { id: 'graphs', label: 'Graphs', short: 'Graphs', Icon: ChartScatter, blurb: 'Graph Builder: any stat against any stat' },
+  { id: 'graphs', label: 'Graphs', short: 'Graphs', Icon: ChartScatter, blurb: 'Graph Builder, the lab\'s charts, landscape and efficiency' },
   { id: 'h2h', label: 'Head-to-Head', short: 'H2H', Icon: Swords, blurb: 'Any two players, every stat' },
   { id: 'deepdive', label: 'Deep Dive', short: 'Dive', Icon: Radar, blurb: 'One player, every angle: style, comps and more' },
   { id: 'clock', label: 'The Clock', short: 'Clock', Icon: Hourglass, blurb: 'Farewell Tour, prospects and age curves from the live save' },
@@ -41,7 +41,7 @@ const px = (v: string) => {
 };
 
 /**
- * Stats hub shell: a sticky sub-nav (Players / Teams / Graphs / Head-to-Head / Deep Dive) with a global player
+ * Stats hub shell: a sticky sub-nav (Home / Players / Teams / Graphs / Head-to-Head / Deep Dive) with a global player
  * search, pinned right under the site header. Content below sees `--site-header-h` as header + sub-nav, so
  * sticky bars inside a sub-tab (e.g. the Head-to-Head scoreboard) sit under both.
  */

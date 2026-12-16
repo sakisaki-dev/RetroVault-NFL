@@ -1,14 +1,11 @@
 import { useMemo, useState } from 'react';
 import { labTakeaway } from '../takeaways';
 import SectionIntro from '../SectionIntro';
-import { FlaskConical, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import type { LeagueData, Player, Position } from '@/types/player';
-import { METRIC_BY_ID, POSITIONS, buildContext, evaluateMetric, leaguePlayers, type AdvContext, type AdvMetric } from '@/config/advanced';
+import { METRIC_BY_ID, POSITIONS, buildContext, leaguePlayers, type AdvMetric } from '@/config/advanced';
 import { POSITION_NAMES } from '@/utils/playerMeta';
-import TeamLogo from '../../brand/TeamLogo';
 import Chips from './Chips';
-import FitName from '../FitName';
-import MetricLabel from './MetricLabel';
 import MetricLeaderboard from './MetricLeaderboard';
 import PlusHeatTable from './PlusHeatTable';
 import ValueAcrossBoard from './ValueAcrossBoard';
@@ -20,71 +17,11 @@ import { DEFAULT_CONFIG, useSavedPresets, type GraphConfig } from '../graph/grap
 import { lastGraph, openInGraphs } from '../graph/graphPrefs';
 import { useHubRoute } from '../hub/hashRoute';
 import LegacyMix from './LegacyMix';
-import { Reveal, ViewCount, stag } from '@/components/motion/Reveal';
-import { GRID_ITEM, gridVars } from '../grid';
-import { peekProps } from '@/components/peek/peekProps';
-import { ClubWatermark, StageFigure } from '../visual/ClubStage';
-import { clubStyle } from '../visual/clubTone';
-import { displayName } from '@/utils/displayName';
 
 type Select = (p: Player) => void;
 
-interface Insight {
-  metric: AdvMetric;
-  caption: string;
-  player: Player;
-  value: number;
-}
-
-/** Leader tiles need a real sample (owner: a 444.4 award rate from a few games is an artefact) */
-const TILE_MIN: Record<string, (p: Player) => boolean> = {
-  passerRating: (p) => ((p as { attempts?: number }).attempts ?? 0) >= 1500,
-  impactPerGame: (p) => p.games >= 48,
-  vorPer16: (p) => p.games >= 60,
-  awardRate: (p) => p.games >= 60,
-};
-
-/** League-wide best for a metric across every position it applies to. */
-const bestAcross = (players: Player[], ctx: AdvContext, id: string, caption: string): Insight | null => {
-  const metric = METRIC_BY_ID.get(id);
-  if (!metric) return null;
-  const best = metric.positions
-    .flatMap((pos) => evaluateMetric(players, metric, pos, ctx).rows)
-    .filter((r) => (TILE_MIN[id] ? TILE_MIN[id](r.player) : true))
-    .sort((a, b) => (metric.lowerIsBetter ? a.value - b.value : b.value - a.value))[0];
-  return best ? { metric, caption, player: best.player, value: best.value } : null;
-};
-
-const InsightTile = ({ insight, index, onSelect }: { insight: Insight; index: number; onSelect: Select }) => (
-  <li
-    className={`${GRID_ITEM} glass-card cs-card cs-flat cs-card--fig ix-card mo-rise flex flex-col gap-1 p-3`}
-    style={{ ...clubStyle(insight.player), ...stag(index, 70) }}
-    onClick={(e) => {
-      if (!(e.target as HTMLElement).closest('button, a')) onSelect(insight.player);
-    }}
-  >
-    <ClubWatermark player={insight.player} />
-    <StageFigure player={insight.player} action="celebrate" />
-    <MetricLabel metric={insight.metric} className="font-display text-xs font-bold uppercase tracking-wider cs-flat__sub" />
-    <span className="cs-flat__big font-display text-3xl font-extrabold leading-none sm:text-4xl">
-      <ViewCount value={insight.value} decimals={insight.metric.decimals} suffix={insight.metric.suffix ?? ''} />
-    </span>
-    <button
-      type="button"
-      {...peekProps(insight.player)}
-      onClick={() => onSelect(insight.player)}
-      className="flex min-w-0 items-center gap-1.5 rounded text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white max-sm:items-start"
-    >
-      {insight.player.team && <TeamLogo team={insight.player.team} size={18} decorative backed />}
-      <span className="truncate max-sm:whitespace-normal max-sm:leading-tight max-sm:[overflow-wrap:anywhere]"><FitName name={displayName(insight.player.name)} /></span>
-      <span className="shrink-0 font-pixel text-[9px] cs-flat__sub">{insight.player.position}</span>
-    </button>
-    <span className="mt-auto pt-1 text-[11px] cs-flat__sub">{insight.caption}</span>
-  </li>
-);
-
-/** The Stats hub centerpiece: advanced, position-aware career analytics. */
-const AnalyticsLab = ({ data, onSelect }: { data: LeagueData; onSelect: Select }) => {
+/** The lab's long charts (Value per game, the position leaderboard and index grid, Peak vs longevity, Legacy mix): Stats › Graphs. */
+const LabCharts = ({ data, onSelect }: { data: LeagueData; onSelect: Select }) => {
   const players = useMemo(() => leaguePlayers(data), [data]);
   const ctx = useMemo(() => buildContext(players), [players]);
   const positions = POSITIONS.filter((pos) => players.some((p) => p.position === pos));
@@ -93,55 +30,31 @@ const AnalyticsLab = ({ data, onSelect }: { data: LeagueData; onSelect: Select }
   const deps = useGraphDeps(players);
   const { presets, remove } = useSavedPresets();
 
-  // Graph Builder: full page on Stats → Graphs (the same builder; it remembers the last chart).
+  // Graph Builder: the same page, a section above
   const { navigate } = useHubRoute();
   const openBuilder = (c: GraphConfig) => openInGraphs(navigate, c);
 
-  const insights = useMemo(
-    () =>
-      [
-        bestAcross(players, ctx, 'vorPer16', 'Most value over replacement per season, any position'),
-        bestAcross(players, ctx, 'passerRating', 'Best career passer rating'),
-        bestAcross(players, ctx, 'impactPerGame', 'Most sacks + INT + FF per game'),
-        bestAcross(players, ctx, 'awardRate', 'Most hardware per 100 games'),
-      ].filter((x): x is Insight => !!x),
+  const takeaway = useMemo(
+    () => labTakeaway(players, ctx, ['vorPer16', 'passerRating', 'impactPerGame', 'awardRate'].map((id) => METRIC_BY_ID.get(id)).filter((m): m is AdvMetric => !!m)),
     [players, ctx],
   );
-
-  const takeaway = useMemo(() => labTakeaway(players, ctx, insights.map((i) => i.metric)), [players, ctx, insights]);
 
   if (players.length === 0) return null;
 
   return (
-    <section id="analytics" aria-labelledby="analytics-title" className="scroll-mt-20 space-y-4">
+    <section id="analytics-charts" aria-labelledby="analytics-charts-title" className="scroll-mt-20 space-y-4">
       <div className="space-y-1">
-        <h2 id="analytics-title" className="section-title text-2xl">
-          <FlaskConical className="h-5 w-5 text-gold" aria-hidden="true" />
-          Analytics Lab
+        <h2 id="analytics-charts-title" className="section-title text-2xl">
+          <SlidersHorizontal className="h-5 w-5 text-gold" aria-hidden="true" />
+          Lab Charts
         </h2>
-        <SectionIntro id="analytics" takeaway={takeaway}>
+        <SectionIntro id="analytics-charts" takeaway={takeaway}>
           Career-total rates and indexes. Tap an underlined metric for its formula.
         </SectionIntro>
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <button
-            type="button"
-            onClick={() => openBuilder(lastGraph() ?? DEFAULT_CONFIG)}
-            className="inline-flex min-h-[36px] items-center gap-2 rounded-md bg-gold px-3 py-1.5 font-display text-sm font-bold uppercase tracking-wide text-night shadow-[0_0_0_1px_hsl(var(--gold))] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-night"
-          >
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            Graph Builder
-          </button>
           <LegendsToggle />
         </div>
       </div>
-
-      {insights.length > 0 && (
-        <Reveal as="ul" className="flex flex-wrap gap-3" style={gridVars(insights.length, { base: 2, sm: 2, lg: 4 })} aria-label="League bests">
-          {insights.map((i, n) => (
-            <InsightTile key={i.metric.id} insight={i} index={n} onSelect={onSelect} />
-          ))}
-        </Reveal>
-      )}
 
       <ValueAcrossBoard players={players} onSelect={onSelect} />
 
@@ -178,4 +91,4 @@ const AnalyticsLab = ({ data, onSelect }: { data: LeagueData; onSelect: Select }
   );
 };
 
-export default AnalyticsLab;
+export default LabCharts;

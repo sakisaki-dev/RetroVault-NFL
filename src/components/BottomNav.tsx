@@ -22,7 +22,7 @@ import {
   MoreHorizontal,
   Package,
   Radar,
-  Lightbulb,
+  House,
   Radio,
   Shield,
   Sparkles,
@@ -146,8 +146,8 @@ const SECTIONS: Record<string, { title: string; items: Section[] }> = {
   career: {
     title: 'Stats',
     items: [
+      { id: 'home', label: 'Home', Icon: House, sub: 'home' },
       { id: 'players', label: 'Players', Icon: Users, sub: 'players' },
-      { id: 'insights', label: 'Insights', Icon: Lightbulb, sub: 'insights' },
       { id: 'teams', label: 'Teams', Icon: Building2, sub: 'teams' },
       { id: 'graphs', label: 'Graphs', Icon: ChartScatter, sub: 'graphs' },
       { id: 'h2h', label: 'Head-to-Head', Icon: Swords, sub: 'h2h' },
@@ -394,10 +394,10 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
   }, []);
 
   // Re-tapping the active tab (UX audit 2.6, the iOS convention): the first tap scrolls to the top; a second tap within
-  // 2 s, or a tap while already at the top, goes back to the section's root (Stats › Players, the Arcade's cabinet list)
+  // 2 s, or a tap while already at the top, goes back to the section's root (Stats › Home, the Arcade's cabinet list)
   const lastTap = useRef({ tab: '', t: 0 });
   const toRoot = (tab: string) => {
-    if (onRoute) onRoute(tab === 'career' ? { tab: 'career', sub: 'players' } : { tab });
+    if (onRoute) onRoute(tab === 'career' ? { tab: 'career', sub: 'home' } : { tab });
     window.dispatchEvent(new CustomEvent(TAB_ROOT_EVENT, { detail: tab }));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };

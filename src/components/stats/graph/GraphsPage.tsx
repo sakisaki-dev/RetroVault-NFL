@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ChartScatter } from 'lucide-react';
 import type { LeagueData, Player } from '@/types/player';
 import { leaguePlayers } from '@/config/advanced';
@@ -9,10 +9,24 @@ import { DEFAULT_CONFIG, configToParams, paramsToConfig, useSavedPresets, type G
 import { clearHandoff, lastGraph, paramsKey, peekHandoff, useRecentGraphs } from './graphPrefs';
 import { useGraphDeps } from './useGraphDeps';
 import LeagueAgeCurves from '../../clock/AgeCurves';
+import JumpChips from '../hub/JumpChips';
+
+// the long charts: their own chunk, loaded behind the builder
+const GraphsMore = lazy(() => import('./GraphsMore'));
+
+/** The page's sections in order (the chips follow it): the builder, then the charts that used to be the Insights tab */
+const JUMPS = [
+  { id: 'graph-builder', label: 'Builder' },
+  { id: 'age-curves', label: 'Age curves' },
+  { id: 'analytics-charts', label: 'Lab charts' },
+  { id: 'landscape', label: 'Landscape' },
+  { id: 'league-shape', label: 'Shape' },
+  { id: 'efficiency', label: 'Efficiency' },
+];
 
 /**
  * Stats → Graphs (#stats/graphs?gx=…&gy=…): the Graph Builder full page. The URL always mirrors the chart, so
- * the address bar is the share link; the Lab's "Graph Builder" button and "Open in Graph Builder" land here.
+ * the address bar is the share link (below it, the lab's long charts, landscape, shape and efficiency); the Lab's "Graph Builder" button and "Open in Graph Builder" land here.
  */
 const GraphsPage = ({ data, onSelect }: { data: LeagueData; onSelect: (p: Player) => void }) => {
   const players = useMemo(() => leaguePlayers(data), [data]);
@@ -62,7 +76,14 @@ const GraphsPage = ({ data, onSelect }: { data: LeagueData; onSelect: (p: Player
 
   return (
     <div className="container space-y-4 py-4 sm:py-8">
-      <header>
+      <JumpChips
+        sub="graphs"
+        jumps={JUMPS}
+        current={route.section}
+        onJump={(id) => navigate({ tab: 'career', sub: 'graphs', section: id, q: configToParams(configRef.current) }, { replace: true })}
+        className="-mx-4 -mt-4 sm:-mx-0 sm:-mt-8 sm:px-0"
+      />
+      <header id="graph-builder" className="scroll-mt-20">
         <p className="font-pixel text-[10px] uppercase text-gold">League Hub · Graphs</p>
         <h1 className="flex items-center gap-2 font-display text-3xl font-extrabold italic uppercase leading-none sm:text-5xl">
           <ChartScatter className="h-7 w-7 text-gold sm:h-8 sm:w-8" aria-hidden="true" />
@@ -87,6 +108,9 @@ const GraphsPage = ({ data, onSelect }: { data: LeagueData; onSelect: (p: Player
       />
       {/* Age curves from the live save (src/components/clock/AgeCurves.tsx), #stats/graphs/age-curves */}
       <LeagueAgeCurves players={players} onSelect={onSelect} />
+      <Suspense fallback={null}>
+        <GraphsMore data={data} onSelect={onSelect} />
+      </Suspense>
     </div>
   );
 };
