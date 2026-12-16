@@ -1,5 +1,5 @@
 import { IS_NFL } from '@/config/edition';
-import { Suspense, lazy, memo, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNewSlot, useSlot, type Slot } from '@/utils/slot';
 import { toast } from 'sonner';
 import { Coins, Hammer, Info, LayoutGrid, Settings2 } from 'lucide-react';
@@ -281,8 +281,11 @@ const CollectionOverlays = ({ detailSlot, playerSlot, owned, state, shardsPerPac
   const player = useSlot(playerSlot);
   const closePlayer = useCallback(() => playerSlot.set(null), [playerSlot]);
   // the player card mounts the first time one is opened (it rates every career on mount), then stays for its exit
-  const [playerUsed, setPlayerUsed] = useState(false);
-  if (player && !playerUsed) setPlayerUsed(true);
+  // (a ref, not state set during render: a render-phase update here makes React skip refreshing useSlot's snapshot, so
+  // the slot's next change, closing the card, never re-rendered it)
+  const usedRef = useRef(false);
+  if (player) usedRef.current = true;
+  const playerUsed = usedRef.current;
   // browseFocus follows CardDetail when it steps to another card on top of the browser; a fresh browse starts unfocused
   const [browseFocus, setBrowseFocus] = useState<string | null>(null);
   const [wasBrowsing, setWasBrowsing] = useState(browsing);

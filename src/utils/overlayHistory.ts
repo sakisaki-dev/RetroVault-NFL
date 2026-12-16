@@ -12,7 +12,11 @@
  *   `overlayOnTop()`), so a card that hands off to the Deep Dive leaves page, Deep Dive: Back goes to the page.
  * - The release is deferred a tick: closing one overlay and opening the next in the same commit (React StrictMode's
  *   double mount, next / previous in a sheet) reuses the entry instead of popping and pushing.
- * - A push that arrives while our own Back is still in flight waits for it, so the two never race.
+ * - A push that arrives while our own Back is still in flight waits for it, so the two never race. So does any other
+ *   history write made in the same tap (a route change, the club page's hash): `afterBack` runs it once Back has landed,
+ *   and `isOwnPop` lets the page's popstate listeners ignore the pop our own Back caused (it must not close or undo
+ *   what the same tap just opened).
+ * - `always` keeps an entry on desktop too (the quick look: Back closes it instead of leaving the page).
  */
 import { MOBILE_MOTION } from './motion';
 
@@ -24,6 +28,8 @@ let seq = 0;
 let swallow = 0;
 let swallowTimer = 0;
 const waiting: (() => void)[] = [];
+const afterQueue: (() => void)[] = [];
+const ownPops = new WeakSet<Event>();
 let installed = false;
 
 const ovOf = (s: unknown): number => {
@@ -42,12 +48,28 @@ export const overlayHistoryOn = (): boolean => {
   }
 };
 
+/** Our own Back has landed (or timed out): let the writes that waited for it go, pushes first */
+const flush = () => {
+  waiting.splice(0).forEach((f) => f());
+  afterQueue.splice(0).forEach((f) => f());
+};
+
+/** Is this popstate the one our own Back (closing an overlay) caused? Page listeners skip it. */
+export const isOwnPop = (e: Event): boolean => ownPops.has(e);
+/** Is an overlay's own Back still on its way? */
+export const backInFlight = (): boolean => swallow > 0;
+/** Run a history write now, or once our own Back in flight has landed (never racing it) */
+export const afterBack = (fn: () => void) => {
+  if (swallow > 0) afterQueue.push(fn);
+  else fn();
+};
+
 const onPop = (e: PopStateEvent) => {
   if (swallow > 0) {
     swallow -= 1;
     if (!swallow) window.clearTimeout(swallowTimer);
-    const run = waiting.splice(0);
-    run.forEach((f) => f());
+    ownPops.add(e);
+    if (!swallow) flush();
     return;
   }
   const cur = ovOf(e.state);
@@ -71,8 +93,9 @@ const install = () => {
     window.history.replaceState(rest, '');
   }
   seq = Math.max(seq, ovOf(st));
-  window.addEventListener('popstate', onPop);
 };
+// Registered at load, so it runs before the page's own popstate listeners
+if (typeof window !== 'undefined') window.addEventListener('popstate', onPop);
 
 /** Is the history entry on screen one of ours (an open overlay above the page)? */
 export const overlayOnTop = (): boolean => typeof window !== 'undefined' && ovOf(window.history.state) > 0;
@@ -84,7 +107,7 @@ const popOwn = () => {
   // Safety: a Back that never fires popstate (no entry, a page unload) must not swallow the next real one
   swallowTimer = window.setTimeout(() => {
     swallow = 0;
-    waiting.splice(0).forEach((f) => f());
+    flush();
   }, 600);
   window.history.back();
 };
@@ -93,8 +116,8 @@ const popOwn = () => {
  * Register an open overlay. Returns its release: call it when the overlay closes (any way). Does nothing on desktop.
  * `close` is called when Back (a swipe or the system button) pops the overlay's entry.
  */
-export const pushOverlay = (close: () => void): (() => void) => {
-  if (typeof window === 'undefined' || !overlayHistoryOn()) return () => undefined;
+export const pushOverlay = (close: () => void, o: { always?: boolean } = {}): (() => void) => {
+  if (typeof window === 'undefined' || !(o.always || overlayHistoryOn())) return () => undefined;
   install();
   const entry: Entry = { id: 0, close };
   let released = false;
