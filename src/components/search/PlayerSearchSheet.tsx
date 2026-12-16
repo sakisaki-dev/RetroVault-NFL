@@ -135,6 +135,12 @@ export interface PlayerSearchSheetProps {
   defence?: { onPick: (t: NFLTeam) => void; extra?: (t: NFLTeam) => ReactNode };
   /** Changing it clears the query (a mode switch) */
   mode?: string;
+  /**
+   * Warm-up: rendered once while closed and invisible (the host does it after the page has been quiet), with none of the
+   * open's side effects (no lock, animation, focus or Back entry), so the first real tap finds the code compiled, the
+   * fonts laid out and the suggestions' rows built. Never together with `open`.
+   */
+  warm?: boolean;
 }
 
 const teamVars = (team?: string): CSSProperties => {
@@ -532,8 +538,10 @@ const PlayerSearchSheet = (props: PlayerSearchSheetProps) => {
   // Mounted while open and through its exit
   const [shown, setShown] = useState(props.open);
   if (props.open && !shown) setShown(true);
-  if (!shown) return null;
-  return <Sheet {...props} onGone={() => setShown(false)} />;
+  const warm = !!props.warm && !props.open && !shown;
+  if (!shown && !warm) return null;
+  // Keyed: the warm copy is dropped and the real one mounted fresh (all its mount effects run) the moment it opens
+  return <Sheet key={warm ? 'warm' : 'live'} {...props} warm={warm} onGone={() => setShown(false)} />;
 };
 
 const Sheet = ({
@@ -558,6 +566,7 @@ const Sheet = ({
   subheader,
   defence,
   mode,
+  warm,
   onGone,
 }: PlayerSearchSheetProps & { onGone: () => void }) => {
   const [query, setQuery] = useState('');
@@ -569,7 +578,7 @@ const Sheet = ({
   // (owner's recording, 2026-12-05). The screen's own height never changes.
   useLayoutEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    if (!root || warm) return;
     const H = Math.round(Math.max(window.screen?.height ?? 0, window.innerHeight));
     const W = window.innerWidth;
     root.style.setProperty('--ss-travel', `${H + 40}px`);
@@ -596,7 +605,7 @@ const Sheet = ({
   }, []);
   useEffect(() => {
     setQuery('');
-    inputRef.current?.focus({ preventScroll: true });
+    if (!warm) inputRef.current?.focus({ preventScroll: true });
   }, [mode]);
   // Pause, then glide: the list holds still while you type and moves once you pause (SETTLE_MS); leaving or returning
   // to the suggestions (the first letter, a cleared field) goes at once. Enter still takes the live query's first result
@@ -659,7 +668,7 @@ const Sheet = ({
   }, [open]);
 
   useEffect(() => {
-    if (ready) return;
+    if (ready || warm) return;
     const panel = panelRef.current;
     const done = () => setReady(true);
     const t = window.setTimeout(done, 620);
@@ -722,6 +731,7 @@ const Sheet = ({
     }
   }).current;
   useEffect(() => {
+    if (warm) return;
     sheetLocks += 1;
     lockHeld.current = true;
     document.documentElement.style.overflow = 'hidden';
@@ -760,7 +770,7 @@ const Sheet = ({
 
   // Closing: slide away (or, after a swipe, just go: the swipe already moved it out)
   useEffect(() => {
-    if (open) return;
+    if (open || warm) return;
     inputRef.current?.blur();
     const panel = panelRef.current;
     if (!panel || panel.dataset.swiped !== undefined || reducedMotion()) {
@@ -824,7 +834,14 @@ const Sheet = ({
   }, [query, deferredQuery, pos]);
 
   return (
-    <div ref={rootRef} className="ss-root" data-state={open ? 'open' : 'closed'} data-dock={dock ? '' : undefined}>
+    <div
+      ref={rootRef}
+      className="ss-root"
+      data-state={open ? 'open' : 'closed'}
+      data-dock={dock ? '' : undefined}
+      // The warm copy: laid out (fonts, rows) but never painted, never tappable, hidden from assistive tech
+      {...(warm ? { 'aria-hidden': true, style: { visibility: 'hidden', pointerEvents: 'none' } as CSSProperties } : null)}
+    >
       <div ref={backdropRef} className="ss-backdrop" aria-hidden="true" />
       <div
         ref={(n) => {

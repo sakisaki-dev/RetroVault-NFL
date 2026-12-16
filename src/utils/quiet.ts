@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAdvanced } from '@/utils/nflAdvanced';
 
 /**
  * The page's own opening (data, the first tab, its entrance) gets this long to itself before any warm-up starts: begun
@@ -38,4 +39,25 @@ export const useQuiet = (): boolean => {
   const [quiet, setQuiet] = useState(false);
   useEffect(() => whenQuiet(() => setQuiet(true)), []);
   return quiet;
+};
+
+/**
+ * True for one window once the page has been quiet, then false for good: a host renders its hidden warm copy during it
+ * (the search sheet: PlayerSearchSheet `warm`, the desktop dialog's grades), so the first tap finds everything compiled,
+ * laid out and graded. The window stays open until the advanced files have landed and the grades built on them have
+ * had a moment (the sheet's rows grade every player: ~190 ms at 4x slowdown, and the tap paid it whenever the files
+ * had landed after the last warm render), 3 s at most.
+ */
+export const useWarmWindow = (): boolean => {
+  const [on, setOn] = useState(false);
+  const [over, setOver] = useState(false);
+  const adv = useAdvanced(undefined, on && !over);
+  const loaded = !!adv;
+  useEffect(() => whenQuiet(() => setOn(true)), []);
+  useEffect(() => {
+    if (!on) return;
+    const t = window.setTimeout(() => setOver(true), loaded ? 700 : 3000);
+    return () => window.clearTimeout(t);
+  }, [on, loaded]);
+  return on && !over;
 };

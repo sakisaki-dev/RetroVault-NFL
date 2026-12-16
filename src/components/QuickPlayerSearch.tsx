@@ -27,7 +27,7 @@ import { normalizeName, usePlayerExtras } from '@/utils/playerExtras';
 import { useCurrentClub } from '@/utils/club';
 import PlayerDetailCard from './PlayerDetailCard';
 import { warmPlayerCard } from './player/warmPlayerCard';
-import { useQuiet } from '@/utils/quiet';
+import { useQuiet, useWarmWindow } from '@/utils/quiet';
 import TeamLogo from './brand/TeamLogo';
 import GameSprite from './GameSprite';
 import { openInCompFinder } from './stats/comps/compFinderLink';
@@ -206,6 +206,8 @@ const QuickSearchPhone = () => {
   const [selected, setSelected] = useState<Player | null>(null);
   const { league, legends, ovrMap } = useGamePool();
   useOpenTriggers(setOpen);
+  // Once the page is quiet the sheet is rendered once, hidden, so the first tap does not pay for a cold mount
+  const warm = useWarmWindow();
   // The same array the header warms its index over (useWarmPlayerSearch), so the first open finds it built
   const pool = useMemo(() => pooledPlayers(league, legends), [league, legends]);
   const suggestions = useMemo((): SheetGroup[] => {
@@ -223,6 +225,7 @@ const QuickSearchPhone = () => {
     <>
       <PlayerSearchSheet
         open={open}
+        warm={warm}
         onClose={() => setOpen(false)}
         players={pool}
         ovrMap={ovrMap}
@@ -281,7 +284,9 @@ const QuickSearchDialog = () => {
   const { numberFor } = useJerseyNumbers(open);
   // Only while open: closed, it downloaded every position's advanced file at page load and rebuilt every grade as
   // each one landed (nine back-to-back stalls about three seconds in)
-  const skills = useSkillRatings(open);
+  // (the quiet warm-up window grades them once, ahead of the first tap)
+  const warm = useWarmWindow();
+  const skills = useSkillRatings(open || warm);
   const extras = usePlayerExtras();
 
   useOpenTriggers(setOpen);
