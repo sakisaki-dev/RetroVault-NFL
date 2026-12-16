@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazyRetry } from '@/utils/lazyRetry';
 import PixelLoader from '@/components/ui/PixelLoader';
 import type { StatsSub } from './hashRoute';
 
@@ -17,19 +17,20 @@ const loaders = {
   game: () => import('../../game/GamePage'),
 };
 
-export const PlayersInsights = lazy(loaders.insights);
-export const TeamRankingsTab = lazy(loaders.teams);
-export const GraphsPage = lazy(loaders.graphs);
-export const HeadToHead = lazy(loaders.h2h);
-export const PlayerDeepDive = lazy(loaders.deepdive);
-export const ClockPage = lazy(loaders.clock);
-export const GamePage = lazy(loaders.game);
+export const PlayersInsights = lazyRetry(loaders.insights);
+export const TeamRankingsTab = lazyRetry(loaders.teams);
+export const GraphsPage = lazyRetry(loaders.graphs);
+export const HeadToHead = lazyRetry(loaders.h2h);
+export const PlayerDeepDive = lazyRetry(loaders.deepdive);
+export const ClockPage = lazyRetry(loaders.clock);
+export const GamePage = lazyRetry(loaders.game, 'game');
 
+const views = { insights: PlayersInsights, teams: TeamRankingsTab, graphs: GraphsPage, h2h: HeadToHead, deepdive: PlayerDeepDive, clock: ClockPage, game: GamePage };
 const warmed = new Set<string>();
 export const prefetchStatsSub = (sub: StatsSub | 'insights') => {
   if (sub === 'players' || warmed.has(sub)) return;
   warmed.add(sub);
-  loaders[sub]().catch(() => warmed.delete(sub));
+  views[sub].preload().then(() => undefined, () => warmed.delete(sub));
 };
 
 /** Suspense fallback: the pixel football, holding the panel's height so the page doesn't jump (it shows after ~180 ms). */

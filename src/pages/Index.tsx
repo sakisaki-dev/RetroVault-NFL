@@ -3,6 +3,7 @@ import '@/styles/interact.css';
 import '@/components/phoneTargets.css';
 import { Suspense, useCallback, useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { lazyRetry } from '@/utils/lazyRetry';
+import { prefetchStatsSub } from '@/components/stats/hub/lazyViews';
 import TabBoundary from '@/components/TabBoundary';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
@@ -25,6 +26,7 @@ import ScreensaverHost from '@/components/screensaver/ScreensaverHost';
 import { LeagueProvider } from '@/context/LeagueContext';
 import { onCompFinderRequest, onHeadToHeadRequest } from '@/components/stats/comps/compFinderLink';
 import { HubRouteContext, HubTargetContext, VIEW_ORDER, useHashRoute } from '@/components/stats/hub/hashRoute';
+import { cn } from '@/lib/utils';
 import { IS_NFL } from '@/config/edition';
 import { getNFLTeamById } from '@/utils/nflTeams';
 import { openTeamPage } from '@/utils/teamSearch';
@@ -42,7 +44,7 @@ const loadLegendExchange = () => import('@/components/collection/LegendExchange'
 const QUICK_SEARCH_WAKE = [QUICK_SEARCH_EVENT];
 const quickSearchKey = (e: KeyboardEvent) => ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' ? QUICK_SEARCH_EVENT : null);
 
-const CareerTab = lazyRetry(() => import('@/components/tabs/CareerTab'));
+const CareerTab = lazyRetry(() => import('@/components/tabs/CareerTab'), 'career');
 const HallOfFameTab = lazyRetry(() => import('@/components/tabs/HallOfFameTab'));
 const GamesTab = lazyRetry(() => import('@/components/tabs/GamesTab'));
 const TimelineTab = lazyRetry(() => import('@/components/tabs/TimelineTab'));
@@ -143,13 +145,14 @@ const IndexContent = () => {
       whenSettled(() => {
         const loads = IS_NFL
           ? [
-              () => import('@/components/tabs/SeasonTab'), () => import('@/components/fantasy/hub/FantasyHub'), () => import('@/components/tabs/CareerTab'), () => import('@/components/tabs/GamesTab'), () => import('@/components/espn/NewsTab'),
+              // a game opens from Season first of all: Season, then Stats and its game page, before the rest
+              () => SeasonTab.preload(), () => CareerTab.preload(), () => Promise.resolve(prefetchStatsSub('game')), () => FantasyHub.preload(), () => GamesTab.preload(), () => NewsTab.preload(),
               // then what a tap opens from those pages (a game, a club sheet) and the More tabs, which loaded cold
               // (UX audit 2.7: games and club sheets waited 0.24 s or more for their chunk)
-              () => import('@/components/game/GamePage'), () => import('@/components/clubseason/ClubSeasonSheet'),
-              () => import('@/components/college/CollegeTab'), () => import('@/components/teamlab/TeamLabTab'), () => import('@/components/tabs/CollectionTab'),
+              () => import('@/components/clubseason/ClubSeasonSheet'),
+              () => CollegeTab.preload(), () => TeamLabTab.preload(), () => CollectionTab.preload(),
             ]
-          : [() => import('@/components/tabs/GamesTab'), () => import('@/components/tabs/CareerTab'), () => import('@/components/tabs/CollectionTab'), () => import('@/components/tabs/HallOfFameTab')];
+          : [() => GamesTab.preload(), () => CareerTab.preload(), () => CollectionTab.preload(), () => HallOfFameTab.preload()];
         // Evaluating a big chunk is one long task (100-500 ms at 4x CPU), so the chain goes one chunk per idle slot, only
         // while the user is still, and never starts from a tap: a tap during the burst used to wait behind it (perf)
         let lastInput = performance.now();
@@ -228,9 +231,10 @@ const IndexContent = () => {
   // The page itself only re-renders when the shown tab changes: the tap's urgent update (the bar's highlight, the
   // pill) stays a few small components, so the bar's own motion starts in the tap's frame
   const viewDir = viewRef.current.dir;
+  const isGame = activeTab === 'career' && route.sub === 'game';
   const view = useMemo(
     () => (
-      <div key={activeTab} style={{ '--view-dir': viewDir } as CSSProperties} data-view-dir={viewDir || undefined} ref={OWN_REVEAL_TABS.has(activeTab) ? undefined : scrollIn} className={OWN_REVEAL_TABS.has(activeTab) ? 'rv-view-in' : 'rv-view-in rv-view-fade'}>
+      <div key={activeTab} style={{ '--view-dir': viewDir } as CSSProperties} data-view-dir={viewDir || undefined} ref={OWN_REVEAL_TABS.has(activeTab) ? undefined : scrollIn} className={cn(OWN_REVEAL_TABS.has(activeTab) ? 'rv-view-in' : 'rv-view-in rv-view-fade', isGame && 'rv-view-game')}>
         {activeTab === 'career' && <CareerTab />}
         {activeTab === 'lab' && <TeamLabTab />}
         {IS_NFL && activeTab === 'fantasy' && <FantasyHub />}
@@ -247,7 +251,7 @@ const IndexContent = () => {
       </div>
     ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeTab, viewDir, scrollIn],
+    [activeTab, viewDir, scrollIn, isGame],
   );
 
   // a game opened from Season (or Fantasy, News…) keeps that page lit (UX audit 4.2 A)

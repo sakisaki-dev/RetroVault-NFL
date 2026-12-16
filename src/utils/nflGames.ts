@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { dataResponse } from '@/utils/dataStore';
-import { getLiveLayer, useLiveLayer } from '@/utils/liveLayer';
+import { getLiveLayer, useLiveLayer, useLiveSettled } from '@/utils/liveLayer';
+import { preloadChunks } from '@/utils/lazyRetry';
 import { overlayGame } from '@/utils/liveOverlay';
 
 /**
@@ -131,6 +132,8 @@ const decode = (raw: RawSeason, g: RawGame): GameDetail => {
 
 const base = () => `${import.meta.env.BASE_URL}data/nfl/game/`;
 const seasons = new Map<number, Promise<Map<string, GameDetail> | null>>();
+/** Seasons already in memory: a page opened from one that loaded it (Season to a game) draws its first frame from here, no loader. */
+const ready = new Map<number, Map<string, GameDetail>>();
 /** A season's games by id (memoised). */
 export const loadStaticGameSeason = (year: number): Promise<Map<string, GameDetail> | null> => {
   let p = seasons.get(year);
@@ -140,6 +143,8 @@ export const loadStaticGameSeason = (year: number): Promise<Map<string, GameDeta
       .then((raw) => (raw ? new Map(raw.g.map((g) => [g.id, decode(raw, g)])) : null))
       .catch(() => null);
     seasons.set(year, p);
+    // a failed read is never kept: the next ask fetches again
+    void p.then((m) => (m ? ready.set(year, m) : seasons.get(year) === p && seasons.delete(year)));
   }
   return p;
 };
@@ -157,42 +162,72 @@ export const loadGameSeason = (year: number): Promise<Map<string, GameDetail> | 
 /** A game id is "<season>_<week>_<away>_<home>" */
 export const yearOfGame = (id: string): number => Number(id.slice(0, 4));
 
-/** undefined while loading, null when the game isn't in the data. */
+const DAY_MS = 864e5;
+/** A game the static file has no score for although it should be over: only the live layer can say how it ended. */
+const awaitsLive = (g: GameDetail) => g.awayScore === undefined && Date.parse(g.date) < Date.now() + DAY_MS;
+
+/** undefined while loading (the live layer's first answer included, for a game that should be over), null when the game isn't in the data. */
 export const useGameDetail = (id: string | undefined): GameDetail | null | undefined => {
   const base = useStaticGameDetail(id);
   const layer = useLiveLayer();
-  return useMemo(() => (base ? overlayGame(base, layer) : base), [base, layer]);
+  const settled = useLiveSettled();
+  return useMemo(() => (base ? (!settled && awaitsLive(base) ? undefined : overlayGame(base, layer)) : base), [base, layer, settled]);
+};
+/** A season's file, asked again (up to 3 tries, a growing pause) before a page may say it failed: undefined-then-null never flashes an error. */
+const loadSeasonRetry = async (year: number, alive: () => boolean) => {
+  let m = await loadStaticGameSeason(year);
+  for (let i = 1; !m && i < 3 && alive(); i++) {
+    await new Promise((r) => window.setTimeout(r, 700 * i));
+    if (alive()) m = await loadStaticGameSeason(year);
+  }
+  return m;
 };
 const useStaticGameDetail = (id: string | undefined): GameDetail | null | undefined => {
-  const [v, setV] = useState<{ id: string; g: GameDetail | null } | null>(null);
+  const [v, setV] = useState<{ id: string; g: GameDetail | null } | null>(() => {
+    const m = id ? ready.get(yearOfGame(id)) : undefined;
+    return id && m ? { id, g: m.get(id) ?? null } : null;
+  });
   useEffect(() => {
     if (!id) return;
     let live = true;
-    void loadStaticGameSeason(yearOfGame(id)).then((m) => live && setV({ id, g: m?.get(id) ?? null }));
+    void loadSeasonRetry(yearOfGame(id), () => live).then((m) => live && setV({ id, g: m?.get(id) ?? null }));
     return () => {
       live = false;
     };
   }, [id]);
-  return !id ? null : v && v.id === id ? v.g : undefined;
+  if (!id) return null;
+  if (v && v.id === id) return v.g;
+  const m = ready.get(yearOfGame(id));
+  return m ? m.get(id) ?? null : undefined;
 };
 
 /** Every game of one season, in date order (undefined while loading). */
 export const useSeasonGames = (year: number | undefined): GameDetail[] | null | undefined => {
   const base = useStaticSeasonGames(year);
   const layer = useLiveLayer();
-  return useMemo(() => (base && layer.games.length ? base.map((g) => overlayGame(g, layer)) : base), [base, layer]);
+  const settled = useLiveSettled();
+  return useMemo(() => {
+    if (base && !settled && base.some(awaitsLive)) return undefined;
+    return base && layer.games.length ? base.map((g) => overlayGame(g, layer)) : base;
+  }, [base, layer, settled]);
 };
 const useStaticSeasonGames = (year: number | undefined): GameDetail[] | null | undefined => {
-  const [v, setV] = useState<{ year: number; g: GameDetail[] | null } | null>(null);
+  const [v, setV] = useState<{ year: number; g: GameDetail[] | null } | null>(() => {
+    const m = year ? ready.get(year) : undefined;
+    return year && m ? { year, g: [...m.values()] } : null;
+  });
   useEffect(() => {
     if (!year) return;
     let live = true;
-    void loadStaticGameSeason(year).then((m) => live && setV({ year, g: m ? [...m.values()] : null }));
+    void loadSeasonRetry(year, () => live).then((m) => live && setV({ year, g: m ? [...m.values()] : null }));
     return () => {
       live = false;
     };
   }, [year]);
-  return !year ? null : v && v.year === year ? v.g : undefined;
+  if (!year) return null;
+  if (v && v.year === year) return v.g;
+  const m = ready.get(year);
+  return m ? [...m.values()] : undefined;
 };
 
 /* ---------- ids: the Season page's cards and the team page's strips find a game's id ---------- */
@@ -203,7 +238,9 @@ export const loadGameIds = (): Promise<GameIds | null> => {
   idsJob ??= dataResponse('data/nfl/game/ids.json')
     .then((r) => (r.ok ? (r.json() as Promise<GameIds>) : null))
     .catch(() => null);
-  return idsJob;
+  const job = idsJob;
+  void job.then((v) => v || (idsJob === job && (idsJob = null)));
+  return job;
 };
 export const useGameIds = (on = true): GameIds | null => {
   const [ids, setIds] = useState<GameIds | null>(null);
@@ -240,7 +277,9 @@ export const loadSuperBowlIds = (): Promise<Record<string, string>> => {
   sbJob ??= dataResponse('data/nfl/game/sb.json')
     .then((r) => (r.ok ? (r.json() as Promise<Record<string, string>>) : {}))
     .catch(() => ({}));
-  return sbJob;
+  const job = sbJob;
+  void job.then((v) => Object.keys(v).length || (sbJob === job && (sbJob = null)));
+  return job;
 };
 export const useSuperBowlIds = (): Record<string, string> | null => {
   const [v, setV] = useState<Record<string, string> | null>(null);
@@ -291,7 +330,10 @@ export const openGame = (id: string) => {
   } catch {
     /* private mode: the game sits under Stats */
   }
-  window.location.hash = gameHash(id);
+  // the Stats page and the game's chunk first: a tap before the idle prefetch is done waits a beat on the page it is on, not on a blank
+  void preloadChunks(['career', 'game']).then(() => {
+    window.location.hash = gameHash(id);
+  });
 };
 
 export const ROUND_NAME: Record<string, string> = { REG: 'Regular season', WC: 'Wild Card', DIV: 'Divisional round', CON: 'Conference championship', SB: 'Super Bowl' };

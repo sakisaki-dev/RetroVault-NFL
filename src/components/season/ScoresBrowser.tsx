@@ -104,13 +104,14 @@ const ScoresBrowser = () => {
   const [club, setClub] = useState<string | null>(memo.club);
   const games = useSeasonGames(season);
 
-  const sorted = useMemo(() => (games ? [...games].sort(gameOrder) : null), [games]);
+  // undefined while loading (a skeleton), null only once the file has failed
+  const sorted = useMemo(() => (games ? [...games].sort(gameOrder) : games), [games]);
   const latest = useMemo(() => {
     if (!sorted) return null;
     const last = [...sorted].reverse().find(played) ?? sorted[0];
     return last ? keyOfGame(last) : null;
   }, [sorted]);
-  const week = pick ?? latest ?? '1';
+  const week = pick ?? latest ?? '1'; // only drawn once the games are in (the chips and label wait below)
   const have = useMemo(() => new Set(sorted?.map(keyOfGame)), [sorted]);
 
   const first = useRef(true);
@@ -159,7 +160,7 @@ const ScoresBrowser = () => {
       <div className={cn(club && 'opacity-40')}>
         <PillScroller
           label="Week"
-          value={club ? null : week}
+          value={club || (sorted === undefined && !pick) ? null : week}
           onChange={(v) => setPick(String(v))}
           options={chips.map((c) => ({ value: c.k, label: weekLabel[c.l] ?? c.l, disabled: (!!sorted && !have.has(c.k)) || !!club }))}
         />
@@ -168,7 +169,7 @@ const ScoresBrowser = () => {
       <ClubPicker value={club} onChange={setClub} />
 
       <p className="sx-pick" aria-live="polite">
-        {club ? <><ClubBadge club={club} size="sm" /> {season} {clubName}{record && shown.length ? ` · ${record}` : ''}</> : <>{season} · {ROUND_LABEL[week] ?? `Week ${week}`}</>}
+        {club ? <><ClubBadge club={club} size="sm" /> {season} {clubName}{record && shown.length ? ` · ${record}` : ''}</> : <>{season}{sorted === undefined && !pick ? '' : ` · ${ROUND_LABEL[week] ?? `Week ${week}`}`}</>}
       </p>
 
       {sorted === undefined ? (

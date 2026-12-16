@@ -69,17 +69,19 @@ export interface PlayoffOdds {
 }
 
 let job: Promise<PlayoffOdds | null> | null = null;
-export const usePlayoffOdds = (on = true): PlayoffOdds | null => {
-  const [d, setD] = useState<PlayoffOdds | null>(null);
+export const usePlayoffOdds = (on = true): PlayoffOdds | null => useOddsState(on).d;
+/** `done`: the file has answered (found or not), so a page can wait for it instead of redrawing when it lands. */
+export const useOddsState = (on = true): { d: PlayoffOdds | null; done: boolean } => {
+  const [s, setS] = useState<{ d: PlayoffOdds | null; done: boolean }>({ d: null, done: !on });
   useEffect(() => {
     if (!on) return;
     let live = true;
-    (job ??= dataJson<PlayoffOdds>('data/nfl/playoff_odds.json')).then((x) => live && setD(x));
+    (job ??= dataJson<PlayoffOdds>('data/nfl/playoff_odds.json')).then((x) => live && setS({ d: x, done: true }));
     return () => {
       live = false;
     };
   }, [on]);
-  return d;
+  return s;
 };
 
 /** A chance as the panel prints it: whole percent, "<1%" and ">99%" where the rounding would claim certainty. */
