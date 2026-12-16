@@ -275,7 +275,7 @@ const TradeDesk = ({ env, onLeague, leagueSummary }: { env: ReturnType<typeof us
               )}
             </div>
             {n === 2 && !phone && offersNode}
-            <p className="dk-foot"><MethodTip model={model} /><span>Routes run and red-zone touches are not in the data. Card value never changes the verdict.</span></p>
+            <p className="dk-foot"><MethodTip model={model} /><span>Routes run and red-zone touches are not in the data.</span></p>
             <BeforeAfter r={result} model={model} open={drawer} onOpenChange={setDrawer} labels={n === 2 ? ['You', 'Them'] : undefined} />
           </>
         )}

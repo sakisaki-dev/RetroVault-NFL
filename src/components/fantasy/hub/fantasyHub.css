@@ -56,6 +56,8 @@
 .fh-search { margin-left: auto; width: 9rem; height: 36px; border-color: hsl(var(--line)); background: hsl(var(--night) / 0.6); font-size: 16px; }
 .fh-empty { border: 1px dashed hsl(var(--line)); border-radius: 14px; padding: 1.6rem 1rem; text-align: center; display: grid; gap: 0.5rem; justify-items: center; background: hsl(var(--panel) / 0.6); }
 .fh-empty b { font: 800 1.5rem/1 'Barlow Condensed', sans-serif; text-transform: uppercase; }
+.fh-ss-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem; margin: 1rem 0; color: hsl(var(--muted-foreground)); font-size: 14px; }
+.fh-ss-go .fh-btn--go { margin: 0; }
 .fh-empty p { margin: 0; color: hsl(var(--muted-foreground)); }
 .fh-empty .fh-btn--go { margin: 0.3rem 0 0; }
 

@@ -421,9 +421,9 @@ export const LeagueTable = ({ season }: { season: ScheduleSeason }) => {
         </div>
       </div>
       {live && (
-        <p className="text-[11px] leading-snug text-muted-foreground">
-          Records and offense / defense ratings as they stand in the save, week {season.live?.week} of {season.live?.weeks}. Points, strength of schedule and the power score
-          arrive with the season's weekly scores.
+        <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          Week {season.live?.week} of {season.live?.weeks}, as in the save
+          <InfoTip>Records and offense / defense ratings as they stand in the save. Points, strength of schedule and the power score arrive with the season's weekly scores.</InfoTip>
         </p>
       )}
       {view === 'power' && (

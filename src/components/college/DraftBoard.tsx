@@ -147,12 +147,16 @@ const DraftNight = ({ idx, year, d, players, school, onYear }: { idx: CollegeInd
             <span>
               <b>{d.rated}</b> on the site
             </span>
-            <span>
-              <b>{pbs}</b> Pro Bowler{pbs === 1 ? '' : 's'}
-            </span>
-            <span>
-              <b>{hofs}</b> Hall of Famer{hofs === 1 ? '' : 's'}
-            </span>
+            {pbs > 0 && (
+              <span>
+                <b>{pbs}</b> Pro Bowler{pbs === 1 ? '' : 's'}
+              </span>
+            )}
+            {hofs > 0 && (
+              <span>
+                <b>{hofs}</b> Hall of Famer{hofs === 1 ? '' : 's'}
+              </span>
+            )}
           </div>
         )}
         <div className="dn__years">
@@ -317,14 +321,18 @@ const Round = ({ d, r, rounds, players, school, onSchool }: { d: DraftYear; r: n
             <dd>{avg ?? '–'}</dd>
             <dt>avg OVR</dt>
           </div>
-          <div>
-            <dd>{pbs}</dd>
-            <dt>Pro Bowlers</dt>
-          </div>
-          <div>
-            <dd>{hofs}</dd>
-            <dt>HOF</dt>
-          </div>
+          {pbs > 0 && (
+            <div>
+              <dd>{pbs}</dd>
+              <dt>Pro Bowlers</dt>
+            </div>
+          )}
+          {hofs > 0 && (
+            <div>
+              <dd>{hofs}</dd>
+              <dt>HOF</dt>
+            </div>
+          )}
         </dl>
         <ol className="dn-rb__mags mo-rise" style={stag(2)} aria-label={`Round ${r} clubs in pick order`}>
           {picks.map((p) => (

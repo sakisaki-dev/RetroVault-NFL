@@ -211,8 +211,10 @@ export const Outcome = ({ hof, ap, pb, ovr, g, max = 3, showOvr = true, showGame
   if (ap > 0) out.push(<span key="a" className="cl-bd cl-bd--ap" title={`${ap} first-team All-Pro`}>{ap}× AP</span>);
   if (pb > 0) out.push(<span key="p" className="cl-bd cl-bd--pb" title={`${pb} Pro Bowls`}>{pb}× PB</span>);
   if (showGames && hof === 0 && ap === 0 && pb === 0) {
-    if (g != null && g > 0) out.push(<span key="g" className="cl-bd" title="Career games (draft file)">{g} G</span>);
-    else out.push(<span key="n" className="cl-bd cl-bd--none">No NFL games</span>);
+    // a rating beside a tiny sample ("OVR 62 · 2 G") reads as a verdict on two games: the games badge needs a real sample then
+    if (g != null && g > 0) {
+      if (g >= 16 || !showOvr || ovr == null) out.push(<span key="g" className="cl-bd" title="Career games (draft file)">{g} G</span>);
+    } else out.push(<span key="n" className="cl-bd cl-bd--none">No NFL games</span>);
   }
   return <span className="cl-out">{out.slice(0, max)}</span>;
 };

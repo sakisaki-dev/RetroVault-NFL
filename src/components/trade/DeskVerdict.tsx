@@ -4,7 +4,7 @@ import { ViewCount } from '@/components/motion/Reveal';
 import { clubPlate } from '@/components/arcade/clubInk';
 import { cn } from '@/lib/utils';
 import { f1 } from '@/utils/fantasy';
-import { flagsFor, FAIR_PCT, LEAN_PCT, TRADE_METHOD_NOTES, type TradeModel, type TradeResult } from '@/utils/tradeSim';
+import { flagsFor, FAIR_PCT, LEAN_PCT, type TradeModel, type TradeResult } from '@/utils/tradeSim';
 import { NetBars, SideTotals } from './TradeViews';
 import { MethodTip, signed } from './TradeParts';
 import { DeskDuel } from './DeskDuel';
@@ -76,7 +76,6 @@ const Why = ({ r, model, cardValue }: { r: TradeResult; model: TradeModel; cardV
           {flags.map((f) => <li key={f.id} className={cn('dk-flag', `dk-flag--${f.tone}`)}>{f.text}</li>)}
         </ul>
       )}
-      <p className="dk-why__note">{TRADE_METHOD_NOTES.verdict}</p>
     </div>
   );
 };
