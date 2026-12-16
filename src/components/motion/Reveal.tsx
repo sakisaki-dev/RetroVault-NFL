@@ -33,10 +33,14 @@ const shared = () =>
     { threshold: 0, rootMargin: '0px 0px 60% 0px' },
   ));
 
+/** The hash of a page being shown again (see claimPage): its scroll reveals stay off, the page looks as it was left */
+let revisitKey: string | null = null;
+
 /** A callback ref: the element waits, then goes once when it is on screen. */
 export const useReveal = <T extends HTMLElement>(skipFold = false): RefCallback<T> =>
   useCallback((el: T | null) => {
     if (!el || !motionOk()) return;
+    if (revisitKey !== null && revisitKey === window.location.hash) return;
     // skipFold: a block already on screen when it mounts stays as it is (no blank flash); the rest wait for the scroll
     if (skipFold && el.getBoundingClientRect().top < window.innerHeight - 24) return;
     el.dataset.mo = 'wait';
@@ -64,13 +68,28 @@ const COARSE = '.container > *';
 const OPEN_MS = 900;
 const OPEN_CAP = 9;
 
+/** Pages (the exact hash) that already played their open cascade this session: coming back to one shows it whole, as it was left */
+const shownPages = new Set<string>();
+const pageKey = () => window.location.hash;
+const claimPage = () => {
+  const k = pageKey();
+  const seen = shownPages.has(k);
+  shownPages.add(k);
+  revisitKey = seen ? k : null;
+  return seen;
+};
+
 export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
   useCallback((root: T | null) => {
     if (!root || !motionOk()) return;
-    let opened = performance.now();
+    let revisit = claimPage() && !document.getElementById('rv-boot');
+    let opened = revisit ? -Infinity : performance.now();
     // a route inside the tab (a club, a school, a game, a player) opens like a page too: what it mounts cascades in
     const reopen = () => {
-      if (root.isConnected) opened = performance.now();
+      if (root.isConnected) {
+        revisit = claimPage();
+        opened = revisit ? -Infinity : performance.now();
+      }
       else ['rv:page', 'popstate'].forEach((t) => window.removeEventListener(t, reopen));
     };
     ['rv:page', 'popstate'].forEach((t) => window.addEventListener(t, reopen));
@@ -131,6 +150,12 @@ export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
             el.dataset.mo = 'wait';
             held.push(el);
           } else el.dataset.mo = 'go';
+          continue;
+        }
+        if (revisit) {
+          // a page shown again (Back from a game restores the scroll): its blocks are there as they were left, nothing waits to rise
+          el.dataset.mo = 'seen';
+          el.classList.remove('mo-auto');
           continue;
         }
         el.style.setProperty('--i', String(Math.min(Array.prototype.indexOf.call(el.parentElement?.children ?? [], el), 4)));
