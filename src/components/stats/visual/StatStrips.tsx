@@ -95,7 +95,7 @@ const StripDotMark = ({
       role="button"
       tabIndex={0}
       aria-label={`${displayName(p.name)}${p.team ? `, ${p.team}` : ''}: ${fmtV(strip.board, d.row.value)} ${strip.board.metric.short}, rank ${d.row.rank} of ${strip.board.rows.length}${hof ? ', Hall of Famer' : ''}. Open player`}
-      className="cursor-pointer outline-none [&:focus-visible>.ring]:stroke-[hsl(43_100%_62%)]"
+      className="cursor-pointer outline-none [&:focus-visible>.rv-hit]:stroke-[hsl(43_100%_62%)]"
       {...peekProps(p)}
       onClick={() => onSelect(p)}
       onKeyDown={onKey}
@@ -103,7 +103,7 @@ const StripDotMark = ({
       onFocus={() => onShow({ d, strip })}
       onBlur={() => onShow(null)}
     >
-      <circle className="ring" cx={d.cx} cy={cy} r={12} fill="transparent" stroke="transparent" strokeWidth={2} />
+      <circle className="rv-hit" cx={d.cx} cy={cy} r={12} fill="transparent" stroke="transparent" strokeWidth={2} />
       <circle cx={d.cx} cy={cy} r={R} fill={teamMark(p.team)} stroke={hof ? GOLD : VIZ.surface} strokeWidth={hof ? 2 : 1.25} />
     </g>
   );

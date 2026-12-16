@@ -243,7 +243,7 @@ const PointMark = ({
       tabIndex={0}
       data-rk={pt.key}
       aria-label={`${displayName(p.name)}, ${p.position}${p.team ? `, ${p.team}` : ''}${pt.nfl ? ', real NFL player, not in the league baseline' : hof ? ', Hall of Famer' : ''}: ${pt.xText}, ${pt.yText}${pt.sizeText ? `, ${pt.sizeText}` : ''}. Open player`}
-      className="outline-none [&:focus-visible>.ring]:stroke-[hsl(43_100%_62%)]"
+      className="outline-none [&:focus-visible>.rv-hit]:stroke-[hsl(43_100%_62%)]"
       {...peekProps(p)}
       onClick={() => onSelect(p)}
       onKeyDown={onKey}
@@ -251,7 +251,7 @@ const PointMark = ({
       onBlur={() => onShow(null)}
     >
       {/* ≥ 24px target; doubles as the focus ring */}
-      <circle className="ring" cx={cx} cy={cy} r={Math.max(12, r + 4)} fill="transparent" stroke="transparent" strokeWidth={2} />
+      <circle className="rv-hit" cx={cx} cy={cy} r={Math.max(12, r + 4)} fill="transparent" stroke="transparent" strokeWidth={2} />
       {highlight && <circle cx={cx} cy={cy} r={r + 8} fill="none" stroke={GOLD} strokeWidth={2} strokeDasharray="3 2" />}
       <PointShape pt={pt} cx={cx} cy={cy} r={r} logo={logo} />
     </g>
