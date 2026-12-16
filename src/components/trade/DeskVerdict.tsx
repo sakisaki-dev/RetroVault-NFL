@@ -12,12 +12,21 @@ import { usePhone } from '@/hooks/usePhone';
 
 const METER_MAX = 30;
 
+/** The verdict weighs trade value only: when the rest-of-season points differ by half or more, say which way (UX audit FANTASY-6). */
+const rosNote = (r: TradeResult): string => {
+  const t = r.teams[0];
+  const hi = Math.max(t.sentRos, t.receivedRos);
+  const lo = Math.min(t.sentRos, t.receivedRos);
+  if (r.teams.length !== 2 || lo <= 0 || hi / lo < 1.5) return '';
+  return ` · you ${t.receivedRos > t.sentRos ? 'get' : 'give'} ${(hi / lo).toFixed(1)}x the rest-of-season points`;
+};
+
 export const readOf = (r: TradeResult, n: number): string => {
   if (r.verdict === 'Empty') return 'Add players to each side';
-  if (r.verdict === 'Fair') return 'Even enough to accept';
+  if (r.verdict === 'Fair') return `Even on value${rosNote(r)}`;
   if (n > 2) return `${r.verdict} · Team ${'ABCD'[r.winner ?? 0]} comes out ahead`;
   const who = r.winner === 0 ? 'you' : 'them';
-  return r.verdict === 'Leans' ? `Tilts to ${who}` : `Heavily in favour of ${who}`;
+  return `${r.verdict === 'Leans' ? `Tilts to ${who}` : `Heavily in favour of ${who}`}${rosNote(r)}`;
 };
 
 /** A short burst in the clubs' colours when a trade lands Fair; CSS only, hidden under reduced motion and Lite mode. */
