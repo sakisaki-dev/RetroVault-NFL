@@ -496,7 +496,8 @@ ol.en-list { list-style: decimal; }
 .en-rings { display: flex; gap: 12px; margin: 0 0 10px; padding: 2px 2px 4px; list-style: none; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .en-rings::-webkit-scrollbar { display: none; }
 .en-rings > li { flex: none; }
-@media (min-width: 1024px) { .en-rings { justify-content: space-between; } }
+/* desktop: a compact centred row with a set gap, not spread edge to edge (owner: "so much dead space between the stories on desktop") */
+@media (min-width: 1024px) { .en-rings { justify-content: center; gap: 18px; } }
 .en-ring { display: grid; justify-items: center; gap: 5px; width: 70px; padding: 0; background: none; border: 0; color: var(--ss-chalk); cursor: pointer; -webkit-touch-callout: none; }
 .en-ring__disc { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; padding: 3px; background: conic-gradient(from 200deg, var(--ss-gold, #ffc83d), var(--tc, #ffc83d), var(--ss-gold, #ffc83d)); transition: transform var(--hv-dur, 160ms) var(--ease-out, ease-out); }
 .en-ring.is-seen .en-ring__disc { background: rgb(255 255 255 / .16); }
