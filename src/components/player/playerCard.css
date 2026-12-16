@@ -902,3 +902,31 @@
 @media (max-width: 899px) {
   .pc-ids.pc-ids--strip > .pc-tile--club .pc-tile__v { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 12.5px; }
 }
+/* Phones: the retired number is one thin line under the bio row, not a block (owner: "make it thin for the banner so it
+   doesn't impede on the symmetry of the player cards"): a small pennant, then "#13 · In the rafters of the Packers →" */
+@media (max-width: 899px) {
+  .pc-ids.pc-ids--strip > .pc-ids__retired.raf-cere {
+    min-height: 0;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px 0 10px;
+  }
+  .pc-ids.pc-ids--strip > .pc-ids__retired .raf-cere__truss { height: 3px; box-shadow: none; }
+  .pc-ids.pc-ids--strip > .pc-ids__retired .raf-cere__banners { order: -1; gap: 4px; margin: 0; }
+  .pc-ids.pc-ids--strip > .pc-ids__retired .raf-cere__banner { animation: none; filter: none; }
+  .pc-ids.pc-ids--strip > .pc-ids__retired :is(.raf-cere__wires, .raf-cere__cloth-k, .raf-cere__ring) { display: none; }
+  .pc-ids.pc-ids--strip > .pc-ids__retired .raf-cere__cloth { width: 24px; height: 34px; padding-top: 4px; box-shadow: inset 0 0 0 1.5px #ffc62f; }
+  .pc-ids.pc-ids--strip > .pc-ids__retired .raf-cere__cloth-n { font-size: 12px; }
+  .pc-ids.pc-ids--strip > .pc-ids__retired .raf-cere__text {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 0 10px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .pc-ids.pc-ids--strip > .pc-ids__retired .raf-cere__kick { flex: none; }
+  .pc-ids.pc-ids--strip > .pc-ids__retired .raf-cere__num { flex: none; font-size: 18px; text-shadow: none; }
+  .pc-ids.pc-ids--strip > .pc-ids__retired .raf-cere__sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
