@@ -459,50 +459,6 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
             </p>
           )}
 
-          {/* ID tiles under one steel truss (owner, 2026-11-17: the position, number and club "fit this enlarged space", the
-              retired banners on the same line): position, number, club and, for a retired number, its rafters slice */}
-          <div className={cn('pc-ids', retired && 'pc-ids--retired', draftInfo && 'pc-ids--draft')}>
-            <span className="pc-ids__truss" aria-hidden="true" />
-            <div className="pc-tile">
-              <span className="pc-tile__icon pc-tile__icon--pos">
-                <PositionGlyph position={player.position} />
-              </span>
-              <span className="pc-tile__k">Position</span>
-              <span className="pc-tile__v">{posName}</span>
-            </div>
-            <div className="pc-tile">
-              <StitchedJersey number={jerseyNumber} primary={theme.p} secondary={theme.s} retired={!!retired} className="pc-tile__jersey" />
-              <span className="pc-tile__k">Number</span>
-              <span className="pc-tile__v pc-tile__v--num">#{jerseyNumber}</span>
-            </div>
-            <ClubTile team={team} onLeave={onClose} className="pc-tile pc-tile--club">
-              {team ? (
-                <>
-                  <span className="pc-logo-puck pc-tile__puck">
-                    <TeamLogo team={team} size={40} decorative />
-                  </span>
-                  <span className="pc-tile__k">{otherClubs.length > 0 ? 'Best known with' : 'Club'}</span>
-                  <span className="pc-tile__v">{team.fullName}</span>
-                  <span className="pc-tile__sub">
-                    {team.conference} {team.division}
-                  </span>
-                  {otherClubs.map((o) => (
-                    <span key={o.label} className="pc-tile__sub">
-                      {o.label}: {o.club.name}
-                    </span>
-                  ))}
-                </>
-              ) : player.team ? (
-                <TeamBadge team={player.team} size="sm" />
-              ) : (
-                <span className="pc-tile__v">No team</span>
-              )}
-            </ClubTile>
-            <DraftTiles playerKey={`${player.position}:${player.name}`} bannerClub={team?.name ?? null} onLeave={onClose} />
-            <BioTile player={player} />
-            <RetiredStrip player={player} onLeave={onClose} className="pc-ids__retired" />
-            {formerName && <p className="pc-ids__former">Formerly known as {formerName}</p>}
-          </div>
         </header>
 
         <TabsPrimitive.Root value={tab} onValueChange={(v) => setTab(v as TabId)}>
@@ -519,6 +475,51 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
 
           {/* ---------- Overview ---------- */}
           <TabsPrimitive.Content value="overview" className="rv-view-in space-y-6 p-4 focus-visible:outline-none sm:p-6">
+            {/* ID tiles under one steel truss (owner, 2026-11-17: the position, number and club "fit this enlarged space", the
+                retired banners on the same line): position, number, club and, for a retired number, its rafters slice.
+                UX audit 5.5: they sit inside Overview now (the tabs follow the hero), a swipeable strip on phones. */}
+            <div className={cn('pc-ids pc-ids--strip', retired && 'pc-ids--retired', draftInfo && 'pc-ids--draft')}>
+              <span className="pc-ids__truss" aria-hidden="true" />
+              <div className="pc-tile">
+                <span className="pc-tile__icon pc-tile__icon--pos">
+                  <PositionGlyph position={player.position} />
+                </span>
+                <span className="pc-tile__k">Position</span>
+                <span className="pc-tile__v">{posName}</span>
+              </div>
+              <div className="pc-tile">
+                <StitchedJersey number={jerseyNumber} primary={theme.p} secondary={theme.s} retired={!!retired} className="pc-tile__jersey" />
+                <span className="pc-tile__k">Number</span>
+                <span className="pc-tile__v pc-tile__v--num">#{jerseyNumber}</span>
+              </div>
+              <ClubTile team={team} onLeave={onClose} className="pc-tile pc-tile--club">
+                {team ? (
+                  <>
+                    <span className="pc-logo-puck pc-tile__puck">
+                      <TeamLogo team={team} size={40} decorative />
+                    </span>
+                    <span className="pc-tile__k">{otherClubs.length > 0 ? 'Best known with' : 'Club'}</span>
+                    <span className="pc-tile__v">{team.fullName}</span>
+                    <span className="pc-tile__sub">
+                      {team.conference} {team.division}
+                    </span>
+                    {otherClubs.map((o) => (
+                      <span key={o.label} className="pc-tile__sub">
+                        {o.label}: {o.club.name}
+                      </span>
+                    ))}
+                  </>
+                ) : player.team ? (
+                  <TeamBadge team={player.team} size="sm" />
+                ) : (
+                  <span className="pc-tile__v">No team</span>
+                )}
+              </ClubTile>
+              <DraftTiles playerKey={`${player.position}:${player.name}`} bannerClub={team?.name ?? null} onLeave={onClose} />
+              <BioTile player={player} />
+              <RetiredStrip player={player} onLeave={onClose} className="pc-ids__retired" />
+            </div>
+            {formerName && <p className="pc-ids__former -mt-3 text-xs text-muted-foreground">Formerly known as {formerName}</p>}
             <section aria-labelledby={`${headingId}-board`}>
               <h3 id={`${headingId}-board`} className="sr-only">
                 Headline numbers

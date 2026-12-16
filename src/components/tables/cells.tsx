@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import FitName from '../stats/FitName';
+import { surnameFirst } from '../stats/FitName';
 import { Crown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Player } from '@/types/player';
@@ -35,7 +35,7 @@ export const LeaderStat = ({ value, isLeader = false, decimals }: { value: numbe
     <span className={cn('inline-flex items-center justify-end gap-1 font-mono tabular-nums', isLeader ? 'font-bold text-gold' : 'text-foreground')}>
       {isLeader && (
         <>
-          <Crown className="h-3 w-3" aria-hidden="true" />
+          <Crown className="h-3 w-3 max-sm:hidden" aria-hidden="true" />
           <span className="sr-only">Leader: </span>
         </>
       )}
@@ -68,7 +68,7 @@ export const TierMetric = ({
     <span className="inline-flex items-center justify-end gap-1.5" title={`${getTierLabel(tier, metric)}${isLeader ? ' · Leader' : ''}`}>
       {isLeader && (
         <>
-          <Crown className="h-3 w-3 text-gold" aria-hidden="true" />
+          <Crown className="h-3 w-3 text-gold max-sm:hidden" aria-hidden="true" />
           <span className="sr-only">Leader: </span>
         </>
       )}
@@ -127,9 +127,10 @@ export const PlayerNameCell = ({
       }}
     >
       <span className="flex items-baseline gap-1.5 min-w-0 max-w-full">
-        {/* Phones: a long name shows surname-first ("S. Brandson"), so the truncation can't cut the surname */}
-        <span className="font-semibold text-foreground truncate hover:text-gold">
-          <FitName name={displayName(player.name)} />
+        {/* One rule everywhere in the tables: "F. Last" (the full name is the tooltip and the screen-reader text) */}
+        <span className="font-semibold text-foreground truncate hover:text-gold" title={displayName(player.name)}>
+          <span aria-hidden="true">{surnameFirst(displayName(player.name))}</span>
+          <span className="sr-only">{displayName(player.name)}</span>
         </span>
         <span className="shrink-0 font-display text-xs font-bold italic tabular-nums text-muted-foreground">
           <span aria-hidden="true">#{number}</span>

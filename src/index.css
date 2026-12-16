@@ -396,6 +396,24 @@
     background-color: hsl(var(--panel-2));
   }
 
+  /* The Stats player tables: 44 px rows (a thumb's height), the sorted column tinted so the sort is visible */
+  .stats-table.rv-tall-rows tbody td {
+    height: 44px;
+    padding-block: 0;
+  }
+  @media (max-width: 640px) {
+    .stats-table.rv-tall-rows th,
+    .stats-table.rv-tall-rows td {
+      padding-inline: 5px;
+    }
+    .stats-table.rv-tall-rows tbody td {
+      font-size: 13px;
+    }
+  }
+  .stats-table.rv-tall-rows tbody td.rv-sorted-col {
+    background-image: linear-gradient(hsl(var(--gold) / 0.08), hsl(var(--gold) / 0.08));
+  }
+
   /* Leader highlight: gold bar instead of an emoji */
   .stat-leader {
     @apply font-bold relative;

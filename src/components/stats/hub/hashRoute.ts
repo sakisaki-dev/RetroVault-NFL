@@ -7,7 +7,7 @@ import { IS_NFL } from '@/config/edition';
  * and the back button works:
  *
  *   #games                       top-level tab (games, stats, season, hof, collection, timeline, office)
- *   #stats/teams                 Stats sub-tab (players, teams, graphs, h2h, deepdive)
+ *   #stats/teams                 Stats sub-tab (players, insights, teams, graphs, h2h, deepdive)
  *   #stats/players/leaders       ...plus a section id to scroll to inside the sub-tab
  *   #stats/deepdive?p=QB:Name    Player Deep Dive with a player preselected
  *   #stats/game?id=<game id>     One game in depth (NFL edition: box score, rosters, advanced stats)
@@ -22,7 +22,7 @@ import { IS_NFL } from '@/config/edition';
  * Unknown hashes are ignored (the current page stays), so plain in-page anchors keep working.
  */
 
-export const STATS_SUBS = ['players', 'teams', 'graphs', 'h2h', 'deepdive', 'clock', 'game'] as const;
+export const STATS_SUBS = ['players', 'insights', 'teams', 'graphs', 'h2h', 'deepdive', 'clock', 'game'] as const;
 export type StatsSub = (typeof STATS_SUBS)[number];
 
 /** Internal tab ids (as used by Header / Index) → hash names. */
@@ -34,13 +34,16 @@ const KNOWN_TABS = new Set(['games', 'career', 'season', 'lab', 'collection', ..
 export const isKnownTab = (tab: string): boolean => KNOWN_TABS.has(tab);
 
 /** Legacy section anchors from the old one-page Stats layout → where they live now. */
+/** Sections that live on the Insights sub-tab (the Players page keeps only leaders and the tables) */
+const INSIGHT_SECTIONS = new Set(['record-book', 'efficiency', 'analytics', 'landscape', 'hidden-gems', 'league-shape']);
+
 const LEGACY_SECTIONS: Record<string, { sub: StatsSub; section?: string }> = {
-  'record-book': { sub: 'players', section: 'record-book' },
-  efficiency: { sub: 'players', section: 'efficiency' },
+  'record-book': { sub: 'insights', section: 'record-book' },
+  efficiency: { sub: 'insights', section: 'efficiency' },
   leaders: { sub: 'players', section: 'leaders' },
   tables: { sub: 'players', section: 'tables' },
-  analytics: { sub: 'players', section: 'analytics' },
-  advanced: { sub: 'players', section: 'analytics' },
+  analytics: { sub: 'insights', section: 'analytics' },
+  advanced: { sub: 'insights', section: 'analytics' },
   'head-to-head': { sub: 'h2h' },
   'comp-finder': { sub: 'deepdive' },
 };
@@ -85,9 +88,11 @@ export const parseHash = (hash: string): Route | null => {
   if (!KNOWN_TABS.has(tab)) return null;
   if (tab === 'career') {
     const alias: Record<string, StatsSub> = { compare: 'h2h', comps: 'deepdive', 'deep-dive': 'deepdive', graph: 'graphs', 'graph-builder': 'graphs' };
-    // The Analytics Lab now lives on the Players sub-tab
-    if (segs[1] === 'advanced') return { tab, sub: 'players', section: 'analytics', p };
-    const sub = isSub(segs[1]) ? segs[1] : alias[segs[1]];
+    // The Analytics Lab lives on the Insights sub-tab
+    if (segs[1] === 'advanced') return { tab, sub: 'insights', section: 'analytics', p };
+    let sub = isSub(segs[1]) ? segs[1] : alias[segs[1]];
+    // old #stats/players/<analytics section> links land on Insights
+    if (sub === 'players' && segs[2] && INSIGHT_SECTIONS.has(segs[2])) sub = 'insights';
     const q: Record<string, string> = {};
     params.forEach((v, k) => {
       if (k !== 'p' && k !== 'card') q[k] = v;

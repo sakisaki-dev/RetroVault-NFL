@@ -32,19 +32,15 @@ const DdEmpty = ({ options, onChoose, onRandom }: { options: Player[]; onChoose:
     [options],
   );
   return (
-    <div className="glass-card dd-enter mx-auto flex max-w-3xl flex-col items-center gap-5 px-4 py-10 text-center sm:px-10 sm:py-14">
-      <ScanSearch className="h-12 w-12 text-gold" aria-hidden="true" />
+    <div className="glass-card dd-enter mx-auto flex max-w-3xl flex-col items-center gap-5 px-4 py-6 text-center sm:px-10 sm:py-14 max-sm:gap-4">
+      <ScanSearch className="h-12 w-12 text-gold max-sm:hidden" aria-hidden="true" />
       <div className="space-y-1">
         <p className="font-pixel text-[10px] uppercase text-gold">Deep Dive</p>
-        <h2 className="font-display text-3xl font-extrabold italic uppercase leading-none sm:text-4xl">Pick a player to scout</h2>
+        <h2 className="font-display text-2xl font-extrabold italic uppercase leading-none sm:text-4xl">Pick a player to scout</h2>
         <p className="text-sm text-muted-foreground">Grades, comps, career and records on one page</p>
       </div>
-      <div className="w-full max-w-xl [&_[role=combobox]]:h-14 [&_[role=combobox]]:text-base">
-        <PlayerSearchSelect showOvr players={options} value="" onValueChange={(v) => v && onChoose(v)} placeholder="Search any league player..." ariaLabel="Deep Dive player" />
-      </div>
-      <div className="w-full space-y-3">
-        <p className="font-display text-xs font-bold uppercase tracking-wide text-muted-foreground">Or try</p>
-        <ul className="flex flex-wrap justify-center gap-2" aria-label="Quick picks">
+      <div className="w-full space-y-3 max-sm:flex max-sm:flex-col max-sm:items-center max-sm:gap-2 max-sm:space-y-0">
+                <ul className="flex flex-wrap justify-center gap-2" aria-label="Quick picks">
           <li>
             <button type="button" className={chip} onClick={onRandom}>
               <Shuffle className="h-4 w-4 text-gold" aria-hidden="true" />
@@ -53,8 +49,8 @@ const DdEmpty = ({ options, onChoose, onRandom }: { options: Player[]; onChoose:
           </li>
         </ul>
         {hofers.length > 0 && (
-          <div className="space-y-1.5">
-            <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          <div className="space-y-1.5 max-sm:contents">
+            <p className="inline-flex items-center gap-1 text-xs text-muted-foreground max-sm:hidden">
               <Crown className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
               Top Hall of Famers
             </p>
@@ -66,8 +62,8 @@ const DdEmpty = ({ options, onChoose, onRandom }: { options: Player[]; onChoose:
           </div>
         )}
         {newest.length > 0 && (
-          <div className="space-y-1.5">
-            <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          <div className="space-y-1.5 max-sm:contents">
+            <p className="inline-flex items-center gap-1 text-xs text-muted-foreground max-sm:hidden">
               <Sprout className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
               Newest faces
             </p>
@@ -78,6 +74,9 @@ const DdEmpty = ({ options, onChoose, onRandom }: { options: Player[]; onChoose:
             </ul>
           </div>
         )}
+      </div>
+      <div className="w-full max-w-xl [&_[role=combobox]]:h-14 [&_[role=combobox]]:text-base">
+        <PlayerSearchSelect showOvr players={options} value="" onValueChange={(v) => v && onChoose(v)} placeholder="Search any league player..." ariaLabel="Deep Dive player" />
       </div>
     </div>
   );

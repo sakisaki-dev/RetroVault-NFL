@@ -97,7 +97,7 @@ const DdHero = ({ player, ovr, ovrTitle, ovrLabel, ovrAlt, wide, onChoose, onRan
         </div>
       </div>
 
-      <div className="relative">
+      <div className="relative dd-herowrap">
       <button
         type="button"
         onClick={onOpenCard}

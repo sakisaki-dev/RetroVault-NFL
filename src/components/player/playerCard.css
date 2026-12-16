@@ -829,3 +829,41 @@
   .pc-bio__v { font-size: 22px; }
   .pc-ids .pc-tile--bio { gap: 6px 10px; padding: 7px 6px; }
 }
+
+/* ---------- The identity tiles inside Overview (UX audit 5.5) ----------
+   Phones and tablets: one swipeable strip (Position, Number, Club, College, Draft, retired banners), no truss. From 900 px the
+   grid above is unchanged. */
+@media (max-width: 899px) {
+  .pc-ids.pc-ids--strip {
+    display: flex;
+    gap: 8px;
+    margin-inline: -1rem;
+    padding: 0 1rem 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 1rem;
+    scrollbar-width: none;
+    background: none;
+  }
+  .pc-ids.pc-ids--strip::-webkit-scrollbar { display: none; }
+  .pc-ids--strip .pc-ids__truss { display: none; }
+  .pc-ids.pc-ids--strip .pc-tile { flex: 0 0 8.5rem; min-height: 96px; margin-top: 0; scroll-snap-align: start; }
+  .pc-ids.pc-ids--strip .pc-tile--club { flex-basis: 11rem; }
+  .pc-ids.pc-ids--strip .pc-tile--college,
+  .pc-ids.pc-ids--strip .pc-tile--draft { flex-basis: 12rem; }
+  .pc-ids.pc-ids--strip .pc-ids__retired { flex: 0 0 min(22rem, 88%); margin-top: 0; }
+}
+@media (min-width: 900px) {
+  .pc-ids.pc-ids--strip { margin: 0 -0.5rem; background: none; }
+}
+
+/* Phones: the card's hero is a slim band (UX audit "heroes on phone"): the player and pedestal at about half size, the
+   name and numbers tucked under, so the tabs start in the first screen. Desktop keeps the full hero. */
+@media (max-width: 639px) {
+  .pc-root .ppb--hero:has(.ppb__stage .game-sprite) .ppb__top { padding-top: 3.2rem; }
+  .pc-root .ppb--hero:has(.ppb__stage .game-sprite) .ppb__stage { zoom: 0.55; padding: 0.25rem 0 0.5rem; margin-top: -3rem; }
+  .pc-root .ppb--hero:has(.ppb__stage .game-sprite) .ppb__number { font-size: 8rem; top: 2.2rem; }
+  .pc-root .ppb--hero:has(.ppb__stage .game-sprite) .ppb__side { padding-top: 0.3rem; padding-bottom: 0.6rem; }
+  .pc-root .ppb--hero .ppb__last { font-size: 2.2rem; }
+}
