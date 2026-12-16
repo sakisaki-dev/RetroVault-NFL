@@ -29,3 +29,16 @@
 @media (max-width: 767px) { .dd-facts__hint { display: none !important; } }
 /* club logos on these dark pills sit on a solid light disc, so the Jets' and Rams' dark marks read */
 .dd-facts .logo-backed, .dd-path .logo-backed { background: #eef1f8; box-shadow: 0 0 0 2px #eef1f8; filter: none; }
+
+/* Phones: the player banner is a slim band (UX audit "heroes on phone", owner: "just minimize the top banner"); the rest of
+   the page is untouched. Desktop keeps the full hero. */
+@media (max-width: 639px) {
+  div.dd-herowrap .ppb.ppb--card:has(.ppb__stage .game-sprite) .ppb__field,
+  div.dd-herowrap .ppb.ppb--card:has(.ppb__stage .game-sprite) .ppb__content { min-height: 9.5rem; }
+  div.dd-herowrap .ppb--card .ppb__stage-fig { scale: 0.58; transform-origin: 50% 100%; margin-bottom: -12px; }
+  div.dd-herowrap .ppb--card .ppb__pedestal { width: 5rem; height: 1.1rem; }
+  div.dd-herowrap .ppb.ppb--card:has(.ppb__stage .game-sprite) .ppb__stage { padding-bottom: 0.5rem; }
+  div.dd-herowrap .ppb.ppb--card:has(.ppb__stage .game-sprite) .ppb__number { font-size: 6rem; top: 0.2rem; }
+  div.dd-herowrap .ppb--card .ppb__last { font-size: 1.5rem; }
+  div.dd-herowrap .ppb--card .ppb__top { padding-top: 0.45rem; }
+}

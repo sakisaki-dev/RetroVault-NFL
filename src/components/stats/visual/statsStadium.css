@@ -417,3 +417,69 @@
     transform-origin: 50% 100%;
   }
 }
+
+/* Phones: a slim band (UX audit, shared choice "heroes on phone"): the jumbotron in one short block, no chase card, five
+   of the line-up on the turf in one row. Desktop keeps the full stadium. */
+@media (max-width: 640px) {
+  .ss {
+    min-height: 0;
+  }
+  .ss__tron {
+    margin-top: 12px;
+    padding: 8px 10px 10px;
+  }
+  .ss__kick {
+    display: none;
+  }
+  .ss__title {
+    margin: 0 0 6px;
+    font-size: 26px;
+  }
+  .ss__leds {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .ss__leds > div {
+    padding: 4px 2px 5px;
+  }
+  .ss__leds dt {
+    font-size: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+  }
+  .ss__leds dd {
+    font-size: 15px;
+  }
+  .ss__chase {
+    display: none;
+  }
+  .ss__lineup {
+    flex-wrap: nowrap;
+    justify-content: center;
+    padding-top: 6px;
+    padding-bottom: 8px;
+    gap: 2px;
+  }
+  .ss__man:nth-child(-n + 2),
+  .ss__man:nth-child(n + 8) {
+    display: none;
+  }
+  .ss__fig {
+    width: 56px;
+    height: 56px;
+  }
+  .ss__sprite {
+    scale: 0.44;
+  }
+  .ss__plate-k {
+    display: none;
+  }
+  .ss__plate-more {
+    display: none;
+  }
+  .ss__name {
+    font-size: 10px;
+    padding-inline: 4px;
+  }
+}

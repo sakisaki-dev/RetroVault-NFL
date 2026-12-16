@@ -30,18 +30,16 @@ const topBook = (data: Parameters<typeof buildRecordBook>[0]) => {
 };
 
 /**
- * In-page jumps on the Players sub-tab (each is linkable: #stats/players/<id>), in the page's top-to-bottom order so
+ * In-page jumps on the Insights sub-tab (each is linkable: #stats/insights/<id>), in the page's top-to-bottom order so
  * the phone chip row's highlight moves steadily left to right while scrolling.
  */
 const JUMPS = [
-  { id: 'record-book', label: 'Records' },
   { id: 'analytics', label: 'Advanced' },
   { id: 'landscape', label: 'Landscape' },
   { id: 'hidden-gems', label: 'Hidden Gems' },
   { id: 'league-shape', label: 'League Shape' },
+  { id: 'record-book', label: 'Records' },
   { id: 'efficiency', label: 'Efficiency' },
-  { id: 'leaders', label: 'Leaders' },
-  { id: 'tables', label: 'Full Tables' },
 ];
 
 /** Phones: which jump section is in view (the last one whose top has passed under the sticky bars) */
@@ -111,7 +109,7 @@ const PhoneJumpChips = ({ current, onJump }: { current?: string; onJump: (id: st
           <a
             key={j.id}
             data-jump={j.id}
-            href={buildHash({ tab: 'career', sub: 'players', section: j.id })}
+            href={buildHash({ tab: 'career', sub: 'insights', section: j.id })}
             aria-current={spied === j.id ? 'location' : undefined}
             onClick={(e) => {
               e.preventDefault();
@@ -134,8 +132,8 @@ const PhoneJumpChips = ({ current, onJump }: { current?: string; onJump: (id: st
 };
 
 /**
- * Stats hub. A sticky sub-nav switches between Players (record strip, records, efficiency, leaders, full tables, Analytics Lab),
- * Teams, Graphs (the Graph Builder), Head-to-Head and Deep Dive (one player, full width). The sub-tab lives in the
+ * Stats hub. A sticky sub-nav switches between Players (the opener, search + filters + the stat table, position leaders),
+ * Insights (record strip, Analytics Lab, Landscape, Gems, Shape, records, efficiency), Teams, Graphs (the Graph Builder), Head-to-Head and Deep Dive (one player, full width). The sub-tab lives in the
  * URL hash (see stats/hub/hashRoute.ts).
  */
 const CareerTab = () => {
@@ -184,19 +182,44 @@ const CareerTab = () => {
     >
       {/* Each sub-tab cross-fades in with a short rise (.rv-view-in). The switch is a transition (hashRoute), and the
           Suspense below stays mounted, so the old sub-tab stays up until a lazy one has loaded. */}
+      {/* Players: the opener, then the search + filters + table, then the position leaders (UX audit 5.4 A) */}
       {sub === 'players' && (
-        <div ref={autoReveal} className={cn(enters && 'rv-view-in', 'stats-arena container flex flex-col gap-10 py-6 sm:py-8')}>
-          {/* The opener: a night stadium (jumbotron counts, the record holders on the turf, the live chase) */}
+        <div ref={autoReveal} className={cn(enters && 'rv-view-in', 'stats-arena container flex flex-col gap-8 py-6 sm:gap-10 sm:py-8')}>
           <StatsStadium data={careerData} book={book} headline={headline} onSelect={setSelectedPlayer} />
+
+          <Reveal>
+            <div className="mo-rise">
+              <DeferredSection ids={['tables']} minHeight={[1300, 1300]} eager>
+                <StatTables data={careerData} />
+              </DeferredSection>
+            </div>
+          </Reveal>
+
+          <CrowdDivider />
+
+          <Reveal>
+            <div className="mo-rise">
+              <DeferredSection ids={['leaders']} minHeight={[5650, 1800]}>
+                <PositionLeaders boards={book.boards} data={careerData} onSelect={setSelectedPlayer} />
+              </DeferredSection>
+            </div>
+          </Reveal>
+        </div>
+      )}
+
+      {/* Insights: the record strip, Analytics Lab, Landscape, Hidden Gems, League Shape, Record Book and Efficiency */}
+      {sub === 'insights' && (
+        <div ref={autoReveal} className={cn(enters && 'rv-view-in', 'stats-arena container flex flex-col gap-10 py-6 sm:py-8')}>
+          <h1 className="section-title text-3xl">Insights</h1>
           <nav aria-label="On this page" className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-sm max-sm:hidden">
             {JUMPS.map((j) => (
               <a
                 key={j.id}
-                href={buildHash({ tab: 'career', sub: 'players', section: j.id })}
+                href={buildHash({ tab: 'career', sub: 'insights', section: j.id })}
                 onClick={(e) => {
                   if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
                   e.preventDefault();
-                  navigate({ tab: 'career', sub: 'players', section: j.id }, { replace: true });
+                  navigate({ tab: 'career', sub: 'insights', section: j.id }, { replace: true });
                   // Same section clicked twice: the route doesn't change, so scroll directly.
                   if (route.section === j.id) document.getElementById(j.id)?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
                 }}
@@ -211,7 +234,7 @@ const CareerTab = () => {
           {phone && (
             <PhoneJumpChips
               current={route.section}
-              onJump={(id) => navigate({ tab: 'career', sub: 'players', section: id }, { replace: true })}
+              onJump={(id) => navigate({ tab: 'career', sub: 'insights', section: id }, { replace: true })}
             />
           )}
 
@@ -234,26 +257,8 @@ const CareerTab = () => {
 
           <Reveal>
             <div className="mo-rise">
-              <DeferredSection ids={['efficiency']} minHeight={[1900, 1070]}>
+              <DeferredSection ids={['record-book', 'efficiency']} minHeight={[1900, 1070]}>
                 <RecordBook leaders={leaders} pace={book.pace} onSelect={setSelectedPlayer} />
-              </DeferredSection>
-            </div>
-          </Reveal>
-
-          <Reveal>
-            <div className="mo-rise">
-              <DeferredSection ids={['leaders']} minHeight={[5650, 1800]}>
-                <PositionLeaders boards={book.boards} data={careerData} onSelect={setSelectedPlayer} />
-              </DeferredSection>
-            </div>
-          </Reveal>
-
-          <CrowdDivider />
-
-          <Reveal>
-            <div className="mo-rise">
-              <DeferredSection ids={['tables']} minHeight={[11000, 11000]}>
-                <StatTables data={careerData} />
               </DeferredSection>
             </div>
           </Reveal>
@@ -261,7 +266,7 @@ const CareerTab = () => {
       )}
 
       <Suspense fallback={<ViewLoading label={sub} />}>
-      <div key={sub} className={sub === 'players' || !enters ? undefined : 'rv-view-in'}>
+      <div key={sub} className={sub === 'players' || sub === 'insights' || !enters ? undefined : 'rv-view-in'}>
       {sub === 'teams' && <TeamRankingsTab />}
       {sub === 'game' && <GamePage gameId={route.q?.id} />}
 

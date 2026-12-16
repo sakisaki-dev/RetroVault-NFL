@@ -222,9 +222,14 @@ const TeamRankingsTab = () => {
       </StadiumHeader>
       )}
       {IS_NFL && (
-        <p className="-mt-3 text-sm text-muted-foreground">
-          Every franchise since {firstSeason ? seasonLabel(firstSeason) : '1999'}{' · '}
-          <a href="#season" className="whitespace-nowrap font-semibold text-gold hover:underline">This season →</a>
+        <p className="-mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <span>All-time franchise history{firstSeason ? ` since ${seasonLabel(firstSeason)}` : ''}</span>
+          <a
+            href="#season?v=standings"
+            className="inline-flex min-h-10 items-center whitespace-nowrap rounded-md border border-gold/50 bg-gold/10 px-3 font-display text-sm font-bold uppercase tracking-wide text-gold no-underline hover:bg-gold/20"
+          >
+            {lastSeason ? seasonLabel(lastSeason) : 'This season'} standings on Season →
+          </a>
         </p>
       )}
 

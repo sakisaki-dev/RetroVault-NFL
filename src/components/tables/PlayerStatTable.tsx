@@ -61,6 +61,19 @@ interface PlayerStatTableProps<T extends Player> {
   children?: ReactNode;
 }
 
+/** Per position: the headline stat (the table opens sorted by it) and the one more stat the Key view shows */
+const KEY_VIEW: Record<Position, { headline: string; second: string }> = {
+  QB: { headline: 'passYds', second: 'passTD' },
+  RB: { headline: 'rushYds', second: 'rushTD' },
+  WR: { headline: 'recYds', second: 'recTD' },
+  TE: { headline: 'recYds', second: 'recTD' },
+  OL: { headline: 'blocks', second: 'games' },
+  LB: { headline: 'tackles', second: 'sacks' },
+  DB: { headline: 'tackles', second: 'interceptions' },
+  DL: { headline: 'sacks', second: 'tackles' },
+  K: { headline: 'fgMade', second: 'fgPct' },
+};
+
 const RATING_KEYS = new Set(['car', 'skill']);
 
 /** Skill rating with its letter grade chip. */
@@ -129,10 +142,14 @@ function PlayerStatTable<T extends Player>({
   // The open player card lives in a slot: opening it re-renders the card only, not every row of the table
   const cardSlot = useNewSlot<Player | null>(null);
   const setSelectedPlayer = cardSlot.set;
-  const [sort, setSort] = useState<SortState>(null);
-  // Key columns by default (career line, Legacy, OVR, Skill); "All columns" adds awards, Talent, Dom and TPG
+  // The table opens sorted by the position's headline stat, with its arrow showing
+  const kv = KEY_VIEW[position];
+  const headlineKey = columns.some((c) => c.key === kv.headline) ? kv.headline : columns[0]?.key;
+  const [sort, setSort] = useState<SortState>({ key: headlineKey, dir: 'desc' });
+  // Key (4 columns) by default: the headline stat, one more, Legacy and OVR; "All columns" is the whole career line
   const [allCols, setAllCols] = useState(false);
   const metricCols = allCols ? METRIC_COLUMNS : METRIC_COLUMNS.filter((m) => m.essential);
+  const shownColumns = allCols ? columns : columns.filter((c) => c.key === kv.headline || c.key === kv.second);
   // Career tables rate the whole career only: OVR (career greatness) and Skill (per-game quality across all time); the
   // season OVR belongs to the Season tab (owner, 2026-12-05: "shouldn't it show career score?")
   const { careerOvrMap } = useGamePool();
@@ -177,7 +194,7 @@ function PlayerStatTable<T extends Player>({
   if (filteredPlayers.length === 0) return null;
 
   const toggleSort = (key: string) =>
-    setSort((s) => (!s || s.key !== key ? { key, dir: 'desc' } : s.dir === 'desc' ? { key, dir: 'asc' } : null));
+    setSort((s) => (!s || s.key !== key ? { key, dir: 'desc' } : s.dir === 'desc' ? { key, dir: 'asc' } : { key: headlineKey, dir: 'desc' }));
 
   return (
     <>
@@ -210,15 +227,15 @@ function PlayerStatTable<T extends Player>({
           </div>
         </div>
         <div className="relative overflow-x-auto overscroll-x-contain">
-          <table className="stats-table text-[13px]">
+          <table className="stats-table rv-tall-rows text-[13px]">
             <caption className="sr-only">
               {title} career statistics. Select a column header to sort, or a player name for details.
             </caption>
             <thead>
               <tr>
                 <th scope="col" className="sticky-col">Player</th>
-                <th scope="col">Team</th>
-                {columns.map((c) => (
+                <th scope="col" className={cn(!allCols && 'max-sm:hidden')}>Team</th>
+                {shownColumns.map((c) => (
                   <SortHeader key={c.key} k={c.key} label={c.label} tip={c.tip} sort={sort} onToggle={toggleSort} />
                 ))}
                 {allCols && <th scope="col">Awards</th>}
@@ -226,7 +243,7 @@ function PlayerStatTable<T extends Player>({
                   <SortHeader key={m.key} k={m.key} label={m.label} tip={m.tip} sort={sort} onToggle={toggleSort} />
                 ))}
                 <SortHeader k="car" label={CAREER_LABEL} tip={IS_NFL ? "OVR, the career rating (62–99): 50% efficiency (era-adjusted, shrunk by sample) + 50% production and honours, ranked among qualified starters" : "Career OVR (62–99): career production and awards, ranked within the position (active and retired)"} sort={sort} onToggle={toggleSort} />
-                <SortHeader k="skill" label="Skill" tip="Career skill rating: per-game skills and advanced factors graded against the position (S to F), ignores career length and awards. The Deep Dive's Career view shows the same grade; its This season view grades one season alone." sort={sort} onToggle={toggleSort} />
+                {allCols && <SortHeader k="skill" label="Skill" tip="Career skill rating: per-game skills and advanced factors graded against the position (S to F), ignores career length and awards. The Deep Dive's Career view shows the same grade; its This season view grades one season alone." sort={sort} onToggle={toggleSort} />}
               </tr>
             </thead>
             <tbody>
@@ -242,13 +259,14 @@ function PlayerStatTable<T extends Player>({
                     onClick={() => setSelectedPlayer({ ...player, team } as Player)}
                   >
                     <td
-                      className="sticky-col max-w-[9.5rem] sm:max-w-[13rem]"
+                      className="sticky-col max-w-[30vw] sm:max-w-[13rem]"
                       style={colors ? { boxShadow: `inset 3px 0 0 hsl(${colors.primary}), 1px 0 0 hsl(var(--border))` } : undefined}
                     >
                       <PlayerNameCell compact player={player} onSelect={() => setSelectedPlayer({ ...player, team } as Player)} />
                     </td>
-                    {/* One team cue (the logo, beside the row's colour bar); the club's name is its alt text and tooltip */}
-                    <td>
+                    {/* One team cue (the logo, beside the row's colour bar); the club's name is its alt text and tooltip.
+                        The Key view on a phone drops it to fit four columns: the row's colour bar is the club. */}
+                    <td className={cn(!allCols && 'max-sm:hidden')}>
                       {resolveTeam(team) ? (
                         <span className="inline-flex" title={resolveTeam(team)!.fullName}>
                           <TeamLogo team={team} size={22} backed />
@@ -257,8 +275,8 @@ function PlayerStatTable<T extends Player>({
                         <TeamBadge team={team} size="sm" />
                       )}
                     </td>
-                    {columns.map((c) => (
-                      <td key={c.key} className="num">
+                    {shownColumns.map((c) => (
+                      <td key={c.key} className={cn('num', sort?.key === c.key && 'rv-sorted-col')}>
                         <LeaderStat
                           value={c.get(player)}
                           decimals={c.decimals}
@@ -289,9 +307,11 @@ function PlayerStatTable<T extends Player>({
                       </td>
                     ))}
                     <td className="num font-display text-base font-bold tabular-nums">{careerOvrMap.get(playerKey(player)) ?? '—'}</td>
-                    <td className="num">
-                      <SkillCell overall={skillMap.get(playerKey(player))} />
-                    </td>
+                    {allCols && (
+                      <td className="num">
+                        <SkillCell overall={skillMap.get(playerKey(player))} />
+                      </td>
+                    )}
                   </tr>
                 );
               })}

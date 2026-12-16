@@ -9,9 +9,11 @@ interface TeamFilterButtonsProps {
   players: { team?: string }[];
   selectedTeam: string | null;
   onSelectTeam: (teamId: string | null) => void;
+  /** Wrap onto rows instead of one scrolling strip (inside a sheet) */
+  wrap?: boolean;
 }
 
-const TeamFilterButtons = ({ players, selectedTeam, onSelectTeam }: TeamFilterButtonsProps) => {
+const TeamFilterButtons = ({ players, selectedTeam, onSelectTeam, wrap = false }: TeamFilterButtonsProps) => {
   const availableTeams = useMemo(() => getUniqueTeamsFromPlayers(players), [players]);
 
   if (availableTeams.length === 0) return null;
@@ -33,11 +35,11 @@ const TeamFilterButtons = ({ players, selectedTeam, onSelectTeam }: TeamFilterBu
           </button>
         )}
       </div>
-      <ul className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 sm:flex-wrap sm:overflow-visible">
+      <ul className={cn('flex gap-1.5', wrap ? 'grid grid-cols-4 sm:grid-cols-8' : 'overflow-x-auto scrollbar-none pb-1 sm:flex-wrap sm:overflow-visible')}>
         {availableTeams.map((team) => {
           const isSelected = selectedTeam === team.id;
           return (
-            <li key={team.id} className="shrink-0">
+            <li key={team.id} className={wrap ? undefined : 'shrink-0'}>
               <button
                 type="button"
                 onClick={() => onSelectTeam(isSelected ? null : team.id)}
@@ -45,6 +47,7 @@ const TeamFilterButtons = ({ players, selectedTeam, onSelectTeam }: TeamFilterBu
                 title={team.fullName}
                 className={cn(
                   'flex items-center gap-1.5 h-9 pl-1.5 pr-2.5 rounded-md border transition-colors',
+                  wrap && 'h-11 w-full justify-center px-1',
                   isSelected ? 'border-transparent' : 'border-border bg-secondary/40 hover:bg-secondary',
                 )}
                 style={

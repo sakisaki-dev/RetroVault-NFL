@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { gameOrigin, hashGameId } from '@/utils/nflGames';
-import { Building2, ChartScatter, Hourglass, Radar, Swords, Users } from 'lucide-react';
+import { Building2, ChartScatter, Hourglass, Lightbulb, Radar, Swords, Users } from 'lucide-react';
 import type { Player } from '@/types/player';
 import { PageTabs } from '@/components/nav/PageTabs';
 import PlayerSearchSelect from '../../PlayerSearchSelect';
@@ -13,7 +13,8 @@ import { IS_NFL } from '@/config/edition';
 import '@/styles/interact.css';
 
 const ALL_SUB_TABS: { id: StatsSub; label: string; short: string; Icon: typeof Users; blurb: string }[] = [
-  { id: 'players', label: 'Players', short: 'Players', Icon: Users, blurb: 'Records, full stat tables, advanced analytics and leaders' },
+  { id: 'players', label: 'Players', short: 'Players', Icon: Users, blurb: 'Search, the full stat tables and position leaders' },
+  { id: 'insights', label: 'Insights', short: 'Insights', Icon: Lightbulb, blurb: 'Record book, advanced analytics, landscape, hidden gems and efficiency' },
   { id: 'teams', label: 'Teams', short: 'Teams', Icon: Building2, blurb: 'Every franchise and its roster' },
   { id: 'graphs', label: 'Graphs', short: 'Graphs', Icon: ChartScatter, blurb: 'Graph Builder: any stat against any stat' },
   { id: 'h2h', label: 'Head-to-Head', short: 'H2H', Icon: Swords, blurb: 'Any two players, every stat' },

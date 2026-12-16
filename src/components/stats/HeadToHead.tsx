@@ -32,6 +32,18 @@ import { useThisSeason } from '@/utils/thisSeason';
 import { Choice } from '@/components/controls';
 import { useHubRoute } from './hub/hashRoute';
 import { barFill } from '@/utils/barFill';
+import { latestSeasonYear, useLeagueContent } from '@/utils/leagueContent';
+import { loadStars } from '../season/NflSeasonExtras';
+
+const PICKS_KEY = 'retroVault:h2h:picks';
+const readPicks = (): [string, string] | null => {
+  try {
+    const v = JSON.parse(localStorage.getItem(PICKS_KEY) || 'null');
+    return Array.isArray(v) && typeof v[0] === 'string' && typeof v[1] === 'string' ? [v[0], v[1]] : null;
+  } catch {
+    return null;
+  }
+};
 
 type Select = (p: Player) => void;
 
@@ -388,14 +400,21 @@ const HeadToHead = ({ data, onSelect }: { data: LeagueData; onSelect: Select }) 
   const sorted = useMemo(() => [...choosable].sort((a, b) => b.careerLegacy - a.careerLegacy || a.name.localeCompare(b.name)), [choosable]);
   const byKey = useMemo(() => new Map(choosable.map((p) => [keyOf(p), p])), [choosable]);
 
-  // Starts empty: the user picks both players.
+  // Opens with two players loaded (UX audit 5.5): the last two picked, else the stars of the latest completed game
   const [k1, setK1] = useState('');
   const [k2, setK2] = useState('');
+  const picked = useRef({ k1: '', k2: '' });
+  picked.current = { k1, k2 };
+  const preloaded = useRef('');
+  const handed = useRef(false);
+  const { content } = useLeagueContent();
+  const year = latestSeasonYear(content);
   // "Compare in Head-to-Head" hand-off (e.g. from the Deep Dive), possibly sent before this view mounted.
   useEffect(() => {
     const apply = () => {
       const req = takeHeadToHeadRequest();
       if (!req) return;
+      handed.current = true;
       setK1(req.a);
       // An empty b (prefillHeadToHead) keeps the other slot, unless it held this same player
       setK2((cur) => req.b || (cur === req.a ? '' : cur));
@@ -403,6 +422,43 @@ const HeadToHead = ({ data, onSelect }: { data: LeagueData; onSelect: Select }) 
     apply();
     return onHeadToHeadRequest(apply);
   }, []);
+
+  useEffect(() => {
+    if (byKey.size < 2) return;
+    const apply = (a: string, b: string, remember: boolean) => {
+      // a hand-off or the user got there first: leave their picks alone
+      if (handed.current || picked.current.k1 || picked.current.k2 || !byKey.has(a) || !byKey.has(b) || a === b) return false;
+      if (!remember) preloaded.current = `${a}|${b}`;
+      setK1(a);
+      setK2(b);
+      return true;
+    };
+    const recent = readPicks();
+    if (recent && apply(recent[0], recent[1], true)) return;
+    if (!IS_NFL || !year) return;
+    let live = true;
+    loadStars(String(year)).then((st) => {
+      if (!live || !st) return;
+      // the latest week's game with a star on each side
+      const games = Object.entries(st.g)
+        .map(([id, g]) => ({ week: parseInt(id, 10), a: g.a?.[0], h: g.h?.[0] }))
+        .filter((g) => Number.isFinite(g.week) && g.a && g.h && byKey.has(g.a) && byKey.has(g.h))
+        .sort((x, y) => y.week - x.week);
+      if (games[0]) apply(games[0].a!, games[0].h!, false);
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [byKey.size > 1, year]);
+  useEffect(() => {
+    if (!k1 || !k2 || preloaded.current === `${k1}|${k2}`) return;
+    try {
+      localStorage.setItem(PICKS_KEY, JSON.stringify([k1, k2]));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [k1, k2]);
 
   const p1 = byKey.get(k1) ?? null;
   const p2 = byKey.get(k2) ?? null;
