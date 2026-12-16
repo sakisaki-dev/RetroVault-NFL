@@ -46,7 +46,11 @@ const DdAdvancedFactors = ({
     .sort((a, b) => Object.keys(adv.metrics).indexOf(a[0]) - Object.keys(adv.metrics).indexOf(b[0]));
   if (!entries.length) return null;
   const byKey = new Map(players.map((p) => [playerKey(p), p]));
-  const label = scope === 'c' ? `Career, ${adv.first}-${adv.season}` : scope;
+  // the span of the seasons he has data for, not the league's whole window (a 2022 retiree reads 2018-2022)
+  const yrs = scopes.filter((k) => k !== 'c').map(Number).filter(Number.isFinite);
+  const from = yrs.length ? Math.min(...yrs) : adv.first;
+  const to = yrs.length ? Math.max(...yrs) : adv.season;
+  const label = scope === 'c' ? `Career, ${from === to ? from : `${from}-${to}`}` : scope;
   const board = (id: string): PeekBoard | null => {
     const m = adv.metrics[id];
     const rows = advLeaders(adv, scope, id, player.position).flatMap((e) => {
