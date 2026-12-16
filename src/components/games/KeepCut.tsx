@@ -69,8 +69,13 @@ const KeepCut = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap: Map<s
   const cuts = round ? round.choice.filter((c) => c === 'cut').length : 0;
   const full = (c: Choice) => (c === 'keep' ? keeps >= KEEP : cuts >= SIZE - KEEP);
 
+  // a call is final: the next card is on screen within a frame, so a double tap must not make a second call on it
+  const lastCall = useRef(0);
   const decide = (c: Choice, from?: Element | null) => {
     if (!round || round.done) return;
+    const now = Date.now();
+    if (now - lastCall.current < 400) return;
+    lastCall.current = now;
     if (full(c)) {
       setNope(c);
       window.setTimeout(() => setNope(null), 450);
