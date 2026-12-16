@@ -107,6 +107,17 @@ const DESIGNS_HASH = /[?&]view=designs\b/;
 const MARKET_HASH = /[?&]view=market\b/;
 const ART_HASH = /[?&]view=art\b/;
 const GIFT_HASH = /[?&]gift=([\w-]+)/;
+/** "Demo: add packs" is for the owner's previews, not visitors (README 1.4): the dev server, or open the site once with ?demo (remembered on the device). */
+const demoTools = (): boolean => {
+  if (import.meta.env.DEV) return true;
+  try {
+    if (new URLSearchParams(window.location.search).has('demo')) localStorage.setItem('retroVault:demoTools', '1');
+    return localStorage.getItem('retroVault:demoTools') === '1';
+  } catch {
+    return false;
+  }
+};
+
 const cleanHash = () => window.history.replaceState(window.history.state, '', '#collection');
 
 /** Odds, earning and crafting rules, behind the ⓘ. */
@@ -582,16 +593,18 @@ const CollectionTab = () => {
                 </button>
                 {IS_NFL && (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        grantDemoPacks(tierPool);
-                        toast.success('Demo: 25 of every pack and 1,000,000 coins added');
-                      }}
-                      className="link-chip text-gold"
-                    >
-                      Demo: add packs
-                    </button>
+                    {demoTools() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          grantDemoPacks(tierPool);
+                          toast.success('Demo: 25 of every pack and 1,000,000 coins added');
+                        }}
+                        className="link-chip text-gold"
+                      >
+                        Demo: add packs
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
