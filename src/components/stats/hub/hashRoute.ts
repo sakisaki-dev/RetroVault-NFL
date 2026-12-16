@@ -193,10 +193,15 @@ const VIEW_ORDER_OF = (tab: string) => VIEW_ORDER.indexOf(tab);
 /** Top-level tab swaps cross-fade as a View Transition on <main> only (UX audit 7.1). Not when the browser lacks the API,
  *  when the reader prefers reduced motion (the CSS fade stays), or when the target page's chunk is still to load
  *  (never delay a navigation for it: the CSS entrance runs as before). */
+/*  Touch screens skip it (owner's phone recording, 2026-12-16): the browser holds the screen still while the new page
+ *  renders inside the transition (a Stats render froze it ~200 ms on a 4x-throttled proxy, far longer on a phone), the
+ *  dock's icons dropped out of that frozen image, and the page then appeared all at once. There the old page stays up
+ *  and live while the new one renders in a React transition, then slides in with its CSS entrance (.rv-view-in). */
 const canViewTransition = () =>
   typeof document !== 'undefined' &&
   typeof (document as ViewTransitionDoc).startViewTransition === 'function' &&
-  !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+  !window.matchMedia('(pointer: coarse)').matches;
 type ViewTransitionDoc = Document & {
   startViewTransition?: (cb: () => void) => { finished: Promise<unknown>; updateCallbackDone: Promise<unknown> };
 };
@@ -214,7 +219,7 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     return r.tab === 'career' && !r.sub ? { ...r, sub: 'players' } : r;
   });
   const [target, setTarget] = useState<Route>(route);
-  if (route.sub) lastSub.current = route.sub;
+  if (route.sub && route.sub !== 'game') lastSub.current = route.sub;
   // The latest route asked for (ahead of `route` while a transition is pending)
   const targetRef = useRef(route);
   // The history entry on screen, and what to do with the scroll once the next route commits
@@ -322,7 +327,8 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
         current.current = id;
       }
     }
-    if (next.sub) lastSub.current = next.sub;
+    // A game is a page you open, not a Stats tab: the Stats button never comes back to it (it showed "Pick a game")
+    if (next.sub && next.sub !== 'game') lastSub.current = next.sub;
     if (changed) {
       navKind = opts?.replace ? 'replace' : 'push';
       // A new top-level page opens at its top (sections and Stats sub-tabs place themselves)

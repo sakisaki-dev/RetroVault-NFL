@@ -171,6 +171,8 @@
         }
         function frame(now){
           if(gone)return;
+          /* iOS grows the window during the Home Screen launch: redraw at the new size in this frame, never a frame late */
+          if(Math.round((b.clientWidth||innerWidth)/PX)!==W||Math.round((b.clientHeight||innerHeight)/PX)!==H)size();
           var t=now-t0,TS=.85;
           if(openAt<0&&ready&&t>=500){openAt=t;wa0=-Math.floor(t/170)*WA_STEP}
           if(openAt<0){

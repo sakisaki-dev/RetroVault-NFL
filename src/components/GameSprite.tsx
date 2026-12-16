@@ -119,15 +119,38 @@ const useTicker = (on: boolean, fps: number) => {
  * (config/bodyTypes.ts) pixel for pixel (gameKitPaint.ts processSprite, cached per file x club x body). Null until
  * ready; the plain file when there is nothing to do.
  */
+/**
+ * Kits already painted on this page, by job: a sprite seen before (going back to a tab, a list scrolled back) shows on
+ * its first render. Asking the painter again resolved one sprite at a time, each its own React commit with its own
+ * style and layout pass, and a tab came back in pieces (owner's phone recording, 2026-12-16: Season redrew ~80 sprites
+ * this way on every visit). Data URLs, so nothing here can go stale; capped like the painter's own cache.
+ */
+const painted = new Map<string, string>();
+const PAINTED_MAX = 800;
+/** Images already shown once on this page: drawn at once next time (decoded and in memory), no placeholder, no fade,
+ *  and no second render waiting for their load */
+const shownOnce = new Set<string>();
+const markShown = (src: string) => {
+  if (shownOnce.size >= PAINTED_MAX) shownOnce.delete(shownOnce.values().next().value!);
+  shownOnce.add(src);
+};
+const rememberPainted = (key: string, url: string) => {
+  if (painted.has(key)) return;
+  if (painted.size >= PAINTED_MAX) painted.delete(painted.keys().next().value!);
+  painted.set(key, url);
+};
+
 const useProcessed = (src: string | undefined, paint: string | undefined, rows: number, cols: number, cx: number, foot: number, number?: number, numberClub?: string, silhouette?: string, flip?: boolean, kit?: string, near = true, helmet?: string): string | null => {
   const [out, setOut] = useState<{ key: string; url: string } | null>(null);
   // a failed load (a dropped request, a network blip, a decode error) tries again, a little later each time
   const [attempt, setAttempt] = useState(0);
   const plain = !!src && !paint && !rows && !cols && !silhouette && !flip && !helmet && !(number !== undefined && numberClub);
   const key = src && !plain ? `${src}|${paint ?? ''}|${rows},${cols}|${cx},${foot}|${number ?? ''}|${numberClub ?? ''}|${silhouette ?? ''}|${flip ? `f${kit ?? ''}` : ''}|${helmet ?? ''}` : '';
+  const known = key ? painted.get(key) : undefined;
   useEffect(() => {
     // not near the screen yet (a long list, a collapsed panel): its files are not asked for until it is
-    if (!key || !near) return;
+    // already painted once: shown straight from the page's memory, nothing to ask for
+    if (!key || !near || known) return;
     let live = true;
     let release: (() => void) | undefined;
     let retry = 0;
@@ -138,7 +161,11 @@ const useProcessed = (src: string | undefined, paint: string | undefined, rows: 
         release = h.release;
         return h.promise;
       })
-      .then((url) => live && url && setOut({ key, url }))
+      .then((url) => {
+        if (!url) return;
+        rememberPainted(key, url);
+        if (live) setOut({ key, url });
+      })
       .catch(() => {
         if (live && attempt < 6) retry = window.setTimeout(() => live && setAttempt((a) => a + 1), 800 * (attempt + 1));
       });
@@ -147,8 +174,9 @@ const useProcessed = (src: string | undefined, paint: string | undefined, rows: 
       window.clearTimeout(retry);
       release?.();
     };
-  }, [key, near, src, paint, rows, cols, cx, foot, attempt, number, numberClub, silhouette, flip, kit, helmet]);
+  }, [key, near, known, src, paint, rows, cols, cx, foot, attempt, number, numberClub, silhouette, flip, kit, helmet]);
   if (plain) return src;
+  if (known) return known;
   return out && out.key === key ? out.url : null;
 };
 
@@ -203,11 +231,16 @@ const GameSprite = (props: GameSpriteProps) => {
   const [loadedSrc, setLoadedSrc] = useState('');
   const onImg = (src: string) => (el: HTMLImageElement | null) => {
     if (!el) return;
+    if (shownOnce.has(src)) {
+      el.style.transition = 'none';
+      return;
+    }
     // UX audit 3.12: an image already decoded (cached) shows at once, with no opacity transition; one still on its way
     // gets the single 150 ms fade
     const decoded = el.complete && el.naturalWidth > 0;
     if (decoded && loadedSrc !== src) {
       el.style.transition = 'none';
+      markShown(src);
       setLoadedSrc(src);
     } else if (!decoded) el.style.transition = '';
   };
@@ -248,11 +281,14 @@ const GameSprite = (props: GameSpriteProps) => {
     if (kind === 'bust') {
       return (
         <span ref={boxRef} aria-hidden="true" {...peekAttrs} className={cn(cls, 'overflow-hidden')} style={{ width: BUST.w * u, height: BUST.h * u, ...style }}>
-          {!(src && loadedSrc === src) && <SpritePlaceholder bust still={!near} />}
+          {!(src && (loadedSrc === src || shownOnce.has(src))) && <SpritePlaceholder bust still={!near} />}
           {src && (
             <img
               ref={onImg(src)}
-              onLoad={() => setLoadedSrc(src)}
+              onLoad={() => {
+                markShown(src);
+                setLoadedSrc(src);
+              }}
               src={src}
               alt=""
               loading={props.eager ? 'eager' : 'lazy'}
@@ -268,11 +304,14 @@ const GameSprite = (props: GameSpriteProps) => {
     }
     return (
       <span ref={boxRef} aria-hidden="true" data-unit={u} {...peekAttrs} className={cls} style={{ width: 64 * u, height: 64 * u, ...style }}>
-        {!(src && loadedSrc === src) && <SpritePlaceholder still={!near} />}
+        {!(src && (loadedSrc === src || shownOnce.has(src))) && <SpritePlaceholder still={!near} />}
         {src && (
           <img
             ref={onImg(src)}
-            onLoad={() => setLoadedSrc(src)}
+            onLoad={() => {
+                markShown(src);
+                setLoadedSrc(src);
+              }}
             src={src}
             alt=""
             loading={props.eager ? 'eager' : 'lazy'}
@@ -281,7 +320,7 @@ const GameSprite = (props: GameSpriteProps) => {
             className="absolute max-w-none transition-opacity duration-150 ease-out"
             // centred on his legs and stood on the baseline, not on the canvas
             // UX audit 3.12: the opacity transition above is the one fade; the .game-sprite > img keyframe would be a second
-            style={{ ...px({ width: 64 * u, height: 64 * u, left: Math.round((32 - cxs) * u), top: (BASELINE - 1 - nfl.foot) * u, opacity: loadedSrc === src ? 1 : 0 }), animation: 'none' }}
+            style={{ ...px({ width: 64 * u, height: 64 * u, left: Math.round((32 - cxs) * u), top: (BASELINE - 1 - nfl.foot) * u, opacity: loadedSrc === src || shownOnce.has(src) ? 1 : 0 }), animation: 'none' }}
           />
         )}
         {tag}

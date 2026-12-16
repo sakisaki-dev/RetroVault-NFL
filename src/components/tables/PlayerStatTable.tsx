@@ -188,8 +188,10 @@ function PlayerStatTable<T extends Player>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filteredPlayers, sort, columns, careerOvrMap, skillMap]);
 
-  // Rows mount in slices as the table is read (hooks/useProgressiveRows); a new sort, filter or search starts over
-  const rowWindow = useProgressiveRows(sortedPlayers.length, { resetKey: `${sort?.key}|${sort?.dir}|${searchQuery}|${filteredPlayers.length}` });
+  // Rows mount in slices as the table is read (hooks/useProgressiveRows); a new sort, filter or search starts over.
+  // A first slice of 30 (about three phone screens): 120 rows were ~2,700 nodes, the bulk of what Stats laid out before
+  // its first frame (owner's phone recording, 2026-12-16); the rest arrives 600 px before it is reached
+  const rowWindow = useProgressiveRows(sortedPlayers.length, { initial: 30, step: 90, resetKey: `${sort?.key}|${sort?.dir}|${searchQuery}|${filteredPlayers.length}` });
 
   if (filteredPlayers.length === 0) return null;
 

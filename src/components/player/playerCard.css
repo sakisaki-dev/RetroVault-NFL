@@ -858,47 +858,6 @@
   .pc-ids.pc-ids--strip { margin: 0 -0.5rem; background: none; }
 }
 
-/* ---------- Phones and tablets: the Overview below the banner, tightened (owner: "for the overview below the card all the buttons are huge"; picked from the mockup: "yeah change the player cards") ---------- */
-@media (max-width: 899px) {
-  .pc-ids.pc-ids--strip .pc-tile {
-    flex: 0 0 auto;
-    max-width: 15rem;
-    min-height: 58px;
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    column-gap: 9px;
-    align-content: center;
-    justify-items: start;
-    text-align: left;
-    padding: 8px 12px 8px 9px;
-  }
-  .pc-ids.pc-ids--strip .pc-tile > :first-child { grid-row: 1 / span 4; align-self: center; justify-self: center; }
-  .pc-ids.pc-ids--strip .pc-tile > :not(:first-child) { grid-column: 2; }
-  .pc-ids.pc-ids--strip .pc-tile__icon,
-  .pc-ids.pc-ids--strip .pc-tile__puck,
-  .pc-ids.pc-ids--strip .pc-tile--draft .pc-tile__icon,
-  .pc-ids.pc-ids--strip .pc-tile--draft .pc-draft__mark,
-  .pc-ids.pc-ids--strip .pc-tile--draft .pc-tile__puck { width: 32px !important; height: 32px !important; }
-  .pc-ids.pc-ids--strip .pc-tile__icon svg { width: 18px; height: 18px; }
-  .pc-ids.pc-ids--strip .pc-tile__jersey { height: 34px !important; }
-  .pc-ids.pc-ids--strip .pc-tile__k { margin-top: 0; font-size: 7px; }
-  .pc-ids.pc-ids--strip .pc-tile__v { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pc-ids.pc-ids--strip .pc-tile__v--num { font-size: 17px; }
-  .pc-ids.pc-ids--strip .pc-tile__sub { display: none; }
-  .pc-ids.pc-ids--strip .pc-ids__retired { flex-basis: auto; max-width: 18rem; }
-}
-@media (max-width: 899px) {
-  .pc-ids.pc-ids--strip { align-items: flex-start; }
-  .pc-ids.pc-ids--strip .pc-tile:not(.pc-tile--bio) { height: 62px; min-height: 0; }
-  .pc-ids.pc-ids--strip .pc-ids__retired { max-height: 62px; overflow: hidden; }
-}
-@media (max-width: 899px) {
-  .pc-ids.pc-ids--strip .pc-tile--bio { display: flex; flex-wrap: nowrap; align-items: center; gap: 16px; max-width: none; padding: 8px 14px; }
-  .pc-ids.pc-ids--strip .pc-tile--bio .pc-bio__v { font-size: 18px; }
-  .pc-ids.pc-ids--strip .pc-tile--bio .pc-bio__sub { font-size: 9px; white-space: nowrap; }
-  .pc-ids.pc-ids--strip .pc-tile--bio .pc-bio__status { font-size: 13px; white-space: nowrap; }
-}
-
 /* the headline numbers: one compact row of chips instead of tall boxes (OVR keeps its accent) */
 @media (max-width: 639px) {
   .pc-root dl:has(> .pc-score) { display: flex !important; flex-wrap: wrap; gap: 6px !important; }
@@ -907,14 +866,6 @@
   .pc-root .pc-score:first-child dd { font-size: 26px !important; }
   .pc-root .pc-score dt { margin-top: 3px !important; font-size: 7.5px !important; }
 }
-/* the identity strip matches the numbers grid below it: the same 6 px gap, row height and inner padding (owner: "why is
-   this section padded differently than the lower one it seems to have more padding") */
-@media (max-width: 639px) {
-  .pc-ids.pc-ids--strip { gap: 6px; padding-bottom: 0; }
-  .pc-ids.pc-ids--strip .pc-tile:not(.pc-tile--bio) { height: 54px; padding: 6px 10px 6px 7px; column-gap: 8px; }
-  .pc-ids.pc-ids--strip .pc-tile--bio { height: 54px; padding: 6px 12px; gap: 12px; }
-  .pc-ids.pc-ids--strip .pc-ids__retired { max-height: 54px; }
-}
 /* Desktop: the identity tiles line up with the numbers row below (same left and right edges, owner: "same goes for the
    padding fix which is also on desktop"), and a retired player's banner tile takes the row's empty fourth column
    instead of dropping to a row of its own under the bio */
@@ -922,4 +873,32 @@
   .pc-ids.pc-ids--strip { padding-inline: 8px; }
   .pc-ids--retired > .pc-ids__retired { grid-column: 4; grid-row: 1; }
   .pc-ids--retired > .pc-tile--bio { grid-row: 2; }
+}
+
+/* Phones and tablets: the original tiles (icon over label and value), minimized, every one on screen in a grid instead
+   of a sideways strip (owner: "put back the original card design … I wanted to see everything not scroll … just wanted
+   them a bit minimized"). Position, number and club three to a row; college and draft two; the bio and a retired
+   number full width. */
+@media (max-width: 899px) {
+  .pc-ids.pc-ids--strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-inline: 0; padding: 0; overflow: visible; scroll-snap-type: none; }
+  .pc-ids.pc-ids--strip > .pc-tile { grid-column: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 84px; height: auto; padding: 8px 6px 7px; text-align: center; }
+  .pc-ids.pc-ids--strip > .pc-tile--college, .pc-ids.pc-ids--strip > .pc-tile--draft { grid-column: span 3; }
+  .pc-ids.pc-ids--strip > .pc-tile > :first-child { margin-bottom: 2px; }
+  .pc-ids.pc-ids--strip .pc-tile__icon, .pc-ids.pc-ids--strip .pc-tile__puck,
+  .pc-ids.pc-ids--strip .pc-tile--college .pc-college__puck, .pc-ids.pc-ids--strip .pc-tile--college > .pc-college__logo, .pc-ids.pc-ids--strip .pc-tile--college .pc-college__plate,
+  .pc-ids.pc-ids--strip .pc-tile--draft .pc-draft__mark, .pc-ids.pc-ids--strip .pc-tile--draft .pc-tile__icon, .pc-ids.pc-ids--strip .pc-tile--draft .pc-tile__puck { width: 34px !important; height: 34px !important; }
+  .pc-ids.pc-ids--strip .pc-tile__icon svg { width: 18px; height: 18px; }
+  .pc-ids.pc-ids--strip .pc-tile__jersey { height: 36px !important; }
+  .pc-ids.pc-ids--strip .pc-tile__k { margin-top: 0; font-size: 7.5px; }
+  .pc-ids.pc-ids--strip .pc-tile__v { max-width: 100%; font-size: 14px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc-ids.pc-ids--strip .pc-tile__v--num { font-size: 17px; }
+  .pc-ids.pc-ids--strip .pc-tile__sub { display: block; max-width: 100%; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc-ids.pc-ids--strip > .pc-tile--bio { grid-column: 1 / -1; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-around; gap: 10px; min-height: 0; padding: 7px 10px; }
+  .pc-ids.pc-ids--strip .pc-tile--bio .pc-bio__v { font-size: 19px; }
+  .pc-ids.pc-ids--strip .pc-tile--bio .pc-bio__sub { font-size: 9px; white-space: nowrap; }
+  .pc-ids.pc-ids--strip .pc-tile--bio .pc-bio__status { font-size: 13px; white-space: nowrap; }
+  .pc-ids.pc-ids--strip > .pc-ids__retired { grid-column: 1 / -1; flex: none; max-width: none; max-height: none; margin-top: 0; }
+}
+@media (max-width: 899px) {
+  .pc-ids.pc-ids--strip > .pc-tile--club .pc-tile__v { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 12.5px; }
 }

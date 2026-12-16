@@ -45,10 +45,14 @@ const px = (v: string) => {
  * search, pinned right under the site header. Content below sees `--site-header-h` as header + sub-nav, so
  * sticky bars inside a sub-tab (e.g. the Head-to-Head scoreboard) sit under both.
  */
+let lastOffset = { header: 0, bar: 0 };
+
 const StatsHub = ({ sub, section, onSubChange, players, onOpenPlayer, onPrefetch, children }: Props) => {
   const barRef = useRef<HTMLDivElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const [offset, setOffset] = useState<{ header: number; bar: number }>({ header: 0, bar: 0 });
+  // Starts from the last measure (module memory): coming back to Stats then needs no second render just to learn the
+  // same two heights, which re-laid out the whole page before its first frame
+  const [offset, setOffset] = useState<{ header: number; bar: number }>(() => lastOffset);
   const reduced = usePrefersReducedMotion();
   // The sub-tab being switched to lights up at once (the switch itself renders as a transition; see hashRoute)
   const target = useHubTarget();
@@ -66,7 +70,7 @@ const StatsHub = ({ sub, section, onSubChange, players, onOpenPlayer, onPrefetch
       // Header.tsx sets the variable inline on <html>: read it there (a computed-style read forces a full style recalc)
       const header = px(root.style.getPropertyValue('--site-header-h'));
       const bar = barRef.current?.offsetHeight ?? 0;
-      setOffset((o) => (o.header === header && o.bar === bar ? o : { header, bar }));
+      setOffset((o) => (o.header === header && o.bar === bar ? o : (lastOffset = { header, bar })));
     };
     measure();
     const mo = new MutationObserver(measure);

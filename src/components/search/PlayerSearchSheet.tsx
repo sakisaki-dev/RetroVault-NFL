@@ -642,7 +642,23 @@ const Sheet = ({
     // so it never holds the first frames of the shrink
     requestAnimationFrame(() => startTransition(() => closeRef.current()));
   }).current;
-  const swipeRef = useSwipeToDismiss<HTMLDivElement>({ onDismiss: () => closeRef.current(), enabled: open, backdrop: () => backdropRef.current });
+  // Swiped away: the sheet and its dim have already left with the finger, so the page is itself again in this frame
+  // (taps, the scroll lock, the pill), and React's close follows in a transition. Waiting on that render kept the page
+  // dark and frozen for a beat after the sheet had gone (owner: the search "dragging down has it stop halfway")
+  const swipeRef = useSwipeToDismiss<HTMLDivElement>({
+    onDismiss: () => {
+      const r = rootRef.current;
+      if (r) {
+        r.style.pointerEvents = 'none';
+        r.style.visibility = 'hidden';
+      }
+      document.documentElement.dataset.searchClosing = '';
+      unlock();
+      requestAnimationFrame(() => startTransition(() => closeRef.current()));
+    },
+    enabled: open,
+    backdrop: () => backdropRef.current,
+  });
 
   // Phones: the system Back (the edge swipe) closes the sheet like Cancel, as every other sheet does
   useEffect(() => {

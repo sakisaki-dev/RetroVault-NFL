@@ -23,7 +23,9 @@
   bottom: auto;
   height: var(--m-h, 100vh);
   background: rgb(4 7 18 / 0.7);
-  animation: ssheet-fade var(--dur-sheet-open) var(--ease-out) both;
+  /* backwards, not both: a held fill would pin the dim at full, over the swipe's own fade (useSwipeToDismiss writes the
+     opacity inline as the sheet follows the finger), so the page stayed dark until the unmount and then popped back */
+  animation: ssheet-fade var(--dur-sheet-open) var(--ease-out) backwards;
 }
 .ss-root[data-state='closed'] .ss-backdrop {
   animation: ssheet-fade-out 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
@@ -453,8 +455,8 @@ html[data-search-open][data-search-closing='kb'] .bnav__search {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* No `from`: a backdrop already faded by a swipe goes on from where it is */
 @keyframes ssheet-fade-out {
-  from { opacity: 1; }
   to { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
