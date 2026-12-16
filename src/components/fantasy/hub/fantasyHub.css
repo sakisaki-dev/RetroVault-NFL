@@ -535,3 +535,6 @@
 .ss-mini__n i { font-style: normal; font: 700 9px 'Barlow Condensed', sans-serif; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
 .ss-mini .ss-stamp { position: static; flex: none; rotate: 0deg; transform: none; }
 @media (max-width: 480px) { .ss-mini .ss-vs { display: none; } .ss-mini .ss-stamp { display: none; } }
+.fh-opp-pill.is-link, .ss-vs.is-link { cursor: pointer; color: inherit; font-family: inherit; }
+.fh-opp-pill.is-link:hover, .ss-vs.is-link:hover { filter: brightness(1.25); }
+.fh-opp-pill.is-link:focus-visible, .ss-vs.is-link:focus-visible { outline: 2px solid hsl(var(--gold, 45 100% 60%)); outline-offset: 2px; }

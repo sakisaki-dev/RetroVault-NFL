@@ -1,3 +1,4 @@
+import { openClub } from '@/utils/openClub';
 import PixelLoader from '@/components/ui/PixelLoader';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ArrowLeft } from 'lucide-react';
@@ -249,13 +250,15 @@ const DraftingClubs = ({ s }: { s: SchoolFile }) => {
       </header>
       <ol className="sp-dc">
         {clubs.map(([c, n], i) => (
-          <li key={c} className="sp-dc__r mo-rise" style={{ ...cardVars(c), ...stag(i, 40) }}>
-            <TeamLogo team={c} size={24} decorative />
-            <span className="sp-dc__n">{c}</span>
-            <span className="sp-dc__bar" aria-hidden="true">
-              <i className="mo-grow" style={{ width: `${(n / max) * 100}%`, ...stag(i, 50) }} />
-            </span>
-            <b>{n}</b>
+          <li key={c} className="mo-rise" style={{ ...cardVars(c), ...stag(i, 40) }}>
+            <button type="button" className="sp-dc__r" onClick={() => openClub(c)} aria-label={`${c}: ${n} drafted here, open the club`}>
+              <TeamLogo team={c} size={24} decorative />
+              <span className="sp-dc__n">{c}</span>
+              <span className="sp-dc__bar" aria-hidden="true">
+                <i className="mo-grow" style={{ width: `${(n / max) * 100}%`, ...stag(i, 50) }} />
+              </span>
+              <b>{n}</b>
+            </button>
           </li>
         ))}
       </ol>

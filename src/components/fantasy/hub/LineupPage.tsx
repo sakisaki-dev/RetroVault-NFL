@@ -1,3 +1,4 @@
+import { openClub } from '@/utils/openClub';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Ban, ChevronDown, Dices, SlidersHorizontal, Eraser, FastForward, Lock, LockOpen, Plus, Wallet } from 'lucide-react';
 import { ArcadeToggle } from '@/components/arcade';
@@ -190,10 +191,12 @@ const OppInline = ({ f, week }: { f: NonNullable<ReturnType<typeof fantasyFrom>>
   const s = slotOf(f, week || undefined);
   if (!s) return null;
   const t = s.opp ? teamOf(s.opp) : null;
+  const cls = cn('fh-opp-pill', s.tone && `is-${s.tone}`);
+  if (!s.opp) return <span className={cls} title={`Week ${s.week}: bye`}>BYE</span>;
   return (
-    <span className={cn('fh-opp-pill', s.tone && `is-${s.tone}`)} title={s.opp ? `Week ${s.week} ${s.home ? 'vs' : 'at'} ${t?.fullName ?? s.opp}` : `Week ${s.week}: bye`}>
-      {s.opp ? <><TeamLogo team={t ?? s.opp} size={14} decorative backed />{s.home ? 'vs' : '@'} {s.opp}</> : 'BYE'}
-    </span>
+    <button type="button" className={cn(cls, 'is-link')} onClick={() => openClub(t?.name ?? s.opp!)} title={`Week ${s.week} ${s.home ? 'vs' : 'at'} ${t?.fullName ?? s.opp}: open the club`}>
+      <TeamLogo team={t ?? s.opp} size={14} decorative backed />{s.home ? 'vs' : '@'} {s.opp}
+    </button>
   );
 };
 

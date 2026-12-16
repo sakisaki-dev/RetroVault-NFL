@@ -1,3 +1,4 @@
+import { CardName, cardLinkProps } from './cardLink';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { MpTurn } from './passPlay/types';
 import InLeague from '@/components/InLeague';
@@ -247,12 +248,12 @@ const RowHead = ({ row, lit }: { row: Criterion; lit: boolean }) => {
 };
 
 /** A filled square: the player's card in his club colours. */
-const GridCard = ({ player, fits, missed = false, delay = 0 }: { player: GamePlayer; fits: number; missed?: boolean; delay?: number }) => {
+const GridCard = ({ player, fits, missed = false, delay = 0, link = false }: { player: GamePlayer; fits: number; missed?: boolean; delay?: number; link?: boolean }) => {
   const look = playerClub(player);
   const { numberFor } = useJerseyNumbers();
   const { first, last } = splitName(player.name);
   return (
-    <div className={cn('lg2-card', missed ? 'missed' : 'hit', fits <= 2 && !missed && 'rare')} style={{ ...look.vars, animationDelay: `${delay}ms` }}>
+    <div className={cn('lg2-card', missed ? 'missed' : 'hit', fits <= 2 && !missed && 'rare', link && 'has-card')} style={{ ...look.vars, animationDelay: `${delay}ms` }} {...cardLinkProps(player, link)}>
       <ClubLogo look={look} className="lg2-card-logo" />
       <span className="lg2-card-num" aria-hidden="true">
         {numberFor(player)}
@@ -666,7 +667,7 @@ const LeagueGrid = ({ players, mp }: { players: Player[]; ovrMap: Map<string, nu
               if (player) {
                 return (
                   <div key={col.id} role="gridcell" className={cn('lg2-cell filled', lastFilled === id && 'fresh')} aria-label={`${row.label} and ${col.label}: ${displayName(player.name)}`}>
-                    <GridCard player={player} fits={fits(r, c)} />
+                    <GridCard player={player} fits={fits(r, c)} link={finished} />
                   </div>
                 );
               }
@@ -674,7 +675,7 @@ const LeagueGrid = ({ players, mp }: { players: Player[]; ovrMap: Map<string, nu
                 return (
                   <div key={col.id} role="gridcell" className="lg2-cell over" aria-label={`${row.label} and ${col.label}: missed${sample ? `, ${displayName(sample.name)} fits` : ''}`}>
                     {sample ? (
-                      <GridCard player={sample} fits={fits(r, c)} missed delay={(r * 3 + c) * 70} />
+                      <GridCard player={sample} fits={fits(r, c)} missed delay={(r * 3 + c) * 70} link />
                     ) : (
                       <span className="lg2-cell-note">All {fits(r, c)} used elsewhere</span>
                     )}
@@ -748,7 +749,7 @@ const LeagueGrid = ({ players, mp }: { players: Player[]; ovrMap: Map<string, nu
               {MAX_GUESSES - guessesLeft} guess{MAX_GUESSES - guessesLeft === 1 ? '' : 'es'} used
               {rarest && (
                 <>
-                  {' · '}rarest pick <b style={{ color: playerClub(rarest.p).ink }}>{displayName(rarest.p.name)}</b> ({rarest.n} fit{rarest.n === 1 ? '' : 's'})
+                  {' · '}rarest pick <CardName player={rarest.p} style={playerClub(rarest.p).vars} /> ({rarest.n} fit{rarest.n === 1 ? '' : 's'})
                 </>
               )}
             </p>

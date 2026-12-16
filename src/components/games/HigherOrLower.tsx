@@ -23,6 +23,7 @@ import {
   withSeed
 } from './gameUtils';
 import { ClubLogo, playerClub, splitName, useReducedMotion } from './stageKit';
+import { CardName } from './cardLink';
 import HowToStrip from './HowToStrip';
 import GameSprite from '../GameSprite';
 import { useFieldArt } from '@/components/teamlab/fieldArt';
@@ -369,9 +370,9 @@ const HigherOrLower = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Map
                   <li key={w.id} style={{ animationDelay: `${i * 60}ms` }}>
                     <span className="hl-run-cat">{w.category.label}</span>
                     <span className="hl-run-names">
-                      <b style={{ color: playerClub(w.b).ink }}>{splitName(w.b.name).last}</b> {fmt(wb, w.category.decimals)}
+                      <CardName player={w.b} style={playerClub(w.b).vars}>{splitName(w.b.name).last}</CardName> {fmt(wb, w.category.decimals)}
                       <i>{wb > wa ? '>' : '<'}</i>
-                      <b style={{ color: playerClub(w.a).ink }}>{splitName(w.a.name).last}</b> {fmt(wa, w.category.decimals)}
+                      <CardName player={w.a} style={playerClub(w.a).vars}>{splitName(w.a.name).last}</CardName> {fmt(wa, w.category.decimals)}
                     </span>
                   </li>
                 );

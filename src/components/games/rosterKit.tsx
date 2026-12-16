@@ -8,6 +8,7 @@ import { findNFLTeam, type NFLTeam } from '@/utils/nflTeams';
 import { CountUp } from './ArcadeUI';
 import { getScoutLine, isLegend, legendLabel, type GamePlayer, type ScoutStat, useRatingTag } from './gameUtils';
 import { isHallOfFamer } from '@/config/stats';
+import { cardLinkProps } from './cardLink';
 import GameSprite from '../GameSprite';
 import './rosterkit.css';
 import { displayName, firstAndLast } from '@/utils/displayName';
@@ -124,7 +125,7 @@ export const Slab = ({
   const legend = isLegend(player);
   const line = stats ? keyStats(player, stats) : [];
   return (
-    <div className={cn('rk-slab', tone && `is-${tone}`, className)} style={{ ...look.vars, ...style }}>
+    <div className={cn('rk-slab', tone && `is-${tone}`, reveal && !legend && 'has-card', className)} style={{ ...look.vars, ...style }} {...cardLinkProps(player, reveal)}>
       <span className="rk-slab-no" aria-hidden="true">
         {rank ?? <small>#{numberFor(player)}</small>}
       </span>

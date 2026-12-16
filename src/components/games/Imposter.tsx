@@ -1,3 +1,4 @@
+import { CardName } from './cardLink';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MpTurn } from './passPlay/types';
 import PlayerDetailCard from '@/components/PlayerDetailCard';
@@ -333,11 +334,11 @@ const Imposter = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Map
               </span>
             </div>
             <p className="imp-verdict-line">
-              <b style={teamLook(imposter).vars}>{displayName(imposter.name)}</b> was the imposter: {trait.explain(imposter)}.
+              <CardName player={imposter} style={teamLook(imposter).vars} /> was the imposter: {trait.explain(imposter)}.
             </p>
             {!correct && accused && (
               <p className="imp-verdict-line muted">
-                You accused <b style={teamLook(accused).vars}>{displayName(accused.name)}</b>, but he fits: {trait.explain(accused)}.
+                You accused <CardName player={accused} style={teamLook(accused).vars} />, but he fits: {trait.explain(accused)}.
               </p>
             )}
             {(!mp || caseNo < MP_CASES) && (

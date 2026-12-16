@@ -1,3 +1,4 @@
+import { openClub } from '@/utils/openClub';
 import { openPlayerCard } from '@/utils/playerCardLink';
 import { gameOrigin, hashGameId } from '@/utils/nflGames';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -23,7 +24,7 @@ import {
   atsOf, compareRows, podiumOf, fmtDate, hasNgs, hasPfr, hasSnaps, impact, leadersFor, missingFor, played, recapOf, roofLabel, roundLabel, sitePos, snaps,
   lineOf, readableOf, rank, score, tackles, teamName, unitOf, unitsOf, v, winnerOf, hasCardPos, roman, superBowlNumber, type Side, type Star, type Unit,
 } from './gameModel';
-import { toneOf, NameStrip, SpriteOf, QbDuel, GroundGame, AirAttack, PassRush, Efficiency, Fantasy, SpecialTeams, matchupTabs, type Linker } from './gameSections';
+import { toneOf, NameStrip, NamedProse, SpriteOf, QbDuel, GroundGame, AirAttack, PassRush, Efficiency, Fantasy, SpecialTeams, matchupTabs, type Linker } from './gameSections';
 import { clubVars, clubPlate, SectionHeader, Marquee, PixelPanel, PixelChip, ClubBadge, ArcadeToggle, CrowdDivider, ClubStrip } from '@/components/arcade';
 import { GameStats, type JumpTo } from './GameStats';
 import { PlayerJumpProvider, type PlayerJump } from './playerJump';
@@ -110,7 +111,7 @@ const Recap = ({ g, link }: { g: GameDetail; link: Linker }) => {
       <TeamLogo team={win} decorative className="cx-recap__logo" />
       <div className="cx-recap__txt">
         <h3 className="cx-recap__h">{head}{g.ot ? ' in OT' : ''}</h3>
-        <p>{lines.join(' ')}</p>
+        <p>{lines.map((l, i) => <NamedProse key={i} text={`${l}${i < lines.length - 1 ? ' ' : ''}`} g={g} link={link} />)}</p>
       </div>
       {ball && (
         <div className="cx-recap__star">
@@ -385,7 +386,7 @@ const GamePodium = ({ g, link, champions }: { g: GameDetail; link: Linker; champ
           })}
         </Reveal>
       </PodiumStage>
-      {kick && <p className="gm-kick">{kick}</p>}
+      {kick && <p className="gm-kick"><NamedProse text={kick} g={g} link={link} /></p>}
     </>
   );
 };
@@ -930,7 +931,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
                     return (
                       <p key={s} style={{ ['--tc' as string]: toneOf(abbr) }}>
                         <TeamLogo team={abbr} decorative className="h-6 w-6" />
-                        <span><b>{teamName(abbr)}</b>{' '}{[(s === 0 ? g.awayCoach : g.homeCoach) ? `Coach ${s === 0 ? g.awayCoach : g.homeCoach}` : null, qb ? `QB ${displayName(qb)}` : null, g.rest[s] !== undefined ? `${g.rest[s]} days rest` : null].filter(Boolean).join(' · ')}</span>
+                        <span><ClubStrip club={abbr} logo={false} size="sm" onClick={() => openClub(abbr)}>{teamName(abbr)}</ClubStrip>{' '}{[(s === 0 ? g.awayCoach : g.homeCoach) ? `Coach ${s === 0 ? g.awayCoach : g.homeCoach}` : null, qb ? `QB ${displayName(qb)}` : null, g.rest[s] !== undefined ? `${g.rest[s]} days rest` : null].filter(Boolean).join(' · ')}</span>
                       </p>
                     );
                   })}

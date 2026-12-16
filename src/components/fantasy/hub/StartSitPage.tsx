@@ -1,3 +1,4 @@
+import { openClub } from '@/utils/openClub';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, ArrowUp, Check, Eye, Minus, Plus, TriangleAlert } from 'lucide-react';
 import { LedDigits, SpriteStage } from '@/components/arcade';
@@ -63,10 +64,12 @@ const VsChip = ({ f, week }: { f: Fantasy; week: number }) => {
   const s = slotOf(f, week || undefined);
   if (!s) return null;
   const t = s.opp ? teamOf(s.opp) : null;
+  const cls = cn('ss-vs', s.tone && `is-${s.tone}`, !s.opp && 'is-bye');
+  if (!s.opp) return <span className={cls} title={`Week ${s.week}: bye`}><b>BYE</b></span>;
   return (
-    <span className={cn('ss-vs', s.tone && `is-${s.tone}`, !s.opp && 'is-bye')} title={s.opp ? `Week ${s.week} ${s.home ? 'vs' : 'at'} ${t?.fullName ?? s.opp}: ${s.rank ? `${s.rank} of 32 softest` : ''}` : `Week ${s.week}: bye`}>
-      {s.opp ? <><b>{s.home ? 'VS' : '@'}</b><TeamLogo team={t ?? s.opp} size={22} decorative backed /><i>{s.opp}</i></> : <b>BYE</b>}
-    </span>
+    <button type="button" className={cn(cls, 'is-link')} onClick={() => openClub(t?.name ?? s.opp!)} title={`Week ${s.week} ${s.home ? 'vs' : 'at'} ${t?.fullName ?? s.opp}: ${s.rank ? `${s.rank} of 32 softest` : ''} Open the club`}>
+      <b>{s.home ? 'VS' : '@'}</b><TeamLogo team={t ?? s.opp} size={22} decorative backed /><i>{s.opp}</i>
+    </button>
   );
 };
 

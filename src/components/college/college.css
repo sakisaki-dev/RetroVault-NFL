@@ -370,7 +370,7 @@ button.ci-row:hover { background: hsl(var(--panel-2)); }
 .sp-pl__c em { font-style: normal; font-size: 10px; color: hsl(var(--gold)); }
 
 .sp-dc { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
-.sp-dc__r { display: grid; grid-template-columns: 24px 96px minmax(0, 1fr) 30px; gap: 8px; align-items: center; }
+.sp-dc__r { width: 100%; text-align: left; color: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; display: grid; grid-template-columns: 24px 96px minmax(0, 1fr) 30px; gap: 8px; align-items: center; }
 .sp-dc__n { font: 700 14px/1 var(--font-display); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-dc__bar { height: 14px; border-radius: 7px; overflow: hidden; background: rgb(255 255 255 / 0.05); }
 .sp-dc__bar i { display: block; height: 100%; border-radius: 7px; background: var(--c); box-shadow: inset 0 -3px 0 var(--a); }
@@ -581,3 +581,4 @@ button.sp-tl__dots:hover { background: rgb(255 255 255 / 0.08); }
 @media (prefers-reduced-motion: reduce) {
   :is(.dn-card, .dn-ft, .dn-pq, .sp-pq):has(button.cl-cname):hover { translate: none; }
 }
+.sp-dc__r:hover { filter: brightness(1.2); } .sp-dc__r:focus-visible { outline: 2px solid hsl(var(--gold, 45 100% 60%)); outline-offset: 2px; }

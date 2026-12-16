@@ -1,5 +1,5 @@
 import { openPlayerCard } from '@/utils/playerCardLink';
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import GameSprite from '@/components/GameSprite';
 import TeamLogo from '@/components/timeline/TeamLogo';
@@ -45,6 +45,22 @@ export const NameStrip = ({ p, g, link, children, className }: { p: GamePlayer; 
       {body}
     </ClubStrip>
   );
+};
+
+/** A sentence with every player of the game named in it turned into his club strip (a tap opens his card). */
+export const NamedProse = ({ text, g, link }: { text: string; g: GameDetail; link: Linker }) => {
+  const parts = useMemo(() => {
+    const by = new Map<string, GamePlayer>();
+    g.players.forEach((p) => {
+      by.set(p.name, p);
+      by.set(displayName(p.name), p);
+    });
+    const names = [...by.keys()].filter((n) => n.length > 3).sort((a, b) => b.length - a.length);
+    if (!names.length) return [text];
+    const re = new RegExp(`(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`);
+    return text.split(re).map((t, i) => (i % 2 ? by.get(t) ?? t : t));
+  }, [text, g]);
+  return <>{parts.map((x, i) => (typeof x === 'string' ? x : <NameStrip key={i} p={x} g={g} link={link} />))}</>;
 };
 
 export const SpriteOf = ({ p, g, size = 's', celebrate, kind = 'figure', flip }: { p: GamePlayer; g: GameDetail; size?: 's' | 'm' | 'l'; celebrate?: boolean; kind?: 'figure' | 'bust'; flip?: boolean }) => {

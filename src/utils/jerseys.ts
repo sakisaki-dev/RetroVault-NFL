@@ -332,10 +332,21 @@ export const jerseyIndexFor = (getAllPlayers: () => Player[], dataVersion: numbe
   const real = IS_NFL ? extras?.realNumbers : undefined;
   const need = real ? homes.players.filter((p) => real[jerseyKey(p)] === undefined || isHallOfFamer({ careerLegacy: p.careerLegacy ?? 0, inducted: p.inducted })) : homes.players;
   const built = buildJerseyIndexWithAlso(need, homes.also);
-  if (IS_NFL && extras?.realNumbers) {
+  if (real) {
     const numbers = new Map(built.numbers);
-    Object.entries(extras.realNumbers).forEach(([k, n]) => numbers.set(k, n));
+    Object.entries(real).forEach(([k, n]) => numbers.set(k, n));
     built.numbers = numbers;
+    // the rafters hang the number the card shows: swap in the real number for every retired entry
+    const fix = (r: RetiredNumber): RetiredNumber => {
+      const n = r.playerKey ? real[r.playerKey] : undefined;
+      return n === undefined || n === r.number ? r : { ...r, number: n };
+    };
+    const retired = new Map<string, RetiredNumber[]>();
+    built.retired.forEach((list, k) => retired.set(k, list.map(fix).sort((a, b) => a.number - b.number)));
+    const byPlayer = new Map<string, RetiredNumber>();
+    built.retiredByPlayer.forEach((r, k) => byPlayer.set(k, fix(r)));
+    built.retired = retired;
+    built.retiredByPlayer = byPlayer;
   }
   cached = { source: getAllPlayers, version: dataVersion, extras, index: built };
   return built;
