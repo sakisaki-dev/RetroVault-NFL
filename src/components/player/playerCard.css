@@ -857,3 +857,53 @@
 @media (min-width: 900px) {
   .pc-ids.pc-ids--strip { margin: 0 -0.5rem; background: none; }
 }
+
+/* ---------- Phones and tablets: the Overview below the banner, tightened (owner: "for the overview below the card all the buttons are huge"; picked from the mockup: "yeah change the player cards") ---------- */
+@media (max-width: 899px) {
+  .pc-ids.pc-ids--strip .pc-tile {
+    flex: 0 0 auto;
+    max-width: 15rem;
+    min-height: 58px;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 9px;
+    align-content: center;
+    justify-items: start;
+    text-align: left;
+    padding: 8px 12px 8px 9px;
+  }
+  .pc-ids.pc-ids--strip .pc-tile > :first-child { grid-row: 1 / span 4; align-self: center; justify-self: center; }
+  .pc-ids.pc-ids--strip .pc-tile > :not(:first-child) { grid-column: 2; }
+  .pc-ids.pc-ids--strip .pc-tile__icon,
+  .pc-ids.pc-ids--strip .pc-tile__puck,
+  .pc-ids.pc-ids--strip .pc-tile--draft .pc-tile__icon,
+  .pc-ids.pc-ids--strip .pc-tile--draft .pc-draft__mark,
+  .pc-ids.pc-ids--strip .pc-tile--draft .pc-tile__puck { width: 32px !important; height: 32px !important; }
+  .pc-ids.pc-ids--strip .pc-tile__icon svg { width: 18px; height: 18px; }
+  .pc-ids.pc-ids--strip .pc-tile__jersey { height: 34px !important; }
+  .pc-ids.pc-ids--strip .pc-tile__k { margin-top: 0; font-size: 7px; }
+  .pc-ids.pc-ids--strip .pc-tile__v { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc-ids.pc-ids--strip .pc-tile__v--num { font-size: 17px; }
+  .pc-ids.pc-ids--strip .pc-tile__sub { display: none; }
+  .pc-ids.pc-ids--strip .pc-ids__retired { flex-basis: auto; max-width: 18rem; }
+}
+@media (max-width: 899px) {
+  .pc-ids.pc-ids--strip { align-items: flex-start; }
+  .pc-ids.pc-ids--strip .pc-tile:not(.pc-tile--bio) { height: 62px; min-height: 0; }
+  .pc-ids.pc-ids--strip .pc-ids__retired { max-height: 62px; overflow: hidden; }
+}
+@media (max-width: 899px) {
+  .pc-ids.pc-ids--strip .pc-tile--bio { display: flex; flex-wrap: nowrap; align-items: center; gap: 16px; max-width: none; padding: 8px 14px; }
+  .pc-ids.pc-ids--strip .pc-tile--bio .pc-bio__v { font-size: 18px; }
+  .pc-ids.pc-ids--strip .pc-tile--bio .pc-bio__sub { font-size: 9px; white-space: nowrap; }
+  .pc-ids.pc-ids--strip .pc-tile--bio .pc-bio__status { font-size: 13px; white-space: nowrap; }
+}
+
+/* the headline numbers: one compact row of chips instead of tall boxes (OVR keeps its accent) */
+@media (max-width: 639px) {
+  .pc-root dl:has(> .pc-score) { display: flex !important; flex-wrap: wrap; gap: 6px !important; }
+  .pc-root .pc-score { flex: 1 1 calc(33.33% - 6px); min-width: 0; padding: 7px 4px 6px !important; }
+  .pc-root .pc-score dd { font-size: 22px !important; }
+  .pc-root .pc-score:first-child dd { font-size: 26px !important; }
+  .pc-root .pc-score dt { margin-top: 3px !important; font-size: 7.5px !important; }
+}
