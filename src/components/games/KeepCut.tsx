@@ -268,11 +268,9 @@ const KeepCut = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap: Map<s
               <div className="kc-decide2">
                 <button type="button" className="kc-btn cut" disabled={full('cut')} onClick={() => decide('cut')} aria-label={`Cut ${displayName(current.name)}`} aria-keyshortcuts="C ArrowLeft">
                   <span aria-hidden="true">✕</span> Cut
-                  <small>{full('cut') ? 'Full' : `${SIZE - KEEP - cuts} left`}</small>
                 </button>
                 <button type="button" className="kc-btn keep" disabled={full('keep')} onClick={() => decide('keep')} aria-label={`Keep ${displayName(current.name)}`} aria-keyshortcuts="K ArrowRight">
                   Keep <span aria-hidden="true">✓</span>
-                  <small>{full('keep') ? 'Full' : `${KEEP - keeps} left`}</small>
                 </button>
               </div>
               {(full('keep') || full('cut')) && (

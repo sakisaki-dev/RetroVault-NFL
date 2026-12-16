@@ -39,6 +39,8 @@ const HowToStrip = ({
   onOpenChange?: (open: boolean) => void;
 }) => {
   const [open, setOpen] = useState(() => !readSeen(id));
+  // phone: the banner is one line until tapped (CSS keeps it a full strip on wider screens)
+  const [more, setMore] = useState(false);
   useEffect(() => {
     onOpenChange?.(open);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -62,7 +64,7 @@ const HowToStrip = ({
     );
   }
   return (
-    <section id={`howto-${id}`} className="howto" aria-label="How to play" style={{ ['--ht' as string]: accent }}>
+    <section id={`howto-${id}`} className={more ? 'howto is-open' : 'howto'} aria-label="How to play" onClick={(e) => { if (!(e.target as HTMLElement).closest('.howto-close')) setMore((m) => !m); }} style={{ ['--ht' as string]: accent }}>
       <ol>
         {steps.map((s, i) => (
           <li key={i}>
