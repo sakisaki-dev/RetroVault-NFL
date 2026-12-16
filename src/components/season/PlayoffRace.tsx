@@ -51,7 +51,8 @@ const Bar = ({ p, club, label }: { p: number; club: string; label: string }) => 
 const seedLabel = (c: OddsClub) =>
   c.seed == null ? 'Out' : c.seed === 1 ? 'Seed 1 · bye' : c.tag === 'y' ? `Seed ${c.seed} · division` : `Seed ${c.seed} · wild card`;
 
-const PlayoffRace = ({ odds }: { odds: PlayoffOdds }) => {
+/** `through`: the week the whole page runs through (ESPN's finals included); the odds themselves may be a few weeks older. */
+const PlayoffRace = ({ odds, through }: { odds: PlayoffOdds; through?: number }) => {
   const [conf, setConf] = useState<'AFC' | 'NFC'>('NFC');
   const [open, setOpen] = useState<string | null>(null);
   const [allScen, setAllScen] = useState(false);
@@ -70,7 +71,7 @@ const PlayoffRace = ({ odds }: { odds: PlayoffOdds }) => {
   const leadStar = lead ? stars.get(nickOf(lead[0])) : undefined;
   const scen = odds.scenarios.filter((s) => odds.clubs[s.club]?.conf === conf);
   const shownScen = allScen ? scen : scen.slice(0, 6);
-  const kicker = final ? `${odds.season} final playoff picture` : `${odds.season} · after week ${odds.week - 1} of ${odds.weeksTotal}`;
+  const kicker = final ? `${odds.season} final playoff picture` : `${odds.season} · after week ${Math.max(through ?? 0, odds.week - 1)} of ${odds.weeksTotal}${through && through > odds.week - 1 ? ` · odds as of week ${odds.week - 1}` : ''}`;
 
   return (
     <div className="sx-block po" id="playoff-race">

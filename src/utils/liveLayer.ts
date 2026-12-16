@@ -108,6 +108,19 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 export const getLiveLayer = () => layer;
+
+/**
+ * Has the first ESPN read finished (answered, failed, or taken over 5 s)? Pages showing a game the static data has no score
+ * for wait on it, so a final never first paints as upcoming. Always true off the NFL edition.
+ */
+let settled = !IS_NFL;
+const settleNow = () => {
+  if (settled) return;
+  settled = true;
+  listeners.forEach((l) => l());
+};
+export const liveSettled = () => settled;
+export const useLiveSettled = (): boolean => useSyncExternalStore(subscribe, () => settled, () => true);
 /** The layer, or one slice of it (a slice keeps its identity while unchanged). Off the NFL edition: empty. */
 export const useLiveLayer = (): LiveLayer => useSyncExternalStore(subscribe, () => layer, () => EMPTY);
 export function useLiveSlice<K extends keyof LiveLayer>(k: K): LiveLayer[K] {
@@ -430,7 +443,12 @@ const run = async () => {
     });
   });
   const { loadStaticGameSeason } = await import('@/utils/nflGames');
-  const statics = await loadStaticGameSeason(season);
+  let statics = await loadStaticGameSeason(season);
+  // a failed season file is not kept (nflGames): one more try before the layer goes without it
+  if (!statics) {
+    await new Promise((r) => window.setTimeout(r, 800));
+    statics = await loadStaticGameSeason(season);
+  }
   const missing = statics ? [...statics.values()].filter((g) => g.awayScore === undefined && Date.parse(g.date) < Date.now() + dayMs) : [];
   // weeks the static data has no score for, newest first (at most four), besides the scoreboard's own
   const weeks = new Map<string, [number, number]>();
@@ -526,6 +544,7 @@ export const refresh = (): Promise<void> => {
   busy ??= run()
     .catch(() => undefined)
     .finally(() => {
+      settleNow();
       busy = null;
       lastRun = Date.now();
       schedule();
@@ -538,6 +557,7 @@ export const startLiveLayer = () => {
   if (!IS_NFL || started || typeof window === 'undefined') return;
   started = true;
   const kick = () => void refresh();
+  window.setTimeout(settleNow, 7000);
   const idle = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
   if (idle) idle(kick, { timeout: 2000 });
   else window.setTimeout(kick, 800);

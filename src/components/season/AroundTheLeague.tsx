@@ -28,7 +28,7 @@ const GameBar = ({ g, week, coach, stars, gameId }: { g: RoundGame; week: number
         away={{ club: g.away, score: g.awayScore }}
         home={{ club: g.home, score: g.homeScore }}
         footer={played ? `WEEK ${week} · FINAL${tie ? ' · TIE' : ''}` : `WEEK ${week} · TO PLAY${g.kickoff ? ` · ${g.kickoff}` : ''}`}
-        onClick={played && gameId ? () => openGame(gameId) : undefined}
+        onClick={gameId ? () => openGame(gameId) : undefined}
       />
       <div className="sx-game__meta">
         {played ? (
@@ -65,7 +65,7 @@ const AroundTheLeague = ({ season, stars = null }: { season: SeasonView; stars?:
       }>Around the league</SectionTitle>
       <ul className="sx-games">
         {week.games.map((g) => (
-          <GameBar key={`${g.away}-${g.home}`} gameId={regularGameId(ids, season.season, week.week, g.away, g.home)} stars={stars} g={g} week={week.week} coach={[g.away, g.home].some((t) => t === season.coachTeam || t === season.coachAbbr)} />
+          <GameBar key={`${g.away}-${g.home}`} gameId={regularGameId(ids, season.season, week.week, g.away, g.home) ?? `${season.season}_${String(week.week).padStart(2, '0')}_${g.away}_${g.home}`} stars={stars} g={g} week={week.week} coach={[g.away, g.home].some((t) => t === season.coachTeam || t === season.coachAbbr)} />
         ))}
       </ul>
     </div>

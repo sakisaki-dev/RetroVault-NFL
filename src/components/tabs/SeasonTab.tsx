@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { useLeague } from '@/context/LeagueContext';
 import type { Player } from '@/types/player';
 import { scheduleSeasons, useSchedule, useScheduleSeason } from '@/utils/schedule';
-import { SEASON_WEEKS, awardRaces, leaderBoards, liveSeasonView, recordText, scheduleWeeks, seasonEntries, useLiveSchedule, useLiveSeason, useUpcoming, withUpcoming, type LiveSeason, type SeasonView } from '@/utils/seasonLive';
+import { SEASON_WEEKS, awardRaces, leaderBoards, liveSeasonView, recordText, scheduleWeeks, seasonEntries, playedThrough, upcomingLeft, useLiveSchedule, useLiveSeason, useUpcoming, withLiveFinals, withUpcoming, type LiveSeason, type SeasonView } from '@/utils/seasonLive';
 import { ClubSplits, SeasonScoreboard } from '@/components/season/SeasonScoreboard';
 import { NotableGames, NumbersStrip, WeeklyChart } from '@/components/season/SeasonByNumbers';
 import { GameLog, GameRecords, LeagueTable, NoScores, SectionTitle } from '@/components/season/SeasonGames';
@@ -17,7 +17,8 @@ import { HighlightReel, useSeasonStars } from '@/components/season/NflSeasonExtr
 import PlayoffRace from '@/components/season/PlayoffRace';
 import ThisWeek from '@/components/season/ThisWeek';
 import { NextUpLamp, NextUpStrip } from '@/components/season/NextUp';
-import { usePlayoffOdds } from '@/utils/playoffOdds';
+import { useOddsState, type PlayoffOdds } from '@/utils/playoffOdds';
+import { useLiveSettled, useLiveSlice } from '@/utils/liveLayer';
 import SeasonLeaders from '@/components/season/SeasonLeaders';
 import PlayoffHistory from '@/components/season/PlayoffHistory';
 import AroundTheLeague from '@/components/season/AroundTheLeague';
@@ -140,9 +141,19 @@ const SeasonTab = () => {
     return () => window.clearTimeout(t);
   }, [ready]);
 
-  const upcoming = useUpcoming(); // a hook: before the early return below
-  const odds = usePlayoffOdds(IS_NFL);
+  // One "now" for the page: ESPN's finals (the live layer) are folded into the weeks, the games to play and the odds panel
+  const liveGames = useLiveSlice('games');
+  const upcoming = upcomingLeft(useUpcoming(), liveGames); // a hook: before the early return below
+  const { d: rawOdds, done: oddsDone } = useOddsState(IS_NFL);
+  const liveSettled = useLiveSettled();
   const stars = useSeasonStars(IS_NFL ? wanted : null);
+  const finalIds = useMemo(() => new Set(liveGames.filter((g) => g.state === 'post').map((g) => g.gameId)), [liveGames]);
+  // this week's picks drop the games that are already over; with none left, there is no "this week" to show
+  const odds = useMemo<PlayoffOdds | null>(() => {
+    if (!rawOdds || !finalIds.size) return rawOdds;
+    const games = rawOdds.picks.games.filter((g) => !finalIds.has(g.id));
+    return games.length === rawOdds.picks.games.length ? rawOdds : { ...rawOdds, picks: { ...rawOdds.picks, games } };
+  }, [rawOdds, finalIds]);
   // the coming week's games show only on the live season, the one the odds file is about
   const nextUpOn = IS_NFL && !!odds && odds.status === 'live' && !!wanted && String(odds.season) === wanted.replace(/\D/g, '');
   // the view (#season?v=standings): a link into a section (the tab's section menu, Next up, a division chip) switches it
@@ -178,24 +189,26 @@ const SeasonTab = () => {
     return () => (window.removeEventListener(SEASON_PANE_EVENT, onPane), window.removeEventListener('hashchange', onHash));
   }, [setPane]);
   useSwipeTabs({ ref: swipeRef, values: SEASON_PANES, value: pane, onChange: pickPane, enabled: IS_NFL });
-  if (live === undefined || liveSched === undefined || !schedule) {
+  // one render: wait for the save, the schedule, the odds and ESPN's first answer, so nothing redraws as each lands
+  if (live === undefined || liveSched === undefined || !schedule || !oddsDone || !liveSettled) {
     return <PixelLoader label="Season" what="the season" minHeight="60dvh" className="container justify-start pt-[14dvh]" />;
   }
 
   const shown = picked && options.includes(picked) ? picked : options[0] ?? null;
   const isLive = !!shown && shown === liveId && !!live && !!liveView;
-  const pastSeason = past.find((p) => p.season === shown) ?? fetched ?? undefined;
+  // `fetched` carries ESPN's standings over the bundled table
+  const pastSeason = fetched ?? past.find((p) => p.season === shown) ?? undefined;
   const loadingSeason = !isLive && !pastSeason && fetched === undefined;
   const season: SeasonView | null = isLive
     ? liveView
     : pastSeason
-      ? { ...pastSeason, weeks: IS_NFL && upcoming && String(upcoming.season) === pastSeason.season ? withUpcoming(scheduleWeeks(pastSeason), upcoming) : scheduleWeeks(pastSeason) }
+      ? { ...pastSeason, weeks: IS_NFL && upcoming && String(upcoming.season) === pastSeason.season ? withUpcoming(withLiveFinals(scheduleWeeks(pastSeason), liveGames, pastSeason.season), upcoming) : withLiveFinals(scheduleWeeks(pastSeason), liveGames, pastSeason.season) }
       : null;
   const span = past.length ? `${past[past.length - 1].season}–${past[0].season}` : '';
 
   const live1 = (id: string) => id === liveId;
   // the last week every game of has a result (UX audit 1.3: say what the page runs through)
-  const scoredWeeks = season?.weeks?.filter((x) => x.games.length > 0 && x.games.every((g) => g.awayScore !== undefined)).length ?? 0;
+  const scoredWeeks = playedThrough(season?.weeks);
   const thisWeekOn = !!season && !!odds && String(odds.season) === season.season && odds.status === 'live' && odds.picks.games.length > 0;
   return (
     <div className="season rv-load-in container mx-auto space-y-4 px-4 py-4 sm:py-6">
@@ -269,7 +282,7 @@ const SeasonTab = () => {
               )}
               {pane === 'playoffs' && (
                 <>
-                  {odds && String(odds.season) === season.season && !season.superBowl && !season.playoffs?.length && <PlayoffRace odds={odds} />}
+                  {odds && String(odds.season) === season.season && !season.superBowl && !season.playoffs?.length && <PlayoffRace odds={odds} through={scoredWeeks} />}
                   <PlayoffBracket season={season} />
                 </>
               )}
@@ -290,7 +303,7 @@ const SeasonTab = () => {
               <>
                 {IS_NFL && <CrowdDivider />}
                 {IS_NFL && <SeasonClubWall season={season} live={isLive} upcoming={upcoming && String(upcoming.season) === season.season ? upcoming.games : undefined} />}
-                {IS_NFL && odds && String(odds.season) === season.season && !season.superBowl && !season.playoffs?.length && <PlayoffRace odds={odds} />}
+                {IS_NFL && odds && String(odds.season) === season.season && !season.superBowl && !season.playoffs?.length && <PlayoffRace odds={odds} through={scoredWeeks} />}
                 {IS_NFL && odds && String(odds.season) === season.season && odds.status === 'live' && <ThisWeek odds={odds} />}
                 {IS_NFL && <SeasonLeaders season={Number(season.season)} inProgress={!season.superBowl} />}
                 {IS_NFL && <CrowdDivider />}

@@ -3,6 +3,7 @@ import { findNFLTeam } from './nflTeams';
 import { stadiumWeather } from './stadiumWeather';
 import type { CoachGame, CoachGameBrief, ScheduleSeason, TableRow } from './schedule';
 import { dataResponse } from '@/utils/dataStore';
+import type { ProvGame } from '@/utils/liveLayer';
 
 /**
  * The Season page's model of the live save state (public/data/league/save_state.json, scripts/save_state.py): typed views of the season lines, the coach's game log and the club records, plus the
@@ -654,6 +655,45 @@ export const withUpcoming = (weeks: { week: number; games: RoundGame[] }[], up: 
   up.games.forEach((g) => m.set(g.week, [...(m.get(g.week) ?? []), { away: g.away, home: g.home, kickoff: kickoffText(g) }]));
   return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([week, games]) => ({ week, games }));
 };
+
+type WeekRows = { week: number; games: RoundGame[] }[];
+/** The final scores the live layer holds for a season (ESPN, ahead of the bundled files), by "week-away-home". */
+const liveFinalsOf = (games: ProvGame[], season: string) => {
+  const m = new Map<string, ProvGame>();
+  games.forEach((g) => g.state === 'post' && g.type === 'REG' && String(g.season) === season.replace(/\D/g, '') && m.set(`${g.week}-${g.away}-${g.home}`, g));
+  return m;
+};
+/** The season's weeks with the live finals folded in: a game ESPN says is final is final in every block of the page. */
+export const withLiveFinals = (weeks: WeekRows, games: ProvGame[], season: string): WeekRows => {
+  const fin = liveFinalsOf(games, season);
+  if (!fin.size) return weeks;
+  const seen = new Set<string>();
+  const out = weeks.map((w) => ({
+    week: w.week,
+    games: w.games.map((g) => {
+      const k = `${w.week}-${g.away}-${g.home}`;
+      const f = fin.get(k);
+      if (!f) return g;
+      seen.add(k);
+      return { ...g, awayScore: f.awayScore, homeScore: f.homeScore, kickoff: undefined, weather: null };
+    }),
+  }));
+  fin.forEach((f, k) => {
+    if (seen.has(k)) return;
+    let w = out.find((x) => x.week === f.week);
+    if (!w) out.push((w = { week: f.week, games: [] }));
+    w.games.push({ away: f.away, home: f.home, awayScore: f.awayScore, homeScore: f.homeScore });
+  });
+  return out.sort((a, b) => a.week - b.week);
+};
+/** The games still to play, minus the ones the live layer has finished. */
+export const upcomingLeft = (up: UpcomingFile | null, games: ProvGame[]): UpcomingFile | null => {
+  if (!up) return up;
+  const fin = liveFinalsOf(games, String(up.season));
+  return fin.size ? { ...up, games: up.games.filter((g) => !fin.has(`${g.week}-${g.away}-${g.home}`)) } : up;
+};
+/** The last week with every game final: the one "now" the hero, the kickers and the odds panel all name. */
+export const playedThrough = (weeks: WeekRows | undefined): number => weeks?.filter((x) => x.games.length > 0 && x.games.every((g) => g.awayScore !== undefined)).length ?? 0;
 
 /** The club a season is about: its champion, else the best record (point difference breaks ties). Every header on the
  *  Season page uses this, so the logos match the jumbotron. */

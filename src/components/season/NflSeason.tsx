@@ -8,7 +8,7 @@ import { openGame, playoffGameId, useGameIds } from '@/utils/nflGames';
 import { PlayerHit, StarSprite, playoffSeeds } from './NflSeasonExtras';
 import TeamLogo from '@/components/timeline/TeamLogo';
 import { findNFLTeam } from '@/utils/nflTeams';
-import { seasonLead, type SeasonView } from '@/utils/seasonLive';
+import { playedThrough, seasonLead, type SeasonView } from '@/utils/seasonLive';
 import { signed } from './seasonGamesUi';
 import { LeagueTable, SectionTitle } from './SeasonGames';
 import { useLeague } from '@/context/LeagueContext';
@@ -71,7 +71,7 @@ export const SeasonJumbo = ({ season, live }: { season: SeasonView; live: boolea
   const row = season.table.find((r) => r.team === lead);
   // the last week every game of has a result: the hero's record is "after week N", never a stale "in progress" week
   // (UX audit 1.3: the bundled standings lag the live scores, so each section says what it runs through)
-  const wk = season.weeks?.filter((x) => x.games.length > 0 && x.games.every((g) => g.awayScore !== undefined)).length;
+  const wk = playedThrough(season.weeks);
   return (
     <section aria-label={`${season.season} season`} className="sx-block">
       {lead && (

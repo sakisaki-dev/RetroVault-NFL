@@ -818,6 +818,17 @@
 .rv-view-in.rv-view-fade[data-view-dir='-1'] {
   animation-name: rv-view-from-l;
 }
+/* A game opened from another page: the old page is gone in one frame, so the new one eases up from 55% instead of from
+   blank (owner: "every time i click into a game it flashes") */
+@keyframes rv-game-in {
+  from {
+    opacity: 0.55;
+  }
+}
+.rv-view-in.rv-view-game,
+.rv-view-in.rv-view-game[data-view-dir] {
+  animation: rv-game-in 160ms var(--ease-out) backwards;
+}
 /* Tab swaps as a View Transition (hashRoute.show, UX audit 7.1): only <main> animates, ~220 ms, sliding in from the
    side of the tab it came from. The header and the dock get their own names with the old image hidden, so they never
    move or fade (their live image stays on top). The page's own CSS entrance is off while it runs: nothing plays twice. */
