@@ -1,7 +1,7 @@
 import { openClub } from '@/utils/openClub';
 import { openPlayerCard } from '@/utils/playerCardLink';
 import { gameOrigin, hashGameId } from '@/utils/nflGames';
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { ArrowLeft, CalendarDays, CloudSun, Gauge, MapPin, ScrollText, Shield, Sparkles, Swords, Trophy, Users, Wind } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -40,11 +40,17 @@ import './gameKit.css';
 import '@/components/season/seaPhone.css';
 import { displayName, surnameOf } from '@/utils/displayName';
 import { stripKeySuffix } from '@/utils/nameSuffix';
-import { Reveal, ViewCount, stag, useReveal } from '@/components/motion/Reveal';
+import { Reveal, ViewCount, stag, useAutoReveal, useReveal } from '@/components/motion/Reveal';
 
-const MoreGames = lazy(() => import('./MoreGames'));
-const PreGame = lazy(() => import('./PreGame'));
-const LiveGameView = lazy(() => import('./live/LiveGameView'));
+const loadMore = () => import('./MoreGames');
+const loadPre = () => import('./PreGame');
+const loadLive = () => import('./live/LiveGameView');
+const MoreGames = lazy(loadMore);
+const PreGame = lazy(loadPre);
+const LiveGameView = lazy(loadLive);
+// this page's own sections are fetched as soon as the page's chunk runs (an idle moment after the first game link is
+// seen), so a game never opens with its hero or its lower half still on the way (they used to pop in a beat later)
+if (typeof window !== 'undefined') window.setTimeout(() => { loadPre().catch(() => undefined); loadLive().catch(() => undefined); loadMore().catch(() => undefined); }, 400);
 
 /**
  * Stats › Game: one game in depth (#stats/game?id=<nflverse game id>), any game 1999-2026. Broadcast header, recap,
@@ -830,6 +836,12 @@ const GameView = ({ g }: { g: GameDetail }) => {
   };
   // Phones: swipe right goes back, like the Deep Dive (to the page that opened the game, else Teams)
   const { ref: swipeRef, hint: swipeHint } = usePageSwipeBack<HTMLDivElement>({ tab: 'career', sub: 'teams' }, canGoBackInApp() ? 'Back' : 'Teams');
+  // one shared reveal: the first screenful cascades in top to bottom, the rest rises (and its bars fill) as it scrolls in
+  const autoReveal = useAutoReveal<HTMLDivElement>();
+  const setRoot = useCallback((el: HTMLDivElement | null) => {
+    (swipeRef as unknown as { current: HTMLDivElement | null }).current = el;
+    autoReveal(el);
+  }, [swipeRef, autoReveal]);
   const tabs = [
     { id: 'box' as const, label: 'Full box score', sub: 'every player', icon: ScrollText, on: g.players.length > 0 },
     { id: 'rosters' as const, label: 'Rosters', sub: snapOk ? 'everyone who took a snap' : 'everyone with a stat', icon: Users, on: g.players.length > 0 },
@@ -846,7 +858,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
 
   return (
     <PlayerJumpProvider value={jumpCtx}>
-    <div ref={swipeRef} className="container gm space-y-7 py-5 sm:py-7">
+    <div ref={setRoot} className="container gm space-y-7 py-5 sm:py-7">
       {swipeHint}
       <nav aria-label="Game navigation" className="flex flex-wrap items-center gap-2 text-sm">
         <button type="button" data-gm-back className="gm-back gm-back--main" onClick={back}><ArrowLeft className="h-4 w-4" aria-hidden /> {fromLabel ?? (canGoBackInApp() ? 'Back' : 'Teams')}</button>
@@ -856,7 +868,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
 
       {sb && <SuperBowlBanner g={g} />}
       {live ? (
-        <Suspense fallback={null}><LiveGameView g={g} live={live} kicker={g.type === 'REG' ? `Week ${g.week}` : roundLabel(g).replace(/^\d{4} /, '')} /></Suspense>
+        <Suspense fallback={<div className="gm-hold gm-hold--hero" data-no-mo aria-hidden />}><LiveGameView g={g} live={live} kicker={g.type === 'REG' ? `Week ${g.week}` : roundLabel(g).replace(/^\d{4} /, '')} /></Suspense>
       ) : (
         <>
           {phone ? <GameHead g={head} /> : done || ended ? <Stadium g={head} link={link} /> : <PreStadium g={g} link={link} />}
@@ -958,7 +970,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
           )}
         </>
       ) : (
-        <Suspense fallback={null}><PreGame g={g} /></Suspense>
+        <Suspense fallback={<div className="gm-hold gm-hold--pre" data-no-mo aria-hidden />}><PreGame g={g} /></Suspense>
       )}
 
       {done && <Missing g={g} />}

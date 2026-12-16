@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, ClipboardList, ListChecks, Swords } from 'lucide-react';
+import { useSlideDir } from '@/hooks/useSlideDir';
 import { PageTabBar, PageTabs, type PageTab } from '@/components/nav/PageTabs';
 import { useSwipeTabs } from '@/hooks/useSwipeTabs';
 import { StadiumHeader } from '@/components/arcade';
@@ -129,6 +130,7 @@ const Ready = ({ nl }: { nl: NflLabReady }) => {
   const go = (s: Sub) => navigate({ tab: 'fantasy', section: s });
   const swipeRef = useRef<HTMLDivElement>(null);
   useSwipeTabs({ ref: swipeRef, values: SUBS.map((s) => s.value), value: sub, onChange: go });
+  const subDir = useSlideDir(SUBS.findIndex((s) => s.value === sub));
   const find = useCallback((key: string) => env.cards.get(key) ?? nl.ctx.profiles.get(key)?.player, [env.cards, nl.ctx]);
   const summary = leagueSummary(prefs, env.settings);
   return (
@@ -140,7 +142,7 @@ const Ready = ({ nl }: { nl: NflLabReady }) => {
       </PageTabBar>
       <div className="container min-w-0 py-3 sm:py-4">
         <Hero hub={hub} sub={sub} turf={turf} onLeague={() => setOpen(true)} summary={summary} />
-        <div key={sub} className="fh-view">
+        <div key={sub} data-view-dir={subDir || undefined} className="fh-view">
           {sub === 'lineup' && <LineupPage hub={hub} prefs={prefs} setPrefs={setPrefs} turf={turf} />}
           {sub === 'startsit' && <StartSitPage hub={hub} onGo={go} />}
           {sub === 'h2h' && <HeadToHeadPage hub={hub} onGo={go} />}

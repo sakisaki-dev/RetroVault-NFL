@@ -5,7 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import PlayerDetailCard from '@/components/PlayerDetailCard';
 import { COMP_FINDER_EVENT, HEAD_TO_HEAD_EVENT } from '@/components/stats/comps/compFinderLink';
 import { clubPlate } from '@/components/arcade/clubInk';
-import { Reveal } from '@/components/motion/Reveal';
+import { Reveal, useAutoReveal } from '@/components/motion/Reveal';
+import { useSlideDir } from '@/hooks/useSlideDir';
 import { useLeague } from '@/context/LeagueContext';
 import { displayName } from '@/utils/displayName';
 import { findNFLTeam } from '@/utils/nflTeams';
@@ -71,6 +72,8 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
   const [tab, setTabNow] = useState<ClubTab>(tabProp);
   // The sheet keeps the height of the tab it is leaving until the new one has rendered (no resize, no jump)
   const view = useRef<HTMLDivElement>(null);
+  const autoReveal = useAutoReveal<HTMLDivElement>();
+  const tabDir = useSlideDir(TAB_OPTIONS.findIndex((t) => t.value === tab));
   const [hold, setHold] = useState(0);
   const setTab = useCallback((t: ClubTab) => {
     setHold(view.current?.offsetHeight ?? 0);
@@ -243,9 +246,10 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
                 <PageTabs<ClubTab> label="Club page" className="cs-tabs" value={tab} onChange={setTab} tabs={TAB_OPTIONS} />
               </div>
               <div className="cs-view" ref={view} style={hold ? { minHeight: hold } : undefined}>
+              <div key={tab} className={tabDir ? 'cs-swap rv-view-in' : 'cs-swap'} data-view-dir={tabDir || undefined}>
               {tab === 'franchise' ? (
                 <Suspense fallback={<PixelLoader what={`the ${team.name} franchise`} minHeight={FULL} />}>
-                  <div className="cs-fadein"><FranchiseTab club={team.name} onPlayer={openPlayer} section={section} /></div>
+                  <div className="cs-fadein" ref={autoReveal}><FranchiseTab club={team.name} onPlayer={openPlayer} section={section} /></div>
                 </Suspense>
               ) : (
                 <>
@@ -257,7 +261,7 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
               {data === undefined ? (
                 <PixelLoader what={`the ${year} ${team.name}`} minHeight={FULL} />
               ) : (
-                <div className="pg cs-fadein" key={`${abbr}-${year}`}>
+                <div className="pg cs-fadein" ref={autoReveal} key={`${abbr}-${year}`}>
                   <Reveal className="pg-front">
                     <ClubSeasonHero club={club} year={year} record={record || '–'} cell={data.cell} result={result} lastPost={lastPost} rows={rows} onPick={pick} />
                     <ClubSeasonFacing abbr={abbr} year={year} cell={data.cell} table={data.schedule?.table ?? null} tickets={tickets} result={result} onOpenGame={openGameFromSheet} />
@@ -291,6 +295,7 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
               )}
                 </>
               )}
+              </div>
               </div>
             </div>
           )}

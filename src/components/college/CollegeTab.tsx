@@ -2,6 +2,7 @@ import PixelLoader from '@/components/ui/PixelLoader';
 import { useCallback, useEffect, useRef } from 'react';
 import { useSwipeTabs } from '@/hooks/useSwipeTabs';
 import { ClipboardList, GraduationCap, Target } from 'lucide-react';
+import { useSlideDir } from '@/hooks/useSlideDir';
 import { PageTabBar, PageTabs, type PageTab } from '@/components/nav/PageTabs';
 import { useHubRoute } from '@/components/stats/hub/hashRoute';
 import { useCollegeIndex, type CollegeSection } from '@/utils/collegeData';
@@ -37,6 +38,7 @@ const CollegeTab = () => {
     [navigate],
   );
   const swipeRef = useRef<HTMLDivElement>(null);
+  const sectionDir = useSlideDir(SECTIONS.findIndex((s) => s.value === section));
   useSwipeTabs({ ref: swipeRef, values: SECTIONS.map((s) => s.value), value: section, onChange: (s) => go(s, s === 'draft' && year != null ? { y: String(year) } : {}) });
   useEffect(() => {
     if (!legacy) return;
@@ -52,7 +54,7 @@ const CollegeTab = () => {
       <PageTabBar>
         <PageTabs<CollegeSection> label="College sections" value={section} onChange={(s) => go(s, s === 'draft' ? { y: String(year) } : {})} tabs={SECTIONS} />
       </PageTabBar>
-      <div className="cl container py-6 sm:py-8">
+      <div key={section} data-view-dir={sectionDir || undefined} className={sectionDir ? 'cl container py-6 sm:py-8 rv-view-in' : 'cl container py-6 sm:py-8'}>
 
       {section === 'draft' && (
         <DraftBoard
