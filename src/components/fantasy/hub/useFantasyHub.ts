@@ -17,11 +17,13 @@ export const BENCH_MAX = 12;
 export const isBenchId = (id: string) => /^b\d+$/.test(id);
 export const benchIdsOf = (n: number) => Array.from({ length: n }, (_, i) => `b${i + 1}`);
 const BENCH_LS = 'retroVault:fantasy:bench';
+/** the whole lineup (starters and bench), kept so a reload reopens on it (UX audit fantasy-3); the old bench-only key is read once as a fallback */
+const LINEUP_LS = 'retroVault:fantasy:lineup';
 const BENCH_N_LS = 'retroVault:fantasy:benchN';
-const readBench = (): FLineup => {
+const readLineup = (): FLineup => {
   try {
-    const o = JSON.parse(localStorage.getItem(BENCH_LS) ?? '{}') as Record<string, unknown>;
-    return Object.fromEntries(Object.entries(o).filter(([k, v]) => isBenchId(k) && typeof v === 'string' && v)) as FLineup;
+    const o = JSON.parse(localStorage.getItem(LINEUP_LS) ?? localStorage.getItem(BENCH_LS) ?? '{}') as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(o).filter(([k, v]) => (isBenchId(k) || FANTASY_IDS.includes(k)) && typeof v === 'string' && v)) as FLineup;
   } catch {
     return {};
   }
@@ -78,7 +80,7 @@ export const useFantasyHub = (nl: NflLabReady, prefs: Prefs, needOpponents = tru
     return buildSched(data.games, NFL_TEAMS.map((t) => t.abbreviation), byes);
   }, [data, raw, nl.sched]);
   const saved = useSavedLabs();
-  const [fl, setFl] = useState<FLineup>(() => ({ ...emptyF(), ...readBench() }));
+  const [fl, setFl] = useState<FLineup>(() => ({ ...emptyF(), ...readLineup() }));
   const [benchN, setBenchNRaw] = useState(readBenchN);
   const setBenchN = (n: number) => {
     const v = Math.max(1, Math.min(BENCH_MAX, n));
@@ -86,7 +88,7 @@ export const useFantasyHub = (nl: NflLabReady, prefs: Prefs, needOpponents = tru
     try { localStorage.setItem(BENCH_N_LS, String(v)); } catch { /* private mode */ }
   };
   useEffect(() => {
-    try { localStorage.setItem(BENCH_LS, JSON.stringify(Object.fromEntries(Object.entries(fl).filter(([k, v]) => isBenchId(k) && v)))); } catch { /* private mode */ }
+    try { localStorage.setItem(LINEUP_LS, JSON.stringify(Object.fromEntries(Object.entries(fl).filter(([, v]) => v)))); } catch { /* private mode */ }
   }, [fl]);
   const bench = useMemo(() => benchIdsOf(benchN).map((id) => ({ id, key: fl[id] ?? '' })), [fl, benchN]);
   const clearStarters = () => setFl((l) => Object.fromEntries(Object.entries(l).filter(([k]) => isBenchId(k))));
@@ -188,7 +190,7 @@ export const useFantasyHub = (nl: NflLabReady, prefs: Prefs, needOpponents = tru
     let cur = draft;
     for (let guard = 0; guard < 200 && onClock(cur) != null; guard += 1) {
       const t = onClock(cur)!;
-      const k = cpuPick(cur, board, t);
+      const k = cpuPick(cur, board, t, t === cur.me);
       if (!k) break;
       cur = { ...cur, picks: [...cur.picks, { round: Math.floor(cur.picks.length / cur.teams), team: t, key: k }] };
     }

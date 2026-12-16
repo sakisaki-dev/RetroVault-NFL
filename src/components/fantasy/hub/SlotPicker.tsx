@@ -160,6 +160,7 @@ const SlotPicker = ({ hub, slot, onClose }: { hub: FantasyHub; slot: FSlot; onCl
           onKeyDown={(e) => { if (e.key === 'Enter' && rows[0]) rows[0].onPick(); }}
         />
         {query && <button type="button" className="fh-pick__x" aria-label="Clear the search" onClick={() => { setQuery(''); inputRef.current?.focus({ preventScroll: true }); }}><X className="h-4 w-4" aria-hidden="true" /></button>}
+        {value && !bench && <button type="button" className="fh-pick__cancel" onClick={() => { setFl((l) => ({ ...l, [slot.id]: '' })); hub.setLocks((l) => Object.fromEntries(Object.entries(l).filter(([k]) => k !== slot.id))); onClose(); }}>Remove</button>}
         <button type="button" className="fh-pick__cancel" onClick={onClose}>Cancel</button>
       </div>
       {bench && (
