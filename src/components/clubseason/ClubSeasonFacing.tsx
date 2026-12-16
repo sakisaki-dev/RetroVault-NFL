@@ -39,6 +39,10 @@ const ClubSeasonFacing = ({ abbr, year, cell, table, tickets, result, onOpenGame
     () => (cell?.division && table ? table.filter((r) => r.division === cell.division).sort((a, b) => (a.divisionRank ?? 9) - (b.divisionRank ?? 9) || b.pct - a.pct) : []),
     [cell?.division, table],
   );
+  // the last game played and the next one to come: on a phone they sit right under the division table
+  const lastGame = [...tickets].reverse().find((t) => !t.bye && t.r);
+  const nextGame = tickets.find((t) => !t.bye && !t.r && t.game);
+  const lastNext = [lastGame ? ([ 'Last game', lastGame ] as const) : null, nextGame ? ([ 'Next game', nextGame ] as const) : null].filter(Boolean) as (readonly [string, Ticket])[];
   const glance: [string, string, string?][] = [];
   if (cell) {
     glance.push(['Points for', String(cell.pf)], ['Against', String(cell.pa)], ['Diff', signed(cell.diff), cell.diff > 0 ? 'is-up' : cell.diff < 0 ? 'is-dn' : '']);
@@ -60,7 +64,7 @@ const ClubSeasonFacing = ({ abbr, year, cell, table, tickets, result, onOpenGame
   return (
     <div className="pg-inside">
       {glance.length > 0 && (
-        <Reveal as="section" className="pg-sec">
+        <Reveal as="section" className="pg-sec pg-sec--glance">
           <Band title="At a glance" note={cell ? `${cell.ppg.toFixed(1)} a game for, ${cell.papg.toFixed(1)} against` : undefined} />
           <dl className="pg-glance num">
             {glance.map(([k, v, c], i) => (
@@ -70,7 +74,7 @@ const ClubSeasonFacing = ({ abbr, year, cell, table, tickets, result, onOpenGame
         </Reveal>
       )}
       {division.length > 0 && (
-        <Reveal as="section" className="pg-sec">
+        <Reveal as="section" className="pg-sec pg-sec--div">
           {/* a season still being played has no final table yet: say what the standings run through (UX audit 1.3) */}
           <Band title={cell?.division ?? 'Division'} note={result.live ? `Standings through week ${reg.length ? Math.max(...reg.map((t) => t.week)) : 0}` : `${year} final table`} />
           <ol className="pg-table">
@@ -96,6 +100,33 @@ const ClubSeasonFacing = ({ abbr, year, cell, table, tickets, result, onOpenGame
               );
             })}
           </ol>
+        </Reveal>
+      )}
+      {lastNext.length > 0 && (
+        <Reveal as="section" className="pg-sec pg-sec--ln">
+          <ul className="pg-ln">
+            {lastNext.map(([label, t]) => {
+              const opp = findNFLTeam(t.opp);
+              return (
+                <li key={label}>
+                  <button
+                    type="button"
+                    className={cn('pg-lnb', t.r && `is-${t.r}`)}
+                    disabled={!t.game}
+                    onClick={() => t.game && onOpenGame(t.game.id)}
+                    aria-label={`${label}: ${t.home ? 'vs' : 'at'} ${opp?.name ?? t.opp}${t.r ? `, ${t.r === 'W' ? 'won' : t.r === 'L' ? 'lost' : 'tied'} ${t.pf} to ${t.pa}` : ''}. Open the game`}
+                  >
+                    <span className="pg-lnb__k">{label} · {t.type === 'REG' ? `Wk ${t.week}` : ROUND_LABEL[t.type] ?? t.type}</span>
+                    <span className="pg-lnb__m">
+                      <TeamLogo team={t.opp ?? ''} size={30} decorative className="pg-logo" />
+                      <b>{t.home ? 'vs' : '@'} {opp?.name ?? t.opp}</b>
+                    </span>
+                    <em className="num">{t.r ? `${t.r} ${t.pf}-${t.pa}` : 'Upcoming'}</em>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </Reveal>
       )}
       {splits.length > 0 && (
