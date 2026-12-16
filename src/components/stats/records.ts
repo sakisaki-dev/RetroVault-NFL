@@ -266,3 +266,12 @@ export const pickBoards = (boards: Map<string, RecordBoardData>, ids: string[]) 
 
 /** Columns that split n items into rows as evenly as possible, never more than max. */
 export const balancedCols = (n: number, max: number) => (n <= max ? Math.max(n, 1) : Math.ceil(n / Math.ceil(n / max)));
+
+// The record book's top 10 per board, built once per league load: every visit to Stats re-sorted every board (~100 ms on a phone)
+const TOP_BOOKS = new WeakMap<object, RecordBook>();
+export const topBook = (data: LeagueData | null | undefined): RecordBook => {
+  if (!data) return buildRecordBook(data, 10);
+  let b = TOP_BOOKS.get(data);
+  if (!b) TOP_BOOKS.set(data, (b = buildRecordBook(data, 10)));
+  return b;
+};

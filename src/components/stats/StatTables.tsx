@@ -16,8 +16,9 @@ import ReceiverTable from '../tables/ReceiverTable';
 import OLTable from '../tables/OLTable';
 import DefenseTable from '../tables/DefenseTable';
 import KickerTable from '../tables/KickerTable';
+import { TableLimit } from '../tables/PlayerStatTable';
 
-const TABS: { pos: Position; key: keyof Omit<LeagueData, 'metadata'>; label: string }[] = [
+export const TABS: { pos: Position; key: keyof Omit<LeagueData, 'metadata'>; label: string }[] = [
   { pos: 'QB', key: 'quarterbacks', label: 'Quarterbacks' },
   { pos: 'RB', key: 'runningbacks', label: 'Running Backs' },
   { pos: 'WR', key: 'widereceivers', label: 'Wide Receivers' },
@@ -32,8 +33,19 @@ const TABS: { pos: Position; key: keyof Omit<LeagueData, 'metadata'>; label: str
 const matchesSearch = (p: Player, q: string) =>
   !q || p.name.toLowerCase().includes(q) || (p.nickname ?? '').toLowerCase().includes(q);
 
+interface TablesProps {
+  data: LeagueData;
+  /** The position shown, when the page owns it (Stats › Players keeps it in the URL) */
+  pos?: Position;
+  onPos?: (pos: Position) => void;
+  /** Only the top N by the headline stat, no search or filters (the Players lobby's top 10) */
+  limit?: number;
+  /** No title or intro: the page around it has its own */
+  bare?: boolean;
+}
+
 /** Raw career tables, one position at a time, with search, team filter and Add Player. */
-const StatTables = ({ data }: { data: LeagueData }) => {
+const StatTables = ({ data, pos, onPos, limit, bare }: TablesProps) => {
   const [typed, setSearchQuery] = useState('');
   // typing never waits for the tables: the filter reads the deferred query (utils/usePlayerSearch.ts, the same rule everywhere)
   const searchQuery = useDeferredValue(typed);
@@ -41,7 +53,9 @@ const StatTables = ({ data }: { data: LeagueData }) => {
   const [isAddingPlayer, setIsAddingPlayer] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const tabs = TABS.filter((t) => data[t.key].length > 0);
-  const [tab, setTab] = useState<Position>(tabs[0]?.pos ?? 'QB');
+  const [localTab, setLocalTab] = useState<Position>(tabs[0]?.pos ?? 'QB');
+  const tab = pos ?? localTab;
+  const setTab = (p: Position) => (onPos ? onPos(p) : setLocalTab(p));
 
   const allPlayers = useMemo(() => TABS.flatMap((t) => data[t.key] as Player[]), [data]);
 
@@ -83,16 +97,26 @@ const StatTables = ({ data }: { data: LeagueData }) => {
     }
   };
 
+  if (limit && activeTab) {
+    return (
+      <section id="tables" aria-label="Top players" className="scroll-mt-20">
+        <TableLimit.Provider value={limit}>{renderTable(activeTab)}</TableLimit.Provider>
+      </section>
+    );
+  }
+
   return (
     <section id="tables" aria-labelledby="tables-title" className="scroll-mt-20 space-y-3">
-      <h2 id="tables-title" className="section-title text-2xl">
-        <Table2 className="h-5 w-5 text-gold" aria-hidden="true" />
-        Players
-      </h2>
-      <SectionIntro id="tables" takeaway={tablesTakeaway(tabs.map((t) => ({ label: t.label, count: (data[t.key] as Player[]).filter((p) => !p.isRealLegend).length })))}>
+      {!bare && (
+        <h2 id="tables-title" className="section-title text-2xl">
+          <Table2 className="h-5 w-5 text-gold" aria-hidden="true" />
+          Players
+        </h2>
+      )}
+      {!bare && <SectionIntro id="tables" takeaway={tablesTakeaway(tabs.map((t) => ({ label: t.label, count: (data[t.key] as Player[]).filter((p) => !p.isRealLegend).length })))}>
         Every player&rsquo;s career line. Sort any column, or select a player for the full card. Key shows the headline stat, one more, Legacy and
         OVR; All columns adds the full line, awards, Talent, Dominance, TPG and Skill.
-      </SectionIntro>
+      </SectionIntro>}
 
       <PlayerEditDialog
         player={null}
