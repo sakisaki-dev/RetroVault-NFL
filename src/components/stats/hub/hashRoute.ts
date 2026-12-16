@@ -219,7 +219,8 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     return r.tab === 'career' && !r.sub ? { ...r, sub: 'players' } : r;
   });
   const [target, setTarget] = useState<Route>(route);
-  if (route.sub && route.sub !== 'game') lastSub.current = route.sub;
+  // (Deep Dive is never the remembered page: a tap on the Stats button must not land on its empty picker)
+  if (route.sub && route.sub !== 'game' && route.sub !== 'deepdive') lastSub.current = route.sub;
   // The latest route asked for (ahead of `route` while a transition is pending)
   const targetRef = useRef(route);
   // The history entry on screen, and what to do with the scroll once the next route commits
@@ -333,7 +334,7 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
       });
     }
     // A game is a page you open, not a Stats tab: the Stats button never comes back to it (it showed "Pick a game")
-    if (next.sub && next.sub !== 'game') lastSub.current = next.sub;
+    if (next.sub && next.sub !== 'game' && next.sub !== 'deepdive') lastSub.current = next.sub;
     if (changed) {
       navKind = opts?.replace ? 'replace' : 'push';
       // A new top-level page opens at its top (sections and Stats sub-tabs place themselves)

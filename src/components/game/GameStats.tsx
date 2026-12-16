@@ -5,6 +5,7 @@ import TeamLogo from '@/components/timeline/TeamLogo';
 import { ArcadeToggle, PixelChip, clubVars } from '@/components/arcade';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { displayName } from '@/utils/displayName';
+import { peekKeyProps } from '@/components/peek/peekProps';
 import { openPlayerCard } from '@/utils/playerCardLink';
 import { isReducedMotion } from '@/hooks/usePerfMode';
 import type { GameDetail, GamePlayer, Stat } from '@/utils/nflGames';
@@ -101,9 +102,9 @@ const Row = ({ p, g, link, fresh, hit, i }: { p: GamePlayer; g: GameDetail; link
     openPlayerCard(href);
   };
   return (
-    <li id={`gs-${pidOf(p).replace(/[^A-Za-z0-9]+/g, '-')}`} className={cn('gs-row', href && 'has-link', fresh && 'is-fresh', hit && 'is-hit')} onClick={open} style={{ ['--i' as string]: Math.min(i, 10) }}>
+    <li id={`gs-${pidOf(p).replace(/[^A-Za-z0-9]+/g, '-')}`} className={cn('gs-row', href && 'has-link', fresh && 'is-fresh', hit && 'is-hit')} onClick={open} {...peekKeyProps(href)} style={{ ['--i' as string]: Math.min(i, 10) }}>
       <span className="gs-floor" aria-hidden={false}>
-        <Lazy><SpriteOf p={p} g={g} size="s" /></Lazy>
+        <Lazy><SpriteOf p={p} g={g} size="s" passive /></Lazy>
       </span>
       <div className="gs-who">
         <NameStrip p={p} g={g} link={link} className="gs-n" />

@@ -227,7 +227,11 @@ if (IS_NFL) {
 if (IS_NFL) delete (SECTIONS as Record<string, unknown>).hof;
 else delete (SECTIONS as Record<string, unknown>).season;
 
-const HOLD_MS = 450;
+const HOLD_MS = 500;
+/** A menu item is never chosen by a release this soon after the menu appeared (a lifted finger is not a choice) */
+const MENU_GRACE_MS = 150;
+/** ...nor unless the finger has travelled this far since the menu appeared (a deliberate slide onto the item), px */
+const MENU_TRAVEL = 24;
 /** Space between a menu and the bar (px); index.css .bnav-pop uses the same */
 const MENU_GAP = 12;
 /** Movement before a press becomes a slide (px) */
@@ -455,6 +459,12 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
     menu: null as Menu | null,
     hold: 0,
     suppressClick: false,
+    menuAt: 0,
+    mx: 0,
+    my: 0,
+    ox: 0,
+    oy: 0,
+    travel: 0,
   });
   const tabIds = [...MAIN.map((m) => m.value), 'more'] as string[];
 
@@ -469,6 +479,10 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
     if (cur === m || (cur && m && cur.kind === m.kind && (cur.kind === 'more' || (m.kind === 'sections' && cur.tab === m.tab)))) return;
     g.current.menu = m;
     g.current.items = [];
+    g.current.menuAt = m ? Date.now() : 0;
+    g.current.ox = g.current.mx;
+    g.current.oy = g.current.my;
+    g.current.travel = 0;
     const r = m ? g.current.tabs[m.kind === 'more' ? tabIds.length - 1 : tabIds.indexOf(m.tab)] : undefined;
     setMenu(m ? { ...m, cx: r ? (r.l + r.r) / 2 : window.innerWidth / 2 } : null);
   };
@@ -539,6 +553,8 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
     s.id = e.pointerId;
     s.sx = e.clientX;
     s.sy = e.clientY;
+    s.mx = e.clientX;
+    s.my = e.clientY;
     s.sliding = false;
     s.suppressClick = false;
     // One measure per press
@@ -568,6 +584,9 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
   const onPointerMove = (e: RPointerEvent<HTMLUListElement>) => {
     const s = g.current;
     if (e.pointerId !== s.id) return;
+    s.mx = e.clientX;
+    s.my = e.clientY;
+    if (s.menu) s.travel = Math.max(s.travel, Math.hypot(e.clientX - s.ox, e.clientY - s.oy));
     if (!s.sliding) {
       if (Math.hypot(e.clientX - s.sx, e.clientY - s.sy) < SLOP) return;
       s.sliding = true;
@@ -603,8 +622,12 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
     window.setTimeout(() => {
       s.suppressClick = false;
     }, 0);
-    const h = hitTest(e.clientX, e.clientY);
+    // Where the finger ended is where the last move left it (a lift's own jitter is not a slide); a menu item counts
+    // only after the menu has been up MENU_GRACE_MS and the finger travelled MENU_TRAVEL px since it appeared
+    let h = hitTest(s.mx, s.my);
     const m = s.menu;
+    const deliberate = !!m && Date.now() - s.menuAt >= MENU_GRACE_MS && s.travel >= MENU_TRAVEL;
+    if (h && !h.startsWith('tab:') && !deliberate) h = null;
     reset();
     if (!h) return;
     const [kind, a, b] = h.split(':');

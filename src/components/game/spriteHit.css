@@ -8,4 +8,16 @@
 @media (hover: hover) { .gm-hit:hover > * { transform: translateY(-2px); } .gm-hit:active > * { transform: scale(.93); } }
 @media (prefers-reduced-motion: reduce) { .gm-hit > * { transition: none; } }
 .gm-fig__stage .gm-hit { display: flex; }
-.lv-men .gm-hit { pointer-events: auto; }
+@media (pointer: fine) { .lv-men .gm-hit { pointer-events: auto; } }
+
+/* Phones and tablets (coarse pointer): a sprite is not a 44 px target (owner: on mobile a tap meant for a game or a row
+   hit a sprite more often than not). The button and its art let taps through; only a small zone on the figure's body
+   (the middle 55 %, never inflated) takes one. A sprite inside something tappable (.gm-hit--pass) takes none at all:
+   the container's action wins. Press-and-hold quick look is unchanged (it reads data-player-key, not the click). */
+@media (pointer: coarse) {
+  .gm-hit { pointer-events: none; }
+  .gm-hit::after { width: 55%; height: 55%; pointer-events: auto; }
+  .gm-hit--pass::after { pointer-events: none; }
+  .gm-hit--pass { cursor: inherit; }
+  .lv-men .gm-hit { pointer-events: none; }
+}

@@ -37,20 +37,22 @@ export interface SeasonStars {
   l: Record<string, [key: string, name: string, club: string, value: number][]>;
 }
 const cache = new Map<string, Promise<SeasonStars | null>>();
+const starsDone = new Map<string, SeasonStars | null>();
 export const loadStars = (year: string) => {
   let p = cache.get(year);
   if (!p) {
     p = dataResponse(`data/league/stars/${year}.json`)
       .then((r) => (r.ok ? (r.json() as Promise<SeasonStars>) : null))
-      .catch(() => null);
+      .catch(() => null)
+      .then((s) => (starsDone.set(year, s), s));
     cache.set(year, p);
   }
   return p;
 };
 export const useSeasonStars = (year: string | null) => {
-  const [v, setV] = useState<{ year: string; s: SeasonStars | null } | null>(null);
+  const [v, setV] = useState<{ year: string; s: SeasonStars | null } | null>(() => (year && starsDone.has(year) ? { year, s: starsDone.get(year)! } : null));
   useEffect(() => {
-    if (!year) return;
+    if (!year || (v && v.year === year)) return;
     let live = true;
     loadStars(year).then((s) => live && setV({ year, s }));
     return () => {

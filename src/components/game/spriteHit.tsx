@@ -47,7 +47,8 @@ export const useSpriteKey = () => {
 };
 
 /** A sprite that opens his quick look on a tap (and on the press-and-hold the rest of the site has). No key: plain art. */
-export const SpriteHit = ({ k, name, children, className }: { k: string | null | undefined; name: string; children: ReactNode; className?: string }) => {
+/** `passive`: the sprite sits inside something tappable (a stat row, a link): on a phone it takes no tap, the container's action wins (a hold still opens the quick look). */
+export const SpriteHit = ({ k, name, children, className, passive }: { k: string | null | undefined; name: string; children: ReactNode; className?: string; passive?: boolean }) => {
   if (!k) return <>{children}</>;
   const open = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -56,7 +57,7 @@ export const SpriteHit = ({ k, name, children, className }: { k: string | null |
     openPlayerPeek(k, keyboard ? r.left + r.width / 2 : e.clientX, keyboard ? r.top + r.height / 2 : e.clientY, { keyboard });
   };
   return (
-    <button type="button" className={cn('gm-hit', className)} aria-label={`${displayName(name)}, quick look`} onClick={open} {...peekKeyProps(k)}>
+    <button type="button" className={cn('gm-hit', passive && 'gm-hit--pass', className)} aria-label={`${displayName(name)}, quick look`} onClick={open} {...peekKeyProps(k)}>
       {children}
     </button>
   );

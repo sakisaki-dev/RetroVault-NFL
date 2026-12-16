@@ -47,6 +47,9 @@ const clubPalette = (club: string): FieldPalette => {
   return { primary: kit.jersey, secondary: kit.trim, trim: kit.number };
 };
 
+/** Pieces already painted, so a stage that mounts again starts from its art (no veil, no flash from the CSS field) */
+const settled = new Map<string, string | null>();
+
 /** One field piece with its key colours painted to a palette (blob URL), or null when it can't load. */
 const painted = (file: string, id: string, palette: () => FieldPalette, post?: (c: HTMLCanvasElement) => HTMLCanvasElement): Promise<string | null> => {
   const key = `${file}|${id}`;
@@ -100,6 +103,7 @@ const painted = (file: string, id: string, palette: () => FieldPalette, post?: (
     img.src = BASE + file;
   });
   cache.set(key, job);
+  job.then((v) => settled.set(key, v));
   return job;
 };
 
@@ -130,10 +134,15 @@ const NONE: FieldArt = { turf: null, crowd: null, stands: null };
 
 /** The painted turf, crowd and stand front for a club (all null in a build without the private sprites). */
 export const useFieldArt = (club: string, turf: Turf, tall = false, field = false): FieldArt => {
-  const [art, setArt] = useState<FieldArt & { key: string }>({ ...NONE, key: '' });
   const key = `${club}|${turf}|${tall ? 1 : 0}|${field ? 1 : 0}`;
+  const [art, setArt] = useState<FieldArt & { key: string }>(() => {
+    const t = settled.get(`${field ? `field-full-${turf}.png` : `turf-${turf}${tall ? '-tall' : ''}.png`}|${club}`);
+    const c = settled.get(`crowd.png|${club}`);
+    const st = settled.get(`stands.png|${club}`);
+    return ENABLED && t !== undefined && c !== undefined && st !== undefined ? { turf: t, crowd: c, stands: t ? st : null, key } : { ...NONE, key: '' };
+  });
   useEffect(() => {
-    if (!ENABLED) return;
+    if (!ENABLED || art.key === key) return;
     let live = true;
     const pal = () => clubPalette(club);
     Promise.all([field ? painted(`field-full-${turf}.png`, club, pal, uprightField) : painted(`turf-${turf}${tall ? '-tall' : ''}.png`, club, pal), painted('crowd.png', club, pal), painted('stands.png', club, pal)]).then(([t, c, s]) => {

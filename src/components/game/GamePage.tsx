@@ -18,6 +18,7 @@ import { usePhone } from '@/hooks/usePhone';
 import { PodiumStage } from '../season/NflSeasonExtras';
 import { useGameSprites } from '@/utils/gameSprites';
 import { SpriteHit, useSpriteKey } from './spriteHit';
+import { peekKeyProps } from '@/components/peek/peekProps';
 import { hslOf } from '../season/seasonGamesUi';
 import { liftForDarkBg } from '@/utils/teamColors';
 import {
@@ -421,9 +422,9 @@ const Figure = ({ p, g, unit, link }: { p: GamePlayer; g: GameDetail; unit: Unit
   const cls = cn('gm-fig', hot && 'is-hot', href && 'has-link');
   // the sprite opens his quick look; the rest of the figure still opens his card (a link stretched under the sprite)
   return (
-    <div className={cls} title={href ? undefined : `${displayName(p.name)}, ${p.pos}`}>
+    <div className={cls} {...peekKeyProps(href)} title={href ? undefined : `${displayName(p.name)}, ${p.pos}`}>
       <span className="gm-fig__stage">
-        <SpriteHit k={keyOf(p.name, p.pos)} name={p.name}>
+        <SpriteHit k={keyOf(p.name, p.pos)} name={p.name} passive={!!href}>
           <GameSprite player={{ name: p.name, position: sitePos(p.pos), team: abbr, bannerTeam: abbr }} team={abbr} season={g.season} size="s" hoverName />
         </SpriteHit>
       </span>

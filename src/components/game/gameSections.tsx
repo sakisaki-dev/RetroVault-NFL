@@ -63,13 +63,13 @@ export const NamedProse = ({ text, g, link }: { text: string; g: GameDetail; lin
   return <>{parts.map((x, i) => (typeof x === 'string' ? x : <NameStrip key={i} p={x} g={g} link={link} />))}</>;
 };
 
-export const SpriteOf = ({ p, g, size = 's', celebrate, kind = 'figure', flip }: { p: GamePlayer; g: GameDetail; size?: 's' | 'm' | 'l'; celebrate?: boolean; kind?: 'figure' | 'bust'; flip?: boolean }) => {
+export const SpriteOf = ({ p, g, size = 's', celebrate, kind = 'figure', flip, passive }: { p: GamePlayer; g: GameDetail; size?: 's' | 'm' | 'l'; celebrate?: boolean; kind?: 'figure' | 'bust'; flip?: boolean; passive?: boolean }) => {
   const abbr = clubOf(g, p.side);
   const sprites = useGameSprites();
   const keyOf = useSpriteKey();
   if (!sprites) return <TeamLogo team={abbr} decorative className={size === 's' ? 'h-9 w-9' : 'h-14 w-14'} />;
   return (
-    <SpriteHit k={keyOf(p.name, p.pos)} name={p.name}>
+    <SpriteHit k={keyOf(p.name, p.pos)} name={p.name} passive={passive}>
       <GameSprite player={{ name: p.name, position: sitePos(p.pos), team: abbr, bannerTeam: abbr }} team={abbr} season={g.season} kind={kind} size={size} flip={flip} action={celebrate ? 'celebrate' : undefined} hoverName />
     </SpriteHit>
   );

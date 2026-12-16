@@ -217,12 +217,15 @@ export interface Schedule {
 const EMPTY: Schedule = { seasons: {}, headToHead: {}, records: [] };
 
 let request: Promise<Schedule> | null = null;
+/** The settled schedule, so a page that mounts again starts from it (no loader, no second pass) */
+let scheduleDone: Schedule | null = null;
 /** Fetches schedule.json once per page load (revalidated, like every data file). A missing file is an empty schedule. */
 export const loadSchedule = (): Promise<Schedule> => {
   request ??= dataResponse('data/league/schedule.json')
     .then((res) => (res.ok ? res.json() : EMPTY))
     .then((json: Partial<Schedule>) => ({ ...EMPTY, ...json }))
-    .catch(() => EMPTY);
+    .catch(() => EMPTY)
+    .then((s) => (scheduleDone = s));
   return request;
 };
 
@@ -237,13 +240,15 @@ export const latestScheduleSeason = (s: Schedule): ScheduleSeason | null => sche
 export const formLine = (row: Pick<TableRow, 'record' | 'diff'>) => `${row.record}, ${row.diff > 0 ? '+' : ''}${row.diff}`;
 
 const seasonFiles = new Map<string, Promise<ScheduleSeason | null>>();
+const seasonDone = new Map<string, ScheduleSeason | null>();
 /** One season's file (NFL edition, schedule/<year>.json); memoized. */
 export const loadScheduleSeason = (id: string): Promise<ScheduleSeason | null> => {
   let p = seasonFiles.get(id);
   if (!p) {
     p = dataResponse(`data/league/schedule/${id}.json`)
       .then((r) => (r.ok ? (r.json() as Promise<ScheduleSeason>) : null))
-      .catch(() => null);
+      .catch(() => null)
+      .then((s) => (seasonDone.set(id, s), s));
     seasonFiles.set(id, p);
   }
   return p;
@@ -252,9 +257,9 @@ export const loadScheduleSeason = (id: string): Promise<ScheduleSeason | null> =
 /** The shown season's full content: from the startup file when it holds it, else its own file. `undefined` while loading. */
 export const useScheduleSeason = (schedule: Schedule | null, id: string | null): ScheduleSeason | null | undefined => {
   const inline = id && schedule ? schedule.seasons[id] : undefined;
-  const [loaded, setLoaded] = useState<{ id: string; s: ScheduleSeason | null } | null>(null);
+  const [loaded, setLoaded] = useState<{ id: string; s: ScheduleSeason | null } | null>(() => (id && seasonDone.has(id) ? { id, s: seasonDone.get(id)! } : null));
   useEffect(() => {
-    if (!id || inline) return;
+    if (!id || inline || (loaded && loaded.id === id)) return;
     let cancelled = false;
     loadScheduleSeason(id).then((s) => !cancelled && setLoaded({ id, s }));
     return () => {
@@ -269,8 +274,9 @@ export const useScheduleSeason = (schedule: Schedule | null, id: string | null):
 };
 
 export const useSchedule = () => {
-  const [schedule, setSchedule] = useState<Schedule | null>(null);
+  const [schedule, setSchedule] = useState<Schedule | null>(scheduleDone);
   useEffect(() => {
+    if (scheduleDone) return;
     let cancelled = false;
     loadSchedule().then((s) => {
       if (!cancelled) setSchedule(s);

@@ -500,15 +500,18 @@ const liveWeeks = (s: LiveSeason): { week: number; games: RoundGame[] }[] => {
 };
 
 let liveSchedCache: Promise<ScheduleSeason | null> | null = null;
+let liveSchedDone: ScheduleSeason | null | undefined;
 /** public/data/league/live_season.json: the season in progress built by scripts/save_state.py with schedule_content.py's rules. */
 export const useLiveSchedule = (): ScheduleSeason | null | undefined => {
-  const [v, setV] = useState<ScheduleSeason | null | undefined>(undefined);
+  const [v, setV] = useState<ScheduleSeason | null | undefined>(liveSchedDone);
   useEffect(() => {
+    if (liveSchedDone !== undefined) return;
     let alive = true;
     liveSchedCache ??= dataResponse('data/league/live_season.json')
       .then((r) => (r.ok ? (r.json() as Promise<ScheduleSeason>) : null))
-      .catch(() => null);
-    liveSchedCache.then((d) => alive && setV(d && Array.isArray(d.table) ? d : null));
+      .catch(() => null)
+      .then((d) => (liveSchedDone = d && Array.isArray(d.table) ? d : null));
+    liveSchedCache.then((d) => alive && setV(d));
     return () => {
       alive = false;
     };
@@ -629,11 +632,13 @@ export const liveSeasonView = (s: LiveSeason, sched?: ScheduleSeason | null): Se
 
 export interface UpcomingFile { season: number; games: { week: number; day: string; date: string; time: string; away: string; home: string }[] }
 let upcomingReq: Promise<UpcomingFile | null> | null = null;
+let upcomingDone: UpcomingFile | null = null;
 const loadUpcoming = () =>
-  (upcomingReq ??= dataResponse('data/league/upcoming.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  (upcomingReq ??= dataResponse('data/league/upcoming.json').then((r) => (r.ok ? r.json() : null)).catch(() => null)).then((x) => (upcomingDone = x));
 export const useUpcoming = (): UpcomingFile | null => {
-  const [d, setD] = useState<UpcomingFile | null>(null);
+  const [d, setD] = useState<UpcomingFile | null>(upcomingDone);
   useEffect(() => {
+    if (upcomingDone) return;
     let alive = true;
     loadUpcoming().then((x) => alive && setD(x));
     return () => { alive = false; };

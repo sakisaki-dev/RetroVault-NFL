@@ -69,14 +69,15 @@ export interface PlayoffOdds {
 }
 
 let job: Promise<PlayoffOdds | null> | null = null;
+let oddsDone: { d: PlayoffOdds | null } | null = null;
 export const usePlayoffOdds = (on = true): PlayoffOdds | null => useOddsState(on).d;
 /** `done`: the file has answered (found or not), so a page can wait for it instead of redrawing when it lands. */
 export const useOddsState = (on = true): { d: PlayoffOdds | null; done: boolean } => {
-  const [s, setS] = useState<{ d: PlayoffOdds | null; done: boolean }>({ d: null, done: !on });
+  const [s, setS] = useState<{ d: PlayoffOdds | null; done: boolean }>(() => (on && oddsDone ? { d: oddsDone.d, done: true } : { d: null, done: !on }));
   useEffect(() => {
-    if (!on) return;
+    if (!on || oddsDone) return;
     let live = true;
-    (job ??= dataJson<PlayoffOdds>('data/nfl/playoff_odds.json')).then((x) => live && setS({ d: x, done: true }));
+    (job ??= dataJson<PlayoffOdds>('data/nfl/playoff_odds.json')).then((x) => ((oddsDone = { d: x }), live && setS({ d: x, done: true })));
     return () => {
       live = false;
     };

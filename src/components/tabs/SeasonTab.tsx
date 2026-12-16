@@ -94,6 +94,8 @@ const LiveSections = {
   },
 };
 
+let seasonSeen = false;
+
 const SeasonTab = () => {
   const live = useLiveSeason();
   const liveSched = useLiveSchedule();
@@ -128,7 +130,12 @@ const SeasonTab = () => {
   const fetched = useScheduleSeason(schedule, wanted);
 
   // The season's head (jumbotron, next up, bracket) opens with the page; the sections under it follow its first frame
-  const rest = useTabRest();
+  // (a visit after the first this session has the whole page in its first commit: no head-then-sections second pass)
+  const restStaged = useTabRest();
+  const rest = restStaged || seasonSeen;
+  useEffect(() => {
+    if (restStaged) seasonSeen = true;
+  }, [restStaged]);
   // the Teams club wall's chip: scroll to the standings once the season has drawn
   const ready = rest && !!wanted && (!!fetched || past.some((p) => p.season === wanted) || wanted === liveId);
   useEffect(() => {
