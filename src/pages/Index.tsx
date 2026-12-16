@@ -149,8 +149,35 @@ const IndexContent = () => {
               () => import('@/components/college/CollegeTab'), () => import('@/components/teamlab/TeamLabTab'), () => import('@/components/tabs/CollectionTab'),
             ]
           : [() => import('@/components/tabs/GamesTab'), () => import('@/components/tabs/CareerTab'), () => import('@/components/tabs/CollectionTab'), () => import('@/components/tabs/HallOfFameTab')];
-        loads.reduce<Promise<unknown>>((chain, load) => chain.then(() => load().catch(() => undefined)), Promise.resolve());
-      }),
+        // Evaluating a big chunk is one long task (100-500 ms at 4x CPU), so the chain goes one chunk per idle slot, only
+        // while the user is still, and never starts from a tap: a tap during the burst used to wait behind it (perf)
+        let lastInput = performance.now();
+        const mark = () => {
+          lastInput = performance.now();
+        };
+        const events = ['pointerdown', 'keydown', 'touchstart', 'touchmove', 'wheel', 'scroll'] as const;
+        events.forEach((e) => window.addEventListener(e, mark, { capture: true, passive: true }));
+        const quiet = () =>
+          new Promise<void>((resolve) => {
+            const ric = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+            const look = () => {
+              if (performance.now() - lastInput < 600) return void window.setTimeout(look, 300);
+              if (ric) ric(() => resolve(), { timeout: 3000 });
+              else window.setTimeout(resolve, 100);
+            };
+            look();
+          });
+        loads
+          .reduce<Promise<unknown>>(
+            (chain, load) =>
+              chain
+                .then(quiet)
+                .then(() => load().catch(() => undefined))
+                .then(() => new Promise((r) => window.setTimeout(r, 60))),
+            Promise.resolve(),
+          )
+          .then(() => events.forEach((e) => window.removeEventListener(e, mark, { capture: true } as EventListenerOptions)));
+      }, undefined, false),
     [],
   );
   // One-time pack gifts (collection.ts AUTO_GIFTS): granted once per device on the first load of a build that has them
