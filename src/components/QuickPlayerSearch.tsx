@@ -286,7 +286,7 @@ const QuickSearchDialog = () => {
   // each one landed (nine back-to-back stalls about three seconds in)
   // (the quiet warm-up window grades them once, ahead of the first tap)
   const warm = useWarmWindow();
-  const skills = useSkillRatings(open || warm);
+  const skills = useSkillRatings(open || warm, true);
   const extras = usePlayerExtras();
 
   useOpenTriggers(setOpen);
@@ -544,6 +544,7 @@ const QuickSearchDialog = () => {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           hideClose
+          aria-describedby={undefined}
           // The close button now leads the header: open on the field, not on it
           onOpenAutoFocus={(e) => {
             e.preventDefault();
