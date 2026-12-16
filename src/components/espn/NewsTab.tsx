@@ -23,6 +23,7 @@ import { ArticleReader } from './ArticleReader';
 import { GROUPS, KIND_ACCENT, SCENE_KIND, agoParts, kindOf, openDeepDive, useNewsPlayers } from './newsData';
 import { FillGrid } from './FillGrid';
 import { InjuryDesk } from './InjuryDesk';
+import { StoryRings } from './StoryRings';
 import '@/components/news/news-art.css';
 import '@/components/news/story.css';
 import '@/components/news/takes.css';
@@ -255,15 +256,18 @@ const NewsTab = () => {
         </div>
       </header>
 
+      {!injuryMode && lead && <StoryRings stories={[lead, ...rest].filter((i) => (cast.get(i.id)?.length ?? 0) > 0 || i.teams.length > 0).slice(0, 12)} cast={cast} players={players} onRead={read} />}
+
       {/* holds the Wire's place while the feed loads, so the rows below do not jump */}
       {wire.length === 0 && (loading || (!items.length && !error)) && <div className="en-wire-ghost" aria-hidden="true" />}
       {wire.length > 0 && (
         <section className="en-wire" aria-label="The Wire">
           <h3 className="en-wire__h">The Wire</h3>
+          {/* the list runs twice so the ticker loops without a gap; the copy is hidden from screen readers and taps */}
           <ul className="en-wire__list">
-            {wire.map((w) => (
-              <li key={w.id} style={teamVars(w.teams[0])}>
-                <button type="button" onClick={() => read(w)}>
+            {[...wire, ...wire].map((w, i) => (
+              <li key={`${w.id}-${i}`} style={teamVars(w.teams[0])} aria-hidden={i >= wire.length || undefined} className={i >= wire.length ? 'en-wire__dup' : undefined}>
+                <button type="button" onClick={() => read(w)} tabIndex={i >= wire.length ? -1 : undefined}>
                   {w.teams[0] && <TeamLogo team={w.teams[0]} size={16} decorative />}
                   <span>{w.headline}</span>
                   <time>{timeAgo(w.published)}</time>
