@@ -194,6 +194,7 @@ export const TradeBanner = ({ model, result, cards, send, get, fallback, any }: 
               <div className="tb-verdict">
                 <span key={result.verdict} className={cn('tb-stamp', `tb-stamp--${v}`)}>{STAMP[result.verdict] ?? result.verdict}</span>
                 <span className={cn('tb-gap', `tb-gap--${v}`)}>
+                  <small className="tb-gap__k">Gap</small>
                   <LedDigits matrix width={6} dot={phone ? 3 : 4} value={ledGap} color={v === 'fair' ? 'green' : v === 'leans' ? 'amber' : 'red'} label={`Gap ${gap.toFixed(1)} percent`} />
                 </span>
               </div>

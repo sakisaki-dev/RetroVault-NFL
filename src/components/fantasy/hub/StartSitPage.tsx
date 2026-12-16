@@ -142,13 +142,61 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
   const first = view.rows.find((r) => r.f)!.f!;
   const week = hubWeek || (raw?.n[first.club]?.nx.find((n) => n[1])?.[0] ?? 0);
   const max = Math.max(1, ...view.rows.map((r) => r.proj?.hi ?? r.proj?.mid ?? 0));
-  const groups = (['QB', 'RB', 'WR', 'TE', 'FLEX'] as const).map((g) => ({ g, rows: view.rows.filter((r) => r.s.label === g) })).filter((x) => x.rows.length);
+  // UX audit 5.7: what needs a decision first (sit, swap, watch, risk), the clean STARTs as compact rows
+  const filledRows = view.rows.filter((r) => r.f || r.key);
+  const attn = filledRows.filter((r) => r.out || (r.hint && r.hint.kind !== 'start'));
+  const calm = filledRows.filter((r) => !attn.includes(r));
   const hasBench = bench.some((b) => b.key);
   const goBench = () => { onGo('lineup'); window.setTimeout(() => document.getElementById('fh-bench')?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' }), 350); };
   const opp = hub.oppId ? hub.opp : undefined;
   const edge = opp && hub.fctx ? hub.total(fl, hubWeek) - hub.total(opp.lineup, hubWeek) : null;
   const span = Math.max(1, view.hi * 1.05);
   const pct = (x: number) => `${Math.max(0, Math.min(100, (x / span) * 100))}%`;
+
+  const card = ({ s, key, f, proj, hint, swap }: Row, i: number) => {
+    const prof = ctx.profiles.get(key);
+    const club = f?.club ?? (prof ? bannerTeamOf(prof.player) : '');
+    const t = club ? teamOf(club) ?? findNFLTeam(club) : null;
+    const kind = hint?.kind ?? 'start';
+    const B = BADGE[kind];
+    const altProf = swap ? ctx.profiles.get(swap.alt.key) : undefined;
+    const altClub = altProf ? bannerTeamOf(altProf.player) : undefined;
+    return (
+      <li key={s.id} className={cn('ss-card ix-card fx-flat', `is-${kind}`)} style={{ ...hcVars(t?.name), ...stag(i, 70) }}>
+        <ClubMark club={t?.name} size={190} />
+        <span className="ss-card__pos">{slotName(s.id)}</span>
+        <span className={cn('ss-stamp', `ss-stamp--${kind}`)} aria-label={B.t}><B.I className="h-4 w-4" aria-hidden="true" />{B.t}</span>
+        <div className="ss-card__main">
+          <div className="ss-ped">{prof && <PlayerHit pkey={key}><Sprite player={prof.player} club={t?.name} kind="figure" size="m" /></PlayerHit>}<i aria-hidden="true" /></div>
+          <div className="ss-info">
+            <NameStrip pkey={key} name={nameOf(key)} club={t?.name} />
+            {f ? (
+              <>
+                <div className="ss-nums">
+                  <span className="ss-big"><ViewCount value={proj && !outReason(f, injured.get(key), wk) ? proj.mid : 0} decimals={1} /><i>proj</i></span>
+                  <VsChip f={f} week={week} />
+                  <TrendChip trend={f.trend} />
+                </div>
+                <RangeBar lo={proj?.lo ?? null} mid={proj?.mid ?? 0} hi={proj?.hi ?? null} max={max} />
+                <span className="ss-rng">{proj?.lo != null && proj.hi != null ? `${f1(proj.lo)} floor · ${f1(proj.hi)} ceiling` : ' '}</span>
+              </>
+            ) : (
+              <span className="ss-why">No PPR line yet</span>
+            )}
+          </div>
+        </div>
+        {hint && <p className="ss-why">{hint.text}</p>}
+        {swap && (
+          <button type="button" className="ss-sub" onClick={() => { const b = bench.find((x) => x.key === swap.alt.key); if (b) startFromBench(s.id, b.id); }} aria-label={`Start ${swap.alt.name} over ${nameOf(key)}`}>
+            <span className="ss-sub__in">{altProf && <Sprite player={altProf.player} club={findNFLTeam(altClub ?? '')?.name} />}</span>
+            <ArrowUp className="ss-sub__arrow h-4 w-4" aria-hidden="true" />
+            <span className="ss-sub__t"><b>{swap.alt.name}</b><i>+{swap.gain.toFixed(1)} · start him</i></span>
+          </button>
+        )}
+      </li>
+    );
+
+  };
 
   return (
     <div className="fh-page ss">
@@ -179,56 +227,34 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
       </SpriteStage>
 
       <div className="ss-sheet">
-        {groups.map(({ g, rows }, gi) => (
-          <section key={g} className="ss-grp" aria-label={g}>
-            <h3 className="ss-grp__h"><span>{g}</span><i>{rows.length}</i></h3>
-            <ul className="ss-grp__list">
-              {rows.map(({ s, key, f, proj, hint, swap }, i) => {
-                const prof = ctx.profiles.get(key);
-                const club = f?.club ?? (prof ? bannerTeamOf(prof.player) : '');
+        {attn.length > 0 && (
+          <section className="ss-grp ss-grp--attn" aria-label="Needs attention">
+            <h3 className="ss-grp__h"><span>Needs attention</span><i>{attn.length}</i></h3>
+            <ul className="ss-grp__list">{attn.map((r, i) => card(r, i))}</ul>
+          </section>
+        )}
+        {calm.length > 0 && (
+          <section className="ss-grp ss-grp--calm" aria-label="Starters">
+            <h3 className="ss-grp__h"><span>Starters</span><i>{calm.length}</i></h3>
+            <ul className="ss-grp__list ss-grp__list--calm">
+              {calm.map((r) => {
+                const prof = ctx.profiles.get(r.key);
+                const club = r.f?.club ?? (prof ? bannerTeamOf(prof.player) : '');
                 const t = club ? teamOf(club) ?? findNFLTeam(club) : null;
-                const kind = hint?.kind ?? 'start';
-                const B = BADGE[kind];
-                const altProf = swap ? ctx.profiles.get(swap.alt.key) : undefined;
-                const altClub = altProf ? bannerTeamOf(altProf.player) : undefined;
                 return (
-                  <li key={s.id} className={cn('ss-card ix-card fx-flat', `is-${kind}`)} style={{ ...hcVars(t?.name), ...stag(gi * 2 + i, 70) }}>
-                    <ClubMark club={t?.name} size={190} />
-                    <span className="ss-card__pos">{slotName(s.id)}</span>
-                    <span className={cn('ss-stamp', `ss-stamp--${kind}`)} aria-label={B.t}><B.I className="h-4 w-4" aria-hidden="true" />{B.t}</span>
-                    <div className="ss-card__main">
-                      <div className="ss-ped">{prof && <PlayerHit pkey={key}><Sprite player={prof.player} club={t?.name} kind="figure" size="m" /></PlayerHit>}<i aria-hidden="true" /></div>
-                      <div className="ss-info">
-                        <NameStrip pkey={key} name={nameOf(key)} club={t?.name} />
-                        {f ? (
-                          <>
-                            <div className="ss-nums">
-                              <span className="ss-big"><ViewCount value={proj && !outReason(f, injured.get(key), wk) ? proj.mid : 0} decimals={1} /><i>proj</i></span>
-                              <VsChip f={f} week={week} />
-                              <TrendChip trend={f.trend} />
-                            </div>
-                            <RangeBar lo={proj?.lo ?? null} mid={proj?.mid ?? 0} hi={proj?.hi ?? null} max={max} />
-                            <span className="ss-rng">{proj?.lo != null && proj.hi != null ? `${f1(proj.lo)} floor · ${f1(proj.hi)} ceiling` : ' '}</span>
-                          </>
-                        ) : (
-                          <span className="ss-why">No PPR line yet</span>
-                        )}
-                      </div>
-                    </div>
-                    {hint && <p className="ss-why">{hint.text}</p>}
-                    {swap && (
-                      <button type="button" className="ss-sub" onClick={() => { const b = bench.find((x) => x.key === swap.alt.key); if (b) startFromBench(s.id, b.id); }} aria-label={`Start ${swap.alt.name} over ${nameOf(key)}`}>
-                        <span className="ss-sub__in">{altProf && <Sprite player={altProf.player} club={findNFLTeam(altClub ?? '')?.name} />}</span>
-                        <ArrowUp className="ss-sub__arrow h-4 w-4" aria-hidden="true" />
-                        <span className="ss-sub__t"><b>{swap.alt.name}</b><i>+{swap.gain.toFixed(1)} · start him</i></span>
-                      </button>
-                    )}
+                  <li key={r.s.id} className="ss-mini ix-card fx-flat is-start" style={hcVars(t?.name)}>
+                    <span className="ss-mini__pos">{slotName(r.s.id)}</span>
+                    <span className="ss-mini__fig">{prof && <PlayerHit pkey={r.key}><Sprite player={prof.player} club={t?.name} /></PlayerHit>}</span>
+                    <span className="ss-mini__who"><NameStrip pkey={r.key} name={nameOf(r.key)} club={t?.name} /></span>
+                    {r.f && <VsChip f={r.f} week={week} />}
+                    <span className="ss-mini__n"><b>{r.proj && !outReason(r.f!, injured.get(r.key), wk) ? f1(r.proj.mid) : '—'}</b><i>proj pts</i></span>
+                    <span className="ss-stamp ss-stamp--start"><Check className="h-3.5 w-3.5" aria-hidden="true" />START</span>
                   </li>
                 );
               })}
             </ul>
           </section>
-        ))}
+        )}
 
         <section className="ss-grp ss-grp--bench" aria-label="Bench">
           <h3 className="ss-grp__h"><span>Bench</span><i>{view.benchPlayers.length}</i></h3>

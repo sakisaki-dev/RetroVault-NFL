@@ -1,9 +1,10 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Ban, Dices, Eraser, FastForward, Lock, LockOpen, Plus, Wallet } from 'lucide-react';
+import { Ban, ChevronDown, Dices, SlidersHorizontal, Eraser, FastForward, Lock, LockOpen, Plus, Wallet } from 'lucide-react';
 import { ArcadeToggle } from '@/components/arcade';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Reveal, stag, ViewCount } from '@/components/motion/Reveal';
 import { useFieldArt } from '@/components/teamlab/fieldArt';
 import NflSaved from '@/components/teamlab/nfl/NflSaved';
@@ -68,7 +69,19 @@ const LineupPage = ({ hub, prefs, setPrefs, turf }: { hub: FantasyHub; prefs: Pr
   return (
     <div className="fh-page">
       <div className="fh-actions">
-        <ArcadeToggle<Prefs['fmode']> label="Lineup mode" size="sm" value={prefs.fmode} onChange={(v) => setPrefs({ fmode: v })} options={[{ value: 'free', label: 'Free pick' }, { value: 'cap', label: 'Salary cap' }, { value: 'draft', label: 'Draft' }]} />
+        <Popover>
+          <PopoverTrigger asChild>
+            <button type="button" className="fh-chip fh-mode" aria-haspopup="dialog" aria-label="Lineup mode">
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              <span className="fh-chip__k">Mode</span>
+              <b>{prefs.fmode === 'free' ? 'Free pick' : prefs.fmode === 'cap' ? 'Salary cap' : 'Draft'}</b>
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="z-[70] w-[min(92vw,20rem)] p-3">
+            <ArcadeToggle<Prefs['fmode']> label="Lineup mode" size="sm" value={prefs.fmode} onChange={(v) => setPrefs({ fmode: v })} options={[{ value: 'free', label: 'Free pick' }, { value: 'cap', label: 'Salary cap' }, { value: 'draft', label: 'Draft' }]} />
+          </PopoverContent>
+        </Popover>
         {prefs.fmode !== 'draft' ? (
           <button type="button" className="fh-btn fh-btn--go" onClick={hub.build} disabled={!cands.length} title="Best projected lineup for the next four weeks, honouring locks and removed players">
             <Wallet className="h-4 w-4" aria-hidden="true" /> {capMode ? `Build under ${cap}` : 'Best lineup'}
@@ -113,7 +126,7 @@ const LineupPage = ({ hub, prefs, setPrefs, turf }: { hub: FantasyHub; prefs: Pr
                         {prof ? <NameStrip pkey={k} name={nameOf(k)} club={club} extra={injured.get(k) ? <InjMini code={injured.get(k)!} /> : undefined} /> : <b className="fh-slot__dst">{nameOf(k)}</b>}
                         {f && <span className="fh-slot__opp"><OppInline f={f} week={week} /></span>}
                       </span>
-                      <span className="fh-slot__n"><b>{f1(proj(k))}</b><i>{capMode && lab ? `$${salaryOf(lab, k)}` : 'proj'}</i></span>
+                      <span className="fh-slot__n"><b>{f1(proj(k))}</b><i>{capMode && lab ? `$${salaryOf(lab, k)}` : 'proj pts'}</i></span>
                       {capMode && (
                         <button type="button" className={cn('fh-icon', locks[s.id] && 'is-on')} onClick={() => hub.toggleLock(s.id)} aria-pressed={!!locks[s.id]} aria-label={locks[s.id] ? `Unlock ${s.label}` : `Lock ${s.label}`}>
                           {locks[s.id] ? <Lock className="h-4 w-4" aria-hidden="true" /> : <LockOpen className="h-4 w-4" aria-hidden="true" />}
@@ -197,7 +210,7 @@ const BoardRow = ({ c, i, max, week, fh, prefs, inLineup, inj }: { c: Cand; i: n
         {prof ? <NameStrip pkey={c.key} name={nameOf(c.key)} club={club} extra={inj ? <InjMini code={inj} /> : undefined} /> : <b className="fh-slot__dst">{nameOf(c.key)}</b>}
         <i>{c.pos === 'DST' ? 'D/ST' : c.pos}</i>
       </span>
-      <span className="fh-brow__n"><b>{f1(fh.fctx ? projectWeek(fh.fctx, c.key, week) : 0)}</b><i>Wk {week}</i></span>
+      <span className="fh-brow__n"><b>{f1(fh.fctx ? projectWeek(fh.fctx, c.key, week) : 0)}</b><i>Wk {week} proj pts</i></span>
       <span className="fh-brow__n fh-brow__n--sm"><b>{f1(c.value)}</b><i>Next 4</i></span>
       <span className="fh-brow__n fh-brow__n--sm"><b>${c.salary}</b><i>{c.salary ? (c.value / c.salary).toFixed(2) : '—'} /$</i></span>
       <span className="fh-brow__bar" aria-hidden="true"><i style={{ width: `${(c.value / max) * 100}%` }} /></span>

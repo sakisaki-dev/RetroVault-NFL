@@ -51,6 +51,10 @@ export interface SheetPiece {
   /** Cards above the body (Continued from) and below it (Read next) */
   before?: ReactNode;
   after?: ReactNode;
+  /** A sticky bar at the top of the sheet (the ESPN article's "Read on ESPN") */
+  bar?: ReactNode;
+  /** One chip row (players, then clubs) under the header, replacing the side rail (the ESPN reader) */
+  chipRow?: boolean;
   sourcesNote: string;
   /** "Story 3 of 9" / "Take 2 of 11", for the announcement */
   position?: string;
@@ -129,6 +133,7 @@ export const FeatureSheet = ({ piece, onClose, prev, next, players, onPlayer }: 
       >
         {p && (
           <article className="fs__inner">
+            {p.bar && <div className="fs-bar">{p.bar}</div>}
             <header className={cn('fs-head', p.hero.mode !== 'one' && 'fs-head--pair')}>
               <span className="fs-head__sweep" aria-hidden="true" />
               <div className="fs-head__art">
@@ -157,8 +162,19 @@ export const FeatureSheet = ({ piece, onClose, prev, next, players, onPlayer }: 
               {p.position ? `${p.position}: ${p.headline}` : ''}
             </p>
 
-            <div className="fs-grid">
+            <div className={cn('fs-grid', p.chipRow && 'fs-grid--solo')}>
               <div className="fs-main">
+                {p.chipRow && (p.players.length > 0 || p.teams.length > 0) && (
+                  <div className="fs-chiprow">
+                    {p.teams.map((t) => (
+                      <span key={t} className="fs-club" style={teamVars(t)}>
+                        <TeamLogo team={t} size={20} decorative backed />
+                        {t}
+                      </span>
+                    ))}
+                    {p.players.length > 0 && <ClubChips names={p.players.slice(0, 12)} players={players} onPlayer={onPlayer} label="Players in this piece" />}
+                  </div>
+                )}
                 {p.before}
                 <div className={cn('fs-body', p.list && 'fs-body--list')}>
                   {p.bodyNode ? (
@@ -186,7 +202,7 @@ export const FeatureSheet = ({ piece, onClose, prev, next, players, onPlayer }: 
                 {p.after}
               </div>
 
-              <aside className="fs-rail" aria-label="Players, figures and clubs">
+              {!p.chipRow && <aside className="fs-rail" aria-label="Players, figures and clubs">
                 <div className="fs-rail__inner">
                   {bannered.length > 0 && (
                     <section className="fs-rail__block" aria-labelledby="fs-players">
@@ -250,7 +266,7 @@ export const FeatureSheet = ({ piece, onClose, prev, next, players, onPlayer }: 
                     </details>
                   )}
                 </div>
-              </aside>
+              </aside>}
             </div>
 
             {(prev || next) && (

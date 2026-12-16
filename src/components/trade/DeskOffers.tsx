@@ -39,7 +39,7 @@ const OfferCard = ({ o, i, model, cards, on, onPick }: { o: Package; i: number; 
       <span className="dk-of__top">
         <b className="dk-of__n">#{i + 1}</b>
         <span className="dk-of__k">{ps.length} player{ps.length > 1 ? 's' : ''}</span>
-        <span className={cn('dk-of__gap', gap < FAIR_PCT ? 'is-fair' : 'is-lean')}>{gap.toFixed(1)}%</span>
+        <span className={cn('dk-of__gap', gap < FAIR_PCT ? 'is-fair' : 'is-lean')}>{gap.toFixed(1)}%<i> gap</i></span>
       </span>
       <span className="dk-of__figs">
         {ps.map((p) => <Stand key={p.key} player={cards.get(p.key)} club={p.club} size="s" hop />)}

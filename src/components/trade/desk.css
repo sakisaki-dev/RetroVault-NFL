@@ -323,3 +323,20 @@
   .dk-bar .tr-setup .fh-chip__k { display: none; }
   .dk-clear { min-width: 44px; justify-content: center; padding: 0; font-size: 0; gap: 0; margin-left: auto; }
 }
+
+/* UX audit 5.7 Trade on a phone: a sticky verdict bar (the banner's art is out), the fair offers right under the two
+   cards, the detail after them; "gap" names every percentage. */
+.dk-of__gap i, .tb-gap__k { font-style: normal; font-size: 0.7em; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.06em; }
+.tb-gap__k { display: block; text-align: center; font: 700 10px 'Barlow Condensed', sans-serif; }
+.dk-vbar { display: none; }
+@media (max-width: 640px) {
+  .fh-trade .tb { display: none; }
+  .dk-vbar { position: sticky; top: calc(var(--site-header-h, 0px) + 52px); z-index: 30; display: flex; align-items: center; gap: 0.6rem; min-height: 44px; margin-bottom: 0.6rem; padding: 0 0.7rem; border-radius: 12px; border: 1px solid hsl(var(--line)); border-left: 4px solid var(--vc, hsl(var(--muted-foreground))); background: hsl(var(--night) / 0.94); backdrop-filter: blur(8px); }
+  .dk-vbar--fair { --vc: #3ddc97; } .dk-vbar--leans { --vc: #ffc93c; } .dk-vbar--lopsided { --vc: #ff5a61; }
+  .dk-vbar__stamp { font: 800 1.1rem/1 'Barlow Condensed', sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--vc, hsl(var(--chalk))); }
+  .dk-vbar__gap { font: 800 1.25rem/1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; color: hsl(var(--chalk)); } .dk-vbar__gap i { font-style: normal; font-size: 0.7em; opacity: 0.7; text-transform: uppercase; }
+  .dk-vbar__read { min-width: 0; flex: 1; text-align: right; font-size: 12px; color: hsl(var(--muted-foreground)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dk-stage--2 .dk-offers-slot { order: 4; min-width: 0; }
+  .dk-stage--2 .dk-jb--sub { order: 5; }
+}
+@media (max-width: 640px) { .fh-trade .dk-league { display: none; } }

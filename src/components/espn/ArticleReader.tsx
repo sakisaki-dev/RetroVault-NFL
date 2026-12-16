@@ -277,12 +277,18 @@ export const ArticleReader = ({ item, order, onOpen, onClose, players }: Props) 
     },
     position: `Story ${at + 1} of ${order.length}`,
     sourcesNote: '',
+    chipRow: true,
+    bar: (
+      <>
+        <span className="en-espn">ESPN</span>
+        <a className="en-read en-read--solid" href={article?.web || item.href} target="_blank" rel="noopener noreferrer">
+          Read on ESPN <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+        </a>
+      </>
+    ),
     after: (
       <p className="en-end">
         <span className="en-espn">ESPN</span> {article?.byline ? `${article.byline} · ` : ''}Text, photos and video are ESPN&apos;s, shown here from their public feed.
-        <a className="en-read" href={article?.web || item.href} target="_blank" rel="noopener noreferrer">
-          Read on ESPN <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-        </a>
       </p>
     ),
   };

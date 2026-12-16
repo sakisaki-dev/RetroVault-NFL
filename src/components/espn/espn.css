@@ -205,7 +205,6 @@ ol.en-list { list-style: decimal; }
   }
   .en .ss-side .ss-top, .en .ss-side .ss-dyk { padding-left: 0; border-left: 0; grid-area: auto; grid-row: auto; align-self: auto; }
   .en-side__mod { display: block; }
-  .en-trend { display: none; }
 }
 .en-rank { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .en-rank__btn { display: grid; grid-template-columns: 18px 36px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 10px 4px 8px; text-align: left; border: 1px solid color-mix(in srgb, var(--tc) 40%, var(--ss-line)); border-left: 3px solid var(--tc); border-radius: 12px; background: color-mix(in srgb, var(--tc) 12%, var(--ss-panel)); transition: translate var(--hv-dur) var(--ease-out), scale var(--hv-dur) var(--ease-out), border-color var(--hv-dur) var(--ease-out); }
@@ -460,4 +459,36 @@ ol.en-list { list-style: decimal; }
   .en-inj__lamp span { font-size: 7px; }
   .en-inj__bench { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .en-inj__bench .en-inj__big:nth-child(n + 3) { display: none; }
+}
+
+/* UX audit 5.6: headline first. The team and player chips sit under Top stories (above the lead on desktop), the lead
+   is a title over a ~160 px art on a phone, and the Wire follows the front page. */
+.en-filters { grid-area: filt; display: grid; gap: 10px; min-width: 0; }
+.en .ss-front { grid-template-areas: 'lead' 'top' 'filt' 'dyk' 'more' 'hits'; }
+@media (min-width: 1024px) {
+  .en .ss-front { grid-template-areas: 'filt filt side' 'lead lead side' 'more more side' 'hits hits side'; grid-template-rows: auto auto auto 1fr; }
+}
+@media (max-width: 1023px) {
+  .en > .ss-front { order: 1; }
+  .en > .en-wire, .en > .en-wire-ghost { order: 2; }
+  .en > .en-credit-line { order: 3; }
+}
+@media (max-width: 639px) {
+  .en.container { padding-top: 10px; }
+  .en .ss-mast { gap: 4px; padding-bottom: 8px; }
+  .en .ss-mast__kicker { display: none; }
+  .en .ss-mast__title { font-size: 30px; line-height: 1; }
+  .en .ss-lead__text { display: contents; }
+  .en .ss-lead__text > * { margin-inline: 16px; }
+  .en .ss-lead__text > .ss-kind--lead, .en .ss-lead__text > .en-breaking { order: -4; margin-top: 14px; }
+  .en .ss-lead__text > .ss-lead__title { order: -3; margin-top: 6px; margin-bottom: 12px; }
+  .en .ss-lead__art { order: -2; }
+  .en .ss-lead__text > .ss-lead__dek { margin-top: 12px; }
+  .en .ss-lead__text > .ss-byline { margin-bottom: 14px; margin-top: 10px; }
+  .en .ss-lead__text > .nz-banners { margin-top: 10px; }
+  .en .ss-lead__art:has(.ss-lead__scene) { min-height: 160px; }
+  .en .ss-lead__art .ss-lead__scene { height: 100%; min-height: 0; }
+  .en .ss-lead__big b { font-size: 44px; }
+  .en .ss-lead__art { padding: 10px 14px; }
+  .en .ss-lead__art .nz-hero-art { --nz-logo: 84px; }
 }
