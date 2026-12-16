@@ -18,6 +18,7 @@ import FourDowns from '../games/fourDowns/FourDowns';
 import GridironLinks, { GOLF_BEST_KEY } from '../games/golf/GridironLinks';
 import ModeArt from '../games/ModeArt';
 import { ERAS, type Era } from '@/utils/gamePool';
+import { FilterGroup, SettingsPopover } from '@/components/controls';
 import GameToggles, { useGameSettings } from '../games/GameToggles';
 import { isInLeague } from '@/components/InLeague';
 import { ArcadeButton, Lamp } from '../games/ArcadeUI';
@@ -426,15 +427,48 @@ const GamesTab = () => {
           <span className="hall-word">Arcade</span>
         </h1>
         <div className="hall-meta">
-          <div className="hall-progress" role="img" aria-label={`Records set in ${played} of ${GAMES.length} games`}>
-            <span className="hall-progress-k" aria-hidden="true">
-              Records <b className="num">{played}</b>/{GAMES.length}
-            </span>
-            <span className="hall-pips" aria-hidden="true">
-              {GAMES.map((g, i) => (
-                <i key={g.id} className={records[i] ? 'on' : undefined} style={mcVars(g)} />
-              ))}
-            </span>
+          {played > 0 && (
+            <div className="hall-progress" role="img" aria-label={`Records set in ${played} of ${GAMES.length} games`}>
+              <span className="hall-progress-k" aria-hidden="true">
+                Records <b className="num">{played}</b>/{GAMES.length}
+              </span>
+              <span className="hall-pips" aria-hidden="true">
+                {GAMES.map((g, i) => (
+                  <i key={g.id} className={records[i] ? 'on' : undefined} style={mcVars(g)} />
+                ))}
+              </span>
+            </div>
+          )}
+          {/* Phone: one chip holds the rating and era switches (the full row stays on wider screens) */}
+          <div className="hall-chip">
+            <SettingsPopover title="Arcade settings" summary={`${rating === 'szn' ? 'SZN' : CAREER_LABEL}${IS_NFL ? ` · ${ERAS.find((e) => e.id === era)?.label ?? ''}` : ''}`}>
+              <FilterGroup label="Rating">
+                <ArcadeToggle<ArcadeRating>
+                  label="Rating"
+                  size="md"
+                  value={rating}
+                  onChange={(r) => r !== rating && toggleRating()}
+                  options={[
+                    { value: 'szn', label: 'SZN' },
+                    { value: 'car', label: CAREER_LABEL },
+                  ]}
+                />
+              </FilterGroup>
+              {IS_NFL && (
+                <FilterGroup label="Era">
+                  <ArcadeToggle<Era>
+                    label="Era"
+                    size="md"
+                    value={era}
+                    onChange={(id) => {
+                      setEra(id);
+                      saveGameStat('era', Math.max(0, ERAS.findIndex((e) => e.id === id)));
+                    }}
+                    options={ERAS.map((e) => ({ value: e.id, label: e.label, disabled: rating === 'szn' }))}
+                  />
+                </FilterGroup>
+              )}
+            </SettingsPopover>
           </div>
           <div className="hall-switches">
             <Lamp label="Players" value={IS_NFL ? players.length : league.length} />

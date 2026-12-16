@@ -50,13 +50,17 @@
 .arcade .hall-switches { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .arcade .hall-switches .toggle { min-height: 36px; }
 .arcade .hall-toggle-n { font-weight: 400; color: var(--gold); }
+.arcade .hall-chip { display: none; }
 @media (max-width: 599px) {
-  .arcade .hall-marquee { padding: 20px 14px 14px; }
-  .arcade .hall-marquee-in { align-items: flex-start; }
-  .arcade .hall-meta, .arcade .hall-progress { align-items: flex-start; }
-  .arcade .hall-meta { width: 100%; }
-  .arcade .hall-switches { justify-content: flex-start; }
-  .arcade .hall-pips i { width: 14px; }
+  /* phone: one line (title, records, a settings chip); the switches sit behind the chip */
+  .arcade .hall-marquee { padding: 16px 14px 14px; margin-top: 10px; }
+  .arcade .hall-marquee-in { flex-wrap: nowrap; align-items: center; gap: 10px; }
+  .arcade .hall-word { font-size: 38px; }
+  .arcade .hall-meta { flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; min-width: 0; }
+  .arcade .hall-progress { align-items: flex-end; }
+  .arcade .hall-pips { display: none; }
+  .arcade .hall-switches { display: none; }
+  .arcade .hall-chip { display: block; }
 }
 
 /* ---------- Game of the day + press box ---------- */
@@ -177,7 +181,7 @@
 @media (max-width: 639px) {
   /* phones: the Spotlight is a swipeable row so the cabinets stay close */
   .arcade .hall-news .wc-spot__grid {
-    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 82%; overflow-x: auto; overscroll-behavior-x: contain;
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc(50% - 6px); overflow-x: auto; overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px;
   }
   .arcade .hall-news .wc-spot__grid::-webkit-scrollbar { display: none; }
@@ -315,3 +319,11 @@
 .arcade .hall-era button[aria-pressed='true'] { background: var(--turf-deep); color: var(--gold); }
 .arcade .hall-era button:disabled { opacity: 0.4; cursor: not-allowed; }
 .arcade .hall-era button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+/* Phone: the Game of the day is a slim band so Play now sits in the first screen (UX plan 5.8) */
+@media (max-width: 639px) {
+  .arcade .hall-top { margin-top: 10px; gap: 12px; }
+  .arcade .hall-feature-screen { min-height: 120px; max-height: 128px; }
+  .arcade .hall-feature-rule { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .arcade .hall-cabs-head p { display: none; }
+}
