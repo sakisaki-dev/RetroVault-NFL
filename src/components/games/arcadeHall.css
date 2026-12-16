@@ -378,3 +378,20 @@ html[data-chrome='hidden'] .arcade .draft-head { top: 0; }
   .arcade .draft-grid .stat .v { font-size: 18px; }
   .arcade .draft-grid .stat.sealed-stat .v { font-size: 13px; padding-top: 0; }
 }
+
+/* Phone: the big card sprites are capped near 160px (3 x 64 x 0.8), so the question, the data and the answer fit one screen */
+@media (max-width: 639px) {
+  .arcade .hl-card-sprite, .arcade .imp-sprite, .arcade .rk-deck-sprite { zoom: 0.8; }
+  .arcade .hl .hl-card:has(.hl-card-sprite) { min-height: 200px; }
+  .arcade .br .rk-deck-face:has(.rk-deck-sprite), .arcade .kc .rk-deck-face:has(.rk-deck-sprite) { min-height: 240px; }
+  .arcade .imp-card:has(.imp-sprite) { min-height: 230px; }
+}
+
+/* Phone: the title bar and the Higher or Lower header give their space to the cards */
+@media (max-width: 639px) {
+  .arcade .gamebar .pp-mode button { min-height: 30px; padding: 0 9px; font-size: 13px; }
+  .arcade .gamebar .gt .ctl-btn { min-height: 34px; padding: 0 10px; }
+  .arcade .hl .hl-cat { display: none; }
+  .arcade .hl .hl-hud { padding: 6px 12px; }
+  .arcade .hl .hl-hud .v { font-size: 24px; }
+}

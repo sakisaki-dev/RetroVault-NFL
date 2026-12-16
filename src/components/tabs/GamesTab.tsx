@@ -657,6 +657,7 @@ const GamesTab = () => {
                   ]}
                 />
               )}
+              <span id="gamebar-help" className="gamebar-help" />
               {!mpLive && active.id !== 'golf' && <GameToggles settings={gs.settings} onChange={gs.set} showRating={active.id !== 'grid'} note={poolNote} />}
             </div>
             <p id="arcade-game-rule" className="sr-only">

@@ -44,3 +44,6 @@
   .arcade .howto.is-open ol { flex-direction: column; flex-basis: 100%; }
   .arcade .howto-min { margin: -4px 0 6px; }
 }
+.arcade .gamebar-help { display: contents; }
+.arcade .howto-reopen--bar { min-width: 40px; min-height: 40px; justify-content: center; padding: 0; background: #0006; box-shadow: 0 0 0 1px var(--line); }
+.arcade .howto-reopen--bar span { width: 24px; height: 24px; font-size: 13px; }
