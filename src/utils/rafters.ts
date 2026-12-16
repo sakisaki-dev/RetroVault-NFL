@@ -40,15 +40,25 @@ const yearsAt = (extras: IndexedExtras, name: string, clubId: string): { years?:
   return { years: from === to ? `${seasonLabel(from)}` : `${seasonLabel(from)}–${to}`, rings };
 };
 
+// One name → player map per league load, shared by every card open (building it walks every player)
+const playersByKey = new WeakMap<object, Map<string, Player>>();
+const playerMap = (getAllPlayers: () => Player[]) => {
+  let m = playersByKey.get(getAllPlayers);
+  if (!m) {
+    m = new Map<string, Player>();
+    getAllPlayers().forEach((p) => !p.isRealLegend && m!.set(`${p.position}:${p.name}`, p));
+    playersByKey.set(getAllPlayers, m);
+  }
+  return m;
+};
+
 export const useRafters = () => {
   const { index } = useJerseyNumbers();
   const extras = usePlayerExtras();
   const { data: hof } = useHallOfFame();
   const { getAllPlayers, dataVersion } = useLeague();
   const players = useMemo(() => {
-    const m = new Map<string, Player>();
-    getAllPlayers().forEach((p) => !p.isRealLegend && m.set(`${p.position}:${p.name}`, p));
-    return m;
+    return playerMap(getAllPlayers);
     // dataVersion: a new league load is a new player list
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getAllPlayers, dataVersion]);
