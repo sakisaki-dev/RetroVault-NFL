@@ -16,7 +16,7 @@ import ReceiverTable from '../tables/ReceiverTable';
 import OLTable from '../tables/OLTable';
 import DefenseTable from '../tables/DefenseTable';
 import KickerTable from '../tables/KickerTable';
-import { TableLimit } from '../tables/PlayerStatTable';
+import { LeaderPool, TableLimit } from '../tables/PlayerStatTable';
 
 export const TABS: { pos: Position; key: keyof Omit<LeagueData, 'metadata'>; label: string }[] = [
   { pos: 'QB', key: 'quarterbacks', label: 'Quarterbacks' },
@@ -73,7 +73,10 @@ const StatTables = ({ data, pos, onPos, limit, bare }: TablesProps) => {
   const filtering = !!selectedTeam || !!searchQuery.trim();
   const activeTab = tabs.some((t) => t.pos === tab) ? tab : tabs[0]?.pos;
 
-  const renderTable = (pos: Position) => {
+  const renderTable = (pos: Position) => (
+    <LeaderPool.Provider value={data[TABS.find((t) => t.pos === pos)!.key] as Player[]}>{renderTableInner(pos)}</LeaderPool.Provider>
+  );
+  const renderTableInner = (pos: Position) => {
     const players = filtered[pos].team;
     switch (pos) {
       case 'QB':

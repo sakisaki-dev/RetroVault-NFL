@@ -71,6 +71,11 @@
 .gb-strip > * {
   flex-shrink: 0;
 }
+/* Naming a preset: the strip wraps so the name field, Save and X sit on their own full-width line (never scrolled off) */
+.gb-strip:has(form) {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
 .gb-chip {
   display: inline-flex;
   align-items: center;

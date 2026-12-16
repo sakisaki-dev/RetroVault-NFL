@@ -40,6 +40,13 @@ const CollegeTab = () => {
   const swipeRef = useRef<HTMLDivElement>(null);
   const sectionDir = useSlideDir(SECTIONS.findIndex((s) => s.value === section));
   useSwipeTabs({ ref: swipeRef, values: SECTIONS.map((s) => s.value), value: section, onChange: (s) => go(s, s === 'draft' && year != null ? { y: String(year) } : {}) });
+  // A year the draft has no board for (y=1850, y=abc): the link is corrected to the board shown (MISC-19)
+  const badYear = !!idx && q.y != null && !(Number(q.y) && idx.years.some((y) => y[0] === Number(q.y)));
+  useEffect(() => {
+    if (!badYear || section !== 'draft' || !idx) return;
+    go('draft', { y: String(idx.latest), ...(q.r ? { r: q.r } : {}) }, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [badYear, section]);
   useEffect(() => {
     if (!legacy) return;
     go('warroom', { ...(q.club ? { club: q.club } : {}), ...(legacy === 'order' ? { v: 'order' } : {}) }, true);

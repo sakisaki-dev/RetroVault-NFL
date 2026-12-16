@@ -42,6 +42,7 @@ import {
   type TierPool,
   type Variant,
   type VariantCard,
+  aPack,
 } from '@/utils/collection';
 import { seasonLabel } from '@/config/edition';
 
@@ -227,7 +228,7 @@ export const buyPack = (type: CountedPack): boolean => {
   const at = Date.now();
   commitCollection({
     ...s,
-    ...logged(s, -price, `Bought a ${PACKS[type].label}`),
+    ...logged(s, -price, `Bought ${aPack(type)}`),
     packs: { ...s.packs, [type]: s.packs[type] + 1 },
     earned: [{ type, reason: 'Pack shop', at }, ...s.earned].slice(0, 30),
   });

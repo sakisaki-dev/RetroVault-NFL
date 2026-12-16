@@ -63,7 +63,7 @@ export const CollegeIndexView = ({ idx, onSchool }: { idx: CollegeIndex; onSchoo
       <header className="ci__h">
         <div>
           <span className="ax-kicker">
-            {idx.schools.length} schools · drafts {idx.years[0][0]}–{idx.latest}
+            {idx.schools.filter((r) => r[7] > 0).length} schools · drafts {idx.years[0][0]}–{idx.latest}
           </span>
           <h2 id="cl-schools-title" className="cl-h2">
             The colleges
