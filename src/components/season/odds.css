@@ -73,7 +73,10 @@
 .tw-slot { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; align-items: start; }
 .tw-tm { padding-top: 14px; font-family: var(--font-display); font-weight: 800; font-size: 15px; line-height: 1.1; color: hsl(var(--gold)); font-variant-numeric: tabular-nums; }
 .tw-tm small { display: block; font-family: var(--font-pixel); font-size: 7px; letter-spacing: .12em; color: hsl(var(--muted-foreground)); }
-.tw-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.tw-games { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 10px; }
+/* the games share each row and a short last row stretches across, so no slot is left empty on the right (owner: "even out
+   the bottom row now there's dead space to the right") */
+.tw-games > .twb { flex: 1 1 340px; }
 @media (max-width: 559px) {
   .tw-slot { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .tw-tm { padding-top: 0; display: flex; gap: 6px; align-items: baseline; }

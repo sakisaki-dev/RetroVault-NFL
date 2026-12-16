@@ -907,3 +907,11 @@
   .pc-root .pc-score:first-child dd { font-size: 26px !important; }
   .pc-root .pc-score dt { margin-top: 3px !important; font-size: 7.5px !important; }
 }
+/* the identity strip matches the numbers grid below it: the same 6 px gap, row height and inner padding (owner: "why is
+   this section padded differently than the lower one it seems to have more padding") */
+@media (max-width: 639px) {
+  .pc-ids.pc-ids--strip { gap: 6px; padding-bottom: 0; }
+  .pc-ids.pc-ids--strip .pc-tile:not(.pc-tile--bio) { height: 54px; padding: 6px 10px 6px 7px; column-gap: 8px; }
+  .pc-ids.pc-ids--strip .pc-tile--bio { height: 54px; padding: 6px 12px; gap: 12px; }
+  .pc-ids.pc-ids--strip .pc-ids__retired { max-height: 54px; }
+}
