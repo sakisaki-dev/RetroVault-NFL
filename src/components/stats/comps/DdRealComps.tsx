@@ -55,7 +55,7 @@ const CompRow = ({ comp, ovr, onSelect }: { comp: Comp; ovr?: number; onSelect: 
             <span className="shrink-0 rounded bg-red-500/15 px-1 font-pixel text-[8px] uppercase text-red-300 ring-1 ring-red-400/40">NFL</span>
           </span>
           <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-line/60" aria-hidden="true">
-            <span className="block h-full rounded-full bg-gold" style={{ width: `${Math.max(pct, 2)}%` }} />
+            <span className="block h-full rounded-full bg-gold mo-grow" style={{ width: `${Math.max(pct, 2)}%` }} />
           </span>
           <span className="mt-0.5 block text-[11px] text-muted-foreground">
             {p.games} G{isApproxTotals(p) ? ' · active, approx. totals' : ''}

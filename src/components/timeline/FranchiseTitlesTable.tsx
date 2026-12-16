@@ -81,7 +81,7 @@ const FranchiseTitlesTable = ({ superBowls }: { superBowls: SuperBowlEntry[] }) 
                   <td className="px-2 py-2 text-right font-display text-xl font-bold tabular-nums">{r.titles}</td>
                   <td className="hidden px-2 py-2 sm:table-cell" aria-hidden>
                     <div className="h-2 rounded-full bg-secondary/40">
-                      <div className="h-2 rounded-full" style={{ width: `${(r.titles / max) * 100}%`, background: `hsl(${color})` }} />
+                      <div className="h-2 rounded-full mo-grow" style={{ width: `${(r.titles / max) * 100}%`, background: `hsl(${color})` }} />
                     </div>
                   </td>
                   <td className="px-2 py-2 text-right font-mono text-xs tabular-nums text-muted-foreground">{r.extra || '—'}</td>

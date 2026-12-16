@@ -1472,6 +1472,13 @@ html[data-chrome] .gp-sheet {
   /* Glass menus float free of the dock: no caret */
   display: none;
 }
+.bnav-pop[data-closing] { animation: rv-bnav-pop-out 140ms var(--ease-out) both; }
+@keyframes rv-bnav-pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+}
 @keyframes rv-bnav-pop {
   from {
     opacity: 0;

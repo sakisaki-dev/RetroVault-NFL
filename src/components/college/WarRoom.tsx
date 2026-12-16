@@ -176,7 +176,7 @@ const Slot = ({
             {top.old && top.old > ageFrom ? ` · age ${top.old}` : ''}
           </span>
           <span className="wr-slot__gap" role="img" aria-label={`${Math.round(gap)} SZN points under the league's average`}>
-            <i style={{ width: `${Math.min(100, (gap / GAP_FULL) * 100)}%` }} />
+            <i className="mo-grow" style={{ width: `${Math.min(100, (gap / GAP_FULL) * 100)}%` }} />
           </span>
           {second && <span className="wr-slot__also">then {second.g}</span>}
         </span>

@@ -206,7 +206,7 @@ const StintReport = ({ a }: { a: CoachAnalytics }) => {
                   <span className="flex items-center gap-1.5">
                     <span className="font-mono text-xs">{fmtPct(r.pct)}</span>
                     <span className="fo-minibar" aria-hidden="true">
-                      <span style={{ width: `${8 + ((r.pct - minPct) / Math.max(0.001, 1 - minPct)) * 92}%`, ['--fo-team' as string]: teamColor(s.team) }} />
+                      <span className="mo-grow" style={{ width: `${8 + ((r.pct - minPct) / Math.max(0.001, 1 - minPct)) * 92}%`, ['--fo-team' as string]: teamColor(s.team) }} />
                     </span>
                   </span>
                 </td>

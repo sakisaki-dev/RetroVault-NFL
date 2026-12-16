@@ -358,6 +358,16 @@ const scrollToSection = (id: string) => {
   requestAnimationFrame(tick);
 };
 
+const useLinger = <T,>(v: T | null, ms: number): [T | null, boolean] => {
+  const [kept, setKept] = useState<T | null>(v);
+  useEffect(() => {
+    if (v) return setKept(v);
+    const t = window.setTimeout(() => setKept(null), ms);
+    return () => window.clearTimeout(t);
+  }, [v, ms]);
+  return [v ?? kept, !v && !!kept];
+};
+
 const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: string; detour?: boolean; onTabChange: (tab: string) => void; onRoute?: (to: Route) => void }) => {
   const ref = useRef<HTMLElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
@@ -368,6 +378,8 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
   // Gesture state the bar draws: what is under the finger, and which menu is up
   const [hover, setHover] = useState<string | null>(null);
   const [menu, setMenu] = useState<Shown | null>(null);
+  // the hold menu leaves with a short fade and drop instead of vanishing (it lingers 140 ms after the finger lifts)
+  const [menuShown, menuClosing] = useLinger(menu, 140);
   const [settings, setSettings] = useState(false);
   const dock = useDockTabs();
   const MAIN: readonly Tab[] = useMemo(() => (IS_NFL ? dock.map((v) => NFL_PAGES[v]) : STATIC_MAIN), [dock]);
@@ -651,22 +663,22 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
   // The menu: over its tab (sections) or the More tab, kept inside the screen
   const MENU_W = 228;
   const vw = typeof window === 'undefined' ? 390 : window.innerWidth;
-  const menuLeft = menu ? Math.min(vw - MENU_W - 10, Math.max(10, menu.cx - MENU_W / 2)) : 10;
-  const caretX = menu ? menu.cx - menuLeft : MENU_W / 2;
+  const menuLeft = menuShown ? Math.min(vw - MENU_W - 10, Math.max(10, menuShown.cx - MENU_W / 2)) : 10;
+  const caretX = menuShown ? menuShown.cx - menuLeft : MENU_W / 2;
   const items =
-    menu?.kind === 'more'
+    menuShown?.kind === 'more'
       ? MORE.map((m) => ({ target: `more:${m.value}`, label: m.label, Icon: m.Icon, on: activeTab === m.value, color: colorOf(m.value) }))
-      : menu?.kind === 'sections'
-        ? SECTIONS[menu.tab].items.map((s) => ({ target: `sec:${menu.tab}:${s.id}`, label: s.label, Icon: s.Icon, on: false, color: colorOf(menu.tab) }))
+      : menuShown?.kind === 'sections'
+        ? SECTIONS[menuShown.tab].items.map((s) => ({ target: `sec:${menuShown.tab}:${s.id}`, label: s.label, Icon: s.Icon, on: false, color: colorOf(menuShown.tab) }))
         : [];
-  const menuTitle = menu?.kind === 'more' ? 'More' : menu ? SECTIONS[menu.tab].title : '';
+  const menuTitle = menuShown?.kind === 'more' ? 'More' : menuShown ? SECTIONS[menuShown.tab].title : '';
   const menuVars = {
     left: menuLeft,
     width: MENU_W,
     bottom: `calc(var(--bottom-nav-h, 0px) + ${MENU_GAP}px)`,
     '--bn-caret': `${caretX}px`,
-    '--mc': colorOf(menu?.kind === 'more' ? 'more' : menu?.tab),
-    '--mc2': colorOf(menu?.kind === 'more' ? 'more' : menu?.tab),
+    '--mc': colorOf(menuShown?.kind === 'more' ? 'more' : menuShown?.tab),
+    '--mc2': colorOf(menuShown?.kind === 'more' ? 'more' : menuShown?.tab),
   } as CSSProperties;
 
   const activeIdx = inMore ? MAIN.length : Math.max(0, MAIN.findIndex((m) => m.value === activeTab));
@@ -766,11 +778,11 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
         </div>
       </nav>
 
-      {menu && (
-        <div ref={menuRef} className="bnav-pop sm:hidden" style={menuVars} aria-hidden="true" data-reduced={reducedMotion() || undefined}>
+      {menuShown && (
+        <div ref={menuRef} className="bnav-pop sm:hidden" data-closing={menuClosing || undefined} style={menuVars} aria-hidden="true" data-reduced={reducedMotion() || undefined}>
           <p className="bnav-pop__kicker">
             <span>{menuTitle}</span>
-            <span className="bnav-pop__hint">{menu.kind === 'more' ? 'Slide up' : 'Jump to'}</span>
+            <span className="bnav-pop__hint">{menuShown.kind === 'more' ? 'Slide up' : 'Jump to'}</span>
           </p>
           <ul className="bnav-pop__list">
             {items.map(({ target, label, Icon, on, color }, i) => (

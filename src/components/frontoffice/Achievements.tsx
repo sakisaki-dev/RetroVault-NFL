@@ -63,7 +63,7 @@ const Achievements = ({ items }: { items: Achievement[] }) => {
             aria-valuemax={items.length}
             aria-valuenow={unlocked}
           >
-            <span style={{ width: `${pct}%` }} />
+            <span className="mo-grow" style={{ width: `${pct}%` }} />
           </span>
         </div>
       </div>
@@ -109,7 +109,7 @@ const Achievements = ({ items }: { items: Achievement[] }) => {
                       aria-valuemax={100}
                       aria-valuenow={Math.round(a.progress * 100)}
                     >
-                      <span style={{ width: `${Math.round(a.progress * 100)}%` }} />
+                      <span className="mo-grow" style={{ width: `${Math.round(a.progress * 100)}%` }} />
                     </span>
                   )}
                   <details className="text-xs text-muted-foreground">

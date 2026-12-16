@@ -64,7 +64,7 @@ export const HeadToHeadGrid = ({ h2h, span }: { h2h: Record<string, HeadToHead>;
                 <span className="relative flex flex-shrink-0 flex-col items-end gap-1 rounded-md bg-black/45 px-1.5 py-1">
                   <span className={cn('font-pixel text-sm leading-none tabular-nums', lampText)}>{r.record}</span>
                   <span aria-hidden className="relative block h-1 w-12 overflow-hidden rounded-full bg-white/15">
-                    <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.round(pct * 100)}%`, background: `hsl(${prim})`, boxShadow: '0 0 0 1px hsl(0 0% 100% / 0.35) inset' }} />
+                    <span className="absolute inset-y-0 left-0 rounded-full mo-grow" style={{ width: `${Math.round(pct * 100)}%`, background: `hsl(${prim})`, boxShadow: '0 0 0 1px hsl(0 0% 100% / 0.35) inset' }} />
                   </span>
                   <span className="font-pixel text-[7px] leading-none text-white/70">{Math.round(pct * 100)}%</span>
                 </span>

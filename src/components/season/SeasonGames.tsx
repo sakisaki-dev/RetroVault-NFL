@@ -285,7 +285,7 @@ const RatingBar = ({ value, label }: { value?: number; label: string }) =>
     <span className="inline-flex items-center justify-end gap-1.5" role="img" aria-label={`${label} ${value} of 10`}>
       <span aria-hidden>{value}</span>
       <span aria-hidden className="relative hidden h-1.5 w-8 overflow-hidden rounded-full bg-black/40 sm:inline-block">
-        <span className="absolute inset-y-0 left-0 rounded-full bg-[hsl(var(--gold))]" style={{ width: `${value * 10}%` }} />
+        <span className="absolute inset-y-0 left-0 rounded-full bg-[hsl(var(--gold))] mo-grow" style={{ width: `${value * 10}%` }} />
       </span>
     </span>
   );

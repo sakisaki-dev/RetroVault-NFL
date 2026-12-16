@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
+import PixelLoader from '@/components/ui/PixelLoader';
 import { OPEN_TRIBUTE_EVENT, takePendingTribute } from './openTribute';
 
 // The view (and its CSS) loads only when a tribute is first opened
@@ -26,11 +27,7 @@ const TributeHost = () => {
     <Suspense
       fallback={
         state.open ? (
-          <div className="rv-fallback pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex justify-center" role="status" aria-live="polite">
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-panel/95 px-4 py-2 text-sm text-muted-foreground shadow-lg">
-              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-gold motion-reduce:animate-none" aria-hidden="true" /> Opening the tribute…
-            </span>
-          </div>
+          <PixelLoader variant="overlay" label="Tribute" what="the tribute" />
         ) : null
       }
     >

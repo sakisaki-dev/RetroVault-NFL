@@ -52,7 +52,7 @@ const Track = ({ value }: { value: number | null }) => {
   return (
     <div className="rw-track" role="img" aria-label={value == null ? 'Portfolio value loading' : `Portfolio value ${fmtCoins(value)}`}>
       <span className="rw-track__bar">
-        <i style={{ width: `${p * 100}%` }} />
+        <i className="mo-grow" style={{ width: `${p * 100}%` }} />
         {value != null && <b style={{ left: `${p * 100}%` }} aria-hidden="true" />}
       </span>
       {STEPS.map((s, i) => (
@@ -292,7 +292,7 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
                 ) : (
                   <div className="flex w-full items-center gap-2">
                     <span className="ec-meter flex-1" role="progressbar" aria-label={`${m.label}: ${Math.round(share * 100)}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
-                      <i style={{ width: `${share * 100}%` }} />
+                      <i className="mo-grow" style={{ width: `${share * 100}%` }} />
                     </span>
                     <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{Math.round(share * 100)}%</span>
                   </div>

@@ -72,7 +72,7 @@ const ScorePart = ({ label, value, max, note }: { label: string; value: number; 
     </div>
     <div className="mt-1 h-2 rounded-full" style={{ background: 'hsl(30 30% 8% / 0.7)' }} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
       <span
-        className="block h-full rounded-full"
+        className="block h-full rounded-full mo-grow"
         style={{ width: `${Math.max(2, Math.min(100, (value / max) * 100))}%`, background: 'linear-gradient(90deg, hsl(36 90% 42%), hsl(45 100% 70%))' }}
       />
     </div>

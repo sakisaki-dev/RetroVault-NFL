@@ -1,5 +1,6 @@
 import { createContext, lazy, Suspense, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { Player } from '@/types/player';
+import PixelLoader from '@/components/ui/PixelLoader';
 
 const PlayerDetailCard = lazy(() => import('@/components/PlayerDetailCard'));
 
@@ -16,7 +17,7 @@ export const CardHost = ({ find, children }: { find: (key: string) => Player | u
   return (
     <Ctx.Provider value={open}>
       {children}
-      {card && <Suspense fallback={null}><PlayerDetailCard player={card} onClose={() => setCard(null)} /></Suspense>}
+      {card && <Suspense fallback={<PixelLoader variant="overlay" label="Card" what="the player card" />}><PlayerDetailCard player={card} onClose={() => setCard(null)} /></Suspense>}
     </Ctx.Provider>
   );
 };

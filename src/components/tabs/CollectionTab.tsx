@@ -752,7 +752,7 @@ const CollectionTab = () => {
                   <p className="truncate text-xs font-semibold">{s.title}</p>
                   <p className="flex items-center gap-2">
                     <span className="block h-1 flex-1 overflow-hidden rounded-full bg-black/40" aria-hidden="true">
-                      <span className="block h-full rounded-full bg-gold" style={{ width: `${pct(s.have, s.total)}%` }} />
+                      <span className="block h-full rounded-full bg-gold mo-grow" style={{ width: `${pct(s.have, s.total)}%` }} />
                     </span>
                     <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
                       {s.have}/{s.total}

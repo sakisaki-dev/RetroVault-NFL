@@ -70,7 +70,7 @@ const AllTimePower = ({ teams, records, onOpen }: { teams: TeamSummary[]; record
                       {r.hof.length > 0 ? `${r.hof.length} HOF` : ''}
                     </small>
                   </span>
-                  <span className="atp-bar" aria-hidden style={{ width: `${Math.max(4, (r.power / top) * 100)}%` }}>
+                  <span className="atp-bar mo-grow" aria-hidden style={{ width: `${Math.max(4, (r.power / top) * 100)}%` }}>
                     {PARTS.map((p) => (r.parts[p.key] > 0 ? <i key={p.key} className={p.cls} style={{ flexGrow: r.parts[p.key] }} /> : null))}
                   </span>
                 </span>

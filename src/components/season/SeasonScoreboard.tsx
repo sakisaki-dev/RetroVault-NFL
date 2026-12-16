@@ -197,7 +197,7 @@ const VsLeague = ({ label, club, league, team, better }: { label: string; club: 
             <span className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-black/40">
               <span
                 aria-hidden
-                className="absolute inset-y-0 left-0 rounded-full ring-1 ring-inset ring-white/15"
+                className="absolute inset-y-0 left-0 rounded-full mo-grow ring-1 ring-inset ring-white/15"
                 style={{ width: `${(b.v / max) * 100}%`, background: b.fill }}
               />
             </span>

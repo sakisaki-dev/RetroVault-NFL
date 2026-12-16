@@ -96,7 +96,7 @@ const SeasonHeader = ({ player, hidePpr }: { player: Player; /** the Deep Dive's
             {typeof next.p === 'number' && (
               <div className="ts__odds" title="Win chance from the playoff-odds model (the posted line where there is one)">
                 <span>{club?.abbreviation} win chance <b>{Math.round(next.p * 100)}%</b></span>
-                <span className="ts__bar"><i style={{ width: `${Math.round(next.p * 100)}%` }} /></span>
+                <span className="ts__bar"><i className="mo-grow" style={{ width: `${Math.round(next.p * 100)}%` }} /></span>
               </div>
             )}
           </div>

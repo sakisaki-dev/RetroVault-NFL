@@ -156,7 +156,7 @@ const Row = ({ label, a, b, aLine, bLine }: { label: string; a: number; b: numbe
       </div>
       <div className="mt-1 grid grid-cols-[2.6rem_minmax(0,1fr)_2rem] items-center gap-x-2 gap-y-0.5 text-[11px]" aria-hidden="true">
         <span className="font-pixel text-[8px] uppercase text-gold">You</span>
-        <span className="h-2 overflow-hidden rounded-sm bg-black/50"><span className="block h-full rounded-sm bg-gold" style={{ width: `${Math.max(2, a)}%` }} /></span>
+        <span className="h-2 overflow-hidden rounded-sm bg-black/50"><span className="block h-full rounded-sm bg-gold mo-grow" style={{ width: `${Math.max(2, a)}%` }} /></span>
         <span className="text-right tabular-nums text-chalk">{Math.round(a)}</span>
         <span className="font-pixel text-[8px] uppercase text-muted-foreground">Them</span>
         <span className="h-2 overflow-hidden rounded-sm bg-black/50"><span className="block h-full rounded-sm bg-[repeating-linear-gradient(135deg,hsl(var(--muted-foreground))_0_4px,hsl(var(--line))_4px_7px)]" style={{ width: `${Math.max(2, b)}%` }} /></span>
@@ -262,7 +262,7 @@ export const NflH2H = ({ ctx, lineup, depth, lab, injured, src, saved, kitClub }
           <div className="nfl-vs">
             <div className="nfl-vs-side"><TeamLogo team={kitClub} size={34} decorative /><em>Your lineup</em><GradeChip grade={out.a.team.grade} size="md" /><b>{Math.round(out.a.team.score)}</b></div>
             <div className="nfl-vs-prob" aria-label={`Estimated win chance ${Math.round(out.p * 100)} percent`}>
-              <span className="nfl-vs-bar"><i style={{ width: `${out.p * 100}%` }} /></span>
+              <span className="nfl-vs-bar"><i className="mo-grow" style={{ width: `${out.p * 100}%` }} /></span>
               <small>{Math.round(out.p * 100)}% · {Math.round((1 - out.p) * 100)}%</small>
             </div>
             <div className="nfl-vs-side nfl-vs-side--them">{oppAbbr ? <TeamLogo team={oppAbbr} size={34} decorative /> : null}<em>{opp.name}</em><GradeChip grade={out.b.team.grade} size="md" /><b>{Math.round(out.b.team.score)}</b></div>

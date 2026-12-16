@@ -41,6 +41,7 @@ import './gameKit.css';
 import '@/components/season/seaPhone.css';
 import { displayName, surnameOf } from '@/utils/displayName';
 import { stripKeySuffix } from '@/utils/nameSuffix';
+import { GameSkeleton } from './GameSkeleton';
 import { Reveal, ViewCount, stag, useAutoReveal, useReveal } from '@/components/motion/Reveal';
 
 const loadMore = () => import('./MoreGames');
@@ -869,7 +870,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
 
       {sb && <SuperBowlBanner g={g} />}
       {live ? (
-        <Suspense fallback={<div className="gm-hold gm-hold--hero" data-no-mo aria-hidden />}><LiveGameView g={g} live={live} kicker={g.type === 'REG' ? `Week ${g.week}` : roundLabel(g).replace(/^\d{4} /, '')} /></Suspense>
+        <Suspense fallback={<PixelLoader size="sm" label="Kickoff" what="the live game" minHeight="21rem" />}><LiveGameView g={g} live={live} kicker={g.type === 'REG' ? `Week ${g.week}` : roundLabel(g).replace(/^\d{4} /, '')} /></Suspense>
       ) : (
         <>
           {phone ? <GameHead g={head} /> : done || ended ? <Stadium g={head} link={link} /> : <PreStadium g={g} link={link} />}
@@ -971,7 +972,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
           )}
         </>
       ) : (
-        <Suspense fallback={<div className="gm-hold gm-hold--pre" data-no-mo aria-hidden />}><PreGame g={g} /></Suspense>
+        <Suspense fallback={<PixelLoader size="sm" label="Loading" what="the game preview" minHeight="50dvh" />}><PreGame g={g} /></Suspense>
       )}
 
       {done && <Missing g={g} />}
@@ -999,7 +1000,7 @@ const GamePage = ({ gameId }: { gameId?: string }) => {
       </div>
     );
   }
-  if (g === undefined) return <PixelLoader label="Game" what="the box score" minHeight="60dvh" className="justify-start pt-20" />;
+  if (g === undefined) return <GameSkeleton id={gameId} />;
   if (g === null) {
     return (
       <div className="container py-16 text-center">

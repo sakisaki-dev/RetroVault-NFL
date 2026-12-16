@@ -43,7 +43,7 @@ export const useClubStars = (): Map<string, Player> => {
 
 const Bar = ({ p, club, label }: { p: number; club: string; label: string }) => (
   <span className="po-bar" style={cv(club)} role="img" aria-label={`${label} ${pctText(p)}`}>
-    <i style={{ width: `${Math.max(p > 0 ? 2 : 0, p * 100)}%` }} />
+    <i className="mo-grow" style={{ width: `${Math.max(p > 0 ? 2 : 0, p * 100)}%` }} />
     <b>{pctText(p)}</b>
   </span>
 );

@@ -56,7 +56,7 @@ export const Fixtures = ({ tickets, onOpen }: { tickets: Ticket[]; onOpen: (id: 
                 {t.ot && <small>OT</small>}
               </span>
               <span className="pg-fx__r num">{t.r ? `${t.r} ${t.pf}-${t.pa}` : '–'}</span>
-              <span className="pg-fx__m" aria-hidden="true">{t.r && t.r !== 'T' && <i style={{ width: `${Math.max(6, (Math.abs(m) / maxM) * 100)}%` }} />}</span>
+              <span className="pg-fx__m" aria-hidden="true">{t.r && t.r !== 'T' && <i className="mo-grow" style={{ width: `${Math.max(6, (Math.abs(m) / maxM) * 100)}%` }} />}</span>
             </button>
           </li>
         );

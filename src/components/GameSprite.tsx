@@ -294,9 +294,10 @@ const GameSprite = (props: GameSpriteProps) => {
               loading={props.eager ? 'eager' : 'lazy'}
               decoding="async"
               draggable={false}
-              className="absolute max-w-none"
-              // a taller body lifts the head by its extra rows: the crop follows the head
-              style={px({ width: 64 * u, height: 64 * u, left: -Math.round((cxs - BUST.w / 2) * u), top: -(BUST.y - body.rows) * u })}
+              className="absolute max-w-none transition-opacity duration-150 ease-out"
+              // a taller body lifts the head by its extra rows: the crop follows the head. The fade is only for the first time
+              // this image is shown (shownOnce), so a remount (a list scrolling back) never replays it
+              style={{ ...px({ width: 64 * u, height: 64 * u, left: -Math.round((cxs - BUST.w / 2) * u), top: -(BUST.y - body.rows) * u, opacity: loadedSrc === src || shownOnce.has(src) ? 1 : 0 }), animation: 'none' }}
             />
           )}
         </span>

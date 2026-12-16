@@ -350,7 +350,7 @@ const DdGameLog = ({ player, header }: { player: Player; /** the live-season hea
                   return (
                     <li key={f.l} className="gl-form">
                       <span className="gl-form__l">{f.l}<small>{f.n}g</small></span>
-                      <span className="gl-form__bar"><i style={{ width: `${(f.v / formMax) * 100}%` }} /></span>
+                      <span className="gl-form__bar"><i className="mo-grow" style={{ width: `${(f.v / formMax) * 100}%` }} /></span>
                       <span className="gl-form__v">{fmtN(f.v)}</span>
                       <span className={cn('gl-form__d', f.l === 'Career' ? 'opacity-0' : d >= 0 ? 'gl-turf' : 'gl-flag')}>{d >= 0 ? '+' : ''}{fmtN(d)}</span>
                     </li>

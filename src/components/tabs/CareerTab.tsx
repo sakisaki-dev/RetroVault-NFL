@@ -17,6 +17,7 @@ import { HEADLINE_IDS, LEADER_IDS, buildRecordBook, pickBoards } from '../stats/
 import StatsHub from '../stats/hub/StatsHub';
 import { ClockPage, GamePage, GraphsPage, HeadToHead, PlayerDeepDive, PlayersInsights, TeamRankingsTab, ViewLoading, prefetchStatsSub } from '../stats/hub/lazyViews';
 import { STATS_SUBS, buildHash, useHubRoute, type StatsSub } from '../stats/hub/hashRoute';
+import { GameSkeleton } from '@/components/game/GameSkeleton';
 import { useSlideDir } from '@/hooks/useSlideDir';
 import { reducedMotion } from '@/utils/motion';
 import { usePhone } from '@/hooks/usePhone';
@@ -274,8 +275,8 @@ const CareerTab = () => {
         </div>
       )}
 
-      <Suspense fallback={<ViewLoading label={sub} />}>
-      <div key={sub} ref={sub === 'game' ? undefined : autoReveal} data-view-dir={subDir || undefined} className={sub === 'players' || sub === 'insights' || !enters ? undefined : 'rv-view-in'}>
+      <Suspense fallback={sub === 'game' ? <GameSkeleton id={route.q?.id} /> : <ViewLoading label={sub} />}>
+      <div key={sub} ref={sub === 'teams' ? autoReveal : undefined} data-view-dir={subDir || undefined} className={sub === 'players' || sub === 'insights' || !enters ? undefined : 'rv-view-in'}>
       {sub === 'teams' && <TeamRankingsTab />}
       {sub === 'game' && <GamePage gameId={route.q?.id} />}
 

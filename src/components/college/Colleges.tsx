@@ -182,7 +182,7 @@ export const CollegeIndexView = ({ idx, onSchool }: { idx: CollegeIndex; onSchoo
                       <b>{r[1]}</b>
                     </span>
                     <span className="ci-row__bar ci-hide-sm" aria-hidden="true">
-                      <i style={{ width: `${Math.max(3, (v / max) * 100)}%` }} />
+                      <i className="mo-grow" style={{ width: `${Math.max(3, (v / max) * 100)}%` }} />
                     </span>
                     <b className={`ci-row__v${sort === 'drafted' ? ' is-on' : ''}`}>{t[0]}</b>
                     <span className={`ci-row__v${sort === 'firsts' ? ' is-on' : ''}`}>{t[1]}</span>

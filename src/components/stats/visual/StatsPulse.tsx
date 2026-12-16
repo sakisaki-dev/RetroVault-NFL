@@ -172,7 +172,7 @@ const StatsPulse = ({ data, book, onSelect }: { data: LeagueData; book: RecordBo
           chart={
             <span className="block space-y-1" aria-hidden="true">
               <span className="relative block h-2.5 rounded-sm bg-night/80">
-                <span className="absolute inset-y-0 left-0 rounded-r-[4px]" style={{ width: `${Math.min(chase.percentToRecord, 100)}%`, background: VIZ.series[0] }} />
+                <span className="absolute inset-y-0 left-0 rounded-r-[4px] mo-grow" style={{ width: `${Math.min(chase.percentToRecord, 100)}%`, background: VIZ.series[0] }} />
                 <span className="absolute -inset-y-1 right-0 w-0.5" style={{ background: GOLD }} />
               </span>
               <span className="block truncate text-[10px] text-muted-foreground">

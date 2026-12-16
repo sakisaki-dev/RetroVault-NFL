@@ -84,7 +84,7 @@ const StrengthGauge = ({ s, role, note }: { s: Strength; role: string; note?: st
         </span>
       </div>
       <div className="fo-gauge__track" role="img" aria-label={`Team ${s.side} ${s.rating} of 10; the raw sum is ${s.raw.toFixed(1)}`}>
-        <span className="fo-gauge__fill" style={{ width: `${fill}%` }} />
+        <span className="fo-gauge__fill mo-grow" style={{ width: `${fill}%` }} />
         {over > 0 && <span className="fo-gauge__over" style={{ left: `${fill}%`, width: `${over}%` }} />}
         {over > 0 && <span className="fo-gauge__notch" style={{ left: `${fill}%` }} />}
       </div>

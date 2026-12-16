@@ -78,7 +78,7 @@ export const DdBar = ({ pct, color, label }: { pct: number | null; color?: strin
     aria-valuenow={pct == null ? undefined : Math.round(pct)}
     aria-valuetext={pct == null ? 'no data' : `${Math.round(pct)} percentile`}
   >
-    <span style={{ width: `${pct == null ? 0 : Math.max(2, pct)}%`, background: color ?? '#3987e5' }} />
+    <span className="mo-grow" style={{ width: `${pct == null ? 0 : Math.max(2, pct)}%`, background: color ?? '#3987e5' }} />
   </div>
 );
 

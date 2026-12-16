@@ -3,6 +3,7 @@ import { useSectionRequest } from '@/utils/sectionLink';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useSwipeTabs } from '@/hooks/useSwipeTabs';
 import { Activity, ArrowLeftRight, BookOpen, ChevronRight, Clock, FileText, Newspaper, Play, RefreshCw, Video, WifiOff, Zap } from 'lucide-react';
+import { useSlideDir } from '@/hooks/useSlideDir';
 import { PageTabBar, PageTabs, type PageTab } from '@/components/nav/PageTabs';
 import { cn } from '@/lib/utils';
 import { useLeague } from '@/context/LeagueContext';
@@ -229,6 +230,11 @@ const NewsTab = () => {
   const swipeRef = useRef<HTMLDivElement>(null);
   useSwipeTabs({ ref: swipeRef, values: SECTIONS.map((s) => s.value), value: section, onChange: (v) => setSection(v as Section) });
 
+  // a section change slides the way the bar moves; a team-filter change starts over (a plain rise), never reusing it
+  const sectionDir = useSlideDir(SECTIONS.findIndex((s) => s.value === section));
+  const dirRef = useRef({ key: `${section}-${team}`, section, dir: 0 as -1 | 0 | 1 });
+  if (dirRef.current.key !== `${section}-${team}`) dirRef.current = { key: `${section}-${team}`, section, dir: dirRef.current.section !== section ? sectionDir : 0 };
+  const filterDir = dirRef.current.dir;
   const leadReveal = useReveal<HTMLElement>();
   const leadCast = lead ? cast.get(lead.id) ?? [] : [];
   const leadNames = leadCast.map(keyOfPlayer);
@@ -293,7 +299,7 @@ const NewsTab = () => {
       )}
       
       {!!items.length && (
-        <div className="ss-front" key={`${section}-${team}`}>
+        <div className="ss-front" data-view-dir={filterDir || undefined} key={`${section}-${team}`}>
           {lead && (
             <article ref={leadReveal} className="ss-lead mo-auto en-lead" style={{ ...teamVars(leadClub), '--i': 0 } as CSSProperties}>
               <button type="button" className="ss-cover" onClick={() => read(lead)} aria-label={`Read: ${lead.headline}`} />

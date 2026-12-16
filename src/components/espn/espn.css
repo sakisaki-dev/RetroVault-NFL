@@ -121,7 +121,8 @@ ol.en-list { list-style: decimal; }
 .ss-season:active { scale: var(--hv-press); }
 
 /* filtered view re-rises */
-.ss-front { animation: mo-fade var(--mo-dur-quick, 320ms) var(--ease-out) backwards; }
+.ss-front { animation: en-front-in var(--mo-dur, 240ms) var(--ease-out) backwards; }
+@keyframes en-front-in { from { opacity: 0; translate: 0 12px; } }
 @keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* The Wire: club stripe */
@@ -543,3 +544,7 @@ ol.en-list { list-style: decimal; }
 .en-story__dek { margin: 0 0 16px; font-size: 15px; line-height: 1.4; color: rgb(255 255 255 / .85); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .en-story__go { min-height: 50px; border-radius: 14px; background: var(--ss-gold, #ffc83d); color: #111; font-weight: 800; font-size: 16px; }
 @media (hover: hover) { .en-story__go:hover { filter: brightness(1.06); } }
+
+/* Direction for a section change (useSlideDir) */
+.ss-front[data-view-dir='1'] { animation: rv-view-from-r var(--dur-view, 220ms) var(--ease-out) backwards; }
+.ss-front[data-view-dir='-1'] { animation: rv-view-from-l var(--dur-view, 220ms) var(--ease-out) backwards; }

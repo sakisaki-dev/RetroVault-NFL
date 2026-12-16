@@ -288,6 +288,7 @@ const FitArt = ({ children }: { children: ReactNode }) => {
 };
 
 const GamesTab = () => {
+  const sawGame = useRef(false);
   const [includeLegends, setIncludeLegends] = useState(() => loadGameStat(STAT_KEYS.includeLegends, 1) !== 0);
   // Which rating the games rank by (owner, 2026-11-23): CAR (career, everyone; default) or SZN (this season, actives only)
   const [rating, setRating] = useState<ArcadeRating>(() => (loadGameStat('rating:szn', 0) ? 'szn' : 'car'));
@@ -537,11 +538,12 @@ const GamesTab = () => {
     );
   }
 
+  if (active) sawGame.current = true;
   return (
     <div className="arcade">
       <div className="wrap">
         {!active ? (
-          <div className="hall">
+          <div className={sawGame.current ? 'hall rv-view-in' : 'hall'} data-view-dir={sawGame.current ? -1 : undefined}>
             {marquee}
 
             <div className="hall-top">
@@ -636,7 +638,7 @@ const GamesTab = () => {
             </section>
           </div>
         ) : (
-          <section className="hall-game" style={mcVars(active)} aria-labelledby="arcade-game-title" aria-describedby="arcade-game-rule">
+          <section className="hall-game rv-view-in" data-view-dir={1} style={mcVars(active)} aria-labelledby="arcade-game-title" aria-describedby="arcade-game-rule">
             <div className="gamebar">
               <ArcadeButton tone="ghost" className="gamebar-back" onClick={() => open(null)} aria-label="Back to all games">
                 <span aria-hidden="true">←</span> <span className="gamebar-back-t">Arcade</span>

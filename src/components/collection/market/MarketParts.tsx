@@ -142,7 +142,7 @@ export const MoverRow = ({ row, rank, maxAbs, onOpen }: { row: MarketRow; rank: 
           </span>
           {maxAbs != null && maxAbs > 0 && (
             <span className="mk-tile__bar" aria-hidden="true">
-              <i style={{ width: `${Math.max(4, (Math.abs(row.change) / maxAbs) * 100)}%` }} />
+              <i className="mo-grow" style={{ width: `${Math.max(4, (Math.abs(row.change) / maxAbs) * 100)}%` }} />
             </span>
           )}
         </span>

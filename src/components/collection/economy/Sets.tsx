@@ -106,7 +106,7 @@ const Sets = ({ sets, state, byKey, values, onOpenCard }: SetsProps) => {
               <h3 className="ec-set__title mt-1">{s.title}</h3>
               <div className="mt-2 flex items-center gap-2">
                 <span className="ec-bar flex-1" role="progressbar" aria-label={`${s.title}: ${p.have} of ${p.total} cards`} aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.have}>
-                  <i style={{ width: `${(p.have / Math.max(1, p.total)) * 100}%` }} />
+                  <i className="mo-grow" style={{ width: `${(p.have / Math.max(1, p.total)) * 100}%` }} />
                 </span>
                 <span className="font-mono text-xs tabular-nums">
                   {p.have}/{p.total}
