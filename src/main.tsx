@@ -12,6 +12,16 @@ import { prewarmData } from "./utils/dataStore";
 import { installFreshBuild } from "./utils/freshBuild";
 import { startLiveLayer } from "./utils/liveLayer";
 
+// "ResizeObserver loop completed with undelivered notifications" is a benign browser notice (a layout settled over two
+// frames), not a failure: keep it out of the error stream and the crash log (STATS-18 / MISC-27)
+window.addEventListener(
+  "error",
+  (e) => {
+    if (/ResizeObserver loop/.test(e.message)) e.stopImmediatePropagation();
+  },
+  true,
+);
+
 // The NFL edition keeps its browser storage under its own prefix (before anything reads it)
 installNflStorage();
 
