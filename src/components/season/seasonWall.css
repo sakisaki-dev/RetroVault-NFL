@@ -12,3 +12,24 @@
   .cw-tile.cw-tile--lead { --k: 1.25; min-height: 126px; }
   .cw-tile.cw-tile--lead .cw-sprites--lead { bottom: 3px; }
 }
+
+/* UX audit 5.2 B (owner: "B looks good"): on phone each division is the leader's banner, its numbers on a glass plate,
+   then the chasers as compact rows with a club-colour edge */
+.cw-tile--plate { padding-bottom: 52px; }
+.cw-tile--plate .cw-rec { display: none; }
+.sw-plate { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; padding: 6px 4px; border-radius: 9px; background: rgb(5 7 15 / .78); border: 1px solid rgb(255 255 255 / .14); color: #fff; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+.sw-rows { margin-top: 6px; border-radius: 12px; overflow: hidden; background: hsl(var(--card)); border: 1px solid hsl(var(--line) / .8); }
+.sw-rows__h, .sw-row { display: grid; grid-template-columns: minmax(0, 1fr) 52px 46px 44px 38px; align-items: center; text-align: right; font-variant-numeric: tabular-nums; }
+.sw-rows__h { padding: 6px 10px 4px 13px; font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: hsl(var(--muted-foreground)); border-bottom: 1px solid hsl(var(--line) / .7); }
+.sw-rows__h > :first-child, .sw-row__tm { text-align: left; }
+.sw-row { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 52px 46px 44px 38px; align-items: center; text-align: right; width: 100%; min-height: 44px; padding: 0 10px 0 13px; font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: inset 4px 0 0 var(--p); border-top: 1px solid hsl(var(--line) / .45); }
+.sw-rows__h + .sw-row { border-top: 0; }
+.sw-row:focus-visible { outline: 2px solid hsl(var(--gold)); outline-offset: -2px; }
+.sw-row__tm { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.sw-row__tm b { font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: .02em; }
+.sw-w { color: hsl(142 60% 55%); }
+.sw-l { color: hsl(0 80% 66%); }
+@media (hover: hover) { .sw-row:hover { background: hsl(var(--foreground) / .04); } }
+.cw-tile.cw-tile--plate .cw-sprites--lead { bottom: 50px; }
+.cw-tile--plate { min-height: 196px; }
+.sw-row__tm b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

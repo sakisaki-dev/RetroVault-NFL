@@ -21,6 +21,7 @@ import { signed } from './seasonGamesUi';
 import '@/components/teams/nfl/clubWall.css';
 import './seasonWall.css';
 import { reducedMotion } from '@/utils/motion';
+import { usePhone } from '@/hooks/usePhone';
 import { seasonLead } from '@/utils/seasonLive';
 
 type Row = SeasonView['table'][number];
@@ -59,9 +60,22 @@ interface TileProps {
   done: boolean;
   hasSprites: boolean;
   year: string;
+  /** phone standings (owner picked 5.2 B): the leader's banner carries the table's numbers on a glass plate */
+  plate?: boolean;
 }
 
-const Tile = ({ club, leader, big, at, seed, tag, champion, made, done, hasSprites, year }: TileProps) => {
+const num = (n: number, f: (n: number) => string) => (Number.isFinite(n) ? f(n) : '–');
+const pctText = (p: number) => num(p, (v) => v.toFixed(3).replace(/^0/, ''));
+const Nums = ({ row }: { row: Row }) => (
+  <>
+    <span role="cell">{row.record}</span>
+    <span role="cell">{pctText(row.pct)}</span>
+    <span role="cell">{num(row.diff, signed)}</span>
+    <span role="cell" className={cn(row.streak?.startsWith('W') && 'sw-w', row.streak?.startsWith('L') && 'sw-l')}>{row.streak || '–'}</span>
+  </>
+);
+
+const Tile = ({ club, leader, big, at, seed, tag, champion, made, done, hasSprites, year, plate }: TileProps) => {
   const { row, top } = club;
   const t = findNFLTeam(row.team);
   if (!t) return null;
@@ -71,7 +85,7 @@ const Tile = ({ club, leader, big, at, seed, tag, champion, made, done, hasSprit
   const power = Number.isFinite(row.power) ? row.power : null;
   return (
     <div
-      className={cn('cw-tile mo-rise', !leader && 'cw-tile--thin', leader && 'cw-tile--lead', champion && 'cw-tile--champ', big && 'cw-tile--rank', done && !made && 'sw-out')}
+      className={cn('cw-tile mo-rise', !leader && 'cw-tile--thin', leader && 'cw-tile--lead', plate && 'cw-tile--plate', champion && 'cw-tile--champ', big && 'cw-tile--rank', done && !made && 'sw-out')}
       style={{
         ...stag(at, 40),
         ['--p' as string]: `hsl(${primary})`,
@@ -103,7 +117,7 @@ const Tile = ({ club, leader, big, at, seed, tag, champion, made, done, hasSprit
         <span className="cw-id">
           <span className="cw-name">{t.name}</span>
           <span className="cw-facts">
-            {signed(row.diff)} pts{power ? ` · power #${power}` : ''}
+            {plate ? (power ? `Power #${power}` : '') : `${signed(row.diff)} pts${power ? ` · power #${power}` : ''}`}
           </span>
         </span>
         <span className="cw-row">
@@ -114,6 +128,11 @@ const Tile = ({ club, leader, big, at, seed, tag, champion, made, done, hasSprit
           {champion ? <PixelIcon name="trophy" size={14} color="#ffd84a" label="Champion" /> : done && made ? <PixelIcon name="star" size={12} color="#ffd84a" label="Made the playoffs" /> : null}
         </span>
       </span>
+      {plate && (
+        <span className="sw-plate" aria-hidden="true">
+          <Nums row={row} />
+        </span>
+      )}
       {hasSprites && sprites.length > 0 && (
         <span className={cn('cw-sprites', leader && 'cw-sprites--lead')} aria-hidden="true">
           {sprites.map((p, i) => (
@@ -126,6 +145,45 @@ const Tile = ({ club, leader, big, at, seed, tag, champion, made, done, hasSprit
     </div>
   );
 };
+
+/** The division's chasers on phone: compact rows with a club-colour edge (W-L, PCT, point difference, streak) */
+const ChaseRows = ({ clubs, year, seeds, tags }: { clubs: Club[]; year: string; seeds: Map<string, number>; tags: Map<string, Clinch> }) => (
+  <div className="sw-rows" role="table" aria-label="Standings">
+    <div className="sw-rows__h" role="row">
+      <span role="columnheader">Team</span>
+      <span role="columnheader">W-L</span>
+      <span role="columnheader">PCT</span>
+      <span role="columnheader">Diff</span>
+      <span role="columnheader">Strk</span>
+    </div>
+    {clubs.map(({ row }, i) => {
+      const t = findNFLTeam(row.team);
+      if (!t) return null;
+      const seed = seeds.get(row.abbr);
+      const tag = tags.get(row.abbr);
+      return (
+        <button
+          key={row.abbr}
+          type="button"
+          role="row"
+          className="sw-row mo-rise"
+          style={{ ...stag(i + 1, 40), ['--p' as string]: `hsl(${t.primaryColor})` }}
+          onClick={() => openClubSeason(row.team, Number(year))}
+          onPointerEnter={prefetchClubSeason}
+          aria-label={`${t.fullName}, ${row.record}. Open club page`}
+        >
+          <span className="sw-row__tm" role="cell">
+            <TeamLogo team={t} size={22} decorative />
+            <b>{t.name}</b>
+            {seed ? <span className="sw-tag">#{seed}</span> : null}
+            {tag ? <span className={cn('sw-tag', tag === 'out' && 'sw-tag--out')}>{tag === 'div' ? 'Div' : tag === 'in' ? 'In' : 'Out'}</span> : null}
+          </span>
+          <Nums row={row} />
+        </button>
+      );
+    })}
+  </div>
+);
 
 /**
  * The Season page's standings: the club wall (moved here from Teams). One board per division, clubs in standings order,
@@ -150,6 +208,7 @@ const SeasonClubWall = ({ season, upcoming, live }: { season: SeasonView; upcomi
     return () => window.clearTimeout(t);
   }, [div, season.season]);
   const sprites = useGameSprites();
+  const phone = usePhone();
   const { getAllPlayers, dataVersion } = useLeague();
   const extras = usePlayerExtras();
   const year = Number(season.season);
@@ -252,11 +311,18 @@ const SeasonClubWall = ({ season, upcoming, live }: { season: SeasonView; upcomi
           {boards.map((b) => (
             <Reveal key={b.label} className="cw-board">
               <h3 className="cw-board__h">{b.label}</h3>
-              <div className="cw-board__tiles">
-                {b.clubs.map((c, i) => (
-                  <Tile key={c.row.abbr} leader={i === 0} at={i} {...shared(c)} />
-                ))}
-              </div>
+              {phone ? (
+                <div className="cw-board__tiles">
+                  <Tile leader plate at={0} {...shared(b.clubs[0])} />
+                  {b.clubs.length > 1 && <ChaseRows clubs={b.clubs.slice(1)} year={season.season} seeds={seeds} tags={tags} />}
+                </div>
+              ) : (
+                <div className="cw-board__tiles">
+                  {b.clubs.map((c, i) => (
+                    <Tile key={c.row.abbr} leader={i === 0} at={i} {...shared(c)} />
+                  ))}
+                </div>
+              )}
             </Reveal>
           ))}
         </div>
