@@ -394,6 +394,10 @@
 /* phone depth chart: the card button is redundant (tap him on the field), so the names get its room; the clear button keeps a 40px touch area */
 .nfl-rowclear { position: relative; }
 .nfl-rowclear::before { content: ''; position: absolute; inset: -11px -8px; }
+/* the 21.5rem column on desktop: the row's club logo repeats the lab's club on every row and took the surname's room ("BRIS...") */
+@media (min-width: 1024px) {
+  .nfl-depth .lab-row button[role='combobox'] img { display: none; }
+}
 @media (max-width: 480px) {
   .nfl-depth .nfl-rowcard { display: none; }
   .nfl-depth .lab-row-pos { width: 1.8rem; }
