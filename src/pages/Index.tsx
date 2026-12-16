@@ -24,7 +24,7 @@ import SpriteNameToast from '@/components/hovername/SpriteNameToast';
 import ScreensaverHost from '@/components/screensaver/ScreensaverHost';
 import { LeagueProvider } from '@/context/LeagueContext';
 import { onCompFinderRequest, onHeadToHeadRequest } from '@/components/stats/comps/compFinderLink';
-import { HubRouteContext, HubTargetContext, useHashRoute } from '@/components/stats/hub/hashRoute';
+import { HubRouteContext, HubTargetContext, VIEW_ORDER, useHashRoute } from '@/components/stats/hub/hashRoute';
 import { Helmet } from 'react-helmet-async';
 import { IS_NFL } from '@/config/edition';
 import { getNFLTeamById } from '@/utils/nflTeams';
@@ -57,13 +57,14 @@ const FantasyHub = lazyRetry(() => import('@/components/fantasy/hub/FantasyHub')
 const TeamLabTab = lazyRetry(() => import('@/components/teamlab/TeamLabTab'));
 const CollegeTab = lazyRetry(() => import('@/components/college/CollegeTab'));
 
+/** The tabs whose chunk is already here swap with a View Transition (hashRoute); the rest keep the CSS entrance */
+const TAB_CHUNKS: Record<string, { loaded: boolean } | undefined> = {
+  career: CareerTab, hof: HallOfFameTab, games: GamesTab, timeline: TimelineTab, news: NewsTab, season: SeasonTab,
+  office: FrontOfficeTab, collection: CollectionTab, fantasy: FantasyHub, lab: TeamLabTab, college: CollegeTab,
+};
+
 /** Every page cascades in (useAutoReveal); Stats runs its own per sub-tab. */
 const OWN_REVEAL_TABS = new Set(['career']);
-/** The bottom bar's left-to-right order: a tab change slides in from the side of the tab it came from */
-const VIEW_ORDER = IS_NFL
-  ? ['season', 'fantasy', 'career', 'games', 'news', 'college', 'lab', 'collection']
-  : ['games', 'career', 'collection', 'hof', 'season', 'timeline', 'office', 'lab'];
-
 /* Owner: a desktop reload opens on Season, not the Arcade. A reload (or a fresh open) of the bare Arcade page on a
    desktop swaps it for Season before the router reads the hash; deep links into a game stay where they point. */
 if (IS_NFL && typeof window !== 'undefined') {
@@ -80,7 +81,7 @@ if (IS_NFL && typeof window !== 'undefined') {
 const IndexContent = () => {
   const scrollIn = useAutoReveal<HTMLDivElement>();
   // The visible page lives in the URL hash (#stats/teams, #stats/deepdive?p=…) so it is linkable and Back works.
-  const { route, target, navigate } = useHashRoute(IS_NFL ? 'season' : 'games');
+  const { route, target, navigate } = useHashRoute(IS_NFL ? 'season' : 'games', (tab) => TAB_CHUNKS[tab]?.loaded === true);
   const activeTab = route.tab;
   // Direction of the last tab change (+1: to a tab further right, -1: further left, 0: unknown, a plain fade)
   const viewRef = useRef({ tab: activeTab, dir: 0 });

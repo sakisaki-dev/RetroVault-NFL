@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { overlayOnTop } from '@/utils/overlayHistory';
 import { IS_NFL } from '@/config/edition';
@@ -169,6 +170,13 @@ export const canGoBackInApp = () => {
 /** Jump with no smooth travel, whatever the stylesheet says */
 const jump = (y: number) => window.scrollTo({ top: y, left: 0, behavior: 'instant' as ScrollBehavior });
 
+/** The bottom bar's left-to-right order: a tab change slides in from the side of the tab it came from */
+export const VIEW_ORDER = IS_NFL
+  ? ['season', 'fantasy', 'career', 'games', 'news', 'college', 'lab', 'collection']
+  : ['games', 'career', 'collection', 'hof', 'season', 'timeline', 'office', 'lab'];
+
+const VIEW_ORDER_OF = (tab: string) => VIEW_ORDER.indexOf(tab);
+
 /**
  * The current route, kept in sync with the URL hash. `navigate` pushes a history entry (or replaces with
  * `{ replace: true }`). Re-navigating to the Stats tab without a sub-tab returns to the last one used.
@@ -182,7 +190,20 @@ const jump = (y: number) => window.scrollTo({ top: y, left: 0, behavior: 'instan
  * Stats tab the hub keeps its own rule (StatsHub: back to the panel's top). Back / Forward restore the saved position,
  * following a lazy page as it grows until it is tall enough (or the reader scrolls).
  */
-export const useHashRoute = (defaultTab = 'games') => {
+/** Top-level tab swaps cross-fade as a View Transition on <main> only (UX audit 7.1). Not when the browser lacks the API,
+ *  when the reader prefers reduced motion (the CSS fade stays), or when the target page's chunk is still to load
+ *  (never delay a navigation for it: the CSS entrance runs as before). */
+const canViewTransition = () =>
+  typeof document !== 'undefined' &&
+  typeof (document as ViewTransitionDoc).startViewTransition === 'function' &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+type ViewTransitionDoc = Document & {
+  startViewTransition?: (cb: () => void) => { finished: Promise<unknown>; updateCallbackDone: Promise<unknown> };
+};
+
+export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => boolean) => {
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
   const lastSub = useRef<StatsSub>('players');
   const read = useCallback((): Route => {
     const r = typeof window === 'undefined' ? null : parseHash(window.location.hash);
@@ -200,10 +221,31 @@ export const useHashRoute = (defaultTab = 'games') => {
   const current = useRef(0);
   const pendingScroll = useRef<{ kind: 'top' | 'restore'; y: number } | null>(null);
   const show = useCallback((next: Route, urgent = false) => {
+    const prevTab = targetRef.current.tab;
     targetRef.current = next;
     setTarget(next);
-    if (urgent) setRoute(next);
-    else startTransition(() => setRoute(next));
+    if (urgent) return setRoute(next);
+    if (next.tab !== prevTab && readyRef.current?.(next.tab) && canViewTransition()) {
+      const root = document.documentElement;
+      const a = VIEW_ORDER_OF(prevTab), b = VIEW_ORDER_OF(next.tab);
+      root.dataset.vtDir = a < 0 || b < 0 ? '0' : String(Math.sign(b - a));
+      root.classList.add('rv-vt');
+      const done = () => {
+        root.classList.remove('rv-vt');
+        delete root.dataset.vtDir;
+      };
+      try {
+        const vt = (document as ViewTransitionDoc).startViewTransition!(() => {
+          flushSync(() => setRoute(next));
+        });
+        vt.finished.then(done, done);
+        vt.updateCallbackDone.catch(() => undefined);
+        return;
+      } catch {
+        done();
+      }
+    }
+    startTransition(() => setRoute(next));
   }, []);
 
   useEffect(() => {

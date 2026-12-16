@@ -223,15 +223,16 @@ export const attachSwipe = (root: Document | HTMLElement, o: DragOptions) => {
   let ctx: SwipeCtx | null = null;
   let els: HTMLElement[] = [];
   let thumb: { el: HTMLElement; from: HTMLElement; to: HTMLElement | null; t0: string; w0: string } | null = null;
-  let moveOn = false;
+  // 'probe' (passive, only watches for a sideways start) then 'move' (cancelable, owns the drag): a vertical scroll
+  // only ever pays for the passive probe, and only until its first few pixels show it is not a swipe (UX audit 7.6)
+  let moveOn: '' | 'probe' | 'move' = '';
 
   const reset = () => {
     st = 'idle';
     ctx = null;
-    if (moveOn) {
-      root.removeEventListener('touchmove', move as EventListener);
-      moveOn = false;
-    }
+    if (moveOn === 'probe') root.removeEventListener('touchmove', probe as EventListener);
+    else if (moveOn === 'move') root.removeEventListener('touchmove', move as EventListener);
+    moveOn = '';
   };
 
   const place = (dx: number, dir: Dir) => {
@@ -271,10 +272,24 @@ export const attachSwipe = (root: Document | HTMLElement, o: DragOptions) => {
     vel = 0;
     st = 'pending';
     if (!moveOn) {
-      root.addEventListener('touchmove', move as EventListener, { passive: false });
-      moveOn = true;
+      root.addEventListener('touchmove', probe as EventListener, { passive: true });
+      moveOn = 'probe';
     }
   };
+
+  /** Watches the first pixels of a touch without ever blocking the scroll; a sideways start hands over to `move` */
+  function probe(e: TouchEvent) {
+    if (st !== 'pending' || !ctx) return;
+    const t = e.touches[0];
+    if (!t) return;
+    const dx = t.clientX - sx;
+    const dy = t.clientY - sy;
+    if (Math.abs(dx) < LOCK_PX && Math.abs(dy) < LOCK_PX) return;
+    if (Math.abs(dx) < 1.3 * Math.abs(dy) || (sx < 24 && dx > 0)) return reset();
+    root.removeEventListener('touchmove', probe as EventListener);
+    root.addEventListener('touchmove', move as EventListener, { passive: false });
+    moveOn = 'move';
+  }
 
   /** Gets the content and the navigator's thumb ready to follow a drag toward `dir` */
   const begin = (c: SwipeCtx, dir: Dir) => {

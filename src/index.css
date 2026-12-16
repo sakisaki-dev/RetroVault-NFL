@@ -818,6 +818,23 @@
 .rv-view-in.rv-view-fade[data-view-dir='-1'] {
   animation-name: rv-view-from-l;
 }
+/* Tab swaps as a View Transition (hashRoute.show, UX audit 7.1): only <main> animates, ~220 ms, sliding in from the
+   side of the tab it came from. The header and the dock get their own names with the old image hidden, so they never
+   move or fade (their live image stays on top). The page's own CSS entrance is off while it runs: nothing plays twice. */
+html.rv-vt main#main { view-transition-name: rv-main; }
+html.rv-vt [data-site-header] { view-transition-name: rv-header; }
+html.rv-vt .bnav { view-transition-name: rv-dock; }
+html.rv-vt .rv-view-in { animation: none; }
+::view-transition-group(rv-header),
+::view-transition-group(rv-dock),
+::view-transition-group(rv-main) { animation: none; }
+::view-transition-old(rv-header),
+::view-transition-old(rv-dock) { display: none; }
+::view-transition-image-pair(rv-main) { isolation: auto; }
+::view-transition-old(rv-main) { mix-blend-mode: normal; animation: rv-fade-out 110ms var(--ease-out) both; }
+::view-transition-new(rv-main) { mix-blend-mode: normal; animation: rv-fade-in 220ms var(--ease-out) both; }
+html.rv-vt[data-vt-dir='1']::view-transition-new(rv-main) { animation-name: rv-view-from-r; }
+html.rv-vt[data-vt-dir='-1']::view-transition-new(rv-main) { animation-name: rv-view-from-l; }
 /* Suspense fallbacks wait ~150 ms before showing, so a fast chunk never flashes a skeleton */
 .rv-fallback {
   animation: rv-fade-in var(--dur-2) var(--ease-out) 150ms backwards;
