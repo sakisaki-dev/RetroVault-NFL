@@ -1,3 +1,4 @@
+import { useTabRest } from '@/hooks/useDeferredStage';
 import DeferredSection from '@/components/ui/DeferredSection';
 import { Reveal, useAutoReveal } from '@/components/motion/Reveal';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -153,6 +154,7 @@ const CareerTab = () => {
   const enters = moved || sub !== firstSub;
   const phone = usePhone();
   const autoReveal = useAutoReveal<HTMLDivElement>();
+  const tableOn = useTabRest();
 
   const book = useMemo(() => topBook(careerData), [careerData]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -189,9 +191,14 @@ const CareerTab = () => {
 
           <Reveal>
             <div className="mo-rise">
-              <DeferredSection ids={['tables']} minHeight={[1300, 1300]} eager>
-                <StatTables data={careerData} />
-              </DeferredSection>
+              {/* The table mounts the frame after the swap lands (its rows are most of the page's first render) */}
+              {tableOn ? (
+                <DeferredSection ids={['tables']} minHeight={[1300, 1300]} eager>
+                  <StatTables data={careerData} />
+                </DeferredSection>
+              ) : (
+                <div id="tables" style={{ minHeight: 1300 }} aria-busy="true" />
+              )}
             </div>
           </Reveal>
 

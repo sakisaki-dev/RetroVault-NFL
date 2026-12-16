@@ -1,3 +1,4 @@
+import { useTabRest } from '@/hooks/useDeferredStage';
 import { useSectionRequest } from '@/utils/sectionLink';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useSwipeTabs } from '@/hooks/useSwipeTabs';
@@ -156,6 +157,8 @@ const NewsTab = () => {
   const players = useMemo(() => getAllPlayers(), [getAllPlayers]);
   const { items, at, loading, error, refresh } = useEspnNews();
   const cast = useNewsPlayers(items, players);
+  // The first screen (rings, wire, lead) mounts with the tap; the sections below it follow once the swap has landed
+  const below = useTabRest();
   const [section, setSection] = useState<Section>(() => {
     const ns = hashNews().ns;
     return SECTIONS.some((x) => x.value === ns) ? (ns as Section) : 'all';
@@ -352,6 +355,8 @@ const NewsTab = () => {
             </div>
           )}
 
+          {below && (
+          <>
           {clipsMain && (
             <section className="ss-more en-section en-clips" aria-labelledby="en-clips-title" style={{ '--k': KIND_ACCENT.video } as CSSProperties}>
               <Rubric id="en-clips-title" kicker={team !== 'all' ? team : 'Watch'} count={videos.length} icon={<Video className="h-4 w-4" aria-hidden="true" />} club={team !== 'all' ? team : undefined} big>Video</Rubric>
@@ -478,6 +483,8 @@ const NewsTab = () => {
                 }}
               />
             </section>
+          )}
+          </>
           )}
         </div>
       )}
