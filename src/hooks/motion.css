@@ -9,6 +9,9 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-mo='wait'].mo-auto { opacity: 0; }
   [data-mo='go'].mo-auto { animation: mo-auto-in var(--mo-dur) var(--ease-out) backwards; animation-delay: min(calc(var(--i, 0) * var(--mo-gap)), var(--mo-gap-max)); }
+  /* A page that opens: its blocks follow the page's slide in turn, the header or hero first, then the rest ~50 ms apart,
+     from nothing (the page itself already fades in from 35%). What a block holds waits for the block's turn (--od). */
+  [data-mo='go'][data-open].mo-auto { --od: calc(var(--i, 0) * 50ms); animation: mo-open-in 320ms var(--ease-view) backwards; animation-delay: var(--od); }
   [data-mo='wait'] :is(.mo-rise, .mo-fade, .mo-pop, .mo-run-l, .mo-run-r, .mo-step) {
     opacity: 0;
   }
@@ -33,6 +36,7 @@
   [data-mo='go'] .mo-grow { animation-name: mo-grow; animation-duration: var(--mo-dur-grow); transform-origin: var(--mo-o, 0%) 50%; }
   [data-mo='go'] .mo-grow.mo-grow--r { --mo-o: 100%; }
   [data-mo='go'] .mo-grow-y { animation-name: mo-grow-y; animation-duration: var(--mo-dur-grow); transform-origin: 50% 100%; }
+  [data-open] :is(.mo-rise, .mo-fade, .mo-pop, .mo-run-l, .mo-run-r, .mo-step, .mo-grow, .mo-grow-y) { animation-delay: calc(var(--od, 0ms) + min(calc(var(--i, 0) * var(--mo-gap)), var(--mo-gap-max))); }
   /* a bar that reveals itself (growProps / revealRef in Reveal.tsx): the fill is the element, so it waits and goes on its own data-mo */
   [data-grow][data-mo='wait'] { scale: 0 1; }
   [data-grow][data-mo='go'] {
@@ -63,6 +67,7 @@
   @keyframes mo-rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
   /* an opening page's blocks wait at 35%, not at nothing, so a tab never shows an empty page between the cut and the cascade */
   @keyframes mo-auto-in { from { opacity: 0.35; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes mo-open-in { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
   @keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes mo-pop { from { opacity: 0; scale: 0.86; } to { opacity: 1; scale: 1; } }
   @keyframes mo-run-l { from { opacity: 0; translate: -34px 0; } to { opacity: 1; translate: 0 0; } }

@@ -161,6 +161,16 @@ type NavKind = 'push' | 'pop' | 'replace' | 'init';
 let navKind: NavKind = 'init';
 /** How the latest route change came about (views use it: a sub-tab change from Back must not scroll itself). */
 export const lastNavKind = () => navKind;
+/**
+ * Which way the latest page change moves, one rule for every kind of change (tabs, sub-tabs, games, players, clubs, Back):
+ * Back (browser Back, a "← Season" chip, the edge swipe) is -1, the page enters from the left; Forward and every page
+ * opened on top of another (a game, a Deep Dive) is 1, from the right. 0 = a plain move along a bar (the bottom bar's
+ * tab order, a sub-bar's order), which each bar resolves with its own index. Read while rendering, like navKind.
+ */
+let navDir: -1 | 0 | 1 = 0;
+export const lastNavDir = () => navDir;
+/** A page opened on top of the one you were on (not a bar tab): it always enters from the right */
+const isDeeper = (r: Route) => r.tab === 'career' && (r.sub === 'game' || r.sub === 'deepdive');
 const saved = new Map<number, number>();
 let entrySeq = 0;
 const entryId = (): number => {
@@ -247,7 +257,7 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     if (next.tab !== prevTab && readyRef.current?.(next.tab) && canViewTransition()) {
       const root = document.documentElement;
       const a = VIEW_ORDER_OF(prevTab), b = VIEW_ORDER_OF(next.tab);
-      root.dataset.vtDir = a < 0 || b < 0 ? '0' : String(Math.sign(b - a));
+      root.dataset.vtDir = String(navDir !== 0 ? navDir : a < 0 || b < 0 ? 1 : Math.sign(b - a));
       root.classList.add('rv-vt');
       const done = () => {
         // the transition already slid the new page in: its own entrances (held off by html.rv-vt) must not start now, or the
@@ -312,8 +322,12 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     const sync = (e?: Event) => {
       if (e && isOwnPop(e)) return; // an overlay's own Back: the page under it is the page already shown
       // popstate and hashchange both fire for one Back: only the first one counts
+      // an entry this app never stamped is a new page (a hash set by a link or openGame), not a trip through history
+      const stamped = (window.history.state as { rv?: number } | null)?.rv;
+      const fresh = typeof stamped !== 'number';
       const id = entryId();
       const entered = id !== current.current;
+      const dir: -1 | 1 = fresh ? 1 : id < current.current ? -1 : 1;
       if (entered) {
         saved.set(current.current, window.scrollY);
         current.current = id;
@@ -332,6 +346,7 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
       }
       const next = r.tab === 'career' && !r.sub ? { ...r, sub: lastSub.current } : r;
       if (sameRoute(next, targetRef.current)) return;
+      navDir = entered ? (fresh ? (isDeeper(next) ? 1 : 0) : dir) : 0;
       if (entered) {
         const y = saved.get(id);
         navKind = 'pop';
@@ -380,6 +395,7 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     if (next.sub && next.sub !== 'game' && next.sub !== 'deepdive') lastSub.current = next.sub;
     if (changed) {
       navKind = opts?.replace ? 'replace' : 'push';
+      navDir = opts?.replace ? 0 : isDeeper(next) ? 1 : 0;
       // A new top-level page opens at its top (sections and Stats sub-tabs place themselves)
       pendingScroll.current = !opts?.replace && next.tab !== targetRef.current.tab ? { kind: 'top', y: 0 } : null;
     }
@@ -414,6 +430,13 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     const timer = window.setTimeout(stop, 2000);
     ['wheel', 'touchstart', 'keydown'].forEach((t) => window.addEventListener(t, stop, { passive: true }));
     return stop;
+  }, [routeHash]);
+
+  // the new page is in the DOM (the edge swipe waits for this to put <main> back)
+  useLayoutEffect(() => {
+    window.dispatchEvent(new Event('rv:routed'));
+    // the direction belongs to this page change only: a later pane switch inside the page moves by its own bar
+    navDir = 0;
   }, [routeHash]);
 
   return { route, target, navigate };

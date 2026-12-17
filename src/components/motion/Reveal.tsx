@@ -131,15 +131,20 @@ const FINE = 'section[aria-labelledby] > *, [data-mo-stack] > *';
 const COARSE = '.container > *';
 /** Page-open cascade: the first window after a page mounts, blocks on screen play in order, top to bottom. */
 const OPEN_MS = 900;
-const OPEN_CAP = 9;
+/** Only the first screenful is staged: the header or hero first, then the blocks beneath it ~50 ms apart (motion.css [data-open]) */
+const OPEN_CAP = 6;
 
 /** Pages (the exact hash) that already played their open cascade this session: coming back to one shows it whole, as it was left */
 const shownPages = new Set<string>();
 const pageKey = () => window.location.hash;
+/** The page claimed but not yet left: every root that mounts for it during one opening (the old page's roots hear the
+ *  route change too, and a lazy page mounts its root after the shell's) sees it as new; it counts as shown once another page is claimed */
+let openingKey: string | null = null;
 const claimPage = () => {
   const k = pageKey();
+  if (openingKey && openingKey !== k) shownPages.add(openingKey);
   const seen = shownPages.has(k);
-  shownPages.add(k);
+  openingKey = seen ? null : k;
   revisitKey = seen ? k : null;
   return seen;
 };
@@ -213,6 +218,7 @@ export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
             continue;
           }
           el.style.setProperty('--i', String(Math.min(rank++, OPEN_CAP)));
+          el.dataset.open = '';
           // first open: the vault loader (index.html) still covers the page; the cascade plays as it dissolves
           if (booting()) {
             el.dataset.mo = 'wait';

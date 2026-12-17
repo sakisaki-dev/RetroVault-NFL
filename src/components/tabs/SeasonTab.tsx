@@ -171,6 +171,10 @@ const SeasonTab = () => {
   // the view (#season?v=standings): a link into a section (the tab's section menu, Next up, a division chip) switches it
   const [pane, setPaneState] = useState<SeasonPane>(() => hashPane() ?? (peekSeasonJump() ? 'standings' : 'scores'));
   const paneDir = useSlideDir(PANE_TABS.findIndex((t) => t.value === pane));
+  // The page's own entrance (Index) carries the first pane in, its blocks cascading after the header; the pane only
+  // enters by itself when it is switched, or when its data arrives well after the page opened
+  const born = useRef(typeof performance === 'undefined' ? 0 : performance.now());
+  const lateEntry = useRef<boolean | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const swipeRef = useRef<HTMLDivElement | null>(null);
   const setPane = useCallback((p: SeasonPane) => {
@@ -223,6 +227,8 @@ const SeasonTab = () => {
   // the last week every game of has a result (UX audit 1.3: say what the page runs through)
   const scoredWeeks = playedThrough(season?.weeks);
   const thisWeekOn = !!season && !!odds && String(odds.season) === season.season && odds.status === 'live' && odds.picks.games.length > 0;
+  if (season && lateEntry.current === null) lateEntry.current = performance.now() - born.current > 600;
+  const paneEnters = paneDir !== 0 || lateEntry.current === true;
   return (
     <div className="season rv-load-in container mx-auto space-y-4 px-4 py-4 sm:py-6">
       <section aria-labelledby="season-heading" className="sx-sec">
@@ -254,7 +260,7 @@ const SeasonTab = () => {
             <PageTabBar barRef={barRef} className="sx-panebar">
               <PageTabs<SeasonPane> label="Season views" value={pane} onChange={pickPane} tabs={PANE_TABS} />
             </PageTabBar>
-            <div ref={swipeRef} key={pane} data-view-dir={paneDir || undefined} className="sx-pane space-y-4 rv-view-in">
+            <div ref={swipeRef} key={pane} data-view-dir={paneDir || undefined} data-mo-stack={paneEnters ? undefined : ''} className={cn('sx-pane space-y-4', paneEnters && 'rv-view-in')}>
               {pane === 'scores' && (
                 <>
                   {thisWeekOn ? <ThisWeek odds={odds!} /> : <SeasonJumbo season={season} live={isLive || !season.superBowl} />}

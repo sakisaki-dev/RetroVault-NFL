@@ -1,3 +1,4 @@
+import { useEdgeSwipeBack } from '@/hooks/useEdgeSwipeBack';
 import { useAutoReveal } from '@/components/motion/Reveal';
 import '@/styles/interact.css';
 import '@/components/phoneTargets.css';
@@ -8,7 +9,7 @@ import TabBoundary from '@/components/TabBoundary';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
-import { gameOrigin, hashGameId } from '@/utils/nflGames';
+import { gameOrigin } from '@/utils/nflGames';
 import AddToHomeScreen from '@/components/homescreen/AddToHomeScreen';
 import TabFallback from '@/components/TabFallback';
 import LazyHost, { whenSettled } from '@/components/LazyHost';
@@ -25,7 +26,7 @@ import SpriteNameToast from '@/components/hovername/SpriteNameToast';
 import ScreensaverHost from '@/components/screensaver/ScreensaverHost';
 import { LeagueProvider } from '@/context/LeagueContext';
 import { onCompFinderRequest, onHeadToHeadRequest } from '@/components/stats/comps/compFinderLink';
-import { HubRouteContext, HubTargetContext, VIEW_ORDER, lastNavKind, useHashRoute } from '@/components/stats/hub/hashRoute';
+import { HubRouteContext, HubTargetContext, VIEW_ORDER, lastNavDir, useHashRoute } from '@/components/stats/hub/hashRoute';
 import { cn } from '@/lib/utils';
 import { IS_NFL } from '@/config/edition';
 import { getNFLTeamById } from '@/utils/nflTeams';
@@ -80,7 +81,18 @@ if (IS_NFL && typeof window !== 'undefined') {
   }
 }
 
+/** The page that opens plays its one entrance (the slide); for its length what sits inside does not start its own (index.css [data-entering]) */
+const ENTER_MS = 420;
+const enterRef = (inner?: (el: HTMLDivElement | null) => void) => (el: HTMLDivElement | null) => {
+  inner?.(el);
+  if (!el || el.dataset.entered) return;
+  el.dataset.entered = '1';
+  el.dataset.entering = '1';
+  window.setTimeout(() => delete el.dataset.entering, ENTER_MS);
+};
+
 const IndexContent = () => {
+  useEdgeSwipeBack();
   useEffect(() => {
     document.title = IS_NFL ? 'Retro Vault NFL — League Hub' : 'Retro Vault — League Hub';
   }, []);
@@ -94,9 +106,9 @@ const IndexContent = () => {
   if (viewRef.current.tab !== activeTab) {
     const a = VIEW_ORDER.indexOf(viewRef.current.tab);
     const b = VIEW_ORDER.indexOf(activeTab);
-    let dir = a < 0 || b < 0 ? 0 : Math.sign(b - a);
-    // Back is the mirror of the push: leaving a game, or any page with no place on the bar, enters from the left
-    if (lastNavKind() === 'pop' && (viewRef.current.game || dir === 0)) dir = -1;
+    // one rule (hashRoute lastNavDir): Back enters from the left, a page opened on top of another from the right, a tab
+    // change by the bar's order (a tab with no place on the bar, from the right)
+    const dir = lastNavDir() || (a < 0 || b < 0 ? 1 : Math.sign(b - a));
     viewRef.current = { tab: activeTab, dir, game: inGame };
   } else viewRef.current.game = inGame;
   // target is its own context (hashRoute HubTargetContext): a tap re-renders the nav highlights, never the old page
@@ -236,10 +248,11 @@ const IndexContent = () => {
   // The page itself only re-renders when the shown tab changes: the tap's urgent update (the bar's highlight, the
   // pill) stays a few small components, so the bar's own motion starts in the tap's frame
   const viewDir = viewRef.current.dir;
+  const viewRefCb = useMemo(() => enterRef(OWN_REVEAL_TABS.has(activeTab) ? undefined : scrollIn), [activeTab, scrollIn]);
   const isGame = inGame;
   const view = useMemo(
     () => (
-      <div key={activeTab} style={{ '--view-dir': viewDir } as CSSProperties} data-view-dir={viewDir || undefined} ref={OWN_REVEAL_TABS.has(activeTab) ? undefined : scrollIn} className={cn(OWN_REVEAL_TABS.has(activeTab) ? 'rv-view-in' : 'rv-view-in rv-view-fade', isGame && 'rv-view-game')}>
+      <div key={activeTab} style={{ '--view-dir': viewDir } as CSSProperties} data-view-dir={viewDir || undefined} ref={viewRefCb} className={cn(OWN_REVEAL_TABS.has(activeTab) ? 'rv-view-in' : 'rv-view-in rv-view-fade', isGame && 'rv-view-game')}>
         {activeTab === 'career' && <CareerTab />}
         {activeTab === 'lab' && <TeamLabTab />}
         {IS_NFL && activeTab === 'fantasy' && <FantasyHub />}
@@ -256,11 +269,11 @@ const IndexContent = () => {
       </div>
     ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeTab, viewDir, scrollIn, isGame],
+    [activeTab, viewDir, scrollIn, isGame, viewRefCb],
   );
 
   // a game opened from Season (or Fantasy, News…) keeps that page lit (UX audit 4.2 A)
-  const gameFrom = target.tab === 'career' && target.sub === 'game' ? gameOrigin(hashGameId()) : null;
+  const gameFrom = target.tab === 'career' && target.sub === 'game' ? gameOrigin(target.q?.id) : null;
   const navTab = gameFrom ?? target.tab;
   return (
     <>

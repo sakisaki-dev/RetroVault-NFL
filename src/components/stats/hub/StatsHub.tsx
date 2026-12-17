@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { gameOrigin, hashGameId } from '@/utils/nflGames';
+import { gameOrigin } from '@/utils/nflGames';
 import { Building2, ChartScatter, Hourglass, House, Radar, Swords, Users } from 'lucide-react';
 import type { Player } from '@/types/player';
 import { PageTabs } from '@/components/nav/PageTabs';
@@ -7,7 +7,7 @@ import PlayerSearchSelect from '../../PlayerSearchSelect';
 import { openInCompFinder } from '../comps/compFinderLink';
 import { usePrefersReducedMotion } from '../analytics/viz';
 import { keyOf } from '../records';
-import { buildHash, lastNavKind, useHubTarget, type StatsSub } from './hashRoute';
+import { buildHash, lastNavKind, useHubRoute, useHubTarget, type StatsSub } from './hashRoute';
 
 import { IS_NFL } from '@/config/edition';
 import '@/styles/interact.css';
@@ -56,11 +56,12 @@ const StatsHub = ({ sub, section, onSubChange, players, onOpenPlayer, onPrefetch
   const reduced = usePrefersReducedMotion();
   // The sub-tab being switched to lights up at once (the switch itself renders as a transition; see hashRoute)
   const target = useHubTarget();
+  const { route } = useHubRoute();
   const litSub = target?.tab === 'career' && target.sub ? target.sub : sub;
   // a game opens from the Teams, Season and Deep Dive pages and sits under Teams
   const lit = litSub === 'game' ? 'teams' : litSub;
   // a game opened from another page (Season…) is a detour, not a Stats page: no sub-bar (UX audit 4.2 A)
-  const detour = litSub === 'game' && !!gameOrigin(hashGameId());
+  const detour = litSub === 'game' && !!gameOrigin(route.q?.id);
   const sorted = useMemo(() => [...players].sort((a, b) => b.careerLegacy - a.careerLegacy), [players]);
 
   // Track the site header height (published by Header on <html>) and our own bar height.

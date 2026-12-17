@@ -1,6 +1,6 @@
 import { openClub } from '@/utils/openClub';
 import { openPlayerCard } from '@/utils/playerCardLink';
-import { gameOrigin, hashGameId } from '@/utils/nflGames';
+import { gameOrigin } from '@/utils/nflGames';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { ArrowLeft, CalendarDays, CloudSun, Gauge, MapPin, ScrollText, Shield, Sparkles, Swords, Trophy, Users, Wind } from 'lucide-react';
@@ -829,7 +829,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
   const { navigate } = useHubRoute();
   const phone = usePhone();
   // opened from Season (or another page): "Season" leads back there (UX audit 4.2 A)
-  const from = gameOrigin(hashGameId());
+  const from = gameOrigin(g.id);
   const fromLabel = from === 'season' ? 'Season' : from === 'fantasy' ? 'Fantasy' : from === 'news' ? 'News' : from === 'games' ? 'Arcade' : null;
   const back = () => {
     if (canGoBackInApp()) window.history.back();
