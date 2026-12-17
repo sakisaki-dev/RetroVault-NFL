@@ -111,7 +111,7 @@ const IndexContent = () => {
     // (a hero flying with the change: the page only fades, the flight carries the eye)
     const hero = lastNavHero();
     const dir = hero ? 0 : lastNavDir() || (a < 0 || b < 0 ? 1 : Math.sign(b - a));
-    viewRef.current = { tab: activeTab, dir, game: inGame, hero, back: !hero && lastNavKind() === 'pop' && dir < 0 };
+    viewRef.current = { tab: activeTab, dir, game: inGame, hero, back: lastNavKind() === 'pop' && (hero || dir < 0) };
   } else viewRef.current.game = inGame;
   // target is its own context (hashRoute HubTargetContext): a tap re-renders the nav highlights, never the old page
   const hub = useMemo(() => ({ route, navigate }), [route, navigate]);
@@ -254,7 +254,7 @@ const IndexContent = () => {
   const isGame = inGame;
   const view = useMemo(
     () => (
-      <div key={activeTab} style={{ '--view-dir': viewDir } as CSSProperties} data-view-dir={viewDir || undefined} data-back={viewRef.current.back ? 'page' : undefined} ref={viewRefCb} className={cn(OWN_REVEAL_TABS.has(activeTab) && !viewRef.current.hero ? 'rv-view-in' : 'rv-view-in rv-view-fade', isGame && 'rv-view-game')}>
+      <div key={activeTab} style={{ '--view-dir': viewDir } as CSSProperties} data-view-dir={viewDir || undefined} data-back={viewRef.current.back ? (viewRef.current.hero ? 'hero' : 'page') : undefined} ref={viewRefCb} className={cn(OWN_REVEAL_TABS.has(activeTab) && !viewRef.current.hero ? 'rv-view-in' : 'rv-view-in rv-view-fade', isGame && 'rv-view-game')}>
         {activeTab === 'career' && <CareerTab />}
         {activeTab === 'lab' && <TeamLabTab />}
         {IS_NFL && activeTab === 'fantasy' && <FantasyHub />}

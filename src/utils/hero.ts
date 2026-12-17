@@ -551,6 +551,7 @@ const land = async (keys: string[], resolve: Landing['resolve'], mode: 'page' | 
     const dur = mode === 'page' ? pageMs() : sheetMs();
     const ease = mode === 'page' ? viewEase() : drawerEase();
     const f = fly(c.key, pairs, { dur, ease, sheet: mode === 'sheet' });
+    if (f && mode === 'page') flewIn = c.key;
     if (!f) return finishGate();
     window.setTimeout(finishGate, dur * GATE_AT);
   } catch {
@@ -621,6 +622,8 @@ const sourcesFor = (key: string, not?: Element | null): HTMLElement[] => {
   return [...document.querySelectorAll<HTMLElement>(sel)].filter((e) => !(not && not.contains(e)) && !e.closest('[role="dialog"]'));
 };
 
+/** The page that opened with a flight (its source is on the page Back returns to); only that page flies home */
+let flewIn: string | null = null;
 let back: { key: string; pieces: Map<string, Snap>; t: number } | null = null;
 /** Is a Back's flight home waiting for its page (hashRoute asks, to fade the returned page instead of sliding it) */
 export const heroBackPending = (): boolean => !!back && performance.now() - back.t < 800 && heroOk();
@@ -644,7 +647,7 @@ const onPop = () => {
     if (l.mode !== 'page') continue;
     try {
       const pieces = snapPieces(l.resolve());
-      if (pieces.size) back = { key: l.key[0], pieces, t: performance.now() };
+      if (pieces.size && flewIn === l.key[0]) back = { key: l.key[0], pieces, t: performance.now() };
     } catch {
       back = null;
     }
@@ -657,6 +660,7 @@ const onRouted = () => {
   const b = back;
   if (!b || performance.now() - b.t > 900) return;
   back = null;
+  flewIn = null;
   const t0 = performance.now();
   const look = () => {
     if (current && !current.ended) return;
