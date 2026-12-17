@@ -109,7 +109,7 @@ const Ticket = ({ n, ids, season }: { n: NextGame; ids: ReturnType<typeof useGam
       <TeamLogo team={nickOf(abbr)} decorative className="h-[22px] w-[22px]" />
       <b>{abbr}</b>
       {n.phase === 'live' && n.live?.sit?.poss && nickOf(n.live.sit.poss) === nickOf(abbr) && <i className="nu-poss" title="Has the ball" aria-label="has the ball" />}
-      <em>{score != null ? <i className="nu-sc" data-hp={abbr === g.away ? 'sA' : 'sH'}>{score}</i> : rec}</em>
+      <em>{score != null ? <i className="nu-sc">{score}</i> : rec}</em>
     </span>
   );
   const l = n.live;
@@ -120,7 +120,7 @@ const Ticket = ({ n, ids, season }: { n: NextGame; ids: ReturnType<typeof useGam
     <li className="nu-li">
       <button
         type="button"
-        data-hero={`game:${gid}`}
+        data-preload={`game:${gid}`}
         className={cn('nu-ticket', n.phase === 'live' && 'is-live')}
         style={{ '--nu-fav': plate.fill, '--nu-a': awayFill, '--nu-h': homeFill } as CSSProperties}
         aria-label={`${nickOf(g.away)} at ${nickOf(g.home)}, ${n.phase === 'live' ? 'live' : n.phase === 'final' ? 'final' : localKick(n.kick)}. Open the game`}

@@ -1,26 +1,24 @@
 import { useLayoutEffect, useRef } from 'react';
 import { isReducedMotion } from '@/hooks/usePerfMode';
-import { findNFLTeam } from '@/utils/nflTeams';
 import { preloadChunks } from '@/utils/lazyRetry';
-import { loadGameIds, loadStaticGameSeason, yearOfGame } from '@/utils/nflGames';
+import { loadStaticGameSeason, yearOfGame } from '@/utils/nflGames';
 import { loadPlayerExtras } from '@/utils/playerExtras';
 
 /*
- * Hero transitions: the thing you tap becomes the matching thing on the next screen (motion plan, phases 1 and 2).
+ * Hero transitions: the tapped player row's name and sprite become the card's (motion plan phase 1; the game and club
+ * flights were dropped, owner: "not a fan of the team logos moving into the game pages ... impedes the flow").
  *
- * Phones never use View Transitions (hashRoute.ts), so every flight here is FLIP with the Web Animations API:
- *   - ONE pointer listener on the document (capture, passive) finds the nearest [data-hero] (or [data-player-key]) under a
- *     tap and, once the tap is a tap (it lifted, or held 60 ms without moving), snapshots the pieces that will fly: both
- *     logos and the score of a game card, the name (and sprite) of a player row, the crest of a club. The open functions
- *     (openGame, openPlayerCard, openClub) keep their signatures: the capture is keyed, not passed.
- *   - the destination calls useHeroLanding(key, resolve) (in a layout effect). A fresh capture with the same key flies as
- *     ghosts (fixed, pointer-events: none) from the old spot to the new one; the real source and target are held at
- *     opacity 0 by a Web Animation of the flight's length, so whatever happens to the flight they come back by themselves.
- *   - a Back (popstate) or a sheet closing snapshots the destination's pieces and flies them into the source if it is
- *     on the returned page, else nothing happens (the page's own entrance stays).
+ * Phones never use View Transitions (hashRoute.ts), so the flight is the Web Animations API plus one rAF loop:
+ *   - ONE pointer listener on the document (capture, passive) finds the tapped player row ([data-player-key]) and, once
+ *     the tap is a tap (it lifted, or held 60 ms without moving), snapshots the pieces that fly: its name (and sprite).
+ *     A tapped [data-preload="game:<id>"] only starts the game's chunk and season file (Phase 2: no flight).
+ *   - the card calls useHeroLanding(key, resolve) (layout effect). A fresh capture with the same key flies as ghosts
+ *     (fixed, pointer-events: none). The ghosts track the REAL target every frame (its rect while the sheet is still rising)
+ *     and run on the sheet's own animation clock, so they land on the exact spot as the sheet settles and are removed
+ *     the same frame the real piece is shown again (no gap, no hang). Real source and target are held at opacity 0.
+ *   - a sheet closing snapshots its pieces and flies them into the row if it is on screen (close path).
  * Fail soft: no capture, a stale one, a missing or empty target, reduced motion, an error: no hero, the normal entrance.
- * Interruptible: a tap or Back during a flight finishes it at once; there is never a queue. Never blocks input.
- * Compositor only: transform and opacity.
+ * Interruptible: a tap during a flight finishes it at once; there is never a queue. Never blocks input.
  */
 
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -40,7 +38,6 @@ interface Capture {
   t: number;
   src: Element;
   pieces: Map<string, Snap>;
-  gateDone: boolean;
 }
 interface Flight {
   key: string;
@@ -60,7 +57,6 @@ const FRESH_MS = 1500;
 const TAP_MS = 60;
 const SLOP = 8;
 const MAX_HEROES = 3;
-const GATE_AT = 0.4;
 
 const vis = () => typeof document !== 'undefined';
 export const heroOk = (): boolean => vis() && typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function' && !isReducedMotion();
@@ -178,30 +174,13 @@ export const ghostOf = (face: HTMLElement, r: DOMRect) => {
 
 /* ---------------- what flies, by key ---------------- */
 
-const abbrOfId = (id: string, i: 2 | 3) => id.split('_')[i] ?? '';
-const logoOf = (abbr: string) => findNFLTeam(abbr)?.logoUrl ?? '';
-const slugOf = (u: string) => u.match(/teamlogos\/nfl\/500\/([a-z0-9]+)\.png/)?.[1] ?? u;
-const sameSrc = (img: HTMLImageElement, url: string) => !!url && slugOf(img.currentSrc || img.src) === slugOf(url);
 const normName = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 
 /** The pieces of a source (a tile, a row) in the page it sits on: role -> element */
 export const piecesOf = (key: string, root: Element): Record<string, Element> => {
   const out: Record<string, Element> = {};
   const tag = (role: string) => root.querySelector(`[data-hp="${role}"]`);
-  if (key.startsWith('game:')) {
-    const id = key.slice(5);
-    const imgs = [...root.querySelectorAll<HTMLImageElement>('img')].sort((x, y) => Number(!!x.closest('[aria-hidden="true"]')) - Number(!!y.closest('[aria-hidden="true"]')));
-    const a = imgs.find((i) => sameSrc(i, logoOf(abbrOfId(id, 2))));
-    const h = imgs.find((i) => i !== a && sameSrc(i, logoOf(abbrOfId(id, 3))));
-    if (tag('lA') || a) out.lA = (tag('lA') ?? a)!;
-    if (tag('lH') || h) out.lH = (tag('lH') ?? h)!;
-    const sA = tag('sA');
-    const sH = tag('sH');
-    if (sA && sH) {
-      out.sA = sA;
-      out.sH = sH;
-    }
-  } else if (key.startsWith('player:')) {
+  if (key.startsWith('player:')) {
     const pk = key.slice(7);
     const nm = tag('name');
     if (nm) out.name = nm;
@@ -221,26 +200,15 @@ export const piecesOf = (key: string, root: Element): Record<string, Element> =>
     }
     const sp = tag('sprite') ?? root.querySelector('.game-sprite');
     if (sp) out.sprite = sp;
-  } else if (key.startsWith('club:')) {
-    const lg = tag('logo');
-    const inner = lg instanceof HTMLImageElement ? lg : lg?.querySelector('img');
-    if (inner) out.logo = inner;
-    else {
-      const url = logoOf(key.slice(5));
-      // a watermark (inside aria-hidden art) is never the crest: the visible logo first
-      const all = [...root.querySelectorAll<HTMLImageElement>('img')].filter((i) => sameSrc(i, url));
-      const img = all.find((i) => !i.closest('[aria-hidden="true"]')) ?? all[0];
-      if (img) out.logo = img;
-      else if (root instanceof HTMLImageElement && sameSrc(root, url)) out.logo = root;
-    }
   }
   return out;
 };
 
 const heroOf = (n: EventTarget | null): { key: string; el: HTMLElement } | null => {
   if (!(n instanceof Element)) return null;
-  const h = n.closest<HTMLElement>('[data-hero]');
-  if (h?.dataset.hero) return { key: h.dataset.hero, el: h };
+  // a game's card: only its page's chunk and data start loading at the press (no flight)
+  const h = n.closest<HTMLElement>('[data-preload]');
+  if (h?.dataset.preload) return { key: h.dataset.preload, el: h };
   const p = n.closest<HTMLElement>('[data-player-key]');
   if (p?.dataset.playerKey && !n.closest('[data-no-hero]')) return { key: `player:${p.dataset.playerKey}`, el: p };
   return null;
@@ -259,11 +227,9 @@ const readyFor = (key: string): Promise<unknown> => {
   try {
     if (key.startsWith('game:')) {
       const id = key.slice(5);
-      jobs.push(preloadChunks(['career', 'game']), loadStaticGameSeason(yearOfGame(id)), loadGameIds());
+      jobs.push(preloadChunks(['career', 'game']), loadStaticGameSeason(yearOfGame(id)));
     } else if (key.startsWith('player:')) {
       jobs.push(loadPlayerExtras());
-    } else if (key.startsWith('club:')) {
-      jobs.push(import('@/components/clubseason/ClubSeasonSheet'));
     }
   } catch {
     /* a preload never fails a tap */
@@ -297,10 +263,10 @@ const take = () => {
   if (!d.el.isConnected) return;
   try {
     heroPreload(d.key);
-    if (!heroOk()) return;
+    if (!heroOk() || !d.key.startsWith('player:')) return;
     const pieces = new Map<string, Snap>();
     for (const [role, el] of Object.entries(piecesOf(d.key, d.el))) pieces.set(role, snap(el, true));
-    cap = { key: d.key, t: performance.now(), src: d.el, pieces, gateDone: false };
+    cap = { key: d.key, t: performance.now(), src: d.el, pieces };
   } catch {
     cap = null;
   }
@@ -332,29 +298,6 @@ const onCancel = (e: PointerEvent) => {
   if (!down || e.pointerId !== down.id) return;
   window.clearTimeout(down.timer);
   down = null;
-};
-
-/** Is a fresh tap on `key` waiting to fly? (hashRoute asks, to fade the page instead of sliding it) */
-export const heroPending = (key: string): boolean => fresh() && cap!.key === key && cap!.pieces.size > 0 && heroOk();
-/** The page about to open should hold its first cascade until the hero is under way (reveal.tsx asks) */
-export const heroGate = (prefix = 'game:'): Promise<void> | null => {
-  if (!fresh() || !cap!.key.startsWith(prefix) || cap!.gateDone || !heroOk()) return null;
-  return gatePromise();
-};
-let gateRes: (() => void) | null = null;
-let gateP: Promise<void> | null = null;
-const gatePromise = () => {
-  if (!gateP) {
-    gateP = new Promise<void>((r) => (gateRes = r));
-    window.setTimeout(openGate, FRESH_MS + 400);
-  }
-  return gateP;
-};
-const openGate = () => {
-  gateRes?.();
-  gateRes = null;
-  gateP = null;
-  if (cap) cap.gateDone = true;
 };
 
 /* ---------------- flights ---------------- */
@@ -479,14 +422,204 @@ const fly = (key: string, pairs: { role: string; a: Snap; b: Snap }[], o: FlyOpt
   return f;
 };
 
+const liveRect = (el: Element, kind: Kind): Rect => {
+  const base = asRect(el.getBoundingClientRect());
+  return kind === 'text' && !(el as HTMLElement).dataset?.final ? textRect(el, base) : base;
+};
+
+/** A CSS cubic-bezier() as a function of time (0..1) to progress (0..1); anything else is linear */
+const easeFn = (css: string): ((x: number) => number) => {
+  const m = css.match(/cubic-bezier\(([^)]+)\)/);
+  const [x1, y1, x2, y2] = m ? m[1].split(',').map(parseFloat) : [0, 0, 1, 1];
+  if (![x1, y1, x2, y2].every(Number.isFinite)) return (x) => x;
+  const cx = 3 * x1;
+  const bx = 3 * (x2 - x1) - cx;
+  const ax = 1 - cx - bx;
+  const cy = 3 * y1;
+  const by = 3 * (y2 - y1) - cy;
+  const ay = 1 - cy - by;
+  return (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let lo = 0;
+    let hi = 1;
+    let t = x;
+    for (let i = 0; i < 24; i++) {
+      const v = ((ax * t + bx) * t + cx) * t;
+      if (Math.abs(v - x) < 1e-5) break;
+      if (v < x) lo = t;
+      else hi = t;
+      t = (lo + hi) / 2;
+    }
+    return ((ay * t + by) * t + cy) * t;
+  };
+};
+
+/**
+ * The clock a sheet's flight runs on: the sheet's own entrance animation (the longest one still running on the target or
+ * its ancestors), so the ghosts and the sheet have one timeline and settle on the same frame; else our own, over `ms`.
+ */
+const sheetClock = (target: Element, ms: number, ease: string) => {
+  let anim: Animation | null = null;
+  let end = 0;
+  let timing = ease;
+  try {
+    for (let e: Element | null = target; e && e !== document.documentElement; e = e.parentElement) {
+      for (const a of e.getAnimations()) {
+        if (!('animationName' in a)) continue; // our own holds are not the sheet
+        const t = a.effect?.getComputedTiming();
+        const endTime = Number(t?.endTime ?? 0);
+        if (a.playState !== 'running' || endTime < 100 || Number(a.currentTime ?? 0) >= endTime) continue;
+        if (endTime - Number(a.currentTime ?? 0) > end - Number(anim?.currentTime ?? 0)) {
+          anim = a;
+          end = endTime;
+          const tf = getComputedStyle(e).animationTimingFunction.split(/,(?![^(]*\))/)[0]?.trim();
+          if (tf && /cubic-bezier/.test(tf)) timing = tf;
+        }
+      }
+    }
+  } catch {
+    anim = null;
+  }
+  const t0 = performance.now();
+  const f = easeFn(timing);
+  return {
+    /** linear progress of the entrance, 0..1 */
+    lin: () => Math.min(1, Math.max(0, anim ? Number(anim.currentTime ?? 0) / end : (performance.now() - t0) / ms)),
+    ease: f,
+    done: () => (anim ? anim.playState !== 'running' || Number(anim.currentTime ?? 0) >= end : performance.now() - t0 >= ms),
+  };
+};
+
+/**
+ * The sheet-open flight. Each ghost is placed every frame from the REAL target's rect (measured live, so the sheet's rise and
+ * the target's own scale count) plus a start offset that melts away with the sheet's eased progress: it starts exactly on the
+ * source piece, rides up with the card, and sits exactly on the target on the frame the card settles; that frame the ghosts
+ * are removed and the real pieces come back (one task: no gap, no double). A small arc keeps the path from being a ruler line.
+ */
+const flyOpen = (key: string, pairs: { role: string; a: Snap; b: Snap }[], dur: number, ease: string): Flight | null => {
+  if (!pairs.length) return null;
+  current?.finish();
+  const layer = document.createElement('div');
+  layer.className = 'hero-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(layer);
+  const holds: Animation[] = [];
+  let raf = 0;
+  const f: Flight = {
+    key,
+    layer,
+    anims: [],
+    holds,
+    roles: new Set(pairs.map((p) => p.role)),
+    ended: false,
+    until: performance.now() + dur,
+    sheet: true,
+    finish: () => {
+      if (f.ended) return;
+      f.ended = true;
+      cancelAnimationFrame(raf);
+      holds.forEach((a) => {
+        try {
+          a.cancel();
+        } catch {
+          /* gone */
+        }
+      });
+      layer.remove();
+      if (current === f) current = null;
+    },
+  };
+  const hold = (el: Element) => {
+    try {
+      holds.push(el.animate({ opacity: [0, 0] }, { duration: dur * 3 + 600 }));
+    } catch {
+      /* not animatable */
+    }
+  };
+  const clock = sheetClock(pairs[0].b.el, dur, ease);
+  type Item = { a: Snap; b: Snap; ga: HTMLElement; gb: HTMLElement | null; sx: number; sy: number; ox: number; oy: number; text: boolean };
+  const items: Item[] = [];
+  // started late (the card's pieces were not there at the tap's first frame): the offset is scaled so the ghost still starts on its source
+  const e0 = Math.min(0.9, clock.ease(clock.lin()));
+  for (const { a, b } of pairs) {
+    const text = a.kind === 'text';
+    place(a.node, a.rect, a.kind);
+    layer.appendChild(a.node);
+    let gb: HTMLElement | null = null;
+    if (text) {
+      gb = b.node;
+      place(gb, b.rect, b.kind);
+      gb.style.opacity = '0';
+      layer.appendChild(gb);
+    }
+    const t0 = liveRect(b.el, b.kind);
+    const ca = centre(a.rect);
+    const ct = centre(t0);
+    items.push({ a, b, ga: a.node, gb, sx: ca.x, sy: ca.y, ox: (ca.x - ct.x) / (1 - e0), oy: (ca.y - ct.y) / (1 - e0), text });
+    hold(b.el);
+    hold(a.el);
+  }
+  const frame = () => {
+    if (f.ended) return;
+    const lin = clock.lin();
+    const done = clock.done();
+    const e = done ? 1 : clock.ease(lin);
+    try {
+      for (const it of items) {
+        const t = liveRect(it.b.el, it.b.kind);
+        const ct = centre(t);
+        const dist = Math.hypot(it.ox, it.oy);
+        // a perpendicular bulge, 0 at both ends, towards the top of the screen
+        const k = Math.min(36, dist * 0.12) * 4 * e * (1 - e);
+        const nx = dist ? -it.oy / dist : 0;
+        const ny = dist ? it.ox / dist : 0;
+        const sign = ny > 0 ? -1 : 1;
+        const cx = ct.x + it.ox * (1 - e) + nx * sign * k;
+        const cy = ct.y + it.oy * (1 - e) + ny * sign * k;
+        const sz = (it.text ? it.a.rect.h : it.a.rect.w) * (1 - e) + (it.text ? t.h : t.w) * e;
+        const place1 = (g: HTMLElement, base: Rect, s: number) => {
+          const c0 = centre(base);
+          g.style.transform = `translate(${cx - c0.x}px, ${cy - c0.y}px) scale(${s})`;
+        };
+        place1(it.ga, it.a.rect, sz / ((it.text ? it.a.rect.h : it.a.rect.w) || 1));
+        if (it.gb) {
+          // the target-styled copy is rebuilt on the live target every frame (the card may still be settling its fonts and
+          // layout after the snapshot), so on the last frame it is exactly the real text
+          const st = it.gb.style;
+          const cs = getComputedStyle(it.b.el);
+          st.left = `${t.x}px`;
+          st.top = `${t.y}px`;
+          st.width = `${t.w}px`;
+          st.height = `${t.h}px`;
+          st.lineHeight = `${t.h}px`;
+          st.fontSize = cs.fontSize;
+          st.letterSpacing = cs.letterSpacing;
+          place1(it.gb, t, sz / (t.h || 1));
+          const x = Math.min(1, Math.max(0, (lin - 0.3) / 0.45));
+          it.ga.style.opacity = String(it.a.op * (1 - x));
+          it.gb.style.opacity = String(x);
+        } else if (it.a.op < 1) it.ga.style.opacity = String(it.a.op + (1 - it.a.op) * e);
+      }
+    } catch {
+      return f.finish();
+    }
+    // the sheet has settled: the real pieces come back on this very frame
+    if (done) return f.finish();
+    raf = requestAnimationFrame(frame);
+  };
+  current = f;
+  frame();
+  window.setTimeout(f.finish, dur * 3 + 600); // never leave a ghost behind
+  return f;
+};
+
 /* ---------------- landing ---------------- */
 
 interface Landing {
   key: string[];
   resolve: () => Record<string, Element | null | undefined>;
-  mode: 'page' | 'sheet';
 }
-const live = new Map<symbol, Landing>();
 
 type Resolved = Record<string, Element | null | undefined>;
 const sized = (el: Element | null | undefined): el is Element => {
@@ -495,7 +628,7 @@ const sized = (el: Element | null | undefined): el is Element => {
   return r.w > 0 && r.h > 0;
 };
 
-const waitFor = (get: () => Resolved, roles: string[], ms: number): Promise<Resolved> =>
+const waitFor = (get: () => Resolved, roles: string[], ms: number, all = false, grace = 0): Promise<Resolved> =>
   new Promise((resolve) => {
     const t0 = performance.now();
     const look = () => {
@@ -505,7 +638,9 @@ const waitFor = (get: () => Resolved, roles: string[], ms: number): Promise<Reso
       } catch {
         r = {};
       }
-      if (roles.some((k) => sized(r[k])) || performance.now() - t0 > ms) return resolve(r);
+      const n = performance.now() - t0;
+      // any piece is enough to start; with `all`, the rest get `grace` ms more (the card's sprite stage mounts a beat after its name)
+      if ((all ? roles.every((k) => sized(r[k])) || (roles.some((k) => sized(r[k])) && n > grace) : roles.some((k) => sized(r[k]))) || n > ms) return resolve(r);
       requestAnimationFrame(look);
     };
     look();
@@ -514,80 +649,42 @@ const waitFor = (get: () => Resolved, roles: string[], ms: number): Promise<Reso
 /** The key a landing answers to: a capture's key may carry the raw or the shown name, so both are tried */
 const matches = (keys: string[]) => !!cap && keys.includes(cap.key);
 
-const land = async (keys: string[], resolve: Landing['resolve'], mode: 'page' | 'sheet', id: symbol) => {
-  // a second landing on the same key while the flight is on (the skeleton giving way to the real page) takes its targets over
-  if (current && !current.ended && keys.includes(current.key)) return retarget(current, resolve);
+const land = async (keys: string[], resolve: Landing['resolve'], id: symbol) => {
+  // a second landing on the same key while the flight is on (a re-render of the same card) leaves it be
+  if (current && !current.ended && keys.includes(current.key)) return;
   if (!matches(keys) || !fresh()) return;
   const c = cap!;
   cap = null;
-  const finishGate = () => {
-    if (!c.gateDone) openGate();
-  };
   try {
     const roles = [...c.pieces.keys()];
-    const found = await waitFor(resolve, roles, mode === 'sheet' ? 600 : 250);
-    if (!live.has(id)) return finishGate();
+    const found = await waitFor(resolve, roles, 600, true, 200);
+    if (!mounted.has(id)) return;
     const pairs: { role: string; a: Snap; b: Snap }[] = [];
-    let heroes = 0;
-    const scored = new Set<string>();
     for (const role of roles) {
       const el = found[role];
-      if (!sized(el) || !inView(layoutRect(el))) continue;
-      const group = role === 'sA' || role === 'sH' ? 'score' : role;
-      if (!scored.has(group)) {
-        if (heroes >= MAX_HEROES) continue;
-        scored.add(group);
-        heroes++;
-      }
+      if (!sized(el) || pairs.length >= MAX_HEROES) continue;
       const a = c.pieces.get(role)!;
-      // the real source is on the page being left: when it is still here, measure it afresh (a scroll since the tap)
-      let b = snap(el, false);
+      let b = snap(el, true);
       if (a.kind === 'text' && /^\d+$/.test(a.text)) b = { ...b, node: textLike(b.node, a.text) };
-      if (a.kind === 'text' && b.kind !== 'text') continue;
-      if (a.kind !== 'text' && b.kind === 'text') continue;
+      if ((a.kind === 'text') !== (b.kind === 'text')) continue;
       pairs.push({ role, a, b });
     }
-    if (!pairs.length) return finishGate();
-    const dur = mode === 'page' ? pageMs() : sheetMs();
-    const ease = mode === 'page' ? viewEase() : drawerEase();
-    const f = fly(c.key, pairs, { dur, ease, sheet: mode === 'sheet' });
-    if (f && mode === 'page') flewIn = c.key;
-    if (!f) return finishGate();
-    window.setTimeout(finishGate, dur * GATE_AT);
+    flyOpen(c.key, pairs, sheetMs(), drawerEase());
   } catch {
     current?.finish();
-    finishGate();
   }
 };
 const textLike = (n: HTMLElement, text: string) => {
   n.textContent = text;
   return n;
 };
-
-/** A flight already under way whose target page was swapped (skeleton to page): hold the new targets for what is left of it */
-const retarget = (f: Flight, resolve: Landing['resolve']) => {
-  const left = f.until - performance.now();
-  if (left <= 30) return;
-  void waitFor(resolve, [...f.roles], 120).then((found) => {
-    if (f.ended) return;
-    for (const role of f.roles) {
-      const el = found[role];
-      if (!sized(el)) continue;
-      try {
-        f.holds.push(el.animate({ opacity: [0, 0] }, { duration: Math.max(0, f.until - performance.now()) }));
-      } catch {
-        /* not animatable */
-      }
-    }
-  });
-};
+const mounted = new Set<symbol>();
 
 /**
- * The destination of a hero: in a layout effect, offers `keys` (the same key a source carries: game:<id>, player:<POS:Name>,
- * club:<abbr>) and a resolver from role to element. Pages fly over the view duration, sheets over the sheet's. The same
- * registration is what a Back reads to fly the pieces home (`mode: 'page'`).
+ * The destination of a hero: in a layout effect, offers `keys` (the key a source carries: player:<POS:Name>) and a resolver
+ * from role to element. The card's pieces fly on the sheet's own clock (flyOpen).
  */
-export const useHeroLanding = (keys: string[], resolve: Landing['resolve'], mode: 'page' | 'sheet' = 'page', active = true) => {
+export const useHeroLanding = (keys: string[], resolve: Landing['resolve'], active = true) => {
   const id = useRef(Symbol('hero'));
   const res = useRef(resolve);
   res.current = resolve;
@@ -596,14 +693,14 @@ export const useHeroLanding = (keys: string[], resolve: Landing['resolve'], mode
     if (!active || !keys.length) return;
     const me = id.current;
     const go = () => res.current();
-    live.set(me, { key: keys, resolve: go, mode });
-    // after this commit has finished (the scroll reset, the route's own layout effects) and before it paints
-    queueMicrotask(() => void land(keys, go, mode, me));
+    mounted.add(me);
+    // after this commit has finished and before it paints
+    queueMicrotask(() => void land(keys, go, me));
     return () => {
-      live.delete(me);
+      mounted.delete(me);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [k, mode, active]);
+  }, [k, active]);
 };
 
 /* ---------------- flying home (Back, a sheet closing) ---------------- */
@@ -622,12 +719,6 @@ const sourcesFor = (key: string, not?: Element | null): HTMLElement[] => {
   return [...document.querySelectorAll<HTMLElement>(sel)].filter((e) => !(not && not.contains(e)) && !e.closest('[role="dialog"]'));
 };
 
-/** The page that opened with a flight (its source is on the page Back returns to); only that page flies home */
-let flewIn: string | null = null;
-let back: { key: string; pieces: Map<string, Snap>; t: number } | null = null;
-/** Is a Back's flight home waiting for its page (hashRoute asks, to fade the returned page instead of sliding it) */
-export const heroBackPending = (): boolean => !!back && performance.now() - back.t < 800 && heroOk();
-
 const snapPieces = (r: Resolved, roles?: string[]) => {
   const m = new Map<string, Snap>();
   for (const [role, el] of Object.entries(r)) {
@@ -637,65 +728,6 @@ const snapPieces = (r: Resolved, roles?: string[]) => {
     if (inView(s.rect)) m.set(role, s);
   }
   return m;
-};
-
-const onPop = () => {
-  if (current && !current.sheet) current.finish();
-  back = null;
-  if (!heroOk()) return;
-  for (const l of live.values()) {
-    if (l.mode !== 'page') continue;
-    try {
-      const pieces = snapPieces(l.resolve());
-      if (pieces.size && flewIn === l.key[0]) back = { key: l.key[0], pieces, t: performance.now() };
-    } catch {
-      back = null;
-    }
-    if (back) break;
-  }
-};
-
-/** The route has committed after a Back: fly the old page's pieces into the source on the page that came back, if it is there (up to 300 ms) */
-const onRouted = () => {
-  const b = back;
-  if (!b || performance.now() - b.t > 900) return;
-  back = null;
-  flewIn = null;
-  const t0 = performance.now();
-  const look = () => {
-    if (current && !current.ended) return;
-    const srcs = sourcesFor(b.key).filter((e) => inView(layoutRect(e)));
-    for (const el of srcs) {
-      const dst = piecesOf(b.key, el);
-      const pairs: { role: string; a: Snap; b: Snap }[] = [];
-      let heroes = 0;
-      const seen = new Set<string>();
-      for (const [role, a] of b.pieces) {
-        const d = dst[role];
-        if (!sized(d)) continue;
-        const g = role === 'sA' || role === 'sH' ? 'score' : role;
-        if (!seen.has(g)) {
-          if (heroes >= MAX_HEROES) continue;
-          seen.add(g);
-          heroes++;
-        }
-        const bs = snap(d, false);
-        if ((a.kind === 'text') !== (bs.kind === 'text')) continue;
-        if (a.kind === 'text' && /^\d+$/.test(bs.text)) a.node = textLike(a.node, bs.text);
-        pairs.push({ role, a, b: bs });
-      }
-      if (pairs.length) {
-        try {
-          fly(b.key, pairs, { dur: pageMs(), ease: viewEase() });
-        } catch {
-          current?.finish();
-        }
-        return;
-      }
-    }
-    if (performance.now() - t0 < 300) requestAnimationFrame(look);
-  };
-  requestAnimationFrame(look);
 };
 
 /**
@@ -743,7 +775,7 @@ export const useHeroClose = (open: boolean, keys: string[], resolve: Landing['re
 /* ---------------- install ---------------- */
 
 let installed = false;
-/** Once, from the app's entry: the tap listener and the Back / route listeners */
+/** Once, from the app's entry: the tap listener */
 export const installHero = () => {
   if (installed || !vis()) return;
   installed = true;
@@ -752,6 +784,4 @@ export const installHero = () => {
   document.addEventListener('pointermove', onMove, cap0);
   document.addEventListener('pointerup', onUp, cap0);
   document.addEventListener('pointercancel', onCancel, cap0);
-  window.addEventListener('popstate', onPop, true);
-  window.addEventListener('rv:routed', onRouted);
 };

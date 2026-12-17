@@ -2,7 +2,6 @@ import { flushSync } from 'react-dom';
 import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { afterBack, isOwnPop, overlayOnTop } from '@/utils/overlayHistory';
 import { IS_NFL } from '@/config/edition';
-import { heroBackPending, heroPending } from '@/utils/hero';
 
 /**
  * Tiny hash router for the single-page hub. The URL hash mirrors the visible page so tabs are linkable
@@ -170,14 +169,6 @@ export const lastNavKind = () => navKind;
  */
 let navDir: -1 | 0 | 1 = 0;
 export const lastNavDir = () => navDir;
-/**
- * The page change being made has a hero flying with it (utils/hero.ts): a game opened from a tapped card, or a Back that
- * flies the header's pieces home. The page then only fades (no side slide), so the flight and the page do not move in two
- * directions at once. Read while rendering, like navDir, and cleared with it.
- */
-let navHero = false;
-export const lastNavHero = () => navHero;
-const heroOpens = (r: Route) => r.tab === 'career' && r.sub === 'game' && !!r.q?.id && heroPending(`game:${r.q.id}`);
 /** A page opened on top of the one you were on (not a bar tab): it always enters from the right */
 const isDeeper = (r: Route) => r.tab === 'career' && (r.sub === 'game' || r.sub === 'deepdive');
 const saved = new Map<number, number>();
@@ -263,8 +254,8 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     targetRef.current = next;
     setTarget(next);
     if (urgent) return setRoute(next);
-    // (a page that a hero flies into takes the plain fade: the flight is the transition; a Back uses the CSS entrance)
-    if (next.tab !== prevTab && readyRef.current?.(next.tab) && canViewTransition() && !navHero && navKind !== 'pop') {
+    // (a Back uses the CSS entrance)
+    if (next.tab !== prevTab && readyRef.current?.(next.tab) && canViewTransition() && navKind !== 'pop') {
       const root = document.documentElement;
       const a = VIEW_ORDER_OF(prevTab), b = VIEW_ORDER_OF(next.tab);
       root.dataset.vtDir = String(navDir !== 0 ? navDir : a < 0 || b < 0 ? 1 : Math.sign(b - a));
@@ -357,8 +348,6 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
       const next = r.tab === 'career' && !r.sub ? { ...r, sub: lastSub.current } : r;
       if (sameRoute(next, targetRef.current)) return;
       navDir = entered ? (fresh ? (isDeeper(next) ? 1 : 0) : dir) : 0;
-      navHero = entered && (fresh ? heroOpens(next) : heroBackPending());
-      if (navHero) navDir = 0;
       if (entered) {
         const y = saved.get(id);
         navKind = 'pop';
@@ -408,8 +397,6 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     if (changed) {
       navKind = opts?.replace ? 'replace' : 'push';
       navDir = opts?.replace ? 0 : isDeeper(next) ? 1 : 0;
-      navHero = !opts?.replace && heroOpens(next);
-      if (navHero) navDir = 0;
       // A new top-level page opens at its top (sections and Stats sub-tabs place themselves)
       pendingScroll.current = !opts?.replace && next.tab !== targetRef.current.tab ? { kind: 'top', y: 0 } : null;
     }
@@ -451,7 +438,6 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     window.dispatchEvent(new Event('rv:routed'));
     // the direction belongs to this page change only: a later pane switch inside the page moves by its own bar
     navDir = 0;
-    navHero = false;
   }, [routeHash]);
 
   return { route, target, navigate };

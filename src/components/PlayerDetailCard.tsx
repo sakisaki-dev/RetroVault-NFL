@@ -184,7 +184,7 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
     [selected],
   );
   const heroPieces = () => ({ name: scrollRef.current?.querySelector('.ppb__last'), sprite: scrollRef.current?.querySelector('.game-sprite') });
-  useHeroLanding(heroKeys, heroPieces, 'sheet', open && !!selected);
+  useHeroLanding(heroKeys, heroPieces, open && !!selected);
   useHeroClose(open, heroKeys, heroPieces);
   const { stage, late, finish } = useDeferredStage(!!selectedProp);
   // the open card in the hash, once the overlay's own history entry is up (a phone), so the entry under it stays clean

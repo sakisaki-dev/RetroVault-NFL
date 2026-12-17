@@ -11,7 +11,7 @@ import '../stats/visual/statsArena.css';
 import { HEADLINE_IDS, pickBoards, topBook } from '../stats/records';
 import StatsHub from '../stats/hub/StatsHub';
 import { ClockPage, GamePage, GraphsPage, HeadToHead, PlayerDeepDive, TeamRankingsTab, ViewLoading, prefetchStatsSub } from '../stats/hub/lazyViews';
-import { STATS_SUBS, lastNavHero, useHubRoute, type StatsSub } from '../stats/hub/hashRoute';
+import { STATS_SUBS, useHubRoute, type StatsSub } from '../stats/hub/hashRoute';
 import { GameSkeleton } from '@/components/game/GameSkeleton';
 import { useSlideDir } from '@/hooks/useSlideDir';
 import type { Position } from '@/types/player';
@@ -38,14 +38,11 @@ const CareerTab = () => {
   }, [sub, firstSub]);
   const enters = moved || sub !== firstSub;
   const subDir = useSlideDir(STATS_SUBS.indexOf(sub));
-  // a hero flying with this page change (utils/hero.ts): the sub-page only fades, and keeps doing so on later renders
-  const heroSub = useRef({ sub, hero: false });
-  if (heroSub.current.sub !== sub) heroSub.current = { sub, hero: lastNavHero() };
   // Closing the Deep Dive (Back, its X, the swipe): the page under it returns on the touch Back slide (index.css
-  // rv-back-in), Home and Players included (they cut in before), unless a hero flies home. Held for as long as that
+  // rv-back-in), Home and Players included (they cut in before). Held for as long as that
   // page stays, so a later re-render never changes a running animation's length.
   const diveRef = useRef({ sub, back: false });
-  if (diveRef.current.sub !== sub) diveRef.current = { sub, back: diveRef.current.sub === 'deepdive' && !heroSub.current.hero };
+  if (diveRef.current.sub !== sub) diveRef.current = { sub, back: diveRef.current.sub === 'deepdive' };
   const diveBack = diveRef.current.back ? 'dive' : undefined;
   const autoReveal = useAutoReveal<HTMLDivElement>();
 
@@ -103,7 +100,7 @@ const CareerTab = () => {
       )}
 
       <Suspense fallback={sub === 'game' ? <GameSkeleton id={route.q?.id} /> : <ViewLoading label={sub} />}>
-      <div key={sub} ref={sub === 'teams' ? autoReveal : undefined} data-view-dir={subDir || undefined} data-back={diveBack} className={diveBack || !(sub === 'home' || sub === 'players' || !enters) ? cn('rv-view-in', heroSub.current.hero && 'rv-view-fade') : undefined}>
+      <div key={sub} ref={sub === 'teams' ? autoReveal : undefined} data-view-dir={subDir || undefined} data-back={diveBack} className={diveBack || !(sub === 'home' || sub === 'players' || !enters) ? 'rv-view-in' : undefined}>
       {sub === 'teams' && <TeamRankingsTab />}
       {sub === 'game' && <GamePage gameId={route.q?.id} />}
 

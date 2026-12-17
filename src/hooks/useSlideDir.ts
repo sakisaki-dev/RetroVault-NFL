@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { lastNavDir, lastNavHero } from '@/components/stats/hub/hashRoute';
+import { lastNavDir } from '@/components/stats/hub/hashRoute';
 
 /**
  * Which way a sub-tab change moved along its bar: 1 = to a tab further right (the page enters from the right), -1 =
@@ -11,8 +11,7 @@ export const useSlideDir = (index: number): -1 | 0 | 1 => {
   const ref = useRef({ index, dir: 0 as -1 | 0 | 1 });
   if (ref.current.index !== index) {
     const dir = Math.sign(index - ref.current.index) as -1 | 1;
-    // a hero flies with this page change: the page only fades
-    ref.current = { index, dir: lastNavHero() ? 0 : lastNavDir() || dir };
+    ref.current = { index, dir: lastNavDir() || dir };
   }
   return ref.current.dir;
 };

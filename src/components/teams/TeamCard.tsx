@@ -36,7 +36,6 @@ const TeamCard = ({ summary, record, onOpen, coached, onHighlight }: TeamCardPro
   return (
     <button
       type="button"
-      data-hero={t ? `club:${t.abbreviation}` : undefined}
       onClick={onOpen}
       onMouseEnter={() => onHighlight?.(summary.key)}
       onMouseLeave={() => onHighlight?.(null)}
@@ -69,7 +68,7 @@ const TeamCard = ({ summary, record, onOpen, coached, onHighlight }: TeamCardPro
       </div>
 
       <div className="relative flex items-center gap-3 px-4 pt-2">
-        <span data-hp="logo" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/95 shadow-lg ring-2 ring-black/10">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/95 shadow-lg ring-2 ring-black/10">
           <TeamLogo team={t ?? summary.label} size={44} decorative />
         </span>
         <span className="min-w-0">

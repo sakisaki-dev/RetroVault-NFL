@@ -57,7 +57,7 @@ const SuperBowlList = ({ superBowls }: { superBowls: SuperBowlEntry[] }) => {
           return (
             <li key={sb.year} className="mo-rise" style={{ ...stag(i % 9, 40), ...clubVars(sb.winner) }}>
               {id ? (
-                <button type="button" className={cn('sbl__row')} onClick={() => openGame(id)} data-hero={`game:${id}`} aria-label={`Super Bowl ${sb.roman}, ${seasonLabel(sb.year)}: ${sb.winner} ${sb.score ?? ''} over ${sb.loser ?? ''}. Open the game`}>
+                <button type="button" className={cn('sbl__row')} onClick={() => openGame(id)} data-preload={`game:${id}`} aria-label={`Super Bowl ${sb.roman}, ${seasonLabel(sb.year)}: ${sb.winner} ${sb.score ?? ''} over ${sb.loser ?? ''}. Open the game`}>
                   {inner}
                 </button>
               ) : (

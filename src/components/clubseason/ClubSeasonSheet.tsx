@@ -1,5 +1,4 @@
 import PixelLoader from '@/components/ui/PixelLoader';
-import { useHeroClose, useHeroLanding } from '@/utils/hero';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Player } from '@/types/player';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -99,11 +98,6 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
   const { getAllPlayers, dataVersion } = useLeague();
   const [card, setCard] = useState<Player | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  // the tapped club logo flies into the sheet's crest as it opens, and back as it closes (utils/hero.ts)
-  const heroKeys = useMemo(() => (abbr ? [`club:${abbr}`] : []), [abbr]);
-  const heroPieces = () => ({ logo: scroller.current?.querySelector('.fp__logo img') ?? scroller.current?.querySelector('.ft-field__ez img') });
-  useHeroLanding(heroKeys, heroPieces, 'sheet', open && !!team);
-  useHeroClose(open && !!team, heroKeys, heroPieces);
   // a double-tap on a club tile lands its second tap on the overlay while the sheet slides in: not an outside press (UX audit SEASON-5)
   const openedAt = useRef(0);
   useEffect(() => {

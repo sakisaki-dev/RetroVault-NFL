@@ -166,7 +166,7 @@ export const SuperBowlStrip = ({ superBowls, highlight, onHighlight }: SbStripPr
               className={cn('ts-sb mo-rise', dim && 'is-dim')}
               style={stag(si, 18)}
               aria-label={`${label}. Open the game`}
-              data-hero={id ? `game:${id}` : undefined}
+              data-preload={id ? `game:${id}` : undefined}
               disabled={!id}
               onClick={() => id && (hide(), openGame(id))}
               onFocus={() => onHighlight(key)}
@@ -341,7 +341,7 @@ const ClubSeasons = ({ team, years, power, ids, superBowls, onOpenTeam }: { team
               className={cn('ts-ss mo-rise', isW && 'is-title', (isW || isL) && 'is-final')}
               style={{ ['--tc' as string]: prime, ...stag(yi, 14) }}
               disabled={!id}
-              data-hero={id ? `game:${id}` : undefined}
+              data-preload={id ? `game:${id}` : undefined}
               aria-label={`${y}: power ${pw !== undefined ? pw.toFixed(1) : 'unknown'}${isW ? ', Super Bowl champions' : isL ? ', lost the Super Bowl' : ''}. Open ${isW || isL ? 'the Super Bowl' : 'its last game'}`}
               onClick={() => id && (hide(), openGame(id))}
               {...(id ? bind(<GamePreview id={id} kicker={`${y} · ${isW ? 'Won the Super Bowl' : isL ? 'Lost the Super Bowl' : 'Final game of the season'} · power ${pw !== undefined ? pw.toFixed(1) : '–'}`} />) : {})}
