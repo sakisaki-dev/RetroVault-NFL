@@ -76,8 +76,9 @@ export const useReveal = <T extends HTMLElement>(skipFold = false): RefCallback<
  */
 export const revealRef = (el: El | null) => {
   if (!el || !motionOk()) return;
-  if (el.dataset.grow !== undefined) {
-    el.style.setProperty('--i', el.dataset.grow || '0');
+  const g = el.dataset.grow ?? el.dataset.wipe;
+  if (g !== undefined) {
+    el.style.setProperty('--i', g || '0');
     el.style.setProperty('--mo-gap', '40ms');
   }
   if (el.dataset.mo) return;
@@ -90,6 +91,9 @@ export const revealRef = (el: El | null) => {
 };
 /** Props for a bar that fills itself in: `<i {...growProps(i)} style={{ width }} />` (i = its place in the group, 40 ms apart). */
 export const growProps = (i = 0) => ({ ref: revealRef, 'data-grow': String(i) }) as const;
+
+/** Props for a band of segments or text that wipes in left to right (a stacked bar, a stints strip): `<div {...wipeProps()}>`. */
+export const wipeProps = (i = 0) => ({ ref: revealRef, 'data-wipe': String(i) }) as const;
 
 /**
  * A list or grid: its first ten items rise in, 35 ms apart, the first time the list scrolls into view (once per

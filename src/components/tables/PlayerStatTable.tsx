@@ -1,4 +1,5 @@
 import { useProgressiveRows } from '@/hooks/useProgressiveRows';
+import { useSwapFade } from '@/utils/motion';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import type { Player, Position } from '@/types/player';
@@ -201,6 +202,8 @@ function PlayerStatTable<T extends Player>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filteredPlayers, sort, columns, careerOvrMap, skillMap]);
 
+  const swapRef = useSwapFade<HTMLTableSectionElement>(sortedPlayers);
+
   // Rows mount in slices as the table is read (hooks/useProgressiveRows); a new sort, filter or search starts over.
   // A first slice of 30 (about three phone screens): 120 rows were ~2,700 nodes, the bulk of what Stats laid out before
   // its first frame (owner's phone recording, 2026-12-16); the rest arrives 600 px before it is reached
@@ -261,7 +264,7 @@ function PlayerStatTable<T extends Player>({
                 {allCols && <SortHeader k="skill" label="Skill" tip="Career skill rating: per-game skills and advanced factors graded against the position (S to F), ignores career length and awards. The Deep Dive's Career view shows the same grade; its This season view grades one season alone." sort={sort} onToggle={toggleSort} />}
               </tr>
             </thead>
-            <tbody>
+            <tbody ref={swapRef}>
               {sortedPlayers.slice(0, rowWindow.shown).map((player) => {
                 const team = getTeam(player);
                 const colors = getTeamColors(team);

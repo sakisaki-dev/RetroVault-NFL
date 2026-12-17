@@ -59,6 +59,7 @@ const PlayerSharePoster = ({
         team={team ?? player.team}
         number={number}
         ovr={ovr}
+        ovrStill
         hallOfFamer={hallOfFamer}
         retiredBy={retiredBy}
         eyebrow={`${POSITION_NAMES[player.position] ?? player.position}${team ? ` · ${team.fullName}` : ''}`}

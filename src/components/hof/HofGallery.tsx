@@ -1,4 +1,6 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
+import { useSwapFade } from '@/utils/motion';
+import { useSlideMark } from '@/components/motion/slideMark';
 import type { Player } from '@/types/player';
 import type { HofMember } from '@/utils/hallOfFame';
 import { normalizeName, type IndexedExtras } from '@/utils/playerExtras';
@@ -144,6 +146,9 @@ const HofGallery = ({
   const [pos, setPos] = useState<string | null>(null);
   const [club, setClub] = useState('');
   const [sort, setSort] = useState<SortKey>('score');
+  const sortBox = useRef<HTMLDivElement>(null);
+  useSlideMark(sortBox, sort);
+  const gridRef = useSwapFade<HTMLUListElement>(`${sort}|${pos}|${club}`);
 
   const positions = useMemo(() => POSITIONS.filter((p) => items.some((i) => i.member.pos === p)), [items]);
   const clubs = useMemo(() => [...new Set(items.map((i) => i.club).filter(Boolean))].sort(), [items]);
@@ -199,7 +204,7 @@ const HofGallery = ({
               ))}
             </select>
           </label>
-          <div className="flex rounded-full border border-line bg-card p-0.5" role="group" aria-label="Sort">
+          <div ref={sortBox} className="flex rounded-full border border-line bg-card p-0.5" role="group" aria-label="Sort">
             {SORTS.map((s) => (
               <button
                 key={s.key}
@@ -224,7 +229,7 @@ const HofGallery = ({
       </div>
 
       {shown.length ? (
-        <ul className="grid grid-cols-2 gap-x-2.5 gap-y-4 pt-1 sm:grid-cols-3 sm:gap-x-3 sm:gap-y-5 lg:grid-cols-4 xl:grid-cols-5">
+        <ul ref={gridRef} className="grid grid-cols-2 gap-x-2.5 gap-y-4 pt-1 sm:grid-cols-3 sm:gap-x-3 sm:gap-y-5 lg:grid-cols-4 xl:grid-cols-5">
           {shown.map((item, i) => (
             <li key={item.member.key} className="hof-reveal min-w-0" style={{ ['--i' as string]: Math.min(i, 20) }}>
               <GalleryTile item={item} index={i % 9} years={yearsOf(extras.stints[normalizeName(item.member.name)])} onOpen={onOpen} />

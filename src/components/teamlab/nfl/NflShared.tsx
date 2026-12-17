@@ -3,6 +3,7 @@ import { Sun } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import TeamLogo from '@/components/brand/TeamLogo';
+import SharedCountUp from '@/components/brand/CountUp';
 import { cn } from '@/lib/utils';
 import { findNFLTeam, NFL_TEAMS } from '@/utils/nflTeams';
 import { useFieldArt, type Turf } from '../fieldArt';
@@ -96,31 +97,8 @@ export const Seg = <T extends string>({ label, value, options, onChange }: { lab
   </div>
 );
 
-/** A number that counts up to its value when it changes (instant under reduced motion). */
-export const CountUp = ({ value, ms = 700 }: { value: number; ms?: number }) => {
-  const [shown, setShown] = useState(value);
-  const from = useRef(value);
-  useEffect(() => {
-    const calm = reducedMotion();
-    if (calm || from.current === value) {
-      from.current = value;
-      setShown(value);
-      return;
-    }
-    const a = from.current;
-    const t0 = performance.now();
-    let raf = 0;
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / ms);
-      setShown(Math.round(a + (value - a) * (1 - (1 - k) ** 3)));
-      if (k < 1) raf = requestAnimationFrame(tick);
-      else from.current = value;
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value, ms]);
-  return <>{shown}</>;
-};
+/** A number that counts up the first time it is on screen and to its new value when it changes (the shared CountUp). */
+export const CountUp = ({ value, ms = 700 }: { value: number; ms?: number }) => <SharedCountUp value={value} duration={ms} format={(n) => String(Math.round(n))} />;
 
 export const TurfSelect = ({ turf, onTurf }: { turf: Turf; onTurf: (t: Turf) => void }) => (
   <Select value={turf} onValueChange={(v) => onTurf(v as Turf)}>

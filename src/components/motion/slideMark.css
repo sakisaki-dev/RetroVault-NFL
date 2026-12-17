@@ -1,0 +1,12 @@
+/* The sliding chosen-option pill (slideMark.ts): one element that glides; the chosen child's own fill steps aside */
+[data-sm] { position: relative; isolation: isolate; }
+.sm-thumb {
+  position: absolute; left: 0; top: 0; z-index: -1; border-radius: 999px; opacity: 0; pointer-events: none;
+  transform-origin: 0 0; background: var(--sm-bg, hsl(var(--gold)));
+  transition: transform var(--hv-dur, 300ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+[data-sm] > :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true']) {
+  background: transparent !important; border-color: transparent !important; box-shadow: none !important;
+}
+@media (prefers-reduced-motion: reduce) { .sm-thumb { transition: none; } }
+html[data-perf='lite'] .sm-thumb { transition: none; }

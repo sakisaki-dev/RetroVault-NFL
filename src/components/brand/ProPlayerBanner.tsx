@@ -1,3 +1,4 @@
+import CountUp from '@/components/brand/CountUp';
 import { ovrLabelOf } from '@/utils/useOfficialOvr';
 import { useEffect, useState, type CSSProperties, type ElementType, type ReactNode } from 'react';
 import { Trophy } from 'lucide-react';
@@ -32,6 +33,8 @@ export interface ProPlayerBannerProps {
   ovrTitle?: string;
   /** A second rating badge beside the first (an active player: SZN first, CAR here) */
   ovrAlt?: { label: string; value: number; title?: string } | null;
+  /** Show the ratings as plain text (a poster that is drawn to an image) */
+  ovrStill?: boolean;
   /** Metallic gold edge + HOF tag */
   hallOfFamer?: boolean;
   /** Team nickname ("Bills") when the player's number is retired; shows a tag */
@@ -86,6 +89,7 @@ const ProPlayerBanner = ({
   ovrLabel: ovrLabelProp,
   ovrTitle,
   ovrAlt,
+  ovrStill = false,
   hallOfFamer = false,
   retiredBy,
   nickname,
@@ -147,12 +151,12 @@ const ProPlayerBanner = ({
     ovr != null && !sealed ? (
       <span className="ppb__ovrs">
         <span className="ppb__ovr" title={ovrTitle ?? `${ovrLabel} ${ovr}`}>
-          <b>{ovr}</b>
+          <b>{ovrStill ? ovr : <CountUp value={ovr} id={`${name}|${position}`} duration={550} />}</b>
           <span>{ovrLabel}</span>
         </span>
         {ovrAlt && (
           <span className="ppb__ovr ppb__ovr--alt" title={ovrAlt.title ?? `${ovrAlt.label} ${ovrAlt.value}`}>
-            <b>{ovrAlt.value}</b>
+            <b>{ovrStill ? ovrAlt.value : <CountUp value={ovrAlt.value} id={`${name}|${position}|alt`} duration={550} />}</b>
             <span>{ovrAlt.label}</span>
           </span>
         )}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { clubVars } from '@/components/arcade/clubInk';
+import { useSlideMark } from '@/components/motion/slideMark';
 import './controls.css';
 
 /**
@@ -55,6 +56,7 @@ export const PillScroller = <T extends string | number>({
     if (smooth) el.scrollTo({ left, behavior: 'smooth' });
     else el.scrollLeft = left;
   }, []);
+  useSlideMark(box, value);
   const first = useRef(true);
   useLayoutEffect(() => {
     centre(!first.current);
@@ -96,7 +98,7 @@ export const PillScroller = <T extends string | number>({
       <button type="button" className="ctl-pills__arrow" aria-label={`${label}: scroll back`} tabIndex={-1} hidden={!edge.l && !edge.r} disabled={!edge.l} onClick={() => page(-1)}>
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
       </button>
-      <div ref={box} role="radiogroup" aria-label={label} className="ctl-pills__row" data-l={edge.l ? '' : undefined} data-r={edge.r ? '' : undefined} onScroll={measure} onKeyDown={onKey}>
+      <div ref={box} role="radiogroup" aria-label={label} className="ctl-pills__row" style={{ ['--sm-bg' as string]: 'var(--ax-c1, hsl(var(--gold)))' }} data-l={edge.l ? '' : undefined} data-r={edge.r ? '' : undefined} onScroll={measure} onKeyDown={onKey}>
         {options.map((o, i) => {
           const on = o.value === value;
           return (
