@@ -67,7 +67,7 @@
   @keyframes mo-rise { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
   /* an opening page's blocks wait at 35%, not at nothing, so a tab never shows an empty page between the cut and the cascade */
   @keyframes mo-auto-in { from { opacity: 0.35; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
-  @keyframes mo-open-in { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes mo-open-in { from { opacity: 0.25; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
   @keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
   @keyframes mo-pop { from { opacity: 0; scale: 0.86; } to { opacity: 1; scale: 1; } }
   @keyframes mo-run-l { from { opacity: 0; translate: -34px 0; } to { opacity: 1; translate: 0 0; } }
