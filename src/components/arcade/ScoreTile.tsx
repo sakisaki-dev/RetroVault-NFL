@@ -10,7 +10,7 @@ import './arcade.css';
  * away and home ({club, score?, record?}), status? 'final' | 'ot' | 'live' | 'scheduled' (default: final when both
  * scores exist), kickoff? (footer text for a scheduled game, e.g. "SUN 1:00"), footer? (overrides the footer text),
  * slot? ('TNF' | 'SNF' | 'MNF' or any short tag), focus? (a club name: its row gets a club-colour edge, for a club's own
- * schedule), selected?, onClick? (then it is a button that opens the game), className?.
+ * schedule), selected?, onClick? (then it is a button that opens the game), className?, gameId? (the game it opens: the hero flight).
  */
 export interface ScoreSide {
   club: string;
@@ -28,6 +28,7 @@ export const ScoreTile = ({
   selected,
   onClick,
   className,
+  gameId,
 }: {
   away: ScoreSide;
   home: ScoreSide;
@@ -39,6 +40,8 @@ export const ScoreTile = ({
   selected?: boolean;
   onClick?: () => void;
   className?: string;
+  /** The game this tile opens: its logos and scores fly into the game page's header (utils/hero.ts) */
+  gameId?: string;
 }) => {
   const played = away.score != null && home.score != null;
   const st = status ?? (played ? 'final' : 'scheduled');
@@ -52,7 +55,7 @@ export const ScoreTile = ({
         <TeamLogo team={p.team} size={22} decorative backed />
         <b className="ax-tile__abbr">{p.team?.abbreviation ?? s.club}</b>
         {s.record && <span className="ax-tile__rec">{s.record}</span>}
-        <span className="ax-tile__score">{s.score ?? '–'}</span>
+        <span className="ax-tile__score" {...(gameId && s.score != null ? { 'data-hp': side === 'away' ? 'sA' : 'sH' } : {})}>{s.score ?? '–'}</span>
       </div>
     );
   };
@@ -60,6 +63,7 @@ export const ScoreTile = ({
   return (
     <Tag
       {...(onClick ? { type: 'button' as const, onClick } : {})}
+      {...(gameId ? { 'data-hero': `game:${gameId}` } : {})}
       aria-label={`${away.club} at ${home.club}${played ? `, ${away.score} to ${home.score}` : ''}`}
       className={cn('ax-tile', onClick && 'ax-tile--btn', selected && 'is-selected', className)}
     >

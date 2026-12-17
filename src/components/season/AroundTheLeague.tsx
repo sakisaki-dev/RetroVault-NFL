@@ -26,6 +26,7 @@ const GameBar = ({ g, week, coach, stars, gameId }: { g: RoundGame; week: number
   return (
     <li className={cn('sx-game', coach && 'is-coach')}>
       <ScoreTile
+        gameId={gameId}
         away={{ club: g.away, score: g.awayScore }}
         home={{ club: g.home, score: g.homeScore }}
         footer={played ? `WEEK ${week} · FINAL${tie ? ' · TIE' : ''}` : `WEEK ${week} · TO PLAY${g.kickoff ? ` · ${g.kickoff}` : ''}`}

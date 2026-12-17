@@ -95,6 +95,7 @@ const Tile = ({ club, place, lead, sort, hasSprites, allTime, onOpen, at = 0 }: 
   );
   return (
     <div
+      data-hero={`club:${t.abbreviation}`}
       className={cn('cw-tile mo-rise', lead ? 'cw-tile--lead fw-lead' : 'cw-tile--thin', titles > 0 && 'cw-tile--champ', place && !lead && 'cw-tile--rank')}
       style={{
         ...stag(at, 40),

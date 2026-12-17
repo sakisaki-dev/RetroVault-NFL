@@ -102,7 +102,7 @@ const RuleCardView = ({ c, club, i, style }: { c: RuleCard; club: string; i: num
     <p className="pn-card__src">
       {c.source}
       {c.gameId && (
-        <button type="button" className="pn-link" onClick={() => openGame(c.gameId!)}>
+        <button type="button" className="pn-link" data-hero={`game:${c.gameId}`} onClick={() => openGame(c.gameId!)}>
           Game page <ArrowUpRight className="h-3 w-3" aria-hidden />
         </button>
       )}

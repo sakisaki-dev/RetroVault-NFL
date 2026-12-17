@@ -3,6 +3,7 @@ import CountUp from '@/components/brand/CountUp';
 import '@/hooks/motion.css';
 import '@/hooks/arrive.css';
 import { motionOk } from '@/utils/motion';
+import { heroGate } from '@/utils/hero';
 
 /**
  * Scroll-in motion, once. The container is "wait" while its mo-* children are held back and "go" after it first
@@ -102,7 +103,11 @@ export const useArrive = <T extends HTMLElement>(ready = true): RefCallback<T> =
       // the sequence is over: the mark comes off so a part that remounts later (a tab bar, a stage) never replays it
       window.setTimeout(() => n.dataset.arr === 'go' && (n.dataset.arr = 'done'), 2200);
     };
-    if (!(document.getElementById('rv-boot') && !(window as { __rvBootLifted?: boolean }).__rvBootLifted)) return void requestAnimationFrame(go);
+    if (!(document.getElementById('rv-boot') && !(window as { __rvBootLifted?: boolean }).__rvBootLifted)) {
+      // a hero flying into the page: its arrival starts ~40% into the flight
+      const gate = heroGate();
+      return void (gate ? gate.then(() => requestAnimationFrame(go)) : requestAnimationFrame(go));
+    }
     window.addEventListener('rv:boot-lift', () => requestAnimationFrame(go), { once: true });
     window.setTimeout(go, 8000);
   }, []);
@@ -243,6 +248,17 @@ export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
     let rank = 0;
     const held: HTMLElement[] = [];
     const booting = () => !!document.getElementById('rv-boot') && !(window as { __rvBootLifted?: boolean }).__rvBootLifted;
+    // a hero is flying into this page (utils/hero.ts): its blocks wait for ~40% of the flight, then cascade in
+    let heroHeld = false;
+    const gate = booting() ? null : heroGate();
+    if (gate) {
+      heroHeld = true;
+      void gate.then(() => {
+        heroHeld = false;
+        opened = performance.now();
+        held.splice(0).forEach((el) => (el.dataset.mo = 'go'));
+      });
+    }
     if (booting()) {
       const lift = () => {
         window.removeEventListener('rv:boot-lift', lift);
@@ -259,7 +275,7 @@ export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
       // owner: "everything just goes into the page" (the Game page has its own entrance). While the page is opening,
       // what is on screen cascades in top to bottom, as the Game page's header does; later blocks (below the fold,
       // a lazy chunk, a fetched file) wait and rise as they scroll in
-      const opening = booting() || performance.now() - opened < OPEN_MS;
+      const opening = booting() || heroHeld || performance.now() - opened < OPEN_MS;
       const fold = window.innerHeight - 24;
       // perf: only the scopes that changed are searched (the scope itself counts when it matches)
       const within = (sel: string) => scopes.flatMap((sc) => [...(sc !== root && sc.matches(sel) ? [sc as HTMLElement] : []), ...sc.querySelectorAll<HTMLElement>(sel)]);
@@ -297,7 +313,7 @@ export const useAutoReveal = <T extends HTMLElement>(): RefCallback<T> =>
           el.style.setProperty('--i', String(Math.min(rank++, OPEN_CAP)));
           el.dataset.open = '';
           // first open: the vault loader (index.html) still covers the page; the cascade plays as it dissolves
-          if (booting()) {
+          if (booting() || heroHeld) {
             el.dataset.mo = 'wait';
             held.push(el);
           } else el.dataset.mo = 'go';

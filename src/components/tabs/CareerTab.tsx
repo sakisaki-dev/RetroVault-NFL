@@ -1,5 +1,5 @@
 import { useAutoReveal } from '@/components/motion/Reveal';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import PixelLoader from '@/components/ui/PixelLoader';
 import { useLeague } from '@/context/LeagueContext';
 import type { Player } from '@/types/player';
@@ -11,7 +11,7 @@ import '../stats/visual/statsArena.css';
 import { HEADLINE_IDS, pickBoards, topBook } from '../stats/records';
 import StatsHub from '../stats/hub/StatsHub';
 import { ClockPage, GamePage, GraphsPage, HeadToHead, PlayerDeepDive, TeamRankingsTab, ViewLoading, prefetchStatsSub } from '../stats/hub/lazyViews';
-import { STATS_SUBS, useHubRoute, type StatsSub } from '../stats/hub/hashRoute';
+import { STATS_SUBS, lastNavHero, useHubRoute, type StatsSub } from '../stats/hub/hashRoute';
 import { GameSkeleton } from '@/components/game/GameSkeleton';
 import { useSlideDir } from '@/hooks/useSlideDir';
 import type { Position } from '@/types/player';
@@ -38,6 +38,9 @@ const CareerTab = () => {
   }, [sub, firstSub]);
   const enters = moved || sub !== firstSub;
   const subDir = useSlideDir(STATS_SUBS.indexOf(sub));
+  // a hero flying with this page change (utils/hero.ts): the sub-page only fades, and keeps doing so on later renders
+  const heroSub = useRef({ sub, hero: false });
+  if (heroSub.current.sub !== sub) heroSub.current = { sub, hero: lastNavHero() };
   const autoReveal = useAutoReveal<HTMLDivElement>();
 
   const book = useMemo(() => topBook(careerData), [careerData]);
@@ -94,7 +97,7 @@ const CareerTab = () => {
       )}
 
       <Suspense fallback={sub === 'game' ? <GameSkeleton id={route.q?.id} /> : <ViewLoading label={sub} />}>
-      <div key={sub} ref={sub === 'teams' ? autoReveal : undefined} data-view-dir={subDir || undefined} className={sub === 'home' || sub === 'players' || !enters ? undefined : 'rv-view-in'}>
+      <div key={sub} ref={sub === 'teams' ? autoReveal : undefined} data-view-dir={subDir || undefined} className={sub === 'home' || sub === 'players' || !enters ? undefined : cn('rv-view-in', heroSub.current.hero && 'rv-view-fade')}>
       {sub === 'teams' && <TeamRankingsTab />}
       {sub === 'game' && <GamePage gameId={route.q?.id} />}
 
