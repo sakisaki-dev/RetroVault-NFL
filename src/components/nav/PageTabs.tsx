@@ -55,7 +55,15 @@ export const PageTabs = <T extends string>({ tabs, value, onChange, label, onPre
         navW.current = nav.current?.offsetWidth ?? 0;
       }
       th.style.height = `${b.offsetHeight}px`;
-      poseThumb(th, b.offsetLeft, b.offsetTop, b.offsetWidth);
+      // The tab's place in the list, summed up its offsetParent chain: while the items animate in, WebKit makes each <li>
+      // the tab's offsetParent, and a bare offsetLeft read 0 (the pill sat on the first tab after a direct link)
+      let x = 0;
+      let y = 0;
+      for (let e: HTMLElement | null = b; e && e !== b.parentElement?.parentElement; e = e.offsetParent as HTMLElement | null) {
+        x += e.offsetLeft;
+        y += e.offsetTop;
+      }
+      poseThumb(th, x, y, b.offsetWidth);
       if (resized && placed.current) {
         void th.offsetWidth;
         th.style.transition = '';
@@ -68,10 +76,24 @@ export const PageTabs = <T extends string>({ tabs, value, onChange, label, onPre
       }
     };
     place();
-    if (typeof ResizeObserver === 'undefined' || !nav.current) return;
+    // Opened straight on a later tab (a link, a reload, Back), the bar can be measured before it is laid out (every tab
+    // at 0) and the pill stayed on the first tab. Place it again once layout and the web fonts have settled.
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(place);
+    });
+    let live = true;
+    document.fonts?.ready.then(() => live && place());
+    if (typeof ResizeObserver === 'undefined' || !nav.current) return () => {
+      live = false;
+      cancelAnimationFrame(raf);
+    };
     const ro = new ResizeObserver(place);
     ro.observe(nav.current);
-    return () => ro.disconnect();
+    return () => {
+      live = false;
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
   }, [cur, tabs.length]);
   return (
     <nav ref={nav} aria-label={label} data-swipe-nav className={cn('pt min-w-0 flex-1', className)}>
