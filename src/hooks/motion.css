@@ -41,6 +41,13 @@
     transform-origin: var(--mo-o, 0%) 50%;
   }
   [data-grow].mo-grow--r { --mo-o: 100%; }
+  /* a band of segments or text (stacked bar, stints strip, club strip) wipes in left to right: a clip, so nothing inside is squashed */
+  [data-wipe][data-mo='wait'] { clip-path: inset(0 100% 0 0); }
+  [data-wipe][data-mo='go'] {
+    animation: mo-wipe calc(var(--mo-dur-grow) * 1.15) var(--ease-out) backwards;
+    animation-delay: min(calc(var(--i, 0) * var(--mo-gap)), var(--mo-gap-max));
+  }
+  @keyframes mo-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
   /* charts draw in: a line (pathLength=1) strokes itself, points pop from where they sit, a radar scales from its centre */
   [data-mo='wait'] .mo-draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
   [data-mo='go'] .mo-draw {
@@ -79,6 +86,7 @@
 }
 /* lite mode: nothing moves, nothing hides */
 [data-perf='lite'] [data-mo].mo-auto { animation: none !important; opacity: 1 !important; translate: none !important; }
+[data-perf='lite'] [data-wipe] { animation: none !important; clip-path: none !important; }
 [data-perf='lite'] [data-grow], [data-perf='lite'] [data-mo] :is(.mo-draw, .mo-dot, .mo-radar) { animation: none !important; opacity: 1 !important; scale: none !important; stroke-dashoffset: 0 !important; }
 [data-perf='lite'] [data-mo] :is(.mo-rise, .mo-fade, .mo-pop, .mo-run-l, .mo-run-r, .mo-step, .mo-grow, .mo-grow-y) {
   animation: none !important;

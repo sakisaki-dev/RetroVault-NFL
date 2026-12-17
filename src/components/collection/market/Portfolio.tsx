@@ -1,3 +1,4 @@
+import { wipeProps } from '@/components/motion/Reveal';
 import { useMemo } from 'react';
 import { Briefcase, PackageOpen } from 'lucide-react';
 import { TIERS, VARIANTS, bestParallel, finishLabel, ownedVariants, prizmInfo, prizmSerial, tierLabel, variantShort, type Finish, type OwnedAuto, type OwnedCard, type Tier, type Variant } from '@/utils/collection';
@@ -55,7 +56,7 @@ const AllocBar = ({ title, parts }: { title: string; parts: { label: string; val
   return (
     <div>
       <p className="mk-card__mini-label">{title}</p>
-      <div className="mk-alloc" role="img" aria-label={`${title}: ${shown.map((p) => `${p.label} ${Math.round((p.value / total) * 100)}%`).join(', ')}`}>
+      <div {...wipeProps()} className="mk-alloc" role="img" aria-label={`${title}: ${shown.map((p) => `${p.label} ${Math.round((p.value / total) * 100)}%`).join(', ')}`}>
         {shown.map((p) => (
           <i key={p.label} style={{ width: `${(p.value / total) * 100}%`, background: p.color }} />
         ))}
