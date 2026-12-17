@@ -987,7 +987,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
 
       {done && <Missing g={g} />}
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<div aria-hidden style={{ minHeight: '16rem' }} />}>
         <MoreGames g={g} />
       </Suspense>
     </div>

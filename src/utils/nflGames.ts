@@ -331,9 +331,14 @@ export const openGame = (id: string) => {
     /* private mode: the game sits under Stats */
   }
   // the Stats page and the game's chunk first: a tap before the idle prefetch is done waits a beat on the page it is on, not on a blank
-  void preloadChunks(['career', 'game']).then(() => {
-    window.location.hash = gameHash(id);
-  });
+  // and the season's file, for at most 150 ms more (it started loading at the press, utils/hero.ts): the page then opens on
+  // its header and first section instead of a loader. The wait is here, before the route commits, never inside a View Transition.
+  const data = Promise.race([loadStaticGameSeason(yearOfGame(id)).then(() => undefined, () => undefined), new Promise<void>((r) => window.setTimeout(r, 150))]);
+  void preloadChunks(['career', 'game'])
+    .then(() => data)
+    .then(() => {
+      window.location.hash = gameHash(id);
+    });
 };
 
 export const ROUND_NAME: Record<string, string> = { REG: 'Regular season', WC: 'Wild Card', DIV: 'Divisional round', CON: 'Conference championship', SB: 'Super Bowl' };

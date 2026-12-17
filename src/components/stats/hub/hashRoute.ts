@@ -263,8 +263,8 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     targetRef.current = next;
     setTarget(next);
     if (urgent) return setRoute(next);
-    // (a page that a hero flies into takes the plain fade: the flight is the transition)
-    if (next.tab !== prevTab && readyRef.current?.(next.tab) && canViewTransition() && !navHero) {
+    // (a page that a hero flies into takes the plain fade: the flight is the transition; a Back uses the CSS entrance)
+    if (next.tab !== prevTab && readyRef.current?.(next.tab) && canViewTransition() && !navHero && navKind !== 'pop') {
       const root = document.documentElement;
       const a = VIEW_ORDER_OF(prevTab), b = VIEW_ORDER_OF(next.tab);
       root.dataset.vtDir = String(navDir !== 0 ? navDir : a < 0 || b < 0 ? 1 : Math.sign(b - a));

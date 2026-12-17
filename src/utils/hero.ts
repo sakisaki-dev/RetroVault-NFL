@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
 import { isReducedMotion } from '@/hooks/usePerfMode';
 import { findNFLTeam } from '@/utils/nflTeams';
+import { preloadChunks } from '@/utils/lazyRetry';
+import { loadGameIds, loadStaticGameSeason, yearOfGame } from '@/utils/nflGames';
+import { loadPlayerExtras } from '@/utils/playerExtras';
 
 /*
  * Hero transitions: the thing you tap becomes the matching thing on the next screen (motion plan, phases 1 and 2).
@@ -251,6 +254,41 @@ let current: Flight | null = null;
 
 const fresh = () => !!cap && performance.now() - cap.t < FRESH_MS;
 
+const readyFor = (key: string): Promise<unknown> => {
+  const jobs: Promise<unknown>[] = [];
+  try {
+    if (key.startsWith('game:')) {
+      const id = key.slice(5);
+      jobs.push(preloadChunks(['career', 'game']), loadStaticGameSeason(yearOfGame(id)), loadGameIds());
+    } else if (key.startsWith('player:')) {
+      jobs.push(loadPlayerExtras());
+    } else if (key.startsWith('club:')) {
+      jobs.push(import('@/components/clubseason/ClubSeasonSheet'));
+    }
+  } catch {
+    /* a preload never fails a tap */
+  }
+  return Promise.all(jobs.map((j) => j.catch(() => undefined)));
+};
+const preloads = new Map<string, Promise<unknown>>();
+/** Starts what the destination of `key` needs (its code chunk, its data), once per key: the tap that follows finds it ready */
+export const heroPreload = (key: string): Promise<unknown> => {
+  let p = preloads.get(key);
+  if (!p) {
+    p = readyFor(key);
+    preloads.set(key, p);
+    // a finished game season or chunk is in its own cache; the memo only dedupes the burst of a tap
+    void p.then(() => window.setTimeout(() => preloads.get(key) === p && preloads.delete(key), 4000));
+  }
+  return p;
+};
+/**
+ * Waits for what `key`'s page needs, for at most `ms`: the "hold briefly before committing" of the motion plan (never inside a
+ * View Transition's callback; callers wait first, then commit)
+ */
+export const heroReady = (key: string, ms = 150): Promise<void> =>
+  Promise.race([heroPreload(key).then(() => undefined), new Promise<void>((r) => window.setTimeout(r, ms))]);
+
 const take = () => {
   if (!down) return;
   const d = down;
@@ -258,6 +296,7 @@ const take = () => {
   window.clearTimeout(d.timer);
   if (!d.el.isConnected) return;
   try {
+    heroPreload(d.key);
     if (!heroOk()) return;
     const pieces = new Map<string, Snap>();
     for (const [role, el] of Object.entries(piecesOf(d.key, d.el))) pieces.set(role, snap(el, true));
