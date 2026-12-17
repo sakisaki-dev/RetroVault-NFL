@@ -447,6 +447,7 @@ const GuessTheLegend = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Ma
         <div className="gl-how">
       <HowToStrip
         id="legend"
+        collapse
         steps={[
           <>A mystery player hides behind the card. Clue 1 is open.</>,
           <>Search a name and Guess. Each miss opens a clue and costs a point.</>,
