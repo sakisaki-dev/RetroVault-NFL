@@ -148,6 +148,66 @@
   [data-mo='wait'] .cx-recap__spr { opacity: 0; }
   [data-mo='go'] .cx-recap__spr { animation: arr-run-r 620ms var(--ease-out) 300ms backwards; }
 
+  /* ================= Season: Table, Leaders, Playoffs (first visit of each view, once) ================= */
+  /* Table: each division's name wipes across in turn, the leader's logo slides in from the edge, the numbers plates open,
+     the DIV LEADER and seed tags pop last. The tiles and their figures rise and count through the mo-* system. */
+  .cw[data-arr='wait'] .cw-board__h { clip-path: inset(0 92% 0 0); }
+  .cw[data-arr='go'] .cw-board__h { animation: arr-wipe 560ms var(--ease-out) backwards; animation-delay: calc(var(--k, 0) * 120ms); }
+  .cw[data-arr='go'] .cw-board:nth-child(2) { --k: 1; }
+  .cw[data-arr='go'] .cw-board:nth-child(3) { --k: 2; }
+  .cw[data-arr='go'] .cw-board:nth-child(n+4) { --k: 3; }
+  .cw[data-arr='wait'] .cw-tile--lead .cw-bglogo { opacity: 0; }
+  .cw[data-arr='go'] .cw-tile--lead .cw-bglogo { animation: arr-slide-r 760ms var(--ease-out) 200ms backwards; }
+  .cw[data-arr='wait'] .sw-plate { clip-path: inset(0 40% 0 40%); }
+  .cw[data-arr='go'] .sw-plate { animation: arr-curtain-b 640ms var(--ease-out) 300ms backwards; }
+  .cw[data-arr='wait'] .sw-minis__h { opacity: 0; }
+  .cw[data-arr='go'] .sw-minis__h { animation: arr-fade 480ms ease-out 240ms backwards; }
+  .cw[data-arr='go'] .sw-mini__plate { animation: arr-curtain-b 560ms var(--ease-out) backwards; animation-delay: calc(320ms + min(var(--i, 0) * 70ms, 280ms)); }
+  .cw[data-arr='wait'] .sw-mini__plate { clip-path: inset(0 40% 0 40%); }
+  .cw[data-arr='wait'] :is(.cw-rank--inline, .sw-tag) { opacity: 0; scale: 0.7; }
+  .cw[data-arr='go'] :is(.cw-rank--inline, .sw-tag) { animation: arr-pop 480ms var(--ease-spring) 800ms backwards; }
+
+  /* Leaders: the stage opens like a curtain, the winners drop onto it and their names slide in behind, each board's club
+     band wipes across as the board lands */
+  .sl[data-arr='wait'] .nsx-stage { clip-path: inset(0 28% 0 28%); }
+  .sl[data-arr='go'] .nsx-stage { animation: arr-curtain 760ms var(--ease-out) backwards; }
+  .sl[data-arr='go'] .nsx-stage__beam { animation: arr-fade 900ms ease-out 200ms backwards; }
+  .sl[data-arr='wait'] .sl-award__fig { opacity: 0; }
+  .sl[data-arr='go'] .sl-award__fig { animation: arr-drop 800ms var(--ease-out) backwards; animation-delay: calc(240ms + min(var(--i, 0) * 70ms, 560ms)); }
+  .sl[data-arr='wait'] .sl-plate__name { opacity: 0; }
+  .sl[data-arr='go'] .sl-plate__name { animation: arr-slide 520ms var(--ease-out) backwards; animation-delay: calc(380ms + min(var(--i, 0) * 70ms, 560ms)); }
+  .sl[data-arr='wait'] .sl-board__head { clip-path: inset(0 92% 0 0); }
+  .sl[data-arr='go'] .sl-board__head { animation: arr-wipe 560ms var(--ease-out) backwards; animation-delay: calc(500ms + min(var(--i, 0) * 60ms, 240ms)); }
+
+  /* Playoffs: the yard lines wipe across the field, the round names slide in left to right, each game's line runs on to
+     the next round, the trophy drops in last; the race's favourite runs in with its logo */
+  .sx-bracket[data-arr='wait'] .sx-field::before { clip-path: inset(0 100% 0 0); }
+  .sx-bracket[data-arr='go'] .sx-field::before { animation: arr-wipe-x 900ms var(--ease-out) backwards; }
+  .sx-bracket[data-arr='wait'] .sx-field__round { opacity: 0; }
+  .sx-bracket[data-arr='go'] .sx-field__round { animation: arr-slide 520ms var(--ease-out) backwards; animation-delay: calc(var(--k, 0) * 160ms); }
+  .sx-bracket[data-arr='go'] .sx-field .flex > div:nth-child(2) { --k: 1; }
+  .sx-bracket[data-arr='go'] .sx-field .flex > div:nth-child(3) { --k: 2; }
+  .sx-bracket[data-arr='go'] .sx-field .flex > div:nth-child(4) { --k: 3; }
+  .sx-bracket[data-arr='wait'] .sx-rd li::after { clip-path: inset(0 100% 0 0); }
+  .sx-bracket[data-arr='go'] .sx-rd li::after { animation: arr-wipe-x 420ms var(--ease-out) backwards; animation-delay: calc(420ms + min(var(--i, 0) * 90ms, 700ms)); }
+  .sx-bracket[data-arr='wait'] .sx-field__cup > * { opacity: 0; }
+  .sx-bracket[data-arr='go'] .sx-field__cup > * { animation: arr-drop 800ms var(--ease-out) 1000ms backwards; }
+  .po[data-arr='wait'] .po-lead__fig { opacity: 0; }
+  .po[data-arr='go'] .po-lead__fig { animation: arr-run-l 760ms var(--ease-out) 300ms backwards; }
+  .po[data-arr='wait'] .po-lead__logo { opacity: 0; }
+  .po[data-arr='go'] .po-lead__logo { animation: arr-slide-r 760ms var(--ease-out) 200ms backwards; }
+  .po[data-arr='wait'] :is(.po-lead__name, .po-lead__kick) { opacity: 0; }
+  .po[data-arr='go'] :is(.po-lead__name, .po-lead__kick) { animation: arr-slide 520ms var(--ease-out) 380ms backwards; }
+  .po[data-arr='wait'] .po-table thead th { opacity: 0; }
+  .po[data-arr='go'] .po-table thead th { animation: arr-rise 480ms var(--ease-out) backwards; animation-delay: calc(360ms + var(--k, 0) * 80ms); }
+  .po[data-arr='go'] .po-table thead th:nth-child(2) { --k: 1; }
+  .po[data-arr='go'] .po-table thead th:nth-child(3) { --k: 2; }
+  .po[data-arr='go'] .po-table thead th:nth-child(4) { --k: 3; }
+  .po[data-arr='go'] .po-table thead th:nth-child(5) { --k: 4; }
+  .po[data-arr='go'] .po-table thead th:nth-child(6) { --k: 5; }
+
+  @keyframes arr-slide-r { from { opacity: 0; translate: 96px 0; } }
+  @keyframes arr-wipe-x { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
   @keyframes arr-curtain { from { clip-path: inset(0 28% 0 28%); } to { clip-path: inset(0 0 0 0); } }
   @keyframes arr-curtain-r { from { clip-path: inset(0 34% 0 34% round 18px); } to { clip-path: inset(0 0 0 0 round 18px); } }
   @keyframes arr-curtain-b { from { clip-path: inset(0 40% 0 40%); } to { clip-path: inset(0 0 0 0); } }
