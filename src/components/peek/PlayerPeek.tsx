@@ -20,6 +20,7 @@ import { openInCompFinder, openInHeadToHead, prefillHeadToHead } from '@/compone
 import PlayerDetailCard from '@/components/PlayerDetailCard';
 import { OPEN_PLAYER_CARD_EVENT, takePendingCard } from '@/utils/playerCardLink';
 import { pushOverlay } from '@/utils/overlayHistory';
+import { tick } from '@/utils/haptics';
 import GameSprite from '@/components/GameSprite';
 import InLeague from '@/components/InLeague';
 import { RookieBadge } from '@/components/rookie/Rookie';
@@ -161,13 +162,7 @@ const closePeek = () => {
 
 const hit = (x: number, y: number): ActionId | null => actionRects.find((a) => x >= a.l && x <= a.r && y >= a.t && y <= a.b)?.id ?? null;
 
-const haptic = () => {
-  try {
-    navigator.vibrate?.(8);
-  } catch {
-    /* not supported */
-  }
-};
+const haptic = tick;
 
 // ---------- Layer ----------
 

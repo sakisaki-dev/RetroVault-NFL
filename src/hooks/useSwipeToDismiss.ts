@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type Ref } from 'react';
+import { tick } from '@/utils/haptics';
 import { dur, ease, isMobileMotion } from '@/utils/motion';
 import { reducedMotion } from '@/utils/motion';
 
@@ -279,6 +280,7 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
       // Tells the dialog's exit to fade from here rather than replay its own slide (index.css, .dlg-anim)
       el.dataset.swiped = '';
       leaving = true;
+      tick();
       opts.current.onRelease?.();
       if (still) {
         reset();

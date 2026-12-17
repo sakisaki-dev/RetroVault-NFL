@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { tick } from '@/utils/haptics';
 import { canGoBackInApp } from '@/components/stats/hub/hashRoute';
 import { overlayOnTop } from '@/utils/overlayHistory';
 import { reducedMotion } from '@/utils/motion';
@@ -112,6 +113,7 @@ export const useEdgeSwipeBack = () => {
         return;
       }
       state = 'leaving';
+      tick(); // the swipe went through (touchend: inside the gesture)
       let done = false;
       const finish = () => {
         if (done) return;
