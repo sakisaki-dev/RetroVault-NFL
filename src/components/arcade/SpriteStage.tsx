@@ -1,5 +1,5 @@
 import { displayName } from '@/utils/displayName';
-import { useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Player } from '@/types/player';
 import { cn } from '@/lib/utils';
 import { useGameSprites, useSpritesLoading, type SpriteAction } from '@/utils/gameSprites';
@@ -9,7 +9,7 @@ import GameSprite, { type SpriteSize } from '../GameSprite';
 import TeamLogo from '../brand/TeamLogo';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { clubVars } from './clubInk';
-import { stag, useReveal } from '@/components/motion/Reveal';
+import { stag, useArrive, useReveal } from '@/components/motion/Reveal';
 import { peekProps } from '@/components/peek/peekProps';
 import { openPlayerCard } from '@/utils/playerCardLink';
 import './arcade.css';
@@ -46,11 +46,13 @@ export interface SpriteStageProps {
   height?: number;
   children?: ReactNode;
   className?: string;
+  /** The first time this stage is shown in a session it plays its arrival (src/hooks/arrive.css): curtain, light sweep, sprites jogging in */
+  arrive?: boolean;
 }
 const isStage = (p: StagePlayer | Player): p is StagePlayer => 'player' in p;
 const SIZE_H: Record<SpriteSize, number> = { s: 150, m: 220, l: 290 };
 
-export const SpriteStage = ({ club, players = [], time = 'night', kind = 'figure', size = 'm', action = 'idle', maxMobile = 3, onPlayer, height, children, className }: SpriteStageProps) => {
+export const SpriteStage = ({ club, players = [], time = 'night', kind = 'figure', size = 'm', action = 'idle', maxMobile = 3, onPlayer, height, children, className, arrive }: SpriteStageProps) => {
   const art = useFieldArt(club, time);
   const sprites = useGameSprites();
   // the painted stadium and the sprite index are fetched: until they land the stage holds its size under a veil and the
@@ -75,8 +77,16 @@ export const SpriteStage = ({ club, players = [], time = 'night', kind = 'figure
   } as CSSProperties;
   const mid = (list.length - 1) / 2;
   const reveal = useReveal<HTMLDivElement>();
+  const arrival = useArrive<HTMLDivElement>(!waiting);
+  const setRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      reveal(el);
+      if (arrive) arrival(el);
+    },
+    [reveal, arrival, arrive],
+  );
   return (
-    <div ref={reveal} className={cn('ax-stage', `ax-stage--${time}`, art.turf && 'ax-stage--art', className)} style={style}>
+    <div ref={setRef} className={cn('ax-stage', `ax-stage--${time}`, art.turf && 'ax-stage--art', className)} style={style}>
       <div className="ax-stage__stands" aria-hidden="true" />
       <div className="ax-stage__crowd" aria-hidden="true" />
       <div className="ax-stage__turf" aria-hidden="true" />

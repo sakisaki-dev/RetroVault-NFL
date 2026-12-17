@@ -82,7 +82,7 @@ if (IS_NFL && typeof window !== 'undefined') {
 }
 
 /** The page that opens plays its one entrance (the slide); for its length what sits inside does not start its own (index.css [data-entering]) */
-const ENTER_MS = 420;
+const ENTER_MS = 560;
 const enterRef = (inner?: (el: HTMLDivElement | null) => void) => (el: HTMLDivElement | null) => {
   inner?.(el);
   if (!el || el.dataset.entered) return;

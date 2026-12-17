@@ -200,8 +200,7 @@
 .arcade .hall-cabs-head p { margin: 0; color: var(--muted); font-size: 14px; max-width: 60ch; }
 .arcade .hall-cabs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
 @media (min-width: 1000px) { .arcade .hall-cabs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 26px 18px; } }
-.arcade .hall-cabs > li { position: relative; isolation: isolate; display: flex; min-width: 0; animation: hall-cab-in 0.5s var(--ease-out, ease) both; animation-delay: calc(var(--i) * 45ms); }
-@keyframes hall-cab-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.arcade .hall-cabs > li { position: relative; isolation: isolate; display: flex; min-width: 0; }
 
 .arcade .cab {
   position: relative; width: 100%; display: flex; flex-direction: column; text-align: left; border: 0; padding: 0 0 10px;

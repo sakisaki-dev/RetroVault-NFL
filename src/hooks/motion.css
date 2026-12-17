@@ -11,7 +11,7 @@
   [data-mo='go'].mo-auto { animation: mo-auto-in var(--mo-dur) var(--ease-out) backwards; animation-delay: min(calc(var(--i, 0) * var(--mo-gap)), var(--mo-gap-max)); }
   /* A page that opens: its blocks follow the page's slide in turn, the header or hero first, then the rest ~50 ms apart,
      from nothing (the page itself already fades in from 35%). What a block holds waits for the block's turn (--od). */
-  [data-mo='go'][data-open].mo-auto { --od: calc(var(--i, 0) * 50ms); animation: mo-open-in 320ms var(--ease-view) backwards; animation-delay: var(--od); }
+  [data-mo='go'][data-open].mo-auto { --od: calc(var(--i, 0) * 80ms); animation: mo-open-in 480ms var(--ease-view) backwards; animation-delay: var(--od); }
   [data-mo='wait'] :is(.mo-rise, .mo-fade, .mo-pop, .mo-run-l, .mo-run-r, .mo-step) {
     opacity: 0;
   }
@@ -38,6 +38,9 @@
   [data-mo='go'] .mo-grow-y { animation-name: mo-grow-y; animation-duration: var(--mo-dur-grow); transform-origin: 50% 100%; }
   [data-open] :is(.mo-rise, .mo-fade, .mo-pop, .mo-run-l, .mo-run-r, .mo-step, .mo-grow, .mo-grow-y) { animation-delay: calc(var(--od, 0ms) + min(calc(var(--i, 0) * var(--mo-gap)), var(--mo-gap-max))); }
   /* a bar that reveals itself (growProps / revealRef in Reveal.tsx): the fill is the element, so it waits and goes on its own data-mo */
+  /* a block already shown whose bars wait to be on screen (Reveal.tsx onScreen) */
+  [data-bars='wait'] .mo-grow { scale: 0 1; animation-name: none !important; }
+  [data-bars='wait'] .mo-grow-y { scale: 1 0; animation-name: none !important; }
   [data-grow][data-mo='wait'] { scale: 0 1; }
   [data-grow][data-mo='go'] {
     animation: mo-grow var(--mo-dur-grow) var(--ease-out) backwards;
