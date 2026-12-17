@@ -104,3 +104,7 @@
 .mo-count__live { position: absolute; inset: 0; white-space: nowrap; transform-origin: 0 50%; }
 .mo-count { text-align: inherit; }
 .mo-count .mo-count__size { visibility: hidden; }
+/* the count's own layers always look like the figure they sit in: a parent's `x span` rule (a label style) must never restyle them */
+.mo-count .mo-count__size, .mo-count .mo-count__live { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; font-variant-numeric: tabular-nums; }
+/* a count with no class of its own takes the look of the element around it, whatever `x span` rules say */
+.mo-count[class='mo-count tabular-nums'] { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; font-variant-numeric: tabular-nums; }
