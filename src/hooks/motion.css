@@ -15,12 +15,11 @@
   [data-mo='wait'] :is(.mo-rise, .mo-fade, .mo-pop, .mo-run-l, .mo-run-r, .mo-step) {
     opacity: 0;
   }
-  [data-mo='wait'] .mo-grow {
-    scale: 0 1;
-  }
-  [data-mo='wait'] .mo-grow-y {
-    scale: 1 0;
-  }
+  /* bars light up a pixel block at a time (owner: "it's pixels so each pixel can light up as a sort of fill in rather
+     than the entire thing extending"): a stepped clip, so the fill is never stretched */
+  [data-mo='wait'] .mo-grow { clip-path: inset(0 100% 0 0); }
+  [data-mo='wait'] .mo-grow.mo-grow--r { clip-path: inset(0 0 0 100%); }
+  [data-mo='wait'] .mo-grow-y { clip-path: inset(100% 0 0 0); }
   [data-mo='go'] :is(.mo-rise, .mo-fade, .mo-pop, .mo-run-l, .mo-run-r, .mo-step, .mo-grow, .mo-grow-y) {
     animation-duration: var(--mo-dur);
     animation-timing-function: var(--ease-out);
@@ -33,21 +32,25 @@
   [data-mo='go'] .mo-run-l { animation-name: mo-run-l; animation-duration: var(--mo-dur-run); }
   [data-mo='go'] .mo-run-r { animation-name: mo-run-r; animation-duration: var(--mo-dur-run); }
   [data-mo='go'] .mo-step { animation-name: mo-step; animation-duration: var(--mo-dur-run); }
-  [data-mo='go'] .mo-grow { animation-name: mo-grow; animation-duration: var(--mo-dur-grow); transform-origin: var(--mo-o, 0%) 50%; }
-  [data-mo='go'] .mo-grow.mo-grow--r { --mo-o: 100%; }
-  [data-mo='go'] .mo-grow-y { animation-name: mo-grow-y; animation-duration: var(--mo-dur-grow); transform-origin: 50% 100%; }
+  [data-mo='go'] .mo-grow { animation-name: mo-px; animation-duration: var(--mo-dur-grow); animation-timing-function: steps(var(--mo-px, 18), jump-start); }
+  [data-mo='go'] .mo-grow.mo-grow--r { animation-name: mo-px-r; }
+  [data-mo='go'] .mo-grow-y { animation-name: mo-px-y; animation-duration: var(--mo-dur-grow); animation-timing-function: steps(var(--mo-px-y, 10), jump-start); }
   [data-open] :is(.mo-rise, .mo-fade, .mo-pop, .mo-run-l, .mo-run-r, .mo-step, .mo-grow, .mo-grow-y) { animation-delay: calc(var(--od, 0ms) + min(calc(var(--i, 0) * var(--mo-gap)), var(--mo-gap-max))); }
   /* a bar that reveals itself (growProps / revealRef in Reveal.tsx): the fill is the element, so it waits and goes on its own data-mo */
   /* a block already shown whose bars wait to be on screen (Reveal.tsx onScreen) */
-  [data-bars='wait'] .mo-grow { scale: 0 1; animation-name: none !important; }
-  [data-bars='wait'] .mo-grow-y { scale: 1 0; animation-name: none !important; }
-  [data-grow][data-mo='wait'] { scale: 0 1; }
+  [data-bars='wait'] .mo-grow { clip-path: inset(0 100% 0 0); animation-name: none !important; }
+  [data-bars='wait'] .mo-grow.mo-grow--r { clip-path: inset(0 0 0 100%); }
+  [data-bars='wait'] .mo-grow-y { clip-path: inset(100% 0 0 0); animation-name: none !important; }
+  [data-grow][data-mo='wait'] { clip-path: inset(0 100% 0 0); }
+  [data-grow][data-mo='wait'].mo-grow--r { clip-path: inset(0 0 0 100%); }
   [data-grow][data-mo='go'] {
-    animation: mo-grow var(--mo-dur-grow) var(--ease-out) backwards;
+    animation: mo-px var(--mo-dur-grow) steps(var(--mo-px, 18), jump-start) backwards;
     animation-delay: min(calc(var(--i, 0) * var(--mo-gap)), var(--mo-gap-max));
-    transform-origin: var(--mo-o, 0%) 50%;
   }
-  [data-grow].mo-grow--r { --mo-o: 100%; }
+  [data-grow][data-mo='go'].mo-grow--r { animation-name: mo-px-r; }
+  @keyframes mo-px { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes mo-px-r { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes mo-px-y { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
   /* a band of segments or text (stacked bar, stints strip, club strip) wipes in left to right: a clip, so nothing inside is squashed */
   [data-wipe][data-mo='wait'] { clip-path: inset(0 100% 0 0); }
   [data-wipe][data-mo='go'] {
@@ -95,13 +98,14 @@
 /* lite mode: nothing moves, nothing hides */
 [data-perf='lite'] [data-mo].mo-auto { animation: none !important; opacity: 1 !important; translate: none !important; }
 [data-perf='lite'] [data-wipe] { animation: none !important; clip-path: none !important; }
-[data-perf='lite'] [data-grow], [data-perf='lite'] [data-mo] :is(.mo-draw, .mo-dot, .mo-radar) { animation: none !important; opacity: 1 !important; scale: none !important; stroke-dashoffset: 0 !important; }
+[data-perf='lite'] [data-grow], [data-perf='lite'] [data-mo] :is(.mo-draw, .mo-dot, .mo-radar) { animation: none !important; opacity: 1 !important; scale: none !important; clip-path: none !important; stroke-dashoffset: 0 !important; }
 [data-perf='lite'] [data-mo] :is(.mo-rise, .mo-fade, .mo-pop, .mo-run-l, .mo-run-r, .mo-step, .mo-grow, .mo-grow-y) {
   animation: none !important;
   opacity: 1 !important;
   scale: none !important;
   translate: none !important;
 }
+[data-perf='lite'] [data-mo] :is(.mo-grow, .mo-grow-y) { clip-path: none !important; }
 /* a number that counts up keeps its width: the final figure sizes the slot, the live one sits on it */
 .mo-count { position: relative; display: inline-block; }
 .mo-count__live { position: absolute; inset: 0; white-space: nowrap; transform-origin: 0 50%; }
