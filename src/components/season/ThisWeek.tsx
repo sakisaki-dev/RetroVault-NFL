@@ -173,7 +173,7 @@ const GotwStadium = ({ g, id }: { g: PickGame; id?: string }) => {
   );
   return (
     <div className="twg">
-      <SpriteStage club={home} players={players} size={phone ? 's' : 'm'} maxMobile={4} height={phone ? 230 : 250} className={cn('twg-stage', players.length === 6 && 'twg-stage--vs')}>
+      <SpriteStage arrive club={home} players={players} size={phone ? 's' : 'm'} maxMobile={4} height={phone ? 230 : 250} className={cn('twg-stage', players.length === 6 && 'twg-stage--vs')}>
         {id ? (
           <button type="button" className="twg-hit" aria-label={`${away} at ${home}, ${kickoffText(g)}. Open the game`} onClick={() => openGame(id)}>{plate}</button>
         ) : (

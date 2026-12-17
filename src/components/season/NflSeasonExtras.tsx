@@ -206,7 +206,7 @@ export const HighlightReel = ({ season, stars }: { season: SeasonView; stars: Se
                     <TeamLogo team={x.t} decorative className="h-10 w-10 flex-shrink-0" />
                     <div className="min-w-0">
                       <p className={cn('truncate font-display text-sm font-bold uppercase', x.t !== win && 'text-foreground/60')}>{x.t}</p>
-                      <p className={cn('font-display text-3xl font-bold tabular-nums leading-none', x.t === win ? 'text-[hsl(var(--gold))]' : 'text-foreground/60')}>{x.s}</p>
+                      <p className={cn('sx-hl__n font-display text-3xl font-bold tabular-nums leading-none', x.t === win ? 'text-[hsl(var(--gold))]' : 'text-foreground/60')}>{x.s}</p>
                     </div>
                   </div>
                 ))}

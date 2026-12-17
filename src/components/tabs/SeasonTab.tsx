@@ -28,6 +28,7 @@ import { PowerAdvanced } from '@/components/teams/TeamAdvanced';
 import '@/components/season/season.css';
 import '@/components/stats/visual/statsArena.css';
 import { CrowdDivider, PixelStepper, SectionHeader } from '@/components/arcade';
+import { useArrive } from '@/components/motion/Reveal';
 import { PageTabBar, PageTabs, type PageTab } from '@/components/nav/PageTabs';
 import { useSwipeTabs } from '@/hooks/useSwipeTabs';
 import PixelLoader from '@/components/ui/PixelLoader';
@@ -177,6 +178,7 @@ const SeasonTab = () => {
   const born = useRef(typeof performance === 'undefined' ? 0 : performance.now());
   const lateEntry = useRef<boolean | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
+  const arrive = useArrive<HTMLDivElement>();
   const swipeRef = useRef<HTMLDivElement | null>(null);
   const setPane = useCallback((p: SeasonPane) => {
     setPaneState(p);
@@ -231,7 +233,7 @@ const SeasonTab = () => {
   if (season && lateEntry.current === null) lateEntry.current = performance.now() - born.current > 600;
   const paneEnters = paneDir !== 0 || lateEntry.current === true;
   return (
-    <div className="season rv-load-in container mx-auto space-y-4 px-4 py-4 sm:py-6">
+    <div ref={arrive} className="season rv-load-in container mx-auto space-y-4 px-4 py-4 sm:py-6">
       <section aria-labelledby="season-heading" className="sx-sec">
         <SectionHeader
           className={IS_NFL ? 'sx-titlerow' : undefined}

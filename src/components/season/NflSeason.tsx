@@ -79,6 +79,7 @@ export const SeasonJumbo = ({ season, live }: { season: SeasonView; live: boolea
           club={lead}
           players={stage}
           size="m"
+          arrive
           kicker={live ? `${season.season} season${wk ? ` · after week ${wk}` : ' · in progress'}` : `${season.season} season${sb ? ` · Super Bowl ${sb.roman}` : ''}`}
           title={nick(lead)}
           height={240}
