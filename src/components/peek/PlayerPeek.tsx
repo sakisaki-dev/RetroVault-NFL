@@ -1,7 +1,7 @@
 import { displayName, surnameOf, firstAndLast } from '@/utils/displayName';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeftRight, IdCard, Radar, Star, Swords } from 'lucide-react';
+import { ArrowLeftRight, IdCard, Radar, Star, Swords, X } from 'lucide-react';
 import type { Player } from '@/types/player';
 import { useLeague } from '@/context/LeagueContext';
 import { isHallOfFamer } from '@/config/stats';
@@ -570,6 +570,11 @@ const PeekCard = ({
       >
         <div className="pk-anim">
           <div className="pk-head">
+            {!state.held && (
+              <button type="button" className="dlg-x pk-x" onClick={closePeek} aria-label="Close">
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            )}
             <div className="pk-preview" data-swipe-handle>
               <span className="pk-logo" aria-hidden="true">
                 {club && <TeamLogo team={club} size={120} decorative />}
