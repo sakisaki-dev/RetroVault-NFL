@@ -13,7 +13,7 @@ import { useGameSprites } from '@/utils/gameSprites';
 import { normalizeName, usePlayerExtras } from '@/utils/playerExtras';
 import type { SeasonView } from '@/utils/seasonLive';
 import { ArcadeToggle, PixelIcon } from '@/components/arcade';
-import { Reveal, stag } from '@/components/motion/Reveal';
+import { Reveal, stag, useArrive } from '@/components/motion/Reveal';
 import { usePlayoffOdds } from '@/utils/playoffOdds';
 import { openClubSeason, prefetchClubSeason } from '@/utils/clubSeason';
 import { goSeasonSection, SEASON_DIV_EVENT, hashDivision } from '@/utils/seasonLink';
@@ -24,7 +24,7 @@ import './seasonWall.css';
 import { reducedMotion } from '@/utils/motion';
 import { usePhone } from '@/hooks/usePhone';
 import { seasonLead } from '@/utils/seasonLive';
-import { CountText } from '@/components/brand/CountUp';
+import CountUp, { CountText } from '@/components/brand/CountUp';
 
 type Row = SeasonView['table'][number];
 type Sort = 'division' | 'power' | 'record' | 'name';
@@ -68,11 +68,11 @@ interface TileProps {
 
 const num = (n: number, f: (n: number) => string) => (Number.isFinite(n) ? f(n) : '–');
 const pctText = (p: number) => num(p, (v) => v.toFixed(3).replace(/^0/, ''));
-const Nums = ({ row }: { row: Row }) => (
+const Nums = ({ row, count }: { row: Row; count?: boolean }) => (
   <>
     <span role="cell"><CountText text={row.record} /></span>
-    <span role="cell">{pctText(row.pct)}</span>
-    <span role="cell">{num(row.diff, signed)}</span>
+    <span role="cell">{count && Number.isFinite(row.pct) ? <CountUp value={row.pct} decimals={3} format={(v) => v.toFixed(3).replace(/^0/, '')} id="pct" /> : pctText(row.pct)}</span>
+    <span role="cell">{count && Number.isFinite(row.diff) ? <CountUp value={row.diff} decimals={0} format={signed} id="diff" /> : num(row.diff, signed)}</span>
     <span role="cell" className={cn(row.streak?.startsWith('W') && 'sw-w', row.streak?.startsWith('L') && 'sw-l')}>{row.streak || '–'}</span>
   </>
 );
@@ -132,7 +132,7 @@ const Tile = ({ club, leader, big, at, seed, tag, champion, made, done, hasSprit
       </span>
       {plate && (
         <span className="sw-plate" aria-hidden="true">
-          <Nums row={row} />
+          <Nums row={row} count />
         </span>
       )}
       {hasSprites && sprites.length > 0 && (
@@ -221,6 +221,7 @@ const ChaseRows = ({ clubs, year, seeds, tags, hasSprites }: { clubs: Club[]; ye
  * (career stints), and the playoff seed and clinched / eliminated marks sit on the cards.
  */
 const SeasonClubWall = ({ season, upcoming, live }: { season: SeasonView; upcoming?: { away: string; home: string }[]; live: boolean }) => {
+  const arrive = useArrive<HTMLDivElement>();
   const [sort, setSort] = useState<Sort>('division');
   // phone opens on one conference, as in the 5.2 B mockup the owner picked (both stack to ~2,800 px); All is one tap away
   const [conf, setConf] = useState<Conf>(() => (window.matchMedia('(max-width: 639px)').matches ? 'AFC' : 'all'));
@@ -310,7 +311,7 @@ const SeasonClubWall = ({ season, upcoming, live }: { season: SeasonView; upcomi
   const old = year < 2002;
 
   return (
-    <div className="sx-block cw" id="season-standings" style={{ scrollMarginTop: 80 }}>
+    <div ref={arrive} className="sx-block cw" id="season-standings" style={{ scrollMarginTop: 80 }}>
       <SectionTitle
         kicker={`${season.season} standings`}
         glyph={ListOrdered}

@@ -210,7 +210,7 @@ const H2H = ({ g, away, home }: { g: GameDetail; away: string; home: string }) =
         {rows.map((x, i) => (
           <li key={x.id} className="mo-rise" style={stag(i)}>
             <span className="pg-h2h__when">{x.type === 'REG' ? `${x.season} · Wk ${x.week}` : `${x.season} · ${x.type}`}</span>
-            <ScoreTile away={{ club: x.away, score: x.awayScore }} home={{ club: x.home, score: x.homeScore }} onClick={() => { window.location.hash = gameHash(x.id); }} />
+            <ScoreTile gameId={x.id} away={{ club: x.away, score: x.awayScore }} home={{ club: x.home, score: x.homeScore }} onClick={() => { window.location.hash = gameHash(x.id); }} />
           </li>
         ))}
       </Reveal>

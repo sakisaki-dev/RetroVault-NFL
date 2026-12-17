@@ -6,7 +6,8 @@ import type { Player } from '@/types/player';
 import { isInLeague } from '@/components/InLeague';
 import TeamLogo from '@/components/timeline/TeamLogo';
 import { ArcadeToggle, ClubStrip, PixelIcon, clubVars } from '@/components/arcade';
-import { Reveal, stag } from '@/components/motion/Reveal';
+import { Reveal, stag, useArrive } from '@/components/motion/Reveal';
+import { CountText } from '@/components/brand/CountUp';
 import { StarSprite } from './NflSeasonExtras';
 import { SectionTitle } from './SeasonGames';
 import { findNFLTeam } from '@/utils/nflTeams';
@@ -44,7 +45,7 @@ export const useClubStars = (): Map<string, Player> => {
 const Bar = ({ p, club, label }: { p: number; club: string; label: string }) => (
   <span className="po-bar" style={cv(club)} role="img" aria-label={`${label} ${pctText(p)}`}>
     <i className="mo-grow" style={{ width: `${Math.max(p > 0 ? 2 : 0, p * 100)}%` }} />
-    <b>{pctText(p)}</b>
+    <b><CountText text={pctText(p)} /></b>
   </span>
 );
 
@@ -53,6 +54,7 @@ const seedLabel = (c: OddsClub) =>
 
 /** `through`: the week the whole page runs through (ESPN's finals included); the odds themselves may be a few weeks older. */
 const PlayoffRace = ({ odds, through }: { odds: PlayoffOdds; through?: number }) => {
+  const arrive = useArrive<HTMLDivElement>();
   const [conf, setConf] = useState<'AFC' | 'NFC'>('NFC');
   const [open, setOpen] = useState<string | null>(null);
   const [allScen, setAllScen] = useState(false);
@@ -74,7 +76,7 @@ const PlayoffRace = ({ odds, through }: { odds: PlayoffOdds; through?: number })
   const kicker = final ? `${odds.season} final playoff picture` : `${odds.season} · after week ${Math.max(through ?? 0, odds.week - 1)} of ${odds.weeksTotal}${through && through > odds.week - 1 ? ` · odds as of week ${odds.week - 1}` : ''}`;
 
   return (
-    <div className="sx-block po" id="playoff-race">
+    <div ref={arrive} className="sx-block po" id="playoff-race">
       <SectionTitle
         kicker={kicker}
         glyph={Trophy}
@@ -122,12 +124,12 @@ const PlayoffRace = ({ odds, through }: { odds: PlayoffOdds; through?: number })
                 </tr>
               </thead>
               <tbody>
-                {rows.map(([abbr, c]) => {
+                {rows.map(([abbr, c], ri) => {
                   const nick = nickOf(abbr);
                   const exp = open === abbr;
                   return (
                     <Fragment key={abbr}>
-                      <tr className={cn('po-row', exp && 'is-open', c.tag === 'e' && 'is-out')} onClick={() => setOpen(exp ? null : abbr)}>
+                      <tr className={cn('po-row', c.tag !== 'e' && 'mo-rise', exp && 'is-open', c.tag === 'e' && 'is-out')} style={stag(ri + 1, 70)} onClick={() => setOpen(exp ? null : abbr)}>
                         <th scope="row">
                           <span className="po-club">
                             {final && <span className="po-seed">{c.seed ?? '–'}</span>}

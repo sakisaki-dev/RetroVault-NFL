@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useHeroClose, useHeroLanding } from '@/utils/hero';
 import { Activity, BarChart3, Gauge, Layers, LayoutDashboard, Milestone, Pencil, Radar, Trophy, Users } from 'lucide-react';
 import { RookieBadge } from '@/components/rookie/Rookie';
 import { openInCompFinder } from './stats/comps/compFinderLink';
@@ -177,6 +178,14 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
   const skillMap = useSkillRatings(!!shownProp);
   const { numberFor, retiredInfo } = useJerseyNumbers(!!shownProp);
   const selected = shownProp ? jumpTo ?? shownProp : null;
+  // The tapped row's name (and sprite) fly into the banner as the sheet rises, and back into the row as it closes (utils/hero.ts)
+  const heroKeys = useMemo(
+    () => (selected ? [`player:${selected.position}:${selected.name}`, `player:${selected.position}:${displayName(selected.name)}`] : []),
+    [selected],
+  );
+  const heroPieces = () => ({ name: scrollRef.current?.querySelector('.ppb__last'), sprite: scrollRef.current?.querySelector('.game-sprite') });
+  useHeroLanding(heroKeys, heroPieces, 'sheet', open && !!selected);
+  useHeroClose(open, heroKeys, heroPieces);
   const { stage, late, finish } = useDeferredStage(!!selectedProp);
   // the open card in the hash, once the overlay's own history entry is up (a phone), so the entry under it stays clean
   const baseOv = useRef(0);

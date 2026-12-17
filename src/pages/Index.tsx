@@ -26,7 +26,7 @@ import SpriteNameToast from '@/components/hovername/SpriteNameToast';
 import ScreensaverHost from '@/components/screensaver/ScreensaverHost';
 import { LeagueProvider } from '@/context/LeagueContext';
 import { onCompFinderRequest, onHeadToHeadRequest } from '@/components/stats/comps/compFinderLink';
-import { HubRouteContext, HubTargetContext, VIEW_ORDER, lastNavDir, useHashRoute } from '@/components/stats/hub/hashRoute';
+import { HubRouteContext, HubTargetContext, VIEW_ORDER, lastNavDir, lastNavHero, lastNavKind, useHashRoute } from '@/components/stats/hub/hashRoute';
 import { cn } from '@/lib/utils';
 import { IS_NFL } from '@/config/edition';
 import { getNFLTeamById } from '@/utils/nflTeams';
@@ -102,14 +102,16 @@ const IndexContent = () => {
   const activeTab = route.tab;
   // Direction of the last tab change (+1: to a tab further right, -1: further left, 0: unknown, a plain fade)
   const inGame = activeTab === 'career' && route.sub === 'game';
-  const viewRef = useRef({ tab: activeTab, dir: 0, game: inGame });
+  const viewRef = useRef({ tab: activeTab, dir: 0, game: inGame, hero: false, back: false });
   if (viewRef.current.tab !== activeTab) {
     const a = VIEW_ORDER.indexOf(viewRef.current.tab);
     const b = VIEW_ORDER.indexOf(activeTab);
     // one rule (hashRoute lastNavDir): Back enters from the left, a page opened on top of another from the right, a tab
     // change by the bar's order (a tab with no place on the bar, from the right)
-    const dir = lastNavDir() || (a < 0 || b < 0 ? 1 : Math.sign(b - a));
-    viewRef.current = { tab: activeTab, dir, game: inGame };
+    // (a hero flying with the change: the page only fades, the flight carries the eye)
+    const hero = lastNavHero();
+    const dir = hero ? 0 : lastNavDir() || (a < 0 || b < 0 ? 1 : Math.sign(b - a));
+    viewRef.current = { tab: activeTab, dir, game: inGame, hero, back: lastNavKind() === 'pop' && (hero || dir < 0) };
   } else viewRef.current.game = inGame;
   // target is its own context (hashRoute HubTargetContext): a tap re-renders the nav highlights, never the old page
   const hub = useMemo(() => ({ route, navigate }), [route, navigate]);
@@ -252,7 +254,7 @@ const IndexContent = () => {
   const isGame = inGame;
   const view = useMemo(
     () => (
-      <div key={activeTab} style={{ '--view-dir': viewDir } as CSSProperties} data-view-dir={viewDir || undefined} ref={viewRefCb} className={cn(OWN_REVEAL_TABS.has(activeTab) ? 'rv-view-in' : 'rv-view-in rv-view-fade', isGame && 'rv-view-game')}>
+      <div key={activeTab} style={{ '--view-dir': viewDir } as CSSProperties} data-view-dir={viewDir || undefined} data-back={viewRef.current.back ? (viewRef.current.hero ? 'hero' : 'page') : undefined} ref={viewRefCb} className={cn(OWN_REVEAL_TABS.has(activeTab) && !viewRef.current.hero ? 'rv-view-in' : 'rv-view-in rv-view-fade', isGame && 'rv-view-game')}>
         {activeTab === 'career' && <CareerTab />}
         {activeTab === 'lab' && <TeamLabTab />}
         {IS_NFL && activeTab === 'fantasy' && <FantasyHub />}

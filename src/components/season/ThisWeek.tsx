@@ -86,7 +86,7 @@ const Banner = ({ g, stars, starters, id, i }: { g: PickGame; stars: ReturnType<
   return (
     <li className={cn('twb mo-rise', g.gotw && 'is-gotw')} style={stag(i, 30)}>
       {id ? (
-        <button type="button" className="twb-card" aria-label={`${label}. Open the game`} onClick={() => openGame(id)}>{body}</button>
+        <button type="button" className="twb-card" data-hero={`game:${id}`} aria-label={`${label}. Open the game`} onClick={() => openGame(id)}>{body}</button>
       ) : (
         <div className="twb-card" aria-label={label}>{body}</div>
       )}
@@ -169,7 +169,7 @@ const GotwStadium = ({ g, id }: { g: PickGame; id?: string }) => {
     <div className="twg">
       <SpriteStage arrive club={home} players={players} size={phone ? 's' : 'm'} maxMobile={4} height={phone ? 230 : 250} className={cn('twg-stage', players.length === 6 && 'twg-stage--vs')}>
         {id ? (
-          <button type="button" className="twg-hit" aria-label={`${away} at ${home}, ${kickoffText(g)}. Open the game`} onClick={() => openGame(id)}>{plate}</button>
+          <button type="button" className="twg-hit" data-hero={`game:${id}`} aria-label={`${away} at ${home}, ${kickoffText(g)}. Open the game`} onClick={() => openGame(id)}>{plate}</button>
         ) : (
           plate
         )}

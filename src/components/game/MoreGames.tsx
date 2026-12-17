@@ -16,6 +16,7 @@ const MoreGames = ({ g }: { g: GameDetail }) => {
             <ScoreTile
               away={{ club: x.away, score: played(x) ? x.awayScore : null }}
               home={{ club: x.home, score: played(x) ? x.homeScore : null }}
+              gameId={x.id}
               onClick={() => { window.location.hash = gameHash(x.id); }}
             />
           </li>

@@ -34,7 +34,7 @@ export const ClubStrip = ({ club, children, onClick, logo = true, size = 'md', c
   );
   const cls = cn('ax-strip', `ax-strip--${size}`, onClick && 'ax-strip--btn', className);
   return onClick ? (
-    <button type="button" {...rest} className={cls} style={clubVars(club)} onClick={onClick}>
+    <button type="button" {...(logo && p.team ? { 'data-hero': `club:${p.team.abbreviation}` } : {})} {...rest} className={cls} style={clubVars(club)} onClick={onClick}>
       {body}
     </button>
   ) : (

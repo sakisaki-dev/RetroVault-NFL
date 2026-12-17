@@ -821,22 +821,33 @@
 .rv-view-in.rv-view-fade[data-view-dir='-1'] {
   animation-name: rv-view-from-l;
 }
-/* Touch: the page under a closed Deep Dive comes back quickly (CareerTab sets data-back): 220 ms, from 55%, a short slide,
-   compositor-only. Literal keyframes (a var() in a keyframe keeps iOS from running it on the GPU) */
+/* Touch: Back (browser Back, the edge swipe, a "← Season" chip, closing a Deep Dive) brings the page back on its own
+   slide: further and on a gentler curve than the opening slide, which is ~90% done in 200 ms and read as a jump back
+   (owner: "going back from the game page or in general feels too fast on the mobile"). Index.tsx sets data-back="page",
+   CareerTab data-back="dive". Literal keyframes (a var() in a keyframe keeps iOS from running it on the GPU) */
 @media (pointer: coarse), (max-width: 640px) {
-  .rv-view-in[data-back='dive'],
-  .rv-view-in.rv-view-fade[data-back='dive'] {
-    animation: rv-back-dive 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  .rv-view-in[data-back],
+  .rv-view-in.rv-view-fade[data-back],
+  .rv-view-in[data-back][data-view-dir],
+  .rv-view-in.rv-view-fade[data-back][data-view-dir] {
+    animation: rv-back-in 480ms cubic-bezier(0.25, 0.8, 0.3, 1) backwards;
   }
-  @keyframes rv-back-dive {
+  /* Back with the tapped card's pieces flying home: the page holds still (the ghosts land on it) and only fades, gently */
+  .rv-view-in[data-back='hero'],
+  .rv-view-in.rv-view-fade[data-back='hero'],
+  .rv-view-in[data-back='hero'][data-view-dir],
+  .rv-view-in.rv-view-fade[data-back='hero'][data-view-dir] {
+    animation: rv-view-fade 480ms cubic-bezier(0.25, 0.8, 0.3, 1) backwards;
+  }
+  @keyframes rv-back-in {
     from {
-      opacity: 0.55;
-      transform: translate3d(-20px, 0, 0);
+      opacity: 0.4;
+      transform: translate3d(-64px, 0, 0);
     }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rv-view-in[data-back='dive'] { animation: rv-fade-in 120ms ease-out backwards; }
+  .rv-view-in[data-back], .rv-view-in[data-back][data-view-dir] { animation: rv-fade-in 120ms ease-out backwards; }
 }
 /* Tab swaps as a View Transition (hashRoute.show, UX audit 7.1): only <main> animates, ~220 ms, sliding in from the
    side of the tab it came from. The header and the dock get their own names with the old image hidden, so they never
@@ -2037,4 +2048,20 @@ body::before {
   font-style: normal;
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Hero flights (utils/hero.ts): the pieces that travel from a tapped card, row or crest to the next screen. Fixed, above
+   the dialogs, never take a tap; the animation (transform and opacity) is set from script. */
+.hero-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  contain: layout style;
+}
+.hero-ghost {
+  pointer-events: none;
+  will-change: transform, opacity;
+  user-select: none;
+  -webkit-user-select: none;
 }
