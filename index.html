@@ -85,9 +85,16 @@
         var W,H,PX,cx,cy,R,img,d,last="";
         function size(){
           var w=b.clientWidth||innerWidth,h=b.clientHeight||innerHeight;
-          PX=w>=768?4:3;W=Math.max(40,Math.round(w/PX));H=Math.max(40,Math.round(h/PX));
-          cv.width=W;cv.height=H;img=ctx.createImageData(W,H);d=img.data;last="";
-          cx=W/2;cy=H*(W<H?.47:.5);R=Math.round(W<H?W*.43:Math.min(W*.3,H*.4));
+          PX=w>=768?4:3;
+          /* One geometry from first paint to hand-off. iOS lays a Home Screen launch out in a window that is still growing
+             (status bar / safe area / address-bar settling), so the height read now is not the final one. On a phone held
+             upright the vault is placed against the device's full height (screen.height) and the canvas is that tall,
+             top-anchored and never stretched: the window growing only reveals more of the same picture. */
+          var ref=h;if(w<h&&window.screen&&Math.abs(screen.width-w)<=2&&screen.height>h)ref=screen.height;
+          W=Math.max(40,Math.round(w/PX));H=Math.max(40,Math.round(Math.max(h,ref)/PX));
+          cv.width=W;cv.height=H;cv.style.height=H*PX+"px";img=ctx.createImageData(W,H);d=img.data;last="";
+          var Hg=Math.max(40,Math.round(ref/PX));
+          cx=W/2;cy=Hg*(W<Hg?.47:.5);R=Math.round(W<Hg?W*.43:Math.min(W*.3,Hg*.4));
         }
         function face(u,v,wa,boltIn){
           var r=Math.hypot(u,v),i,a;
@@ -172,7 +179,7 @@
         function frame(now){
           if(gone)return;
           /* iOS grows the window during the Home Screen launch: redraw at the new size in this frame, never a frame late */
-          if(Math.round((b.clientWidth||innerWidth)/PX)!==W||Math.round((b.clientHeight||innerHeight)/PX)!==H)size();
+          if(Math.round((b.clientWidth||innerWidth)/PX)!==W||(b.clientHeight||innerHeight)>H*PX+PX)size();
           var t=now-t0,TS=.85;
           if(openAt<0&&ready&&t>=500){openAt=t;wa0=-Math.floor(t/170)*WA_STEP}
           if(openAt<0){
