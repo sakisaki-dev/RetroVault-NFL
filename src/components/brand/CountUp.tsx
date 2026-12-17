@@ -50,6 +50,36 @@ export const watch = (el: Element, go: () => void) => {
   };
 };
 
+/**
+ * Every running count shares one frame loop: all of a frame's text writes come first, then all the width reads. Each
+ * figure writing its text and then reading its width itself made one forced layout per figure per frame (a page of 30
+ * counters laid out 30 times a frame).
+ */
+const jobs = new Set<(t: number) => void>();
+let frame = 0;
+let squeezes: Array<[HTMLElement, HTMLElement | null]> | null = null;
+/** Never wider than the slot the final figure holds: squeeze it to fit */
+const fit = (live: HTMLElement, slot: number, w: number) => {
+  live.style.scale = slot > 0 && w > slot + 0.5 ? String(slot / w) : '';
+};
+const loop = (t: number) => {
+  frame = 0;
+  squeezes = [];
+  [...jobs].forEach((j) => j(t));
+  const queue = squeezes;
+  squeezes = null;
+  const m = queue.map(([live, wrap]) => [wrap?.offsetWidth ?? 0, live.scrollWidth] as const);
+  queue.forEach(([live], i) => fit(live, m[i][0], m[i][1]));
+  if (jobs.size) frame = requestAnimationFrame(loop);
+};
+const addJob = (j: (t: number) => void) => {
+  jobs.add(j);
+  if (!frame) frame = requestAnimationFrame(loop);
+};
+const dropJob = (j: ((t: number) => void) | undefined) => {
+  if (j) jobs.delete(j);
+};
+
 /** Figures that already counted this session, by page and text: coming back to a page shows them as they were left. */
 export const counted = new Set<string>();
 
@@ -78,33 +108,33 @@ const CountUp = ({ value, duration = 700, decimals, className, prefix = '', suff
   const wrap = useRef<HTMLSpanElement>(null);
   const cur = useRef(init.seen ? safe : 0);
   const target = useRef(safe);
-  const raf = useRef(0);
+  const raf = useRef<((t: number) => void) | undefined>();
   const visible = useRef(false);
   const first = useRef(true);
   target.current = safe;
 
   const run = (to: number) => {
-    cancelAnimationFrame(raf.current);
+    dropJob(raf.current);
     const from = cur.current;
     const paint = (n: number) => {
       const el = live.current;
       if (!el || !fmtRef.current) return;
       el.textContent = fmtRef.current(n);
-      // never wider than the slot the final figure holds (a font without equal-width digits, a longer in-between figure): squeeze it to fit
-      const slot = wrap.current?.offsetWidth ?? 0;
-      const w = el.scrollWidth;
-      el.style.scale = slot > 0 && w > slot + 0.5 ? String(slot / w) : '';
+      // never wider than the slot the final figure holds (a font without equal-width digits, a longer in-between figure): squeezed to fit after the frame's writes
+      if (squeezes) squeezes.push([el, wrap.current]);
+      else fit(el, wrap.current?.offsetWidth ?? 0, el.scrollWidth);
     };
     if (from === to) return paint(to);
     const start = performance.now();
     const tick = (t: number) => {
-      const p = Math.min(1, (t - start) / duration);
+      const p = Math.min(1, Math.max(0, (t - start) / duration));
       const next = p >= 1 ? to : from + (to - from) * (1 - Math.pow(1 - p, 3));
       cur.current = next;
       paint(next);
-      if (p < 1) raf.current = requestAnimationFrame(tick);
+      if (p >= 1) jobs.delete(tick);
     };
-    raf.current = requestAnimationFrame(tick);
+    raf.current = tick;
+    addJob(tick);
   };
 
   // first paint: the start figure, so nothing flashes the final value and then drops to 0
@@ -125,12 +155,12 @@ const CountUp = ({ value, duration = 700, decimals, className, prefix = '', suff
     }
     if (now) {
       go();
-      return () => cancelAnimationFrame(raf.current);
+      return () => dropJob(raf.current);
     }
     const stop = wrap.current ? watch(wrap.current, go) : undefined;
     return () => {
       stop?.();
-      cancelAnimationFrame(raf.current);
+      dropJob(raf.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animated]);

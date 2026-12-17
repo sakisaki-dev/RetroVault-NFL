@@ -23,6 +23,7 @@ import SeasonLeaders from '@/components/season/SeasonLeaders';
 import PlayoffHistory from '@/components/season/PlayoffHistory';
 import AroundTheLeague from '@/components/season/AroundTheLeague';
 import ScoresBrowser from '@/components/season/ScoresBrowser';
+import Later from '@/components/ui/Later';
 import { PowerAdvanced } from '@/components/teams/TeamAdvanced';
 import '@/components/season/season.css';
 import '@/components/stats/visual/statsArena.css';
@@ -271,9 +272,13 @@ const SeasonTab = () => {
                           <HighlightReel season={season} stars={stars} />
                         </div>
                       )}
-                      <ScoresBrowser year={shown ? seasonNum(shown) : undefined} />
-                      <CrowdDivider />
-                      <AroundTheLeague season={season} stars={stars} />
+                      <Later step={1}>
+                        <ScoresBrowser year={shown ? seasonNum(shown) : undefined} />
+                      </Later>
+                      <Later step={2}>
+                        <CrowdDivider />
+                        <AroundTheLeague season={season} stars={stars} />
+                      </Later>
                     </>
                   )}
                 </>
@@ -281,7 +286,9 @@ const SeasonTab = () => {
               {pane === 'standings' && (
                 <>
                   <SeasonClubWall season={season} live={isLive} upcoming={upcoming && String(upcoming.season) === season.season ? upcoming.games : undefined} />
-                  <FullTable season={season} />
+                  <Later step={1}>
+                    <FullTable season={season} />
+                  </Later>
                 </>
               )}
               {pane === 'leaders' && (
@@ -289,14 +296,16 @@ const SeasonTab = () => {
                   <SeasonLeaders season={Number(season.season)} inProgress={!season.superBowl} />
                   {isLive && <LiveSections.Players s={live!} lookup={lookup} />}
                   {!isLive && live && shown === seasonLabel(live.season) && <LiveSections.Players s={live} lookup={lookup} final />}
-                  {season.league && (
-                    <div className="sx-block">
-                      <SectionTitle kicker="League scoring" glyph={BarChart3}>{season.season} by the numbers</SectionTitle>
-                      <NumbersStrip season={season} />
-                      <WeeklyChart season={season} />
-                    </div>
-                  )}
-                  {isLive ? <LiveSections.Injuries s={live!} /> : <NflInjuryReport lookup={lookup} season={Number(season.season)} />}
+                  <Later step={1}>
+                    {season.league && (
+                      <div className="sx-block">
+                        <SectionTitle kicker="League scoring" glyph={BarChart3}>{season.season} by the numbers</SectionTitle>
+                        <NumbersStrip season={season} />
+                        <WeeklyChart season={season} />
+                      </div>
+                    )}
+                  </Later>
+                  <Later step={2}>{isLive ? <LiveSections.Injuries s={live!} /> : <NflInjuryReport lookup={lookup} season={Number(season.season)} />}</Later>
                 </>
               )}
               {pane === 'playoffs' && (
@@ -308,7 +317,9 @@ const SeasonTab = () => {
               {pane === 'power' && (
                 <>
                   <PowerLadder season={season} />
-                  <PowerAdvanced season={season} />
+                  <Later step={1}>
+                    <PowerAdvanced season={season} />
+                  </Later>
                 </>
               )}
             </div>
