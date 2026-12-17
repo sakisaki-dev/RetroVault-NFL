@@ -4,6 +4,7 @@ import type { NFLTeam } from '@/utils/nflTeams';
 import { fmtFixed } from '@/utils/numberFormat';
 import { reducedMotion } from '@/utils/motion';
 import AutoLogo from '@/components/brand/AutoLogo';
+import SharedCountUp from '@/components/brand/CountUp';
 
 const t1 = (n: number, d: number) => (d ? Number(n.toFixed(d)) : n);
 
@@ -66,7 +67,7 @@ export const ChipGroup = <T extends string>({
   </div>
 );
 
-/** Number that counts up from 0 when it mounts or changes. */
+/** Number that counts up from 0 when it mounts (the shared CountUp, counting on cue), and from where it stands when it changes. */
 export const CountUp = ({
   value,
   duration,
@@ -82,24 +83,7 @@ export const CountUp = ({
 }) => {
   const dur = duration ?? 650 + Math.min(500, String(Math.round(value)).length * 80);
   const show = format ?? ((n: number) => fmtFixed(n, decimals) + suffix);
-  const [shown, setShown] = useState(() => (reducedMotion() ? value : 0));
-  useEffect(() => {
-    if (reducedMotion()) {
-      setShown(value);
-      return;
-    }
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / dur);
-      const v = value * (1 - (1 - t) ** 3);
-      setShown(decimals ? v : Math.round(v));
-      if (t < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value, dur, decimals]);
-  return <>{show(t1(shown, decimals))}</>;
+  return <SharedCountUp now value={value} duration={dur} decimals={decimals} format={(n) => show(t1(decimals ? n : Math.round(n), decimals))} />;
 };
 
 /** End-of-round strip: big score, verdict, action. */

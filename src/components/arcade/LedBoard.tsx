@@ -1,6 +1,8 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import './arcade.css';
+import { CountText, counted, fmtNum, watch } from '@/components/brand/CountUp';
+import { motionOk } from '@/utils/motion';
 
 /**
  * LedDigits: by default the site's display numbers (Barlow Condensed, tabular; dot sets the size, 10px a dot); matrix? draws the
@@ -60,22 +62,70 @@ const G: Record<string, string> = {
 const LED: Record<string, string> = { amber: '#ffb21e', red: '#ff4a3d', green: '#3ddc84' };
 const INK: Record<string, string> = { amber: 'hsl(var(--gold))', red: '#ff6b5e', green: '#4ade80' };
 
-export const LedDigits = ({ value, color = 'amber', tone, width, dot = 3, label, className, matrix }: { value: string | number; color?: keyof typeof LED; tone?: string; width?: number; dot?: number; label?: string; className?: string; matrix?: boolean }) => {
-  if (!matrix) {
-    return (
-      <span role="img" aria-label={label ?? String(value)} className={cn('ax-num', className)} style={{ fontSize: dot * 10, color: INK[color] } as CSSProperties}>
-        {String(value)}
-      </span>
-    );
-  }
-  let text = String(value).toUpperCase();
-  if (width && text.length < width) text = ' '.repeat(width - text.length) + text;
+const GAP = '00000 00000 00000 00000 00000 00000 00000';
+const NUM = /(\d[\d,]*(?:\.\d+)?)/;
+const bitsOf = (ch: string) => (G[ch] ?? GAP).replace(/ /g, '');
+
+/*
+ * A matrix figure counts up like the site's other scoreboard numbers: the first time it is on screen (once a session, by
+ * page and text) every number in it runs from 0 to its value over ~700 ms, ease-out, written straight to the lit / dim
+ * dots (no React renders while it runs). Reduced motion and lite mode show the final text.
+ */
+const useLedCount = (svg: { current: SVGSVGElement | null }, text: string, id: string) => {
+  useEffect(() => {
+    const el = svg.current;
+    if (!el || !motionOk() || !NUM.test(text)) return;
+    const key = `${window.location.hash}|led|${id}|${text}`;
+    if (counted.has(key)) return;
+    const parts = text.split(NUM);
+    const nums = parts.map((p, i) => (i % 2 ? Number(p.replace(/,/g, '')) : 0));
+    const decs = parts.map((p, i) => (i % 2 && p.includes('.') ? p.length - p.indexOf('.') - 1 : 0));
+    const len = text.length;
+    const rects = el.children;
+    const last: string[] = [...text];
+    const draw = (frame: string) => {
+      const padded = frame.padStart(len).slice(-len); // keep the final width; extra blanks go on the left like the width pad
+      for (let ci = 0; ci < len; ci++) {
+        const ch = padded[ci];
+        if (last[ci] === ch) continue;
+        last[ci] = ch;
+        const bits = bitsOf(ch);
+        for (let k = 0; k < 35; k++) rects[ci * 35 + k].setAttribute('class', bits[k] === '1' ? 'ax-led__on' : 'ax-led__off');
+      }
+    };
+    const at = (k: number) => parts.map((p, i) => (i % 2 ? fmtNum(nums[i] * k, decs[i]) : p)).join('');
+    let raf = 0;
+    const run = () => {
+      counted.add(key);
+      const t0 = performance.now();
+      const tick = (t: number) => {
+        const p = Math.min(1, (t - t0) / 700);
+        draw(p >= 1 ? text : at(1 - Math.pow(1 - p, 3)));
+        if (p < 1) raf = requestAnimationFrame(tick);
+      };
+      draw(at(0));
+      raf = requestAnimationFrame(tick);
+    };
+    // the first frame is painted with the final text; start from 0 only once it is a fifth on screen... (hold the dots at 0 until then)
+    draw(at(0));
+    const stop = watch(el as unknown as Element, run);
+    return () => {
+      stop();
+      cancelAnimationFrame(raf);
+      draw(text);
+    };
+  }, [svg, text, id]);
+};
+
+const LedMatrix = ({ text, label, dot, tone, color, className }: { text: string; label: string; dot: number; tone?: string; color: keyof typeof LED; className?: string }) => {
+  const ref = useRef<SVGSVGElement>(null);
+  useLedCount(ref, text, label);
   const cells = [...text];
   const step = 6; // 5 columns + 1 gap
   const W = cells.length * step - 1;
   const rects: ReactNode[] = [];
   cells.forEach((ch, ci) => {
-    const rows = (G[ch] ?? '00000 00000 00000 00000 00000 00000 00000').split(' ');
+    const rows = (G[ch] ?? GAP).split(' ');
     rows.forEach((row, y) =>
       [...row].forEach((bit, x) => {
         rects.push(<rect key={`${ci}-${x}-${y}`} x={ci * step + x + 0.08} y={y + 0.08} width={0.84} height={0.84} className={bit === '1' ? 'ax-led__on' : 'ax-led__off'} />);
@@ -84,8 +134,9 @@ export const LedDigits = ({ value, color = 'amber', tone, width, dot = 3, label,
   });
   return (
     <svg
+      ref={ref}
       role="img"
-      aria-label={label ?? String(value)}
+      aria-label={label}
       viewBox={`0 0 ${W} 7`}
       width={W * dot}
       height={7 * dot}
@@ -96,6 +147,19 @@ export const LedDigits = ({ value, color = 'amber', tone, width, dot = 3, label,
       {rects}
     </svg>
   );
+};
+
+export const LedDigits = ({ value, color = 'amber', tone, width, dot = 3, label, className, matrix }: { value: string | number; color?: keyof typeof LED; tone?: string; width?: number; dot?: number; label?: string; className?: string; matrix?: boolean }) => {
+  if (!matrix) {
+    return (
+      <span role="img" aria-label={label ?? String(value)} className={cn('ax-num', className)} style={{ fontSize: dot * 10, color: INK[color] } as CSSProperties}>
+        <CountText text={String(value)} />
+      </span>
+    );
+  }
+  let text = String(value).toUpperCase();
+  if (width && text.length < width) text = ' '.repeat(width - text.length) + text;
+  return <LedMatrix text={text} label={label ?? String(value)} dot={dot} tone={tone} color={color} className={className} />;
 };
 
 export const LedBoard = ({ label, value, color = 'amber', width, dot = 3, sub, className }: { label: ReactNode; value: string | number; color?: keyof typeof LED; width?: number; dot?: number; sub?: ReactNode; className?: string }) => (

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useSlideMark } from '@/components/motion/slideMark';
 import { stag } from '@/components/motion/Reveal';
 import { leadersTakeaway } from './takeaways';
 import SectionIntro from './SectionIntro';
@@ -88,6 +89,8 @@ const leadText = (b: RecordBoardData) => {
 
 const GroupCard = ({ group, boards, index, onSelect }: { group: GroupKey; boards: RecordBoardData[]; index: number; onSelect: Select }) => {
   const [activeId, setActiveId] = useState(boards[0].id);
+  const boardBox = useRef<HTMLDivElement>(null);
+  useSlideMark(boardBox, activeId);
   const active = boards.find((b) => b.id === activeId) ?? boards[0];
   const { label, hsl } = GROUP_META[group];
   const headingId = `lead-${group}`;
@@ -105,7 +108,7 @@ const GroupCard = ({ group, boards, index, onSelect }: { group: GroupKey; boards
             {label}
           </h3>
           {boards.length > 1 && (
-            <div role="group" aria-label={`${label} stat`} className="flex flex-wrap gap-1">
+            <div ref={boardBox} role="group" aria-label={`${label} stat`} className="flex flex-wrap gap-1" style={{ ['--sm-bg' as string]: `hsl(${hsl})` }}>
               {boards.map((b) => {
                 const on = b.id === active.id;
                 return (

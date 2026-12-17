@@ -1,4 +1,5 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
+import { useSlideMark } from '@/components/motion/slideMark';
 import type { Player } from '@/types/player';
 import type { HofMember } from '@/utils/hallOfFame';
 import { normalizeName, type IndexedExtras } from '@/utils/playerExtras';
@@ -144,6 +145,8 @@ const HofGallery = ({
   const [pos, setPos] = useState<string | null>(null);
   const [club, setClub] = useState('');
   const [sort, setSort] = useState<SortKey>('score');
+  const sortBox = useRef<HTMLDivElement>(null);
+  useSlideMark(sortBox, sort);
 
   const positions = useMemo(() => POSITIONS.filter((p) => items.some((i) => i.member.pos === p)), [items]);
   const clubs = useMemo(() => [...new Set(items.map((i) => i.club).filter(Boolean))].sort(), [items]);
@@ -199,7 +202,7 @@ const HofGallery = ({
               ))}
             </select>
           </label>
-          <div className="flex rounded-full border border-line bg-card p-0.5" role="group" aria-label="Sort">
+          <div ref={sortBox} className="flex rounded-full border border-line bg-card p-0.5" role="group" aria-label="Sort">
             {SORTS.map((s) => (
               <button
                 key={s.key}
