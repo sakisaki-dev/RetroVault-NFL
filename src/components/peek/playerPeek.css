@@ -53,8 +53,18 @@
 
 /* Preview + numbers stay together; only their order against the actions flips */
 .pk-head {
+  position: relative;
   display: flex;
   flex-direction: column;
+}
+/* The round dark X of the player card and the club sheet (.dlg-x), hung on the corner of the preview */
+.pk-card .pk-x {
+  top: -10px;
+  right: -10px;
+  z-index: 3;
+  color: #fff;
+  background: hsl(var(--background) / 0.92);
+  border: 1px solid hsl(var(--border));
 }
 
 /* ---- Preview: a club-tinted panel with the figure on a floor, the logo as a watermark ---- */

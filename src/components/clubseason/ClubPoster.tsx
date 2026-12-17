@@ -5,6 +5,7 @@ import TeamLogo from '@/components/brand/TeamLogo';
 import { peekProps } from '@/components/peek/peekProps';
 import { displayName } from '@/utils/displayName';
 import { useGameSprites } from '@/utils/gameSprites';
+import './franchiseTab.css';
 
 export interface PosterStat {
   value: string;
@@ -14,6 +15,10 @@ export interface PosterStat {
 interface Props {
   club: string;
   kicker: string;
+  /** The big outlined word behind the figures (default: the club's name) */
+  word?: string;
+  /** The season the figures stand in (a past season's kit and number) */
+  season?: number;
   /** The franchise's face: the passing leader where there is one */
   star: Player | null;
   /** Two more beside him (the rushing and receiving leaders) */
@@ -28,7 +33,7 @@ interface Props {
  * franchise passer, two more leaders either side, the all-time numbers in the corner. Every colour is the club's own
  * (the sheet's --cs-* tones), so each club gets its own poster. Without the private sprites the club logo stands in.
  */
-const ClubPoster = ({ club, kicker, star, flanks, stats, chips, onPlayer }: Props) => {
+const ClubPoster = ({ club, kicker, word, season, star, flanks, stats, chips, onPlayer }: Props) => {
   const sprites = useGameSprites();
   const fig = (p: Player, cls: string, lead: boolean) => (
     <button
@@ -39,13 +44,13 @@ const ClubPoster = ({ club, kicker, star, flanks, stats, chips, onPlayer }: Prop
       {...peekProps(p)}
       aria-label={`Open ${displayName(p.name)}`}
     >
-      <GameSprite player={{ ...p, team: club, bannerTeam: club }} team={club} kind="figure" size={lead ? 'l' : 'm'} action={lead ? 'celebrate' : undefined} />
+      <GameSprite player={{ ...p, team: club, bannerTeam: club }} team={club} season={season} kind="figure" size={lead ? 'l' : 'm'} action={lead ? 'celebrate' : undefined} />
     </button>
   );
   return (
     <>
-    <section className="fp" style={{ ['--n' as string]: Math.max(5, club.length) } as CSSProperties} aria-label={`${club}, ${kicker}`}>
-      <span className="fp__word" aria-hidden="true">{club}</span>
+    <section className="fp" style={{ ['--n' as string]: Math.max(5, (word ?? club).length) } as CSSProperties} aria-label={`${club}, ${kicker}`}>
+      <span className="fp__word" aria-hidden="true">{word ?? club}</span>
       {sprites && star ? (
         <div className="fp__cast">
           {flanks[0] && fig(flanks[0], 'fp__fig fp__fig--l', false)}
