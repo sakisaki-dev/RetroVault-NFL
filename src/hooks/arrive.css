@@ -1,0 +1,172 @@
+/*
+ * Arrivals: the choreographed first look at a page's hero, once per session (useArrive in src/components/motion/Reveal.tsx
+ * sets data-arr="wait" -> "go" on the page or hero; revisits and motion-off never get it). It sits INSIDE the one page
+ * entrance (Index.tsx data-entering + the slide) and animates only transform, opacity and clip-path. The held "wait"
+ * state is always the first keyframe, and a hero is never blank: a stage is a clipped slice of the painted art, a bar a
+ * sliver, and only its smaller parts start at nothing. Timings follow the slower tokens: blocks 480 ms, wipes 560-760,
+ * bars 900, staggers 70-80 ms.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  /* ================= Season: the stadium (also the This Week stage) ================= */
+  .ax-stage:is([data-arr='wait'], [data-arr='go'])::after {
+    content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+    background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.3) 50%, transparent 62%);
+  }
+  .ax-stage[data-arr='wait'] { clip-path: inset(0 28% 0 28%); }
+  .ax-stage[data-arr='go'] { animation: arr-curtain 760ms var(--ease-out) backwards; }
+  .ax-stage[data-arr='go']::after { animation: arr-sweep 1000ms ease-in-out 260ms both; }
+  /* the title plate: the club's colour wipes across, then the words slide in behind it */
+  .ax-stage[data-arr='wait'] .ax-stadium__plate { clip-path: inset(0 92% 0 0); }
+  .ax-stage[data-arr='go'] .ax-stadium__plate { animation: arr-wipe 560ms var(--ease-out) 200ms backwards; }
+  .ax-stage[data-arr='wait'] .ax-stadium__text { opacity: 0; }
+  .ax-stage[data-arr='go'] .ax-stadium__text { animation: arr-slide 520ms var(--ease-out) 380ms backwards; }
+  /* the LED board powers on: a flicker, then steady */
+  .ax-stage[data-arr='wait'] .ax-stadium__right { opacity: 0; }
+  .ax-stage[data-arr='go'] .ax-stadium__right { animation: arr-flicker 800ms linear 560ms backwards; }
+  /* sprites jog in from the wings and the star drops in last */
+  .ax-stage[data-arr='wait'] .ax-stage__fig { opacity: 0; animation: none !important; }
+  .ax-stage:is([data-arr='go'], [data-arr='done']) .ax-stage__fig { animation-duration: 800ms; animation-timing-function: var(--ease-out); animation-fill-mode: backwards; animation-delay: calc(300ms + var(--i, 0) * 80ms); }
+  .ax-stage:is([data-arr='go'], [data-arr='done']) .ax-stage__fig.mo-run-l { animation-name: arr-run-l; }
+  .ax-stage:is([data-arr='go'], [data-arr='done']) .ax-stage__fig.mo-run-r { animation-name: arr-run-r; }
+  .ax-stage:is([data-arr='go'], [data-arr='done']) .ax-stage__fig.mo-pop { animation-name: arr-drop; animation-delay: calc(300ms + var(--i, 0) * 110ms); }
+  .ax-stage[data-arr='go'] .ax-stage__fig:not(.mo-pop) > * { animation: arr-jog 800ms ease-out backwards; animation-delay: calc(300ms + var(--i, 0) * 80ms); }
+  /* the page bar and header */
+  .season[data-arr='wait'] .sx-titlerow .ax-sechead__text { opacity: 0; }
+  .season[data-arr='go'] .sx-titlerow .ax-sechead__text { animation: arr-slide 520ms var(--ease-out) backwards; }
+  .season[data-arr='go'] .sx-titlerow .ax-sechead__right { animation: arr-rise 480ms var(--ease-out) 160ms backwards; }
+  .season[data-arr='wait'] .sx-panebar li { opacity: 0.3; translate: 0 10px; }
+  .season[data-arr='go'] .sx-panebar li { animation: arr-rise 480ms var(--ease-out) backwards; animation-delay: calc(140ms + var(--k, 0) * 80ms); }
+  .season[data-arr='go'] .sx-panebar li:nth-child(1) { --k: 0; }
+  .season[data-arr='go'] .sx-panebar li:nth-child(2) { --k: 1; }
+  .season[data-arr='go'] .sx-panebar li:nth-child(3) { --k: 2; }
+  .season[data-arr='go'] .sx-panebar li:nth-child(4) { --k: 3; }
+  .season[data-arr='go'] .sx-panebar li:nth-child(5) { --k: 4; }
+  .season[data-arr='go'] .sx-panebar li:nth-child(6) { --k: 5; }
+  .season[data-arr='go'] .sx-panebar li:nth-child(7) { --k: 6; }
+  .season[data-arr='go'] .sx-panebar li:nth-child(8) { --k: 7; }
+  
+  /* Highlight Reel: each card's club band wipes across as the card lands, then the score pops */
+  [data-mo='wait'] .sx-hl__head { clip-path: inset(0 100% 0 0); }
+  [data-mo='go'] .sx-hl__head { animation: arr-wipe 560ms var(--ease-out) backwards; animation-delay: calc(140ms + min(var(--i, 0) * 80ms, var(--mo-gap-max))); }
+  [data-mo='wait'] .sx-hl__n { opacity: 0; }
+  [data-mo='go'] .sx-hl__n { animation: arr-pop 480ms var(--ease-spring) backwards; animation-delay: calc(380ms + min(var(--i, 0) * 80ms, var(--mo-gap-max))); }
+
+  /* ================= Arcade: the hall ================= */
+  .hall[data-arr='wait'] .hall-marquee { clip-path: inset(0 34% 0 34% round 18px); }
+  .hall[data-arr='go'] .hall-marquee { animation: arr-curtain-r 760ms var(--ease-out) backwards; }
+  .hall[data-arr='wait'] .hall-rays { opacity: 0; }
+  .hall[data-arr='go'] .hall-rays { animation: hall-sway 9s ease-in-out infinite alternate, arr-fade 900ms ease-out 200ms backwards; }
+  .hall[data-arr='wait'] .hall-kicker { opacity: 0; }
+  .hall[data-arr='go'] .hall-kicker { animation: arr-slide 520ms var(--ease-out) 240ms backwards; }
+  .hall[data-arr='wait'] .hall-word { opacity: 0.3; }
+  .hall[data-arr='go'] .hall-word { animation: arr-neon 900ms linear 300ms backwards; }
+  .hall[data-arr='wait'] .hall-meta { opacity: 0; }
+  .hall[data-arr='go'] .hall-meta { animation: arr-rise 480ms var(--ease-out) 460ms backwards; }
+  .hall[data-arr='wait'] .hall-pips i { opacity: 0; }
+  .hall[data-arr='go'] .hall-pips i { animation: arr-pop 360ms var(--ease-out) backwards; animation-delay: calc(620ms + var(--k, 0) * 70ms); }
+  .hall[data-arr='go'] .hall-pips i:nth-child(1) { --k: 0; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(2) { --k: 1; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(3) { --k: 2; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(4) { --k: 3; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(5) { --k: 4; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(6) { --k: 5; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(7) { --k: 6; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(8) { --k: 7; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(9) { --k: 8; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(10) { --k: 9; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(11) { --k: 10; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(12) { --k: 11; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(13) { --k: 12; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(14) { --k: 13; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(15) { --k: 14; }
+  .hall[data-arr='go'] .hall-pips i:nth-child(16) { --k: 15; }
+  
+  /* the Game of the day cabinet: its screen powers on like a CRT (a line that opens), the art pops, the words rise */
+  .hall[data-arr='wait'] .hall-feature-screen { clip-path: inset(47% 0 47% 0 round 12px); }
+  .hall[data-arr='go'] .hall-feature-screen { animation: arr-crt 700ms var(--ease-out) 300ms backwards; }
+  .hall[data-arr='wait'] .hall-feature-art { opacity: 0; }
+  .hall[data-arr='go'] .hall-feature-art { animation: hall-art-bob 4.5s ease-in-out infinite, arr-pop 560ms var(--ease-spring) 640ms backwards; }
+  .hall[data-arr='wait'] .hall-feature-body > * { opacity: 0; }
+  .hall[data-arr='go'] .hall-feature-body > * { animation: arr-rise 480ms var(--ease-out) backwards; animation-delay: calc(420ms + var(--k, 0) * 80ms); }
+  .hall[data-arr='go'] .hall-feature-body > :nth-child(2) { --k: 1; }
+  .hall[data-arr='go'] .hall-feature-body > :nth-child(3) { --k: 2; }
+  .hall[data-arr='go'] .hall-feature-body > :nth-child(4) { --k: 3; }
+  .hall[data-arr='go'] .hall-feature-body > :nth-child(5) { --k: 4; }
+  .hall[data-arr='wait'] .hall-news { opacity: 0.3; translate: 0 14px; }
+  .hall[data-arr='go'] .hall-news { animation: arr-rise-in 520ms var(--ease-out) 520ms backwards; }
+  /* the cabinets power on in sequence as the row scrolls in: a lift, the CRT line opening, the marquee flickering lit */
+  .hall-cabs[data-mo='wait'] > li { opacity: 0.3; translate: 0 18px; }
+  .hall-cabs[data-mo='wait'] .cab-screen { clip-path: inset(47% 0 47% 0); }
+  .hall-cabs[data-mo='wait'] .cab-title { opacity: 0.35; }
+  .hall-cabs[data-mo='go'] > li { animation: arr-rise-in 480ms var(--ease-out) backwards; animation-delay: min(calc(var(--i, 0) * 80ms), var(--mo-gap-max)); }
+  .hall-cabs[data-mo='go'] .cab-screen { animation: arr-crt-s 620ms var(--ease-out) backwards; animation-delay: calc(160ms + min(var(--i, 0) * 80ms, var(--mo-gap-max))); }
+  .hall-cabs[data-mo='go'] .cab-title { animation: arr-neon 700ms linear backwards; animation-delay: calc(320ms + min(var(--i, 0) * 80ms, var(--mo-gap-max))); }
+  /* a game's lobby: the title bar wipes across, then its name slides in */
+  .hall-game[data-arr='wait'] .gamebar { clip-path: inset(0 40% 0 0); }
+  .hall-game[data-arr='go'] .gamebar { animation: arr-wipe-s 600ms var(--ease-out) backwards; }
+  .hall-game[data-arr='wait'] .gamebar h2 { opacity: 0; }
+  .hall-game[data-arr='go'] .gamebar h2 { animation: arr-slide 520ms var(--ease-out) 200ms backwards; }
+  .hall-game[data-arr='wait'] .gamebar > :not(h2) { opacity: 0; }
+  .hall-game[data-arr='go'] .gamebar > :not(h2) { animation: arr-rise 480ms var(--ease-out) 320ms backwards; }
+
+  /* ================= Game page ================= */
+  .gm[data-arr='wait'] .gm-stage { clip-path: inset(0 24% 0 24%); }
+  .gm:is([data-arr='go'], [data-arr='done']) .gm-stage { animation: arr-curtain 760ms var(--ease-out) backwards; }
+  /* the scoreboard: a plate that opens from the middle, the clubs' colours along its edges, the digits powering on */
+  .gm[data-arr='wait'] .gm-sb { clip-path: inset(0 40% 0 40%); }
+  .gm[data-arr='go'] .gm-sb { animation: arr-curtain-b 640ms var(--ease-out) 240ms backwards; }
+  .gm[data-arr='go'] .gm-sb::before, .gm[data-arr='go'] .gm-sb::after { content: ''; position: absolute; top: 6px; bottom: 6px; width: 5px; border-radius: 3px; opacity: 0; pointer-events: none; }
+  .gm[data-arr='go'] .gm-sb::before { left: 4px; background: var(--ca); transform-origin: 50% 0; }
+  .gm[data-arr='go'] .gm-sb::after { right: 4px; background: var(--ch); transform-origin: 50% 100%; }
+  .gm[data-arr='go'] .gm-sb::before, .gm[data-arr='go'] .gm-sb::after { animation: arr-band 1100ms var(--ease-out) 520ms backwards; }
+  .gm[data-arr='wait'] .gm-sb__fin { opacity: 0; }
+  .gm[data-arr='go'] .gm-sb__fin { animation: arr-flicker 700ms linear 640ms backwards; }
+  .gm[data-arr='wait'] .gm-num { opacity: 0.2; }
+  .gm[data-arr='go'] .gm-num { animation: arr-flicker 800ms linear 620ms backwards; }
+  .gm[data-arr='go'] .gm-num + .gm-dash { animation: arr-flicker 800ms linear 660ms backwards; }
+  /* the squads jog in from either side, the game ball drops in last */
+  .gm[data-arr='wait'] .gm-mu__fig { opacity: 0; animation: none !important; }
+  .gm:is([data-arr='go'], [data-arr='done']) .gm-mu__fig { animation-duration: 800ms; animation-timing-function: var(--ease-out); animation-fill-mode: backwards; animation-delay: calc(460ms + var(--i, 0) * 80ms); }
+  .gm:is([data-arr='go'], [data-arr='done']) .gm-mu__fig.mo-run-l { animation-name: arr-run-l; }
+  .gm:is([data-arr='go'], [data-arr='done']) .gm-mu__fig.mo-run-r { animation-name: arr-run-r; }
+  .gm[data-arr='go'] .gm-mu__fig .gm-mu__spr { animation: arr-jog 800ms ease-out backwards; animation-delay: calc(460ms + var(--i, 0) * 80ms); }
+  .gm:is([data-arr='go'], [data-arr='done']) .gm-ball { animation-name: arr-drop; animation-duration: 800ms; animation-delay: 900ms; }
+  /* phones: the same scoreboard as a banner (club colours), logos sliding in from the edges */
+  .gm[data-arr='wait'] .gm-head { clip-path: inset(0 30% 0 30%); }
+  .gm:is([data-arr='go'], [data-arr='done']) .gm-head { animation: arr-curtain-b 700ms var(--ease-out) backwards; }
+  .gm[data-arr='go'] .gm-head__wm-a { animation: arr-run-l 760ms var(--ease-out) 200ms backwards; }
+  .gm[data-arr='go'] .gm-head__wm-h { animation: arr-run-r 760ms var(--ease-out) 200ms backwards; }
+  .gm[data-arr='wait'] .gm-head__club { opacity: 0; }
+  .gm[data-arr='go'] .gm-head__club { animation: arr-pop 480ms var(--ease-spring) 300ms backwards; }
+  .gm[data-arr='wait'] .gm-head__mid { opacity: 0.3; }
+  .gm[data-arr='go'] .gm-head__mid { animation: arr-flicker 800ms linear 480ms backwards; }
+  .gm[data-arr='wait'] .gm-head__meta { opacity: 0; }
+  .gm[data-arr='go'] .gm-head__meta { animation: arr-rise 480ms var(--ease-out) 700ms backwards; }
+  /* How it was won: the winner's words slide in from the left, the game ball runs in from the right */
+  [data-mo='wait'] .cx-recap__txt { opacity: 0; }
+  [data-mo='go'] .cx-recap__txt { animation: arr-slide 520ms var(--ease-out) 160ms backwards; }
+  [data-mo='wait'] .cx-recap__spr { opacity: 0; }
+  [data-mo='go'] .cx-recap__spr { animation: arr-run-r 620ms var(--ease-out) 300ms backwards; }
+
+  @keyframes arr-curtain { from { clip-path: inset(0 28% 0 28%); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes arr-curtain-r { from { clip-path: inset(0 34% 0 34% round 18px); } to { clip-path: inset(0 0 0 0 round 18px); } }
+  @keyframes arr-curtain-b { from { clip-path: inset(0 40% 0 40%); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes arr-wipe { from { clip-path: inset(0 92% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes arr-wipe-s { from { clip-path: inset(0 40% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes arr-crt { 0% { clip-path: inset(47% 0 47% 0 round 12px); } 55% { clip-path: inset(47% 0 47% 0 round 12px); } 100% { clip-path: inset(0 0 0 0 round 12px); } }
+  @keyframes arr-crt-s { from { clip-path: inset(47% 0 47% 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes arr-sweep { 0% { opacity: 0; translate: -110% 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; translate: 110% 0; } }
+  @keyframes arr-slide { from { opacity: 0; translate: -22px 0; } to { opacity: 1; translate: 0 0; } }
+  @keyframes arr-rise { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes arr-rise-in { from { opacity: 0.3; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes arr-pop { from { opacity: 0; scale: 0.7; } to { opacity: 1; scale: 1; } }
+  @keyframes arr-fade { from { opacity: 0; } }
+  @keyframes arr-drop { from { opacity: 0; translate: 0 -46px; scale: 0.8; } to { opacity: 1; translate: 0 0; scale: 1; } }
+  @keyframes arr-run-l { from { opacity: 0; translate: -96px 0; } to { opacity: 1; translate: 0 0; } }
+  @keyframes arr-run-r { from { opacity: 0; translate: 96px 0; } to { opacity: 1; translate: 0 0; } }
+  @keyframes arr-jog { 0%, 100% { translate: 0 0; } 17% { translate: 0 -6px; } 34% { translate: 0 0; } 50% { translate: 0 -5px; } 67% { translate: 0 0; } 84% { translate: 0 -3px; } }
+  @keyframes arr-flicker { 0%, 8% { opacity: 0; } 9%, 18% { opacity: 1; } 19%, 30% { opacity: 0.2; } 31%, 42% { opacity: 1; } 43%, 56% { opacity: 0.5; } 57%, 100% { opacity: 1; } }
+  @keyframes arr-neon { 0%, 10% { opacity: 0.3; } 11%, 22% { opacity: 1; } 23%, 34% { opacity: 0.4; } 35%, 52% { opacity: 1; } 53%, 60% { opacity: 0.6; } 61%, 100% { opacity: 1; } }
+  @keyframes arr-band { 0% { opacity: 1; scale: 1 0; } 45% { opacity: 1; scale: 1 1; } 100% { opacity: 0; scale: 1 1; } }
+}
+/* lite mode and reduced motion never set data-arr; nothing to switch off */

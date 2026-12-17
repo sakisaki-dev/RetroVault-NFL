@@ -42,7 +42,7 @@ import '@/components/season/seaPhone.css';
 import { displayName, surnameOf } from '@/utils/displayName';
 import { stripKeySuffix } from '@/utils/nameSuffix';
 import { GameSkeleton } from './GameSkeleton';
-import { Reveal, ViewCount, stag, useAutoReveal, useReveal } from '@/components/motion/Reveal';
+import { Reveal, ViewCount, stag, useArrive, useAutoReveal, useReveal } from '@/components/motion/Reveal';
 
 const loadMore = () => import('./MoreGames');
 const loadPre = () => import('./PreGame');
@@ -206,9 +206,9 @@ const GameHead = ({ g }: { g: GameDetail }) => {
           <span className="gm-head__fin">{status}</span>
           {done && (
             <span className="gm-head__score">
-              <b className={cn(w === 1 && 'is-lose')}>{g.awayScore}</b>
+              <b className={cn(w === 1 && 'is-lose')}><ViewCount value={g.awayScore!} duration={900} /></b>
               <i>–</i>
-              <b className={cn(w === 0 && 'is-lose')}>{g.homeScore}</b>
+              <b className={cn(w === 0 && 'is-lose')}><ViewCount value={g.homeScore!} duration={900} /></b>
             </span>
           )}
         </div>
@@ -840,10 +840,13 @@ const GameView = ({ g }: { g: GameDetail }) => {
   const { ref: swipeRef, hint: swipeHint } = usePageSwipeBack<HTMLDivElement>({ tab: 'career', sub: 'teams' }, canGoBackInApp() ? 'Back' : 'Teams');
   // one shared reveal: the first screenful cascades in top to bottom, the rest rises (and its bars fill) as it scrolls in
   const autoReveal = useAutoReveal<HTMLDivElement>();
+  // first time this game is opened in a session: its stage, scoreboard and squads play an arrival (src/hooks/arrive.css)
+  const arrive = useArrive<HTMLDivElement>();
   const setRoot = useCallback((el: HTMLDivElement | null) => {
     (swipeRef as unknown as { current: HTMLDivElement | null }).current = el;
     autoReveal(el);
-  }, [swipeRef, autoReveal]);
+    arrive(el);
+  }, [swipeRef, autoReveal, arrive]);
   const tabs = [
     { id: 'box' as const, label: 'Full box score', sub: 'every player', icon: ScrollText, on: g.players.length > 0 },
     { id: 'rosters' as const, label: 'Rosters', sub: snapOk ? 'everyone who took a snap' : 'everyone with a stat', icon: Users, on: g.players.length > 0 },
