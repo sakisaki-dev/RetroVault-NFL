@@ -109,15 +109,15 @@
      */
     /* UX audit 3.1: retuned so a page's content is readable within ~0.4 s of the tap (it cascaded for 1.4-1.8 s) */
     /* owner: the old game page's scroll-in "was so awesome" (0771e47d6: 460 / 380 / 560 / 640 ms, 55 ms steps); a middle road, still readable at once */
-    --mo-dur: 300ms;
-    --mo-dur-quick: 240ms;
-    --mo-dur-run: 420ms;
-    --mo-dur-grow: 560ms;
-    --mo-dur-draw: 700ms;
+    --mo-dur: 480ms;
+    --mo-dur-quick: 360ms;
+    --mo-dur-run: 620ms;
+    --mo-dur-grow: 900ms;
+    --mo-dur-draw: 1100ms;
     --mo-rise: 14px;
     --mo-run: 34px;
-    --mo-gap: 40ms;
-    --mo-gap-max: 320ms;
+    --mo-gap: 70ms;
+    --mo-gap-max: 560ms;
     /* Hover and press tokens (src/styles/interact.css): a lift on a pointer, a press everywhere */
     --hv-dur: 160ms;
     --hv-lift: -2px;
@@ -126,12 +126,12 @@
     --rise: var(--mo-rise);
     --press-scale: 0.97;
     /* Role tokens: views (tab changes), modal open / close, and the exit curve (phones redefine them below) */
-    --dur-view: var(--dur-3);
+    --dur-view: 420ms;
     /* the iOS push curve: quick start, long soft landing (page changes, the edge swipe) */
     --ease-view: cubic-bezier(0.32, 0.72, 0, 1);
-    --dur-open: var(--dur-3);
+    --dur-open: 340ms;
     --dur-close: var(--dur-2);
-    --dur-sheet-open: var(--dur-4);
+    --dur-sheet-open: 440ms;
     --dur-sheet-close: var(--dur-3);
     --rise-view: var(--rise);
     --ease-close: var(--ease-exit);
@@ -687,7 +687,7 @@
     --dur-2: 300ms;
     --dur-3: 360ms;
     --dur-4: 480ms;
-    --dur-view: 300ms;
+    --dur-view: 460ms;
     --dur-open: 420ms;
     --dur-close: 320ms;
     --dur-sheet-open: 420ms;

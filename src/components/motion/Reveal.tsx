@@ -47,9 +47,36 @@ const shared = () =>
         const k = keys.get(t);
         if (k) seenKeys.add(k);
         io?.unobserve(t);
+        // the block shows now; its bars wait until it is on screen
+        if (t.querySelector(FILLS)) {
+          t.dataset.bars = 'wait';
+          onScreen().observe(t);
+        }
       }),
     { threshold: 0, rootMargin: '0px 0px 60% 0px' },
   ));
+
+/** Fills (a bar growing, a band wiping in, the bars inside a block) go only once they are on screen, 12% up from the
+ *  bottom edge, so the fill is seen happening (owner: "I don't see the bars filling as I scroll, all I see is the numbers").
+ *  Blocks themselves keep the early start above, so no blank band ever shows. */
+let fillIo: IntersectionObserver | null = null;
+const onScreen = () =>
+  (fillIo ??= new IntersectionObserver(
+    (entries) =>
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        const t = e.target as El;
+        if (t.dataset.bars === 'wait') t.dataset.bars = 'go';
+        else {
+          t.dataset.mo = 'go';
+          const k = keys.get(t);
+          if (k) seenKeys.add(k);
+        }
+        fillIo?.unobserve(t);
+      }),
+    { threshold: 0, rootMargin: '0px 0px -12% 0px' },
+  ));
+const FILLS = '.mo-grow, .mo-grow-y';
 
 /** The hash of a page being shown again (see claimPage): its scroll reveals stay off, the page looks as it was left */
 let revisitKey: string | null = null;
@@ -79,7 +106,7 @@ export const revealRef = (el: El | null) => {
   const g = el.dataset.grow ?? el.dataset.wipe;
   if (g !== undefined) {
     el.style.setProperty('--i', g || '0');
-    el.style.setProperty('--mo-gap', '40ms');
+    el.style.setProperty('--mo-gap', '70ms');
   }
   if (el.dataset.mo) return;
   if (playedBefore(el)) {
@@ -87,7 +114,7 @@ export const revealRef = (el: El | null) => {
     return;
   }
   el.dataset.mo = 'wait';
-  shared().observe(el);
+  (g !== undefined ? onScreen() : shared()).observe(el);
 };
 /** Props for a bar that fills itself in: `<i {...growProps(i)} style={{ width }} />` (i = its place in the group, 40 ms apart). */
 export const growProps = (i = 0) => ({ ref: revealRef, 'data-grow': String(i) }) as const;
@@ -111,7 +138,7 @@ export const listIn = (el: HTMLElement | null) => {
     c.classList.add('mo-rise');
     c.style.setProperty('--i', String(i));
   }
-  el.style.setProperty('--mo-gap', '35ms');
+  el.style.setProperty('--mo-gap', '60ms');
   el.dataset.mo = 'wait';
   shared().observe(el);
 };

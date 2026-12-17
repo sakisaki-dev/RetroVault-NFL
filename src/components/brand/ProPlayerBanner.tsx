@@ -151,12 +151,12 @@ const ProPlayerBanner = ({
     ovr != null && !sealed ? (
       <span className="ppb__ovrs">
         <span className="ppb__ovr" title={ovrTitle ?? `${ovrLabel} ${ovr}`}>
-          <b>{ovrStill ? ovr : <CountUp value={ovr} id={`${name}|${position}`} duration={550} />}</b>
+          <b>{ovrStill ? ovr : <CountUp value={ovr} id={`${name}|${position}`} duration={900} />}</b>
           <span>{ovrLabel}</span>
         </span>
         {ovrAlt && (
           <span className="ppb__ovr ppb__ovr--alt" title={ovrAlt.title ?? `${ovrAlt.label} ${ovrAlt.value}`}>
-            <b>{ovrStill ? ovrAlt.value : <CountUp value={ovrAlt.value} id={`${name}|${position}|alt`} duration={550} />}</b>
+            <b>{ovrStill ? ovrAlt.value : <CountUp value={ovrAlt.value} id={`${name}|${position}|alt`} duration={900} />}</b>
             <span>{ovrAlt.label}</span>
           </span>
         )}

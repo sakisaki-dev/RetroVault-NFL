@@ -89,7 +89,7 @@ export const counted = new Set<string>();
  * the slot) so nothing shifts, and screen readers get the final value only. Reduced motion and lite mode show the
  * final value at once. Frames write the text node directly: no React renders while it runs.
  */
-const CountUp = ({ value, duration = 700, decimals, className, prefix = '', suffix = '', format, now = false, id = '' }: CountUpProps) => {
+const CountUp = ({ value, duration = 1100, decimals, className, prefix = '', suffix = '', format, now = false, id = '' }: CountUpProps) => {
   const safe = Number.isFinite(value) ? value : 0;
   const fmtRef = useRef<(n: number) => string>();
   // every in-between figure is rounded to the final's precision first (a toLocaleString format on 1234.5678 printed "1,234.568", wider than the final "1,235")
