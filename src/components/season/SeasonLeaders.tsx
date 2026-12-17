@@ -7,7 +7,8 @@ import { findNFLTeam } from '@/utils/nflTeams';
 import TeamLogo from '@/components/timeline/TeamLogo';
 import { ArcadeToggle, ClubStrip, PixelIcon, clubVars } from '@/components/arcade';
 import FootballLoader from '@/components/motion/FootballLoader';
-import { Reveal, stag } from '@/components/motion/Reveal';
+import { Reveal, stag, useArrive } from '@/components/motion/Reveal';
+import CountUp from '@/components/brand/CountUp';
 import { INK_LABEL, INK_STATS, inkFor, streaksForClubSeason, useInk, useSeasonBoard, useStreaks, type AwardWin, type LeaderRow } from '@/utils/seasonBoards';
 import { PlayerHit, PodiumStage, StarSprite, sitePos, splitKey } from './NflSeasonExtras';
 import { SectionTitle } from './SeasonGames';
@@ -46,7 +47,6 @@ const ordinal = (n: number) => {
   const v = n % 100;
   return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
 };
-const fmt = (v: number) => v.toLocaleString('en-US');
 
 const AwardPlate = ({ kind, label, w, season, i }: { kind: string; label: string; w: AwardWin; season: number; i: number }) => (
   <li className="sl-award mo-pop" style={stag(i, 70)}>
@@ -87,6 +87,7 @@ const InkPill = ({ k }: { k: string | null }) => {
 
 const Board = ({ stat, rows, season, i }: { stat: string; rows: LeaderRow[]; season: number; i: number }) => {
   const meta = INK_STATS.find((s) => s.id === stat)!;
+  const top = Math.max(1, ...rows.map((r) => Math.abs(r[4])));
   return (
     <section className="sl-board mo-rise" style={stag(i, 60)} aria-label={`${meta.label} leaders`}>
       <h4 className="sl-board__head" style={cv(rows[0]?.[3] ? clubOf(rows[0][3]) : null)}>
@@ -95,7 +96,7 @@ const Board = ({ stat, rows, season, i }: { stat: string; rows: LeaderRow[]; sea
       </h4>
       <ol className="sl-board__rows">
         {rows.map(([k, name, pos, club, v, g], r) => (
-          <li key={`${name}-${r}`} className={cn('sl-row', r === 0 && 'is-lead')}>
+          <li key={`${name}-${r}`} className={cn('sl-row mo-rise', r === 0 && 'is-lead')} style={stag(r + 1, 70)}>
             <span className="sl-row__rank">{r + 1}</span>
             <PlayerHit name={name} pos={pos} playerKey={k} className="sl-row__who">
               <span className="sl-row__sprite">
@@ -107,7 +108,10 @@ const Board = ({ stat, rows, season, i }: { stat: string; rows: LeaderRow[]; sea
             </PlayerHit>
             <InkPill k={k} />
             <span className="sl-row__val" title={`${g} games`}>
-              {fmt(v)}
+              <CountUp value={v} id={`${stat}-${r}`} />
+            </span>
+            <span className="sl-row__bar" style={cv(clubOf(club))} aria-hidden>
+              <i className="mo-grow" style={{ width: `${Math.max(6, (Math.abs(v) / top) * 100)}%`, ['--i' as string]: r + 2 }} />
             </span>
           </li>
         ))}
@@ -117,6 +121,7 @@ const Board = ({ stat, rows, season, i }: { stat: string; rows: LeaderRow[]; sea
 };
 
 export const SeasonLeaders = ({ season, inProgress }: { season: number; inProgress: boolean }) => {
+  const arrive = useArrive<HTMLDivElement>();
   const board = useSeasonBoard(season);
   const streakFile = useStreaks();
   const [group, setGroup] = useState<(typeof GROUPS)[number]['id']>('pass');
@@ -128,7 +133,7 @@ export const SeasonLeaders = ({ season, inProgress }: { season: number; inProgre
   const stats = INK_STATS.filter((s) => s.group === group && board.leaders[s.id]?.length);
   const lead = wins[0]?.w.team ?? board.leaders.pyds?.[0]?.[3];
   return (
-    <div id="season-leaders" className="sx-block sl">
+    <div ref={arrive} id="season-leaders" className="sx-block sl">
       <SectionTitle kicker={inProgress ? 'The season so far' : 'Final standings'} glyph={Star}>
         {wins.length ? 'Leaders and awards' : 'Leaders'}
       </SectionTitle>

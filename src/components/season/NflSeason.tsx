@@ -16,7 +16,7 @@ import { useGamePool } from '@/utils/useOfficialOvr';
 import type { Player } from '@/types/player';
 import { isInLeague } from '@/components/InLeague';
 import { ArcadeToggle, ClubStrip, LedBoard, LedDigits, PixelIcon, ScoreTile, StadiumHeader, clubVars, type StagePlayer } from '@/components/arcade';
-import { Reveal, stag } from '@/components/motion/Reveal';
+import { Reveal, stag, useArrive } from '@/components/motion/Reveal';
 import { openClubSeason, prefetchClubSeason } from '@/utils/clubSeason';
 import './sx.css';
 import '@/components/season/seaPhone.css';
@@ -167,19 +167,20 @@ const BracketGame = ({ g, final, seeds, id, i = 0 }: { g: PGame; final?: boolean
 
 export const PlayoffBracket = ({ season }: { season: SeasonView }) => {
   const ids = useGameIds(IS_NFL);
+  const arrive = useArrive<HTMLDivElement>();
   const rounds = season.playoffs ?? [];
   const seeds = useMemo(() => playoffSeeds(season), [season]);
   if (!rounds.length) return null;
   const sb = season.superBowl;
   return (
-    <div className="sx-block" id="season-bracket" style={{ scrollMarginTop: 80 }}>
+    <div ref={arrive} className="sx-block sx-bracket" id="season-bracket" style={{ scrollMarginTop: 80 }}>
       <SectionTitle kicker="Postseason" glyph={Trophy}>Road to the Super Bowl</SectionTitle>
       <Reveal className="sx-field">
         <div className="relative flex min-w-[640px] items-stretch gap-3">
           {rounds.map((r, ri) => (
             <div key={r.round} className="flex min-w-0 flex-1 flex-col">
               <p className={cn('sx-field__round', r.round === 'Super Bowl' && 'is-sb')}>{r.round}</p>
-              <ul className="flex flex-1 list-none flex-col justify-around gap-2 p-0">
+              <ul className={cn('sx-rd flex flex-1 list-none flex-col justify-around gap-2 p-0', ri === rounds.length - 1 && 'sx-rd--last')}>
                 {r.games.map((g, gi) => (
                   <BracketGame key={`${g.away}-${g.home}`} g={g} final={r.round === 'Super Bowl'} seeds={seeds} id={playoffGameId(ids, season.season, g.away, g.home)} i={ri * 2 + gi * 0.5} />
                 ))}
