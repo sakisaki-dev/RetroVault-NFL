@@ -1,3 +1,4 @@
+import { wipeProps } from '@/components/motion/Reveal';
 import { useCallback, useEffect, useMemo, useRef, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Player } from '@/types/player';
 import TeamLogo from '@/components/brand/TeamLogo';
@@ -60,7 +61,7 @@ const clubRuns = (career: Career) => {
 
 /** The club strip over the chart: one segment per stint, logo and name, aligned to the chart's seasons. */
 const ClubStrip = ({ career, colW }: { career: Career; colW: number }) => (
-  <div className="cg-clubs" style={{ paddingLeft: HERO_M.l, paddingRight: HERO_M.r }} aria-label="Clubs by season">
+  <div {...wipeProps()} className="cg-clubs" style={{ paddingLeft: HERO_M.l, paddingRight: HERO_M.r }} aria-label="Clubs by season">
     {clubRuns(career).map((r) => {
       const ink = clubInk(r.club);
       const w = (r.to - r.from + 1) * colW;

@@ -664,6 +664,9 @@ const Sheet = ({
     },
     enabled: open,
     backdrop: () => backdropRef.current,
+    // The window's surface (.ss-morph) is the whole screen tall while the panel ends at the keyboard: slide over the
+    // surface's height, or its lower part stayed on screen until the sheet was hidden (the swipe "stops halfway")
+    extent: () => rootRef.current?.querySelector<HTMLElement>('.ss-morph')?.offsetHeight ?? 0,
     // Released to close: the keyboard drops now, alongside the slide out, not after it (owner's recording: the
     // keyboard sat on screen while the sheet slid away behind it). The sheet keeps its size while it leaves, and the
     // pill fades back in with it.

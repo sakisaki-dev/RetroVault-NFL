@@ -108,15 +108,16 @@
      * multiples (--mo-dur-quick fades, --mo-dur-run sprites running in, --mo-dur-grow bars).
      */
     /* UX audit 3.1: retuned so a page's content is readable within ~0.4 s of the tap (it cascaded for 1.4-1.8 s) */
-    --mo-dur: 240ms;
-    --mo-dur-quick: 200ms;
-    --mo-dur-run: 320ms;
-    --mo-dur-grow: 400ms;
+    /* owner: the old game page's scroll-in "was so awesome" (0771e47d6: 460 / 380 / 560 / 640 ms, 55 ms steps); a middle road, still readable at once */
+    --mo-dur: 300ms;
+    --mo-dur-quick: 240ms;
+    --mo-dur-run: 420ms;
+    --mo-dur-grow: 560ms;
     --mo-dur-draw: 700ms;
     --mo-rise: 14px;
     --mo-run: 34px;
-    --mo-gap: 30ms;
-    --mo-gap-max: 210ms;
+    --mo-gap: 40ms;
+    --mo-gap-max: 320ms;
     /* Hover and press tokens (src/styles/interact.css): a lift on a pointer, a press everywhere */
     --hv-dur: 160ms;
     --hv-lift: -2px;

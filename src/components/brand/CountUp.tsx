@@ -14,12 +14,14 @@ interface CountUpProps {
   format?: (n: number) => string;
   /** Count at once on mount, not when scrolled into view, and every time (overlays and ceremonies that open on cue) */
   now?: boolean;
+  /** Tells figures with the same text apart for the once-per-session memory (a list of players with the same rating) */
+  id?: string;
 }
 
 // One formatter per precision: toLocaleString with options builds a new Intl.NumberFormat on every call, and a
 // count-up formats every frame (a player card has ~15 of them running at once)
 const formatters = new Map<number, Intl.NumberFormat>();
-const fmtNum = (n: number, decimals: number) => {
+export const fmtNum = (n: number, decimals: number) => {
   let f = formatters.get(decimals);
   if (!f) formatters.set(decimals, (f = new Intl.NumberFormat('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })));
   return f.format(n);
@@ -28,7 +30,7 @@ const fmtNum = (n: number, decimals: number) => {
 /** One observer for every figure: a count starts the first time it is a fifth on screen. */
 const watchers = new Map<Element, () => void>();
 let io: IntersectionObserver | null = null;
-const watch = (el: Element, go: () => void) => {
+export const watch = (el: Element, go: () => void) => {
   io ??= new IntersectionObserver(
     (entries) =>
       entries.forEach((e) => {
@@ -49,7 +51,7 @@ const watch = (el: Element, go: () => void) => {
 };
 
 /** Figures that already counted this session, by page and text: coming back to a page shows them as they were left. */
-const counted = new Set<string>();
+export const counted = new Set<string>();
 
 /**
  * Scoreboard-style number: the first time it scrolls into view it counts up from 0 (about 700 ms, ease-out); when its
@@ -57,14 +59,19 @@ const counted = new Set<string>();
  * the slot) so nothing shifts, and screen readers get the final value only. Reduced motion and lite mode show the
  * final value at once. Frames write the text node directly: no React renders while it runs.
  */
-const CountUp = ({ value, duration = 700, decimals = 0, className, prefix = '', suffix = '', format, now = false }: CountUpProps) => {
+const CountUp = ({ value, duration = 700, decimals, className, prefix = '', suffix = '', format, now = false, id = '' }: CountUpProps) => {
   const safe = Number.isFinite(value) ? value : 0;
   const fmtRef = useRef<(n: number) => string>();
-  fmtRef.current = (n) => `${prefix}${format ? format(n) : fmtNum(n, decimals)}${suffix}`;
+  // every in-between figure is rounded to the final's precision first (a toLocaleString format on 1234.5678 printed "1,234.568", wider than the final "1,235")
+  const dp = decimals ?? (format ? undefined : 0);
+  fmtRef.current = (n) => {
+    const q = dp === undefined ? n : Number(n.toFixed(dp));
+    return `${prefix}${format ? format(q) : fmtNum(q, dp ?? 0)}${suffix}`;
+  };
   const final = fmtRef.current(safe);
   const [animated] = useState(motionOk);
   const [init] = useState(() => {
-    const key = `${typeof window === 'undefined' ? '' : window.location.hash}|${className ?? ''}|${final}`;
+    const key = `${typeof window === 'undefined' ? '' : window.location.hash}|${id}|${className ?? ''}|${final}`;
     return { key, seen: !now && counted.has(key) };
   });
   const live = useRef<HTMLSpanElement>(null);
@@ -80,7 +87,13 @@ const CountUp = ({ value, duration = 700, decimals = 0, className, prefix = '', 
     cancelAnimationFrame(raf.current);
     const from = cur.current;
     const paint = (n: number) => {
-      if (live.current && fmtRef.current) live.current.textContent = fmtRef.current(n);
+      const el = live.current;
+      if (!el || !fmtRef.current) return;
+      el.textContent = fmtRef.current(n);
+      // never wider than the slot the final figure holds (a font without equal-width digits, a longer in-between figure): squeeze it to fit
+      const slot = wrap.current?.offsetWidth ?? 0;
+      const w = el.scrollWidth;
+      el.style.scale = slot > 0 && w > slot + 0.5 ? String(slot / w) : '';
     };
     if (from === to) return paint(to);
     const start = performance.now();

@@ -286,3 +286,22 @@
   translate: none;
   filter: none;
 }
+
+/*
+ * Chips, pills and toggles outside the Stats hub (.rv-stats has its own rules above): the same quiet feedback so every
+ * pill group answers a pointer alike. Zero specificity (:where), so a component's own hover or transition still wins:
+ * a short colour transition, and on a real pointer a slight brighten on the options that are not chosen. The sliding
+ * mark (components/motion/slideMark.ts) and the arcade / page tab thumbs keep their own glide.
+ */
+:where(.rv-ix) :where(button[aria-pressed], [role='radio'], [role='switch'], .ax-seg, .ctl-pills__pill, .ix-chip) {
+  transition: background-color var(--ix-dur) var(--ix-ease), border-color var(--ix-dur) var(--ix-ease), color var(--ix-dur) var(--ix-ease), filter var(--ix-dur) var(--ix-ease), scale 90ms var(--ix-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(.rv-ix) :where(button[aria-pressed='false'], [role='radio'][aria-checked='false'], .ax-seg:not(.is-on), .ctl-pills__pill:not(.is-on), .ix-chip:not(.is-on)):not(:disabled):hover {
+    filter: brightness(1.14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.rv-ix) :where(button[aria-pressed], [role='radio'], [role='switch'], .ax-seg, .ctl-pills__pill, .ix-chip) { transition-duration: 1ms; }
+}
+[data-perf='lite'] :where(.rv-ix) :where(button[aria-pressed], [role='radio'], [role='switch'], .ax-seg, .ctl-pills__pill, .ix-chip):hover { filter: none; }

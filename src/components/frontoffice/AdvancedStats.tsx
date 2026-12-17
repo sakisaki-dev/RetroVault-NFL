@@ -9,7 +9,7 @@ import type { CoachInfo } from '@/utils/leagueContent';
 import { FinishTag } from './SeasonLog';
 import { FINISH_ICONS } from './finishIcons';
 import { staggerStyle, teamColor, yearSpan } from './shared';
-import { growProps } from '@/components/motion/Reveal';
+import { growProps, wipeProps } from '@/components/motion/Reveal';
 
 const abbrOf = (team: string) => findNFLTeam(team)?.abbreviation ?? team;
 const pct1 = (n: number) => `${Math.round(n * 100)}%`;
@@ -311,7 +311,7 @@ const ConferenceSplit = ({ a }: { a: CoachAnalytics }) => {
           </div>
         ))}
       </div>
-      <div className="fo-stack mt-2" role="img" aria-label={`Titles: AFC ${afc.titles}, NFC ${nfc.titles}`}>
+      <div {...wipeProps()} className="fo-stack mt-2" role="img" aria-label={`Titles: AFC ${afc.titles}, NFC ${nfc.titles}`}>
         <span className="fo-stack__seg fo-seg--afc" style={{ flexGrow: afc.titles || 0.001 }}>
           AFC {afc.titles}
         </span>
