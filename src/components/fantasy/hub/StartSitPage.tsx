@@ -1,6 +1,7 @@
 import { openClub } from '@/utils/openClub';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, ArrowUp, Check, Eye, Minus, Plus, TriangleAlert } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Armchair, ArrowLeftRight, ArrowUp, Check, Eye, Minus, Plus, TriangleAlert } from 'lucide-react';
 import { LedDigits, SpriteStage } from '@/components/arcade';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { ViewCount, stag } from '@/components/motion/Reveal';
@@ -24,7 +25,7 @@ import { reducedMotion } from '@/utils/motion';
 
 const BADGE = {
   start: { t: 'START', I: Check }, sit: { t: 'SIT', I: Minus }, swap: { t: 'SWAP', I: ArrowLeftRight },
-  watch: { t: 'WATCH', I: Eye }, risk: { t: 'SIT RISK', I: TriangleAlert },
+  watch: { t: 'WATCH', I: Eye }, risk: { t: 'RISKY', I: TriangleAlert },
 } as const;
 
 const reduced = () => reducedMotion();
@@ -74,7 +75,7 @@ const VsChip = ({ f, week }: { f: Fantasy; week: number }) => {
 };
 
 /** Start / sit: a stadium scoreboard for the lineup's outlook, then a call sheet by position with a stamp on every starter. */
-const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }) => {
+const StartSitPage = ({ hub, onGo, heroSlot }: { hub: FantasyHub; onGo: (s: Sub) => void; heroSlot: HTMLElement | null }) => {
   const { fl, injured, ctx, filled, bench, startFromBench, clubName, week: hubWeek, fctx } = hub;
   // the slate week every Fantasy page shares (UX audit 1.2); 0 while the schedule loads
   const wk = hubWeek || undefined;
@@ -201,11 +202,8 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
 
   };
 
-  return (
-    <div className="fh-page ss">
-      {/* desktop: the page hero above already stands the same five on the turf, so this scoreboard stage stands none */}
-      <SpriteStage club={clubName} players={wide ? [] : stars} time="night" size="m" maxMobile={3} height={wide ? 190 : 270} className="ss-stage">
-        <div className="ss-jumbo" role="group" aria-label={`Projected week total ${view.mid.toFixed(1)}, floor ${view.lo.toFixed(1)}, ceiling ${view.hi.toFixed(1)}`}>
+  const jumbo = (
+      <div className="ss-jumbo" role="group" aria-label={`Projected week total ${view.mid.toFixed(1)}, floor ${view.lo.toFixed(1)}, ceiling ${view.hi.toFixed(1)}`}>
           <div className="ss-jumbo__top">
             <span className="ss-jumbo__k">{week ? `Week ${week}` : 'This week'} · outlook</span>
             <InfoTip label="About the outlook">
@@ -228,18 +226,27 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
             </div>
           )}
         </div>
-      </SpriteStage>
+  );
+
+  return (
+    <div className="fh-page ss">
+      {/* desktop: the scoreboard hangs in the page hero (one stadium, the total once); narrower, it stands on its own stage */}
+      {heroSlot ? createPortal(jumbo, heroSlot) : (
+        <SpriteStage club={clubName} players={wide ? [] : stars} time="night" size="m" maxMobile={3} height={wide ? 190 : 270} className="ss-stage">
+          {jumbo}
+        </SpriteStage>
+      )}
 
       <div className="ss-sheet">
         {attn.length > 0 && (
           <section className="ss-grp ss-grp--attn" aria-label="Needs attention">
-            <h3 className="ss-grp__h"><span>Needs attention</span><i>{attn.length}</i></h3>
+            <h3 className="ss-grp__h"><TriangleAlert aria-hidden="true" /><span>Needs a call</span><i>{attn.length}</i></h3>
             <ul className="ss-grp__list">{attn.map((r, i) => card(r, i))}</ul>
           </section>
         )}
         {calm.length > 0 && (
           <section className="ss-grp ss-grp--calm" aria-label="Starters">
-            <h3 className="ss-grp__h"><span>Starters</span><i>{calm.length}</i></h3>
+            <h3 className="ss-grp__h"><Check aria-hidden="true" /><span>Starters</span><i>{calm.length}</i></h3>
             <ul className="ss-grp__list ss-grp__list--calm">
               {calm.map((r) => {
                 const prof = ctx.profiles.get(r.key);
@@ -264,7 +271,7 @@ const StartSitPage = ({ hub, onGo }: { hub: FantasyHub; onGo: (s: Sub) => void }
         )}
 
         <section className="ss-grp ss-grp--bench" aria-label="Bench">
-          <h3 className="ss-grp__h"><span>Bench</span><i>{view.benchPlayers.length}</i></h3>
+          <h3 className="ss-grp__h"><Armchair aria-hidden="true" /><span>Bench</span><i>{view.benchPlayers.length}</i></h3>
           {hasBench ? (
             <ul className="ss-grp__list ss-grp__list--bench">
               {view.benchPlayers.map((b, i) => {

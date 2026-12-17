@@ -17,6 +17,7 @@ import TeamLogo from '@/components/brand/TeamLogo';
 import { hcVars } from './hubParts';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { usePhone } from '@/hooks/usePhone';
+import { useMedia } from '@/components/teamlab/useMedia';
 import { useFantasyHub, type FantasyHub } from './useFantasyHub';
 import LeagueSheet, { LeagueChip, leagueSummary } from './LeagueSheet';
 import LineupPage from './LineupPage';
@@ -52,7 +53,7 @@ const lastSub = (): Sub => {
 const SUB_TITLE: Record<Sub, string> = { lineup: 'Lineup', startsit: 'Start / sit', h2h: 'Head-to-head', trade: 'Trade' };
 
 /** The hero: the stadium painted to a club, the lineup's stars (else the week's top projected scorers) on the turf, a jumbotron total. */
-const Hero = ({ hub, sub, turf, onLeague, summary }: { hub: FantasyHub; sub: Sub; turf: Turf; onLeague: () => void; summary: string }) => {
+const Hero = ({ hub, sub, turf, onLeague, summary, slotRef }: { hub: FantasyHub; sub: Sub; turf: Turf; onLeague: () => void; summary: string; slotRef: ((el: HTMLDivElement | null) => void) | null }) => {
   const { ctx, fctx, cands, fl, week, total, filled, clubName } = hub;
   const phone = usePhone();
   const stars = useMemo(() => {
@@ -91,13 +92,15 @@ const Hero = ({ hub, sub, turf, onLeague, summary }: { hub: FantasyHub; sub: Sub
       // what the projections are built from (UX audit 1.3): the last week with results in the bundled data
       kicker={`${week ? `Week ${week} · ` : ''}${SUB_TITLE[sub]}${hub.played ? ` · stats through week ${hub.played}` : ''}`}
       title={<>Fantasy <span className="text-gold">hub</span></>}
-      right={filled ? (
+      right={filled && !slotRef ? (
         <div className="fh-led" aria-label="Projected total">
           <span className="ax-kicker">Projected</span>
           <ViewCount className="fh-led__n" value={proj} decimals={1} />
         </div>
       ) : undefined}
     >
+      {/* desktop Start / sit: its outlook scoreboard hangs here (the page portals into it), so the projected total shows once */}
+      {slotRef && <div className="fh-hero-slot" ref={slotRef} />}
       <div className="fh-hero-chip"><LeagueChip summary={summary} onClick={onLeague} />
         <InfoTip label="About the fantasy page" className="fh-info">
           Projections blend each player's recent games and season with how the opponent defends his position, from nflverse weekly lines. Start / sit and head-to-head read the lineup you build; trades are weighed on rest-of-season value.
@@ -116,6 +119,8 @@ const Ready = ({ nl }: { nl: NflLabReady }) => {
   const hub = useFantasyHub(nl, prefs, sub === 'h2h');
   const [open, setOpen] = useState(false);
   const [turf, setTurf] = useState<Turf>('day');
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const deskHero = useMedia('(min-width: 1000px)') && sub === 'startsit';
   // old links (#lab/trade, #lab?mode=fantasy) land here: give the address its new form
   useEffect(() => {
     // (a bare #fantasy gets its sub-tab written in, so a relaunch or reload restores it: UX audit 4.7)
@@ -142,10 +147,10 @@ const Ready = ({ nl }: { nl: NflLabReady }) => {
         <PageTabs<Sub> label="Fantasy pages" value={sub} onChange={go} tabs={SUBS} />
       </PageTabBar>
       <div className="container min-w-0 py-3 sm:py-4">
-        <Hero hub={hub} sub={sub} turf={turf} onLeague={() => setOpen(true)} summary={summary} />
+        <Hero hub={hub} sub={sub} turf={turf} onLeague={() => setOpen(true)} summary={summary} slotRef={deskHero && hub.filled ? setSlot : null} />
         <div key={sub} data-view-dir={subDir || undefined} className="fh-view">
           {sub === 'lineup' && <LineupPage hub={hub} prefs={prefs} setPrefs={setPrefs} turf={turf} />}
-          {sub === 'startsit' && <StartSitPage hub={hub} onGo={go} />}
+          {sub === 'startsit' && <StartSitPage hub={hub} onGo={go} heroSlot={deskHero ? slot : null} />}
           {sub === 'h2h' && <HeadToHeadPage hub={hub} onGo={go} />}
           {sub === 'trade' && (
             <Suspense fallback={<FootballLoader ready={false} minHeight={420} what="the trade desk" />}>
