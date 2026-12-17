@@ -17,7 +17,7 @@ import type { ClubTab } from '@/utils/openClub';
 import { mirrorClubHash } from './clubRoute';
 import { realNumberOf } from '@/utils/gameSprites';
 import { resultOf, ticketsOf, useClubSeason } from '@/utils/clubSeason';
-import ClubSeasonHero from './ClubSeasonHero';
+import ClubSeasonPoster from './ClubSeasonPoster';
 import ClubSeasonFacing from './ClubSeasonFacing';
 import ClubSeasonLineup from './ClubSeasonLineup';
 import ClubSeasonInk from './ClubSeasonInk';
@@ -123,6 +123,7 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
     },
     [byKey],
   );
+  const playerFor = useCallback((key: string) => byKey.get(key), [byKey]);
   const rows = useMemo<RosterEntry[]>(
     () => (data?.roster ?? []).map((r) => {
       const [pos, ...rest] = r.k.split(':');
@@ -132,7 +133,6 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
   );
   const tickets = useMemo(() => (data?.games && abbr ? ticketsOf(data.games, abbr) : []), [data?.games, abbr]);
   const result = useMemo(() => (abbr ? resultOf(data?.games ?? null, abbr, data?.schedule ?? null) : { text: '', champion: false, playoffs: false, live: false }), [data, abbr]);
-  const lastPost = useMemo(() => [...tickets].reverse().find((t) => t.type !== 'REG' && t.r) ?? null, [tickets]);
   const record = useMemo(() => {
     if (data?.cell) return data.cell.record;
     const reg = tickets.filter((t) => t.type === 'REG' && t.r);
@@ -261,6 +261,11 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
                 </Suspense>
               ) : (
                 <>
+                {data && (
+                  <div className="cs-fadein" key={`poster-${abbr}-${year}`}>
+                    <ClubSeasonPoster club={club} year={year} record={record || '–'} cell={data.cell} result={result} tickets={tickets} rows={rows} playerFor={playerFor} onPlayer={openPlayer} />
+                  </div>
+                )}
                 <div className="cs-years" ref={strip} role="tablist" aria-label="Season">
                   {years.map((y) => (
                     <button key={y} type="button" role="tab" aria-selected={y === year} aria-current={y === year ? 'true' : undefined} className={y === year ? 'is-on' : ''} onClick={() => setPicked(y)}>{y}</button>
@@ -270,8 +275,7 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
                 <PixelLoader what={`the ${year} ${team.name}`} minHeight={FULL} />
               ) : (
                 <div className="pg cs-fadein" ref={autoReveal} key={`${abbr}-${year}`}>
-                  <Reveal className="pg-front">
-                    <ClubSeasonHero club={club} year={year} record={record || '–'} cell={data.cell} result={result} lastPost={lastPost} rows={rows} onPick={pick} />
+                  <Reveal className="pg-front pg-front--solo">
                     <ClubSeasonFacing abbr={abbr} year={year} cell={data.cell} table={data.schedule?.table ?? null} tickets={tickets} result={result} onOpenGame={openGameFromSheet} />
                   </Reveal>
                   <ClubSeasonLineup rows={rows} lineup={data.lineup} club={club} clubName={team.name} year={year} onPick={pick} />

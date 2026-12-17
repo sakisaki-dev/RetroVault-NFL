@@ -788,3 +788,9 @@ button.pg-fx:focus-visible { outline: 2px solid var(--cs-lift); }
   .pg-table { gap: 6px; }
 }
 .cs-swap { min-width: 0; }
+
+/* The This season tab's poster (ClubSeasonPoster.tsx): ClubPoster's own look, so it needs the Franchise tab's night tone;
+   the --cs-* club colours come from the sheet. The facing page below it takes the full width. */
+.cs-poster { --ft-night: #0b1122; }
+.pg-front--solo { grid-template-columns: minmax(0, 1fr) !important; }
+@media (min-width: 640px) { .cs-poster .fp__k { max-width: 210px; } }
