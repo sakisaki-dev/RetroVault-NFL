@@ -55,8 +55,12 @@ const ordered = (p: Point): Point => {
 /** The keyframe rule: the first, every Nth and the latest snapshot are stored in full. */
 export const isKeyframe = (i: number, n: number, every = KEYFRAME_EVERY) => i === 0 || i === n - 1 || i % every === 0;
 
-/** Full snapshots from either file layout (the old full array, or the delta format). Bad entries are skipped. */
-export const expandMarket = (raw: unknown): MarketHistory => {
+/**
+ * Full snapshots from either file layout (the old full array, or the delta format). Bad entries are skipped.
+ * A generator: it yields after each snapshot, so the page can expand the history in slices (expandMarketAsync)
+ * instead of one long task.
+ */
+function* expandSteps(raw: unknown): Generator<void, MarketHistory> {
   if (Array.isArray(raw)) return raw as MarketHistory;
   if (!isObj(raw) || !Array.isArray(raw.snapshots)) return [];
   const out: MarketHistory = [];
@@ -90,9 +94,38 @@ export const expandMarket = (raw: unknown): MarketHistory => {
     } else continue;
     out.push({ ...(meta as Omit<MarketSnapshot, 'players'>), players: full });
     prev = full;
+    yield;
   }
   return out;
+}
+
+export const expandMarket = (raw: unknown): MarketHistory => {
+  const g = expandSteps(raw);
+  for (;;) {
+    const r = g.next();
+    if (r.done) return r.value;
+  }
 };
+
+/** The same, in slices of about `budgetMs`, handing the thread back between them (a scroll in progress is never held for the whole expansion). */
+export const expandMarketAsync = (raw: unknown, budgetMs = 6): Promise<MarketHistory> =>
+  new Promise((resolve, reject) => {
+    const g = expandSteps(raw);
+    const run = () => {
+      try {
+        const end = performance.now() + budgetMs;
+        for (;;) {
+          const r = g.next();
+          if (r.done) return resolve(r.value);
+          if (performance.now() > end) break;
+        }
+        setTimeout(run, 0);
+      } catch (e) {
+        reject(e);
+      }
+    };
+    run();
+  });
 
 /** The changes from one snapshot's players to the next one's. */
 const diff = (prev: Record<string, MarketPoint>, cur: Record<string, MarketPoint>): MarketDelta => {

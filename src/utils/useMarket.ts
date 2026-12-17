@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { MarketHistory } from '@/utils/cardMarket';
-import { expandMarket } from '@/utils/marketHistory';
+import { expandMarketAsync } from '@/utils/marketHistory';
 import { dataResponse } from '@/utils/dataStore';
 
 let request: Promise<MarketHistory> | null = null;
@@ -14,7 +14,7 @@ let loaded: MarketHistory | null = null;
 export const loadMarket = (): Promise<MarketHistory> => {
   request ??= dataResponse('data/market.json')
     .then((res) => (res.ok ? res.json() : []))
-    .then((raw: unknown) => expandMarket(raw))
+    .then((raw: unknown) => expandMarketAsync(raw))
     .then((d) =>
       Array.isArray(d) ? d.filter((s) => s && typeof s.id === 'string' && s.players && typeof s.players === 'object') : [],
     )

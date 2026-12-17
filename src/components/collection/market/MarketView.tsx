@@ -1,8 +1,9 @@
 import { useDeferredValue, useMemo, useState } from 'react';
+import { useStages } from '@/hooks/useStages';
 import { Gem, Search, TrendingDown, TrendingUp } from 'lucide-react';
 import { ArcadeToggle, PixelSelect } from '@/components/arcade';
 import type { OwnedAuto, OwnedCard } from '@/utils/collection';
-import { marketIndex, marketMovers, marketNews, pctChange, priceSeries, type MarketHistory } from '@/utils/cardMarket';
+import { marketIndex, marketMovers, marketNews, pctChange, type MarketHistory } from '@/utils/cardMarket';
 import { useMarket } from '@/utils/useMarket';
 import type { CardInfo } from '../useCardPool';
 import { Board, IndexHeader, NewsChips, Ticker } from './MarketParts';
@@ -35,7 +36,20 @@ const allRows = (history: MarketHistory, period: Period, byKey: Map<string, Card
     const info = byKey.get(key);
     if (!info) return [];
     const m = moves.get(key);
-    return [{ key, value: p.value, before: m?.before ?? p.value, change: m?.change ?? 0, info, spark: priceSeries(history, key).map((x) => x.value) }];
+    // the sparkline is read only for the few rows that draw one: built on first use, not for every card up front
+    let spark: number[] | undefined;
+    return [
+      {
+        key,
+        value: p.value,
+        before: m?.before ?? p.value,
+        change: m?.change ?? 0,
+        info,
+        get spark() {
+          return (spark ??= history.flatMap((s) => (s.players[key] ? [s.players[key].value] : [])));
+        },
+      },
+    ];
   });
 };
 
@@ -47,13 +61,16 @@ const allRows = (history: MarketHistory, period: Period, byKey: Map<string, Card
  */
 const MarketView = ({ byKey, owned, autos, onOpen }: MarketViewProps) => {
   const history = useMarket();
+  // the view mounts in steps (header and filters, boards, heatmap, portfolio), never as one long task while the page scrolls
+  const stage = useStages(4, !!history);
+  const ready = !!history && stage >= 1; // the first frame after the file arrives is only the loader; the memos below run in the step after it
   const [period, setPeriod] = useState<Period>('last');
   const [pos, setPos] = useState<string>('all');
   const [query, setQuery] = useState('');
 
-  const rows = useMemo(() => (history?.length ? allRows(history, period, byKey) : []), [history, period, byKey]);
-  const index = useMemo(() => (history ? marketIndex(history) : []), [history]);
-  const news = useMemo(() => (history ? marketNews(history, 8) : []), [history]);
+  const rows = useMemo(() => (ready && history?.length ? allRows(history, period, byKey) : []), [ready, history, period, byKey]);
+  const index = useMemo(() => (ready && history ? marketIndex(history) : []), [ready, history]);
+  const news = useMemo(() => (ready && history ? marketNews(history, 8) : []), [ready, history]);
 
   const q = useDeferredValue(query).trim().toLowerCase(); // typing never waits for the list
   const filtered = useMemo(
@@ -64,10 +81,10 @@ const MarketView = ({ byKey, owned, autos, onOpen }: MarketViewProps) => {
   const ticker = useMemo(() => [...moving].sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, TICKER), [moving]);
   const gainers = useMemo(() => moving.filter((r) => r.change > 0).sort((a, b) => b.change - a.change).slice(0, LIST), [moving]);
   const losers = useMemo(() => moving.filter((r) => r.change < 0).sort((a, b) => a.change - b.change).slice(0, LIST), [moving]);
-  const valuable = useMemo(() => [...filtered].sort((a, b) => b.value - a.value).slice(0, LIST), [filtered]);
   const heat = useMemo(() => [...filtered].sort((a, b) => b.value - a.value).slice(0, HEAT), [filtered]);
+  const valuable = useMemo(() => heat.slice(0, LIST), [heat]); // the top of the same ordering
 
-  if (!history) return <PixelLoader label="Market" what="the market" minHeight={360} />;
+  if (!history || !ready) return <PixelLoader label="Market" what="the market" minHeight={360} />;
   const latest = history[history.length - 1];
   if (!latest) return null;
   const prev = history[history.length - 2];
@@ -123,6 +140,7 @@ const MarketView = ({ byKey, owned, autos, onOpen }: MarketViewProps) => {
         </span>
       </div>
 
+      {stage >= 2 && (
       <div className="mk-grid">
         <Board
           title={`Top gainers${filterNote}`}
@@ -144,7 +162,9 @@ const MarketView = ({ byKey, owned, autos, onOpen }: MarketViewProps) => {
         />
         <Board title="Most valuable" icon={<Gem className="h-4 w-4 text-gold" aria-hidden="true" />} rows={valuable} onOpen={open} empty="No cards match." />
       </div>
+      )}
 
+      {stage >= 3 && (
       <div className="mk-grid mk-grid--wide">
         <div className="mk-board">
           <h3 className="mk-list__title">Heatmap</h3>
@@ -153,8 +173,9 @@ const MarketView = ({ byKey, owned, autos, onOpen }: MarketViewProps) => {
           </p>
           {heat.length ? <Heatmap rows={heat} onOpen={(r) => open(r, heat)} /> : <p className="mk-list__empty">No cards match.</p>}
         </div>
-        <Portfolio history={history} owned={owned} autos={autos} byKey={byKey} period={period} sinceLabel={sinceLabel} onOpen={onOpen} />
+        {stage >= 4 && <Portfolio history={history} owned={owned} autos={autos} byKey={byKey} period={period} sinceLabel={sinceLabel} onOpen={onOpen} />}
       </div>
+      )}
     </div>
   );
 };

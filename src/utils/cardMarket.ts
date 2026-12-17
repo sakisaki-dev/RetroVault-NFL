@@ -308,11 +308,12 @@ export const marketIndex = (history: MarketHistory): { label: string; date: stri
       const prev = history[i - 1].players;
       let now = 0;
       let before = 0;
-      Object.entries(s.players).forEach(([k, p]) => {
-        if (!prev[k]) return;
-        now += p.value;
-        before += prev[k].value;
-      });
+      for (const k in s.players) {
+        const was = prev[k];
+        if (!was) continue;
+        now += s.players[k].value;
+        before += was.value;
+      }
       if (before > 0) level *= now / before;
     }
     return { label: s.label, date: s.date, value: Math.round(level * 10) / 10 };
