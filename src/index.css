@@ -821,6 +821,23 @@
 .rv-view-in.rv-view-fade[data-view-dir='-1'] {
   animation-name: rv-view-from-l;
 }
+/* Touch: the page under a closed Deep Dive comes back quickly (CareerTab sets data-back): 220 ms, from 55%, a short slide,
+   compositor-only. Literal keyframes (a var() in a keyframe keeps iOS from running it on the GPU) */
+@media (pointer: coarse), (max-width: 640px) {
+  .rv-view-in[data-back='dive'],
+  .rv-view-in.rv-view-fade[data-back='dive'] {
+    animation: rv-back-dive 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  @keyframes rv-back-dive {
+    from {
+      opacity: 0.55;
+      transform: translate3d(-20px, 0, 0);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv-view-in[data-back='dive'] { animation: rv-fade-in 120ms ease-out backwards; }
+}
 /* Tab swaps as a View Transition (hashRoute.show, UX audit 7.1): only <main> animates, ~220 ms, sliding in from the
    side of the tab it came from. The header and the dock get their own names with the old image hidden, so they never
    move or fade (their live image stays on top). The page's own CSS entrance is off while it runs: nothing plays twice. */

@@ -44,6 +44,10 @@ const pillTransform = (root: HTMLElement) => {
   const v = (k: string, d: string) => root.style.getPropertyValue(k).trim() || d;
   return `translate3d(${v('--m-x', '0px')}, ${v('--m-y', '100vh')}, 0) scale(${v('--m-sx', '1')}, ${v('--m-sy', '0.06')})`;
 };
+/** The close is quicker than the open and leaves on a steeper curve: no long soft tail (owner: "make the closing ... the
+ *  search faster quicker and smoother"). Keep in step with searchSheet.css (pill hand-off, backdrop). */
+const CLOSE_MS = 200;
+const CLOSE_EASE = 'cubic-bezier(0.3, 0, 0.2, 1)';
 const outAnims = new WeakMap<HTMLElement, Animation>();
 /** Typing pause after which the results move (a dimmed list until then) */
 const SETTLE_MS = 240;
@@ -61,8 +65,8 @@ const playOut = (root: HTMLElement | null): Animation | null => {
   root.style.pointerEvents = 'none';
   document.documentElement.dataset.searchClosing = kb ? 'kb' : '';
   const a = kb
-    ? m.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.97)' }], { duration: 260, easing: MORPH_EASE, fill: 'forwards' })
-    : m.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: pillTransform(root), opacity: 0 }], { duration: 260, easing: MORPH_EASE, fill: 'forwards' });
+    ? m.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.97)' }], { duration: CLOSE_MS, easing: CLOSE_EASE, fill: 'forwards' })
+    : m.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: pillTransform(root), opacity: 0 }], { duration: CLOSE_MS, easing: CLOSE_EASE, fill: 'forwards' });
   outAnims.set(m, a);
   return a;
 };

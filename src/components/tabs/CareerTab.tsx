@@ -1,5 +1,5 @@
 import { useAutoReveal } from '@/components/motion/Reveal';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import PixelLoader from '@/components/ui/PixelLoader';
 import { useLeague } from '@/context/LeagueContext';
 import type { Player } from '@/types/player';
@@ -38,6 +38,12 @@ const CareerTab = () => {
   }, [sub, firstSub]);
   const enters = moved || sub !== firstSub;
   const subDir = useSlideDir(STATS_SUBS.indexOf(sub));
+  // Closing the Deep Dive (Back, its X, the swipe): the page under it returns on a quick 220 ms entrance on touch, not the
+  // 460 ms page slide (owner: "make the closing for the deep dive ... faster quicker and smoother"). Held for as long as
+  // that page stays, so a later re-render never changes a running animation's length.
+  const diveRef = useRef({ sub, back: false });
+  if (diveRef.current.sub !== sub) diveRef.current = { sub, back: diveRef.current.sub === 'deepdive' };
+  const diveBack = diveRef.current.back ? 'dive' : undefined;
   const autoReveal = useAutoReveal<HTMLDivElement>();
 
   const book = useMemo(() => topBook(careerData), [careerData]);
@@ -73,14 +79,14 @@ const CareerTab = () => {
           Suspense below stays mounted, so the old sub-tab stays up until a lazy one has loaded. */}
       {/* Home: the opener, the record book, the lab's leaders, gems and the doors */}
       {sub === 'home' && (
-        <div ref={autoReveal} data-view-dir={subDir || undefined} className={cn(enters && 'rv-view-in', 'stats-arena container flex flex-col gap-8 py-6 sm:gap-10 sm:py-8')}>
+        <div ref={autoReveal} data-view-dir={subDir || undefined} data-back={diveBack} className={cn(enters && 'rv-view-in', 'stats-arena container flex flex-col gap-8 py-6 sm:gap-10 sm:py-8')}>
           <StatsHome data={careerData} book={book} headline={headline} players={players} onSelect={setSelectedPlayer} />
         </div>
       )}
 
       {/* Players: the lobby. The search, a puck per position, the podium and top 10, then the full table on request */}
       {sub === 'players' && (
-        <div ref={autoReveal} data-view-dir={subDir || undefined} className={cn(enters && 'rv-view-in', 'stats-arena container py-6 sm:py-8')}>
+        <div ref={autoReveal} data-view-dir={subDir || undefined} data-back={diveBack} className={cn(enters && 'rv-view-in', 'stats-arena container py-6 sm:py-8')}>
           <PlayersLobby
             data={careerData}
             players={leaguePlayers}
@@ -94,7 +100,7 @@ const CareerTab = () => {
       )}
 
       <Suspense fallback={sub === 'game' ? <GameSkeleton id={route.q?.id} /> : <ViewLoading label={sub} />}>
-      <div key={sub} ref={sub === 'teams' ? autoReveal : undefined} data-view-dir={subDir || undefined} className={sub === 'home' || sub === 'players' || !enters ? undefined : 'rv-view-in'}>
+      <div key={sub} ref={sub === 'teams' ? autoReveal : undefined} data-view-dir={subDir || undefined} data-back={diveBack} className={sub === 'home' || sub === 'players' || !enters ? undefined : 'rv-view-in'}>
       {sub === 'teams' && <TeamRankingsTab />}
       {sub === 'game' && <GamePage gameId={route.q?.id} />}
 
