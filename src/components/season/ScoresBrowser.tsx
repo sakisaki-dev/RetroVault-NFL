@@ -38,6 +38,7 @@ const GameTile = ({ g, i = 0 }: { g: GameDetail; i?: number }) => {
   return (
     <li className="min-w-0 mo-fade" style={stag(i, 45)}>
       <ScoreTile
+        gameId={g.id}
         away={{ club: g.away, score: g.awayScore }}
         home={{ club: g.home, score: g.homeScore }}
         status={done ? (g.ot ? 'ot' : 'final') : 'scheduled'}
@@ -65,6 +66,7 @@ export const ResultTile = ({ g, abbr, remember, i = 0 }: { g: GameDetail; abbr: 
     <li className="min-w-0 mo-fade" style={stag(i, 30)}>
       <button
         type="button"
+        data-hero={`game:${g.id}`}
         onClick={() => { if (remember) memo.back = true; openGame(g.id); }}
         aria-label={`${wk}, ${home ? 'vs' : 'at'} ${opp}${done ? `, ${r === 'W' ? 'win' : r === 'L' ? 'loss' : 'tie'} ${pf} to ${pa}` : ', not played yet'}. Open the game`}
         className={cn('relative flex w-full items-center gap-2 overflow-hidden rounded-lg border px-2 py-1.5 text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', g.type === 'REG' ? 'border-[hsl(var(--line)/0.7)]' : 'border-[hsl(var(--gold)/0.6)]')}

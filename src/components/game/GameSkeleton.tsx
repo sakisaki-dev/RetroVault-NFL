@@ -1,9 +1,11 @@
-import type { CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import PixelLoader from '@/components/ui/PixelLoader';
 import TeamLogo from '@/components/timeline/TeamLogo';
 import { clubPlate } from '@/components/arcade/clubInk';
 import { findNFLTeam } from '@/utils/nflTeams';
+import { useHeroLanding } from '@/utils/hero';
+import { gameHeroPieces } from './gameHero';
 
 /**
  * What a game page can show before its box score has loaded, read from the id alone (nflverse "2024_01_BAL_KC": season,
@@ -12,6 +14,9 @@ import { findNFLTeam } from '@/utils/nflTeams';
  */
 export const GameSkeleton = ({ id }: { id?: string }) => {
   const [season, wk, away, home] = (id ?? '').split('_');
+  const root = useRef<HTMLDivElement>(null);
+  // the card's logos fly onto the skeleton's header; the page that replaces it takes the flight over
+  useHeroLanding(id ? [`game:${id}`] : [], () => gameHeroPieces(root.current));
   const a = findNFLTeam(away ?? '');
   const h = findNFLTeam(home ?? '');
   const pA = clubPlate(away);
@@ -26,7 +31,7 @@ export const GameSkeleton = ({ id }: { id?: string }) => {
     </div>
   );
   return (
-    <div className="container gm space-y-7 py-5 sm:py-7" aria-busy="true" aria-label="Loading the game">
+    <div ref={root} className="container gm space-y-7 py-5 sm:py-7" aria-busy="true" aria-label="Loading the game">
       <nav className="flex flex-wrap items-center gap-2 text-sm">
         <span className="gm-back gm-back--main"><ArrowLeft className="h-4 w-4" aria-hidden /> Back</span>
         {season && <span className="gm-back">{season} season</span>}

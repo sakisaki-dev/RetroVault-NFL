@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { thud, tick } from '@/utils/haptics';
 import type { MpTurn } from './passPlay/types';
 import InLeague from '@/components/InLeague';
 import type { Player } from '@/types/player';
@@ -177,6 +178,8 @@ const HigherOrLower = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Map
       const correct = guessHigher ? vb > va : vb < va;
       setGuess(guessHigher ? 'more' : 'fewer');
       setResult(correct ? 'correct' : 'wrong');
+      if (correct) tick();
+      else thud();
       setSettled(false);
       if (correct) {
         const next = streak + 1;

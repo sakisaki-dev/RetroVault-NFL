@@ -154,6 +154,7 @@ const BracketGame = ({ g, final, seeds, id, i = 0 }: { g: PGame; final?: boolean
   return (
     <li className="min-w-0 mo-pop" style={stag(i, 90)}>
       <ScoreTile
+        gameId={id}
         away={{ club: g.away, score: g.away_score, record: seed(g.away) }}
         home={{ club: g.home, score: g.home_score, record: seed(g.home) }}
         footer={upset ? `UPSET · LINE ${fav} −${Math.abs(g.line!)}` : final ? 'SUPER BOWL' : 'FINAL'}

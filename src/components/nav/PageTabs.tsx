@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { poseThumb } from '@/utils/swipeSlide';
+import { tick } from '@/utils/haptics';
 import './pageTabs.css';
 
 /*
@@ -104,6 +105,7 @@ export const PageTabs = <T extends string>({ tabs, value, onChange, label, onPre
                   onClick={(e) => {
                     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
                     e.preventDefault();
+                    if (!active) tick();
                     onChange(t.value);
                   }}
                   className={cls}
@@ -120,7 +122,7 @@ export const PageTabs = <T extends string>({ tabs, value, onChange, label, onPre
                   aria-label={t.label}
                   onPointerEnter={() => onPrefetch?.(t.value)}
                   onFocus={() => onPrefetch?.(t.value)}
-                  onClick={() => onChange(t.value)}
+                  onClick={() => { if (!active) tick(); onChange(t.value); }}
                   className={cls}
                 >
                   {kids}

@@ -58,6 +58,7 @@ import { shareFileName } from '@/utils/shareImage';
 import { displayOf, readCollection } from '@/utils/collection';
 import { displayName } from '@/utils/displayName';
 import { reducedMotion } from '@/utils/motion';
+import { flipDelta, ghostOf } from '@/utils/hero';
 
 export interface CardDetailTarget {
   info: CardInfo;
@@ -171,20 +172,6 @@ const currentX = (el: HTMLElement | null) => {
   const m = cs.transform && cs.transform !== 'none' ? new DOMMatrixReadOnly(cs.transform).m41 : 0;
   const t = parseFloat(cs.translate) || 0;
   return m + t;
-};
-
-/** A fixed-position copy of the large card (its flipper) at `r`, above the dialog: what the open and close flights move. */
-const ghostOf = (face: HTMLElement, r: DOMRect) => {
-  const ghost = document.createElement('div');
-  ghost.className = 'cd-ghost';
-  ghost.setAttribute('aria-hidden', 'true');
-  ghost.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;`;
-  const copy = face.cloneNode(true) as HTMLElement;
-  copy.style.visibility = '';
-  copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
-  ghost.appendChild(copy);
-  document.body.appendChild(ghost);
-  return ghost;
 };
 
 /** The tile of this card, if it is on screen: the target of the close animation (null when off screen). */
@@ -374,9 +361,7 @@ const CardDetail = ({ target, entry, shards, shardsPerPack = 0, display, total, 
       if (!face.isConnected) return show();
       const r = face.getBoundingClientRect();
       if (!r.width) return show();
-      const s = from.width / r.width;
-      const dx = from.left + from.width / 2 - (r.left + r.width / 2);
-      const dy = from.top + from.height / 2 - (r.top + r.height / 2);
+      const { s, dx, dy } = flipDelta(from, r);
       ghost = ghostOf(face, r);
       const a = ghost.animate(
         [
@@ -602,9 +587,7 @@ const CardDetail = ({ target, entry, shards, shardsPerPack = 0, display, total, 
       if (tileEl) tileEl.style.opacity = '0';
       const start = swayT === 'none' ? '' : swayT;
       if (tile && tile.width) {
-        const s = tile.width / r.width;
-        const dx = tile.left + tile.width / 2 - (r.left + r.width / 2);
-        const dy = tile.top + tile.height / 2 - (r.top + r.height / 2);
+        const { s, dx, dy } = flipDelta(tile, r);
         anim = ghost.animate([{ transform: start || 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${s})` }], { duration: EXIT_MS, easing: ease, fill: 'forwards' });
       } else {
         anim = ghost.animate(

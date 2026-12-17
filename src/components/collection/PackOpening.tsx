@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { sfx } from '@/utils/sfx';
+import { thud, tick } from '@/utils/haptics';
 import { useCurrentClub } from '@/utils/club';
 import { PACKS, PACK_SHARDS, beginReveal, endReveal, finishLabel, finishRank, prizmInfo, prizmSerial, prizmStamp, tierLabel, tierRank, variantLabel, type Finish, type PackCard, type PackType, type Tier } from '@/utils/collection';
 import CollectibleCard from './CollectibleCard';
@@ -460,6 +461,9 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
     const last = i === pack.length - 1;
     const ms = last ? FLIP_BEST_MS : FLIP_MS;
     sfx(last ? 'flip-best' : 'flip');
+    // (the tap that turns the card is the gesture) the pack's best card lands with a thud
+    if (last) thud();
+    else tick();
     turnUp(i, ms);
     // the stands answer the card as it lands: a few flashes for a Common, a wall of them for an Epic
     later(() => tunnelRef.current?.flash(1 + tierRank(c.tier) * 3 + (finishRank(c.finish) >= finishRank('gold') ? 3 : 0)), ms * 0.6);
