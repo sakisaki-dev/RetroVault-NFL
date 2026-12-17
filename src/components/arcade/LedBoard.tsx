@@ -72,9 +72,13 @@ const bitsOf = (ch: string) => (G[ch] ?? GAP).replace(/ /g, '');
  * dots (no React renders while it runs). Reduced motion and lite mode show the final text.
  */
 const useLedCount = (svg: { current: SVGSVGElement | null }, text: string, id: string) => {
+  const latest = useRef(text);
+  latest.current = text;
+  const started = useRef(false); // once per figure: a live score or a trade total that changes later just shows its new text
   useEffect(() => {
     const el = svg.current;
-    if (!el || !motionOk() || !NUM.test(text)) return;
+    if (!el || started.current || !motionOk() || !NUM.test(text)) return;
+    started.current = true;
     const key = `${window.location.hash}|led|${id}|${text}`;
     if (counted.has(key)) return;
     const parts = text.split(NUM);
@@ -112,7 +116,7 @@ const useLedCount = (svg: { current: SVGSVGElement | null }, text: string, id: s
     return () => {
       stop();
       cancelAnimationFrame(raf);
-      draw(text);
+      if (latest.current.length === len) draw(latest.current); // whatever React last drew
     };
   }, [svg, text, id]);
 };
