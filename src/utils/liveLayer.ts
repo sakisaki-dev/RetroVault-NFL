@@ -3,6 +3,7 @@ import { IS_NFL } from '@/config/edition';
 import { dataJson } from '@/utils/dataStore';
 import { displayName } from '@/utils/displayName';
 import type { Stat } from '@/utils/nflGames';
+import { ptYear } from '@/utils/tz';
 
 /**
  * NFL edition: the provisional live layer. The site's data files are rebuilt by GitHub Actions (nflverse publishes an hour or
@@ -432,7 +433,7 @@ const run = async () => {
   restoreFinals();
   const ids = await loadIds();
   const board = await getJson(`${ESPN}scoreboard`);
-  const season: number = board.season?.year ?? new Date().getFullYear();
+  const season: number = board.season?.year ?? ptYear();
   const now = arr<any>(board.events).map(rowOf).filter((r): r is Row => !!r);
   // the other slices do not wait for the box scores
   const side = Promise.allSettled([getJson(`${ESPN}injuries`), getJson(STANDINGS)]).then(([inj, st]) => {

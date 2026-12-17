@@ -31,6 +31,7 @@ import {
 } from './gameUtils';
 import { displayName } from '@/utils/displayName';
 import { reducedMotion } from '@/utils/motion';
+import { fmtPT } from '@/utils/tz';
 
 // ---------- Rules (ported from the original arcade) ----------
 
@@ -511,7 +512,7 @@ const PerfectSeason = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map
   }, [phase]);
 
   const startReveal = () => {
-    if (season?.over === 'champ' && season.l === 0) awardPack('perfect', '18–0 perfect season', { once: season, label: `18–0 · ${teamById(season.me).name} · ${new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` });
+    if (season?.over === 'champ' && season.l === 0) awardPack('perfect', '18–0 perfect season', { once: season, label: `18–0 · ${teamById(season.me).name} · ${fmtPT(Date.now(), { month: 'short', day: 'numeric', year: 'numeric' })}` });
     else if (season?.over && season.games.some((g) => g.po && g.res === 'W')) awardPack('premium', `18–0 game, playoff win at ${season.w}–${season.l}`, { once: season });
     else if (season?.over && season.w > season.l) awardPack('standard', `18–0 game, winning season ${season.w}–${season.l}`, { once: season });
     setFlipped(reducedMotion() ? draft.picks.length : 0);

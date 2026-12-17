@@ -17,6 +17,7 @@ import type { Player } from '@/types/player';
 import { isHallOfFamer } from '@/config/stats';
 import type { JerseyIndex, RetiredNumber } from './jerseys';
 import { useLeagueContent } from './leagueContent';
+import { ptYear } from '@/utils/tz';
 
 export const HOF_SEEN_KEY = 'retroVault:hofSeen';
 export const RING_SEEN_KEY = 'retroVault:ringSeen';
@@ -225,7 +226,7 @@ export const useHofClasses = (): HofClass[] => {
 
 /** "Class of Y80" style label for a season string, with a sensible fallback. */
 export const classLabelFor = (season?: string | null) =>
-  !season ? `Class of ${new Date().getFullYear()}` : /class/i.test(season) ? season : `Class of ${season}`;
+  !season ? `Class of ${ptYear()}` : /class/i.test(season) ? season : `Class of ${season}`;
 
 /**
  * Watches league data and queues ceremonies for new honorees. Debounced so the burst of loads on
@@ -255,7 +256,7 @@ export const useHallOfFameWatch = ({
     writeSet(RING_SEEN_KEY, result.nextRingSeen);
     if (result.firstRun) return;
     const label = season ?? null;
-    if (result.newHof.length) recordClass(label ?? `${new Date().getFullYear()}`, result.newHof);
+    if (result.newHof.length) recordClass(label ?? `${ptYear()}`, result.newHof);
     if (result.entries.length) onCeremony({ entries: result.entries, classLabel: classLabelFor(label) });
   }, [ready, players, jerseys, season, onCeremony]);
 

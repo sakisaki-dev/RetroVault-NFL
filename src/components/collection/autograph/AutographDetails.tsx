@@ -2,6 +2,7 @@ import { PACKS, finishLabel, packOdds, type Finish, type PackType } from '@/util
 import { autographValue, eraOf, fmtMult, identity, inkRowOf, parallelOf, serialStr, PRESTIGE, type AutographRoll, type AutographSnapshot } from '@/config/autographs';
 import { FINISH_MULTIPLIER, autographPrice, fmtCoins } from '@/utils/cardMarket';
 import { seasonLabel } from '@/config/edition';
+import { fmtPT } from '@/utils/tz';
 
 const eraYears = (id: AutographRoll['era']) => {
   const e = eraOf(id);
@@ -43,7 +44,7 @@ const AutographDetails = ({ snap, roll, value, pulledAt, pack, finish = 'base' }
     ['Hand', `${hand.fontName} · ${hand.formLabel}`],
     ['As signed', [`${snap.position} #${snap.number}`, snap.team, tier, snap.hof ? `Hall of Fame${snap.hofClass ? ` ${snap.hofClass === 'Inaugural' ? 'Inaugural class' : snap.hofClass}` : ''}` : ''].filter(Boolean).join(' · ')],
   ];
-  if (pulledAt) rows.push(['Pulled', `${new Date(pulledAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}${pack ? ` · ${PACKS[pack].label}` : ''}`]);
+  if (pulledAt) rows.push(['Pulled', `${fmtPT(pulledAt, { month: 'short', day: 'numeric', year: 'numeric' })}${pack ? ` · ${PACKS[pack].label}` : ''}`]);
   return (
     <dl className="au-facts">
       {rows.map(([k, val]) => (

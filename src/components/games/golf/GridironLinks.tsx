@@ -13,6 +13,7 @@ import { SeatFigure } from '../passPlay/parts';
 import PickTurn from './PickTurn';
 import Reveal from './Reveal';
 import './links.css';
+import { fmtYmd, ptDayKey } from '@/utils/tz';
 
 /**
  * Gridiron Links: NFL golf (owner: "pick 5 players to get closest to 20K rushing yards or smth like that"; "i shouldn't
@@ -35,13 +36,10 @@ interface Played {
   score: HoleScore | null;
 }
 
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+const today = () => ptDayKey();
 const DAY0 = Date.UTC(2026, 11, 1);
 const roundNo = (date: string) => Math.max(1, Math.round((Date.parse(`${date}T00:00:00Z`) - DAY0) / 86400000) + 1);
-const dateLabel = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const dateLabel = (date: string) => fmtYmd(date, { month: 'short', day: 'numeric' });
 const seedFromHash = () => {
   try {
     return window.location.hash.match(/[?&]seed=([\w-]+)/)?.[1] ?? null;

@@ -9,6 +9,8 @@
  * category the sixteen touch).
  */
 
+import { ptDayKey } from '../../../utils/tz';
+
 export type BankRow = [family: string, label: string, difficulty: number, members: number[]];
 export interface Bank {
   players: string[];
@@ -279,11 +281,11 @@ export const makePuzzle = (p: Prepared, level: Level, seed: number, tries = 600)
   return null;
 };
 
-/** Today's date as YYYY-MM-DD in local time (everyone's puzzle turns over at their own midnight). */
-export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Today's date as YYYY-MM-DD in Pacific time (everyone's puzzle turns over at Pacific midnight). */
+export const dayKey = (d = new Date()) => ptDayKey(d);
 
 /** Days since the first daily drive: the drive number. */
-export const driveNumber = (d = new Date()) => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 1)) / 86400000) + 1;
+export const driveNumber = (d = new Date()) => Math.floor((Date.parse(`${ptDayKey(d)}T00:00:00Z`) - Date.UTC(2026, 11, 1)) / 86400000) + 1;
 
 /** The daily: Pro level, seeded by the date; a thin day tries the next seeds. */
 export const dailyPuzzle = (p: Prepared, day = dayKey()): Puzzle | null => {

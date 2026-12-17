@@ -4,6 +4,7 @@ import type { Player } from '@/types/player';
 import { playerKey } from '@/config/ovr';
 import { FINISHES, LEGACY_VARIANT, PRIZM_PARALLELS, TIERS, VARIANTS, finishRank, isPrizmParallel, isVariant, prizmInfo, tierRank, type Finish, type PrizmCopy, type PrizmParallel, type Tier, type Variant } from '@/config/cardTiers';
 import { parseRoll, parseSnapshot, rollAutograph, type AutographRoll, type AutographSnapshot } from '@/config/autographs';
+import { fmtPT, msUntilPtMidnight, ptDayKey } from '@/utils/tz';
 
 /** Old cosmetic ids after the 2026-11-27 rework: an unlocked old reward grants its replacement (same unlock id). */
 export const LEGACY_COSMETICS: Record<'binder' | 'back', Record<string, string>> = {
@@ -868,7 +869,7 @@ export const awardPack = (type: EarnablePack, reason: string, opts: AwardOptions
   };
   let label: string | undefined;
   if (type === 'perfect') {
-    label = opts.label ?? `18–0 · ${new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+    label = opts.label ?? `18–0 · ${fmtPT(at, { month: 'short', day: 'numeric', year: 'numeric' })}`;
     next.perfect = [...s.perfect, { id: `ps-${at}-${Math.random().toString(36).slice(2, 8)}`, label, at }];
   } else {
     next.packs = { ...s.packs, [type]: s.packs[type] + 1 };
@@ -1059,22 +1060,18 @@ export const pick = <K extends string>(weights: Partial<Record<K, number>>, rng:
 /**
  * One free pack a day (owner: "1 random draw a day … common packs are very common rares etc etc so that I don't have
  * to only rely on the games"). The draw rolls the pack TYPE: Standard very common, Premium uncommon, Elite rare,
- * Holo Showcase very rare (about 1 day in 200). Perfect Season packs stay 18–0 only. Resets at local midnight.
+ * Holo Showcase very rare (about 1 day in 200). Perfect Season packs stay 18–0 only. Resets at Pacific midnight.
  */
 export const DAILY_ODDS: Weights<Exclude<EarnablePack, 'perfect'>> = { standard: 78, premium: 17, elite: 4.5, holo: 0.5 };
 
-/** Local calendar day, "2026-11-05". */
-export const dayKey = (d: Date = new Date()) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Pacific calendar day, "2026-11-05" (the site keeps one clock, src/utils/tz.ts). */
+export const dayKey = (d: Date = new Date()) => ptDayKey(d);
 
 /** True when today's draw hasn't been taken on this device. */
 export const dailyReady = (s: CollectionState, now: Date = new Date()) => s.daily !== dayKey(now);
 
-/** Milliseconds until the next draw unlocks (local midnight). */
-export const msUntilDaily = (now: Date = new Date()) => {
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  return next.getTime() - now.getTime();
-};
+/** Milliseconds until the next draw unlocks (Pacific midnight). */
+export const msUntilDaily = (now: Date = new Date()) => msUntilPtMidnight(now);
 
 /** Takes today's draw: adds one rolled pack to the shelf and returns its type, or null if already drawn today. */
 export const claimDaily = (rng: Rng = Math.random): Exclude<EarnablePack, 'perfect'> | null => {

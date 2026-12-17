@@ -1,5 +1,6 @@
 import type { GameDetail, GamePlayer, Stat } from '@/utils/nflGames';
 import { findNFLTeam } from '@/utils/nflTeams';
+import { fmtYmd } from '@/utils/tz';
 
 /**
  * The Game page's rules over one game (scripts/nfl/game_detail.py data): units, leaders, players of the game, team
@@ -322,7 +323,6 @@ export const recapOf = (g: GameDetail): string[] => {
 
 /** A line's date as "Sun, Feb 8, 2026" */
 export const fmtDate = (d: string) => {
-  const t = new Date(`${d}T12:00:00`);
-  return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  return fmtYmd(d, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 };
 export const roofLabel = (r?: string) => (r === 'dome' ? 'Dome' : r === 'closed' ? 'Roof closed' : r === 'open' ? 'Roof open' : r === 'outdoors' ? 'Outdoors' : r);

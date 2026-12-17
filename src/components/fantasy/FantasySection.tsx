@@ -12,6 +12,7 @@ import { boomN, f1, ord, pctOf, startN, TONE_LABEL, tierOfFinish, useFantasy, us
 import StatBoard, { Detail, type BoardTile } from './StatBoard';
 import { onFantasyStat, statContext, takeFantasyStat } from './stats';
 import { clubHue, NextLogos, TrendChip, teamOf, wk } from './parts';
+import { fmtYmd } from '@/utils/tz';
 
 const STAT_LABEL: Record<string, { k: string; unit: string }> = {
   og: { k: 'Opportunities / game', unit: '' }, ts: { k: 'Target share', unit: '%' }, ay: { k: 'Air yards share', unit: '%' },
@@ -93,8 +94,7 @@ const avg = (g: FanRec['w']) => g.reduce((s, x) => s + x[1], 0) / (g.length || 1
 
 const dateOf = (d?: string) => {
   if (!d) return '';
-  const [y, m, day] = d.split('-').map(Number);
-  return new Date(y, m - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return fmtYmd(d, { month: 'short', day: 'numeric' });
 };
 
 const Windows = ({ f, open, onOpen }: { f: Fantasy; open: string | null; onOpen: (id: string | null) => void }) => {

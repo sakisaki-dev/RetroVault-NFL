@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { dataJson } from '@/utils/dataStore';
 import { IS_NFL } from '@/config/edition';
+import { fmtYmd, ptParts } from '@/utils/tz';
 
 /** public/data/nfl/bio.json (scripts/nfl/bio.py): [height in, weight lb, birth date] per "POS:Name". NFL edition only. */
 export interface BioFile { p: Record<string, [number | null, number | null, string | null]> }
@@ -23,8 +24,9 @@ const load = () => (job ??= dataJson<BioFile>('data/nfl/bio.json').catch(() => n
 export const ageOn = (born: string, now = new Date()): number | null => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(born);
   if (!m) return null;
-  let a = now.getFullYear() - +m[1];
-  if (now.getMonth() + 1 < +m[2] || (now.getMonth() + 1 === +m[2] && now.getDate() < +m[3])) a--;
+  const t = ptParts(+now); // today in Pacific
+  let a = t.y - +m[1];
+  if (t.m < +m[2] || (t.m === +m[2] && t.d < +m[3])) a--;
   return a >= 15 && a < 80 ? a : null;
 };
 
@@ -37,7 +39,7 @@ export const bioInfoFor = (file: BioFile | null | undefined, key: string): BioIn
     heightIn: h, weight: w, born: b,
     height: h ? `${Math.floor(h / 12)}' ${h % 12}"` : null,
     age: b ? ageOn(b) : null,
-    bornLabel: m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : null,
+    bornLabel: b && m ? fmtYmd(b, { month: 'long', day: 'numeric', year: 'numeric' }) : null,
   };
 };
 

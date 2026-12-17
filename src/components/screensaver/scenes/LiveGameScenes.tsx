@@ -11,6 +11,7 @@ import type { SaverLive } from '@/utils/saverLive';
 import type { GamePlayer } from '@/utils/nflGames';
 import { reducedMotion, type SaverDeps } from './nflSaverData';
 import './liveGames.css';
+import { etHour } from '@/utils/tz';
 
 /**
  * Live games on the screensaver (owner: "design a screensaver with the stadium they're playing in, score bug etc etc,
@@ -268,7 +269,7 @@ const Side = ({ g, side, people, deps, cele }: { g: LiveGame; side: 'away' | 'ho
 
 /** Time of day from the clock (ET): night under the lights from 7 pm, dusk from 4:30, else a day game */
 const rollFor = (g: LiveGame, now: number) => {
-  const h = (new Date(now).getUTCHours() + 24 - 5) % 24;
+  const h = etHour(now);
   return h >= 19 || h < 3 ? 0.9 : h >= 16 ? 0.4 : 0.1;
 };
 

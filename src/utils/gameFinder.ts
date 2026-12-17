@@ -1,6 +1,7 @@
 import { findNFLTeam, type NFLTeam } from '@/utils/nflTeams';
 import { searchTeams } from '@/utils/teamSearch';
 import type { GameDetail, GameIds } from '@/utils/nflGames';
+import { kickPT } from '@/utils/tz';
 
 /**
  * NFL edition: finding a game. Everything here reads only ids.json (the "week-AWAY-HOME" → id index), so the header
@@ -181,18 +182,19 @@ export const clubsOfQuery = (query: string, limit = 4): NFLTeam[] => {
   return [];
 };
 
-/** Kickoff in words: "Sun · Nov 8 · 1:00 PM ET" pieces, and the primetime tag. */
+/** Kickoff in words: "Sun · Nov 8 · 10:00 AM PT" pieces, and the primetime tag. */
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const kickoffOf = (g: Pick<GameDetail, 'date' | 'time'>) => {
-  const d = new Date(`${g.date}T12:00:00`);
-  const day = DAYS[d.getDay()];
-  const [hh, mm] = (g.time ?? '').split(':').map(Number);
+  // stored kickoffs are Eastern; the day, date and time shown are Pacific (src/utils/tz.ts). Primetime is a property of the
+  // broadcast slot (8 pm Eastern or later), so it is read from the stored hour.
+  const k = kickPT(g.date, g.time);
+  const [, mo, da] = k.ymd.split('-').map(Number);
+  const [hh] = (g.time ?? '').split(':').map(Number);
   const has = Number.isFinite(hh);
-  const time = has ? `${((hh + 11) % 12) + 1}:${String(mm || 0).padStart(2, '0')} ${hh >= 12 ? 'PM' : 'AM'}` : '';
   const night = has && hh >= 19;
-  const tag = night ? (d.getDay() === 4 ? 'TNF' : d.getDay() === 0 ? 'SNF' : d.getDay() === 1 ? 'MNF' : 'Night') : null;
-  return { day, date: `${MONTHS[d.getMonth()]} ${d.getDate()}`, time, night, tag };
+  const tag = night ? (k.dow === 4 ? 'TNF' : k.dow === 0 ? 'SNF' : k.dow === 1 ? 'MNF' : 'Night') : null;
+  return { day: DAYS[k.dow], date: `${MONTHS[mo - 1]} ${da}`, time: k.time, night, tag };
 };
 
 export const abbrOfTeam = (t: string) => findNFLTeam(t)?.abbreviation ?? t;

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { espnIdsNow, normSummary, type ProvPlayer } from '@/utils/liveLayer';
+import { TZ_LABEL, fmtPT, fmtTimePT } from '@/utils/tz';
 
 /**
  * Live NFL games for the screensaver (owner: "for when games are happening also default the screensaver to show the score").
@@ -241,7 +242,8 @@ export const normGame = (e: Record<string, any>): LiveGame | null => {
     kick: Date.parse(e.date),
     period: st.period || 0,
     clock: st.displayClock || '',
-    desc: st.type?.shortDetail || st.type?.description || '',
+    // a game not yet started: ESPN's text carries its own zone ("12/21 - 1:00 PM EST"), so say it in Pacific instead
+    desc: st.type?.state === 'pre' && Number.isFinite(Date.parse(e.date)) ? `${fmtPT(e.date, { month: 'numeric', day: 'numeric' })} - ${fmtTimePT(e.date)} ${TZ_LABEL}` : st.type?.shortDetail || st.type?.description || '',
     home,
     away,
     venue: c.venue?.fullName ?? '',

@@ -20,6 +20,7 @@ import { ArcadeToggle } from '@/components/arcade';
 import { MP_FORMATS } from '../games/passPlay/formats';
 import type { MpTurn } from '../games/passPlay/types';
 import { lazyRetry } from '@/utils/lazyRetry';
+import { ptDayKey } from '@/utils/tz';
 
 /** Each game loads (JS and CSS) only when its cabinet opens; the hall stays light. */
 const GuessTheLegend = lazyRetry(() => import('../games/GuessTheLegend'));
@@ -228,9 +229,9 @@ const writeLast = (id: GameId) => {
   }
 };
 
-/** Game of the day: the local date hashed, so everyone gets the same cabinet all day and a new one at midnight. */
+/** Game of the day: the Pacific date hashed, so everyone gets the same cabinet all day and a new one at midnight. */
 const gameOfTheDay = (now: Date): GameDef => {
-  const day = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  const day = ptDayKey(now);
   return GAMES[fnv1a(`arcade-gotd:${day}`) % GAMES.length];
 };
 

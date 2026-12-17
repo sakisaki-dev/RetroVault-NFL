@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { addDaysYmd, fmtTimePT, ptDayKey, ptInstant } from '@/utils/tz';
 
 /*
  * The screensaver's bus line (owner, 2026-11-18: "a small alert saying leave now and the next bus option"; style A,
@@ -89,7 +90,6 @@ export const useRoute = (route: string | null | undefined) => {
   return file;
 };
 
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export interface Departure {
   at: Date;
@@ -104,9 +104,9 @@ export const departures = (file: RouteFile, point: string, now: Date, to?: strin
   const q = to ? file.points.findIndex((x) => x.id === to) : -1;
   const out: Departure[] = [];
   for (let day = 0; day < 2; day++) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + day);
-    const key = iso(d);
-    const at = (m: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, m);
+    // the timetable's days and minutes are Pacific wall clock (src/utils/tz.ts)
+    const key = addDaysYmd(ptDayKey(now), day);
+    const at = (m: number) => new Date(ptInstant(key, m));
     for (const s of file.services) {
       if (!s.dates?.includes(key)) continue;
       for (const trip of s.trips ?? []) {
@@ -142,4 +142,4 @@ export const busState = (deps: Departure[], walk: number, now: Date): BusState =
 };
 
 /** "8:24" (no AM / PM: the clock above says which) */
-export const hm = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '');
+export const hm = (d: Date) => fmtTimePT(d).replace(/\s?[AP]M$/i, '');

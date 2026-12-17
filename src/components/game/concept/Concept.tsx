@@ -15,6 +15,7 @@ import { roofLabel, roundLabel } from '../gameModel';
 import { stag, useReveal } from '@/components/motion/Reveal';
 import './concept.css';
 import CountUp from '@/components/brand/CountUp';
+import { fmtYmd, kickPT } from '@/utils/tz';
 
 /**
  * The game page's arcade pieces (owner-approved mockup "Game View Concepts": A versus final, B gameday ticket, C live
@@ -183,14 +184,9 @@ export const MoveList = ({ away, home, rows, title = 'Move list', className }: {
 /* ---------------- B: the gameday ticket ---------------- */
 
 const tkDate = (g: GameDetail) => {
-  const d = new Date(`${g.date}T12:00:00`);
-  return Number.isNaN(d.getTime()) ? g.date : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
+  return fmtYmd(kickPT(g.date, g.time).ymd, { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
 };
-const tkTime = (t?: string) => {
-  if (!t) return '';
-  const [h, m] = t.split(':').map(Number);
-  return Number.isNaN(h) ? t : `${h % 12 || 12}:${String(m ?? 0).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
-};
+const tkTime = (g: GameDetail) => kickPT(g.date, g.time).time;
 const tkRound = (g: GameDetail) => (g.type === 'REG' ? `WK ${g.week} · REG` : roundLabel(g).replace(/^\d{4} /, ''));
 const SURF: Record<string, string> = { grass: 'Grass', fieldturf: 'FieldTurf', astroturf: 'AstroTurf', sportturf: 'SportTurf', matrixturf: 'MatrixTurf', a_turf: 'A-Turf', astroplay: 'AstroPlay', dessograss: 'Desso grass' };
 
@@ -214,7 +210,7 @@ export const Ticket = ({ g, mode = 'full', stamp, status }: { g: GameDetail; mod
   if (mode === 'stub') {
     return (
       <div className="cx-tk cx-tk--stub" aria-label={`Ticket: ${nick(g.away)} at ${nick(g.home)}`}>
-        <div className="cx-tk__hd"><span>{tkDate(g)}{g.time ? ` · ${tkTime(g.time)}` : ''}</span><span>{tkRound(g)}</span></div>
+        <div className="cx-tk__hd"><span>{tkDate(g)}{g.time ? ` · ${tkTime(g)}` : ''}</span><span>{tkRound(g)}</span></div>
         <div className="cx-tk__mu">{team(g.away)}<span className="cx-tk__at">@</span>{team(g.home)}</div>
         <div className="cx-tk__perf" />
         <div className="cx-tk__foot">
@@ -226,7 +222,7 @@ export const Ticket = ({ g, mode = 'full', stamp, status }: { g: GameDetail; mod
   }
   return (
     <div className={cn('cx-tk', stamp && 'is-stamped')} aria-label={`Ticket: ${nick(g.away)} at ${nick(g.home)}`}>
-      <div className="cx-tk__hd"><span>{tkDate(g)}{g.time ? ` · ${tkTime(g.time)} ET` : ''}</span><span>{tkRound(g)}</span></div>
+      <div className="cx-tk__hd"><span>{tkDate(g)}{g.time ? ` · ${tkTime(g)} PT` : ''}</span><span>{tkRound(g)}</span></div>
       <div className="cx-tk__mu">{team(g.away)}<span className="cx-tk__at">@</span>{team(g.home)}</div>
       <div className="cx-tk__perf" />
       {info.length > 0 && (

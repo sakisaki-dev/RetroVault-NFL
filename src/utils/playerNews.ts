@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { dataResponse } from '@/utils/dataStore';
 import { parseNews, type NewsItem } from '@/utils/espnNews';
+import { TZ_LABEL, fmtPT, fmtTimePT } from '@/utils/tz';
 
 /**
  * NFL edition, the Deep Dive News section's data. Live from ESPN in the browser (CORS open, no key, nothing stored in the
@@ -57,7 +58,8 @@ export const parseOverview = (raw: RawOverview): Overview => {
     const a = comps.find((c) => c.homeAway === 'away');
     const links = (ev.links as Array<{ rel?: string[]; href?: string }> | undefined) ?? [];
     const web = links.find((l) => l.rel?.includes('summary') && l.rel.includes('desktop'))?.href ?? links.find((l) => l.href?.startsWith('https://'))?.href ?? '';
-    const full = ev.fullStatus as { type?: { detail?: string } } | undefined;
+    const full = ev.fullStatus as { type?: { detail?: string; state?: string } } | undefined;
+    const kickMs = Date.parse(String(ev.date ?? ''));
     const bc = (ev.broadcasts as Array<{ shortName?: string }> | undefined)?.[0];
     next = {
       id: String(ev.id ?? ''),
@@ -69,7 +71,8 @@ export const parseOverview = (raw: RawOverview): Overview => {
       away: a?.displayName ?? '',
       homeAbbr: h?.abbreviation ?? '',
       awayAbbr: a?.abbreviation ?? '',
-      detail: full?.type?.detail ?? '',
+      // before kickoff ESPN's text carries its own zone ("Sun, December 21 at 1:00 PM EST"): say it in Pacific
+      detail: full?.type?.state === 'pre' && Number.isFinite(kickMs) ? `${fmtPT(kickMs, { weekday: 'short', month: 'long', day: 'numeric' })} at ${fmtTimePT(kickMs)} ${TZ_LABEL}` : (full?.type?.detail ?? ''),
       tv: bc?.shortName ?? '',
       href: web,
     };

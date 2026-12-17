@@ -12,6 +12,7 @@ import {
   type BackupSummary,
   type CollectionState,
 } from '@/utils/collection';
+import { ptDayKey } from '@/utils/tz';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 const line = (s: BackupSummary) =>
@@ -27,7 +28,7 @@ const BackupButton = ({ className }: { className?: string }) => {
   const save = async () => {
     setMsg(null);
     const text = collectionBackupText();
-    const day = new Date().toISOString().slice(0, 10);
+    const day = ptDayKey();
     const name = `retro-vault-cards-${day}.json`;
     try {
       const file = new File([text], name, { type: 'application/json' });

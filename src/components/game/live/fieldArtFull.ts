@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { clubPlate } from '@/components/arcade';
 import { FIELD_ART } from '@/components/teamlab/fieldArt';
 import { findNFLTeam } from '@/utils/nflTeams';
+import { etHour } from '@/utils/tz';
 
 /**
  * The live view's field: Retro Bowl's own full field (scripts/private_field_art.py → field-full-<turf>.png, 1300 × 237,
@@ -189,9 +190,9 @@ export const useLiveFieldArt = (away: string, awayName: string, home: string, ho
   return url;
 };
 
-/** Night for an evening kickoff (local 5 pm on), snow when the weather says so, else day */
+/** Night for an evening kickoff (5 pm on at the stadium; Eastern stands in for its clock, whatever zone the viewer is in), snow when the weather says so, else day */
 export const turfFor = (kick: number, weather: string): FieldTurf => {
   if (/snow/i.test(weather)) return 'snow';
-  const h = new Date(kick).getHours();
+  const h = etHour(kick);
   return h >= 17 || h < 5 ? 'night' : 'day';
 };
