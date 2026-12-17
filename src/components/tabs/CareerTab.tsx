@@ -38,9 +38,9 @@ const CareerTab = () => {
   }, [sub, firstSub]);
   const enters = moved || sub !== firstSub;
   const subDir = useSlideDir(STATS_SUBS.indexOf(sub));
-  // Closing the Deep Dive (Back, its X, the swipe): the page under it returns on a quick 220 ms entrance on touch, not the
-  // 460 ms page slide (owner: "make the closing for the deep dive ... faster quicker and smoother"). Held for as long as
-  // that page stays, so a later re-render never changes a running animation's length.
+  // Closing the Deep Dive (Back, its X, the swipe): the page under it returns on the touch Back slide (index.css
+  // rv-back-in), Home and Players included (they cut in before). Held for as long as that page stays, so a later
+  // re-render never changes a running animation's length.
   const diveRef = useRef({ sub, back: false });
   if (diveRef.current.sub !== sub) diveRef.current = { sub, back: diveRef.current.sub === 'deepdive' };
   const diveBack = diveRef.current.back ? 'dive' : undefined;
@@ -100,7 +100,7 @@ const CareerTab = () => {
       )}
 
       <Suspense fallback={sub === 'game' ? <GameSkeleton id={route.q?.id} /> : <ViewLoading label={sub} />}>
-      <div key={sub} ref={sub === 'teams' ? autoReveal : undefined} data-view-dir={subDir || undefined} data-back={diveBack} className={sub === 'home' || sub === 'players' || !enters ? undefined : 'rv-view-in'}>
+      <div key={sub} ref={sub === 'teams' ? autoReveal : undefined} data-view-dir={subDir || undefined} data-back={diveBack} className={diveBack || !(sub === 'home' || sub === 'players' || !enters) ? 'rv-view-in' : undefined}>
       {sub === 'teams' && <TeamRankingsTab />}
       {sub === 'game' && <GamePage gameId={route.q?.id} />}
 
