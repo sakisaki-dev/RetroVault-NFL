@@ -147,7 +147,7 @@ export interface PlayerSearchSheetProps {
 const teamVars = (team?: string): CSSProperties => {
   const t = findNFLTeam(team);
   return {
-    '--ss-1': t ? `hsl(${t.primaryColor})` : 'hsl(var(--line))',
+    '--ss-1': t ? `hsl(${t.primaryColor})` : 'hsl(var(--gold))',
     '--ss-2': t ? `hsl(${t.secondaryColor})` : 'hsl(var(--muted-foreground))',
   } as CSSProperties;
 };
@@ -422,7 +422,7 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
           const info = markInfo(c);
           return (
             <li key={c.slug} data-k={`c:${c.slug}`}>
-              <button type="button" className="ss-team" onClick={() => onPickCollege?.(c.slug)}>
+              <button type="button" className="ss-team" style={c.c ? ({ '--ss-1': `#${c.c}` } as CSSProperties) : undefined} onClick={() => onPickCollege?.(c.slug)}>
                 <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center">{info && <CollegeMark info={info} size={32} />}</span>
                 <span className="ss-team__text">
                   <span className="ss-team__name">{c.name}</span>
