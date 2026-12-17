@@ -221,10 +221,12 @@ const PointMark = ({
   r,
   logo,
   highlight,
+  dim,
   onSelect,
   onShow,
   onKey,
 }: {
+  dim: boolean;
   pt: LPoint;
   cx: number;
   cy: number;
@@ -237,19 +239,39 @@ const PointMark = ({
 }) => {
   const hof = !pt.nfl && isHallOfFamer(pt.player);
   const p = pt.player;
+  const label = `${displayName(p.name)}, ${p.position}${p.team ? `, ${p.team}` : ''}${pt.nfl ? ', real NFL player, not in the league baseline' : hof ? ', Hall of Famer' : ''}: ${pt.xText}, ${pt.yText}${pt.sizeText ? `, ${pt.sizeText}` : ''}. Open player`;
+  const a11y = {
+    role: 'button',
+    tabIndex: 0,
+    'data-rk': pt.key,
+    'aria-label': label,
+    className: 'fz-dot outline-none',
+    opacity: dim ? 0.18 : 1,
+    ...peekProps(p),
+    onClick: () => onSelect(p),
+    onKeyDown: onKey,
+    onFocus: () => onShow(pt.key),
+    onBlur: () => onShow(null),
+  };
+  // A plain dot is ONE node: the plot holds thousands (the Lab's Peak vs longevity chart had 14,000 nodes, a 25 ms
+  // full-page paint per frame on a phone). Keyboard focus is shown by the enlarged copy the plot raises on focus.
+  if (!pt.nfl && !logo && !highlight) {
+    const fill = pt.color ?? teamMark(p.team);
+    return (
+      <circle
+        {...a11y}
+        cx={cx}
+        cy={cy}
+        r={r}
+        fill={fill}
+        fillOpacity={pt.size != null ? 0.7 : 0.82}
+        stroke={hof ? GOLD : OUTLINE}
+        strokeWidth={hof ? 2.5 : 1.25}
+      />
+    );
+  }
   return (
-    <g
-      role="button"
-      tabIndex={0}
-      data-rk={pt.key}
-      aria-label={`${displayName(p.name)}, ${p.position}${p.team ? `, ${p.team}` : ''}${pt.nfl ? ', real NFL player, not in the league baseline' : hof ? ', Hall of Famer' : ''}: ${pt.xText}, ${pt.yText}${pt.sizeText ? `, ${pt.sizeText}` : ''}. Open player`}
-      className="outline-none [&:focus-visible>.rv-hit]:stroke-[hsl(43_100%_62%)]"
-      {...peekProps(p)}
-      onClick={() => onSelect(p)}
-      onKeyDown={onKey}
-      onFocus={() => onShow(pt.key)}
-      onBlur={() => onShow(null)}
-    >
+    <g {...a11y}>
       {/* ≥ 24px target; doubles as the focus ring */}
       <circle className="rv-hit" cx={cx} cy={cy} r={Math.max(12, r + 4)} fill="transparent" stroke="transparent" strokeWidth={2} />
       {highlight && <circle cx={cx} cy={cy} r={r + 8} fill="none" stroke={GOLD} strokeWidth={2} strokeDasharray="3 2" />}
@@ -859,19 +881,19 @@ const LandscapeScatter = ({
 
             <g ref={pointsRef} pointerEvents="none" clipPath={clip}>
               {(drawn >= screen.length ? screen : screen.slice(0, drawn)).map(({ pt, cx, cy, r }) => (
-                <g key={pt.key} className="fz-dot" opacity={famActive != null && famOf(pt.key) !== famActive ? 0.18 : 1}>
-                  <PointMark
-                    pt={pt}
-                    cx={cx}
-                    cy={cy}
-                    r={r}
-                    logo={logos ? resolveTeam(pt.player.team)?.logoUrl ?? null : null}
-                    highlight={pt.key === highlightKey}
-                    onSelect={() => open(pt)}
-                    onShow={setHover}
-                    onKey={(e) => onKey(pt, e)}
-                  />
-                </g>
+                <PointMark
+                  key={pt.key}
+                  dim={famActive != null && famOf(pt.key) !== famActive}
+                  pt={pt}
+                  cx={cx}
+                  cy={cy}
+                  r={r}
+                  logo={logos ? resolveTeam(pt.player.team)?.logoUrl ?? null : null}
+                  highlight={pt.key === highlightKey}
+                  onSelect={() => open(pt)}
+                  onShow={setHover}
+                  onKey={(e) => onKey(pt, e)}
+                />
               ))}
             </g>
             {/* Quadrant names in the corners (wrapped to half the plot width so they never collide), above the dots */}
