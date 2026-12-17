@@ -58,7 +58,7 @@ const typingTarget = (t: EventTarget | null) =>
 const teamVars = (team?: string): CSSProperties => {
   const c = getTeamColors(team);
   return {
-    '--qs-1': c ? `hsl(${c.primary})` : 'hsl(var(--line))',
+    '--qs-1': c ? `hsl(${c.primary})` : 'hsl(var(--gold))',
     '--qs-2': c ? `hsl(${c.secondary})` : 'hsl(var(--muted-foreground))',
   } as CSSProperties;
 };
@@ -471,6 +471,7 @@ const QuickSearchDialog = () => {
                             openSchoolPage(c.slug);
                           }}
                           className="qs-item my-1 cursor-pointer overflow-hidden rounded-lg p-0"
+                          style={c.c ? ({ '--qs-1': `#${c.c}` } as CSSProperties) : undefined}
                         >
                           <span className="relative flex min-w-0 flex-1 items-center gap-3 py-2 pl-2 pr-3">
                             <span className="flex h-9 w-9 shrink-0 items-center justify-center">{info && <CollegeMark info={info} size={34} />}</span>
@@ -637,7 +638,7 @@ const QuickSearchDialog = () => {
             </div>
 
             <div>
-              <CommandList ref={listRef} onScroll={() => performance.now() - typedAt.current < 600 && toTop()} className={cn('qs-list max-h-[min(26rem,calc(var(--dvh)*0.55))] overscroll-contain p-1.5', stale && 'qs-stale')}>
+              <CommandList ref={listRef} onScroll={() => performance.now() - typedAt.current < 600 && toTop()} className={cn('qs-list max-h-[min(26rem,calc(var(--dvh)*0.55))] overscroll-contain px-2.5 py-1.5', stale && 'qs-stale')}>
                 <CommandEmpty className="py-10 text-center text-sm text-muted-foreground">No players, clubs, colleges or games match <b>{query.trim()}</b>.</CommandEmpty>
                 {order.map((id) => (
                   <Fragment key={id}>{blocks[id]}</Fragment>

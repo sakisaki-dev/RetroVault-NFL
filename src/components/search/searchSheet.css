@@ -248,8 +248,12 @@ html[data-search-open][data-search-closing='kb'] .bnav__search {
   padding: 0;
   list-style: none;
 }
+/* A flex item's min-width is auto: one row's nowrap content (sprite + name + badges) pushed its li past the list at 320 px
+   and the scroller cut the row's right edge. Rows may shrink; their text truncates. */
+.ss-list > li { min-width: 0; }
 /* Rows never fade in: the list is simply there, as typed. No content-visibility: on iOS it held the scroll while each
    row was drawn as it came in (freezes mid-scroll in the owner's recording) */
+.ss-row, .ss-team { --ss-1: hsl(var(--gold)); min-width: 0; }
 .ss-row {
   position: relative;
   display: flex;
@@ -477,8 +481,11 @@ html[data-search-open][data-search-closing='kb'] .bnav__search {
   min-height: 56px;
   padding: 8px 12px;
   border-radius: 12px;
-  border: 1px solid var(--ss-1);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--ss-1) 45%, transparent), transparent 85%);
+  color: hsl(var(--foreground));
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent 45%),
+    linear-gradient(100deg, color-mix(in srgb, var(--ss-1) 34%, hsl(var(--panel))) 0%, color-mix(in srgb, var(--ss-1) 8%, hsl(var(--panel))) 55%, hsl(var(--panel)) 100%);
+  box-shadow: inset 4px 0 0 var(--ss-1), inset 0 0 0 1px hsl(var(--line) / 0.7);
   text-align: left;
 }
 .ss-team:active {

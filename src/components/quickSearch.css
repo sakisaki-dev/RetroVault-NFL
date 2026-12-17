@@ -12,6 +12,7 @@
   background: linear-gradient(100deg, hsl(var(--gold) / 0.14), transparent 55%);
 }
 
+.qs-item { --qs-1: hsl(var(--gold)); }
 /* Resting row: dark card with a team-colour edge and a soft team tint */
 .qs-item {
   background: linear-gradient(100deg, color-mix(in srgb, var(--qs-1) 26%, transparent), color-mix(in srgb, var(--qs-1) 6%, transparent) 60%, transparent);
@@ -43,7 +44,7 @@
    Every label stays high-contrast. The mouse only highlights (cmdk disablePointerSelection), so a hover never scrolls. */
 .qs-item:is([data-selected='true'], :hover) {
   background: linear-gradient(100deg, var(--qs-1), color-mix(in srgb, var(--qs-1) 70%, black));
-  box-shadow: inset 0 0 0 2px hsl(var(--gold)), 0 6px 18px -6px color-mix(in srgb, var(--qs-1) 70%, black);
+  box-shadow: inset 0 0 0 2px hsl(var(--gold)), 0 8px 14px -10px color-mix(in srgb, var(--qs-1) 70%, black);
   color: #fff;
 }
 @media (prefers-reduced-motion: no-preference) {

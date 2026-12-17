@@ -482,17 +482,6 @@
   color: var(--ss-muted);
 }
 .ss-teams { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.ss-team {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px 3px 8px;
-  border-left: 4px solid var(--tc);
-  border-radius: 4px;
-  background: var(--ss-panel);
-  font-size: 12px;
-  color: var(--ss-muted);
-}
 .ss-next {
   display: flex;
   align-items: center;

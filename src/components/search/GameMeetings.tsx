@@ -95,7 +95,7 @@ const MeetingBody = ({ m, r, sheet }: { m: Meeting; r: ReturnType<typeof useMeet
 );
 
 const toneVars = (r: ReturnType<typeof useMeetingResult>, key: '--qs-1' | '--ss-1') =>
-  ({ [key]: r.colors ? `hsl(${r.colors.primaryColor})` : 'hsl(var(--line))' }) as CSSProperties;
+  ({ [key]: r.colors ? `hsl(${r.colors.primaryColor})` : 'hsl(var(--gold))' }) as CSSProperties;
 
 /** Dialog row (inside a cmdk group). */
 export const MeetingItem = ({ m, onOpen }: { m: Meeting; onOpen: () => void }) => {
