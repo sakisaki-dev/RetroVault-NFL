@@ -191,27 +191,53 @@ const getJson = async (url: string): Promise<unknown> => {
   const timer = ctl ? setTimeout(() => ctl.abort(), TIMEOUT_MS) : 0;
   try {
     const r = await fetch(url, ctl ? { signal: ctl.signal } : undefined);
-    if (!r.ok) throw new Error(String(r.status));
+    if (!r.ok) throw Object.assign(new Error(String(r.status)), { status: r.status });
     return await r.json();
   } finally {
     if (timer) clearTimeout(timer);
   }
 };
 
-/** The article from its ESPN content URL (items' `api`): the proxy first, else ESPN directly. Throws when both fail. */
+/**
+ * ESPN's content edge now and then answers a cold request with an error that carries no CORS header (the browser reports
+ * "blocked by CORS policy", net::ERR_FAILED) or a 5xx; the identical request a moment later succeeds (owner: "can't read
+ * this article try again ... on pressing try again it works immediately"). So a failed read is quietly tried again, twice,
+ * with a short backoff, before the reader ever shows an error. Nothing about a failure is cached.
+ */
+const RETRY_DELAYS = [450, 1200];
+const sleep = (ms: number) => new Promise<void>((res) => setTimeout(res, ms));
+const retryable = (e: unknown) => {
+  const st = (e as { status?: number })?.status;
+  return st === undefined || st === 408 || st === 425 || st === 429 || st >= 500;
+};
+const withRetry = async <T>(job: () => Promise<T>): Promise<T> => {
+  for (let i = 0; ; i++) {
+    try {
+      return await job();
+    } catch (e) {
+      if (i >= RETRY_DELAYS.length || !retryable(e)) throw e;
+      await sleep(RETRY_DELAYS[i]);
+    }
+  }
+};
+
+/** One content-API read: the proxy first (dev / preview), else ESPN directly; the whole read is retried on a transient failure */
+const readContent = <T>(path: string): Promise<T> =>
+  withRetry(async () => {
+    if (STATIC_HOST) return (await getJson(DIRECT + path)) as T;
+    try {
+      return (await getJson(PROXY + path)) as T;
+    } catch {
+      return (await getJson(DIRECT + path)) as T;
+    }
+  });
+
+/** The article from its ESPN content URL (items' `api`): the proxy first, else ESPN directly. Throws when every try fails. */
 export const fetchArticle = async (api: string, id: string): Promise<Article> => {
   const hit = readCache(id);
   if (hit) return hit;
   const path = api.replace(/^https?:\/\/content\.core\.api\.espn\.com\//, '');
-  let raw: { headlines?: RawArticle[] };
-  if (STATIC_HOST) raw = (await getJson(DIRECT + path)) as typeof raw;
-  else {
-    try {
-      raw = (await getJson(PROXY + path)) as typeof raw;
-    } catch {
-      raw = (await getJson(DIRECT + path)) as typeof raw;
-    }
-  }
+  const raw = await readContent<{ headlines?: RawArticle[] }>(path);
   const first = raw.headlines?.[0];
   if (!first) throw new Error('no article');
   const art = parseArticle(first);
@@ -228,15 +254,7 @@ export const fetchClipArticle = async (api: string, id: string, fallback: { head
   const hit = readCache(id);
   if (hit) return hit;
   const path = api.replace(/^https?:\/\/content\.core\.api\.espn\.com\//, '');
-  let raw: { videos?: RawVideo[] };
-  if (STATIC_HOST) raw = (await getJson(DIRECT + path)) as typeof raw;
-  else {
-    try {
-      raw = (await getJson(PROXY + path)) as typeof raw;
-    } catch {
-      raw = (await getJson(DIRECT + path)) as typeof raw;
-    }
-  }
+  const raw = await readContent<{ videos?: RawVideo[] }>(path);
   const v = raw.videos?.[0];
   if (!v) throw new Error('no clip');
   const art: Article = { id, ...fallback, byline: 'ESPN', blocks: [{ t: 'video', video: { ...parseVideo(v), web: parseVideo(v).web ?? fallback.web } }] };

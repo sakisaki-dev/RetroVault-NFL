@@ -4,6 +4,7 @@ import { stadiumWeather } from './stadiumWeather';
 import type { CoachGame, CoachGameBrief, ScheduleSeason, TableRow } from './schedule';
 import { dataResponse } from '@/utils/dataStore';
 import type { ProvGame } from '@/utils/liveLayer';
+import { DAY_SHORT, MON_SHORT, kickPT } from '@/utils/tz';
 
 /**
  * The Season page's model of the live save state (public/data/league/save_state.json, scripts/save_state.py): typed views of the season lines, the coach's game log and the club records, plus the
@@ -113,7 +114,7 @@ export const ROOKIE_AGE = 21;
 /** The save's date, from its upload bundle id ("2026-11-13-save-…"). */
 export const saveDate = (s: LiveSeason): Date | null => {
   const m = s.upload.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  return m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12)) : null; // noon UTC: the same calendar day in Pacific (format it with fmtPT)
 };
 
 /** One row per player in the save: card players and the new ones (no card yet). */
@@ -451,7 +452,7 @@ export interface RoundGame {
   awayScore?: number;
   homeScore?: number;
   weather?: Weather | null;
-  /** NFL edition: kickoff for a game still to play, "Thu · 8:15 PM ET" */
+  /** NFL edition: kickoff for a game still to play, "Thu · 5:15 PM PT" */
   kickoff?: string;
   /** NFL edition: points the home club was favoured by, and a covered stadium */
   line?: number;
@@ -647,10 +648,10 @@ export const useUpcoming = (): UpcomingFile | null => {
 };
 
 export const kickoffText = (g: { day: string; date: string; time: string }) => {
-  const [h, m] = g.time.split(':').map(Number);
-  const [, mo, da] = g.date.split('-').map(Number);
-  const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mo - 1];
-  return `${g.day} ${mon} ${da} · ${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'} ET`;
+  // stored kickoffs are Eastern; shown in Pacific (src/utils/tz.ts)
+  const k = kickPT(g.date, g.time);
+  const [, mo, da] = k.ymd.split('-').map(Number);
+  return `${DAY_SHORT[k.dow]} ${MON_SHORT[mo - 1]} ${da} · ${k.timeZ}`;
 };
 
 /** A season's played weeks plus the games still to play (each with its kickoff), merged by week. */

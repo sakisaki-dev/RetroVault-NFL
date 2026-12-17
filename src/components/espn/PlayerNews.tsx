@@ -32,6 +32,7 @@ import '@/components/news/story.css';
 import '@/components/news/takes.css';
 import './espn.css';
 import './playerNews.css';
+import { fmtYmd, kickPT } from '@/utils/tz';
 
 /**
  * Deep Dive "News" (NFL edition), after the ESPN player page but deeper: every ESPN article about him (ESPN's athlete
@@ -221,7 +222,7 @@ const PlayerNewsBody = ({ player }: { player: Player }) => {
         <TeamLogo team={next.opp} size={44} decorative />
         <div className="pn-next__t">
           <b>{next.home ? 'vs' : 'at'} {next.opp}</b>
-          <span>{overview?.next?.detail || `Week ${next.week} · ${next.date} ${next.time}`}{overview?.next?.tv ? ` · ${overview.next.tv}` : ''}</span>
+          <span>{overview?.next?.detail || `Week ${next.week} · ${fmtYmd(kickPT(next.date, next.time).ymd, { month: 'short', day: 'numeric' })} ${kickPT(next.date, next.time).timeZ}`}{overview?.next?.tv ? ` · ${overview.next.tv}` : ''}</span>
         </div>
       </div>
       <div className="pn-next__acts">

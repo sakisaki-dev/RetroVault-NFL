@@ -43,6 +43,7 @@ import { displayName, surnameOf } from '@/utils/displayName';
 import { stripKeySuffix } from '@/utils/nameSuffix';
 import { GameSkeleton } from './GameSkeleton';
 import { Reveal, ViewCount, stag, useArrive, useAutoReveal, useReveal } from '@/components/motion/Reveal';
+import { fmtYmd, kickPT } from '@/utils/tz';
 
 const loadMore = () => import('./MoreGames');
 const loadPre = () => import('./PreGame');
@@ -180,10 +181,10 @@ const GameHead = ({ g }: { g: GameDetail }) => {
   const pA = clubPlate(g.away);
   const pH = clubPlate(g.home);
   const vars = { ['--ha' as string]: pA.fill, ['--hae' as string]: pA.edge, ['--hh' as string]: pH.fill, ['--hhe' as string]: pH.edge } as CSSProperties;
-  const d = new Date(`${g.date}T12:00:00`);
-  const date = Number.isNaN(d.getTime()) ? g.date : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const kp = kickPT(g.date, g.time);
+  const date = fmtYmd(kp.ymd, { weekday: 'short', month: 'short', day: 'numeric' });
   const round = g.type === 'REG' ? `Week ${g.week}` : roundLabel(g).replace(/^\d{4} /, '');
-  const status = done ? `Final${g.ot ? ' · OT' : ''}${w === null ? ' · Tie' : ''}` : g.time ? clock(g.time) : 'To play';
+  const status = done ? `Final${g.ot ? ' · OT' : ''}${w === null ? ' · Tie' : ''}` : g.time ? clock(g.date, g.time) : 'To play';
   const club = (side: Side) => {
     const abbr = side === 0 ? g.away : g.home;
     return (
@@ -233,19 +234,18 @@ const startersOf = (g: GameDetail, side: Side): GamePlayer[] => {
   return [qb, skill, def].filter(Boolean) as GamePlayer[];
 };
 
-const clock = (t?: string) => {
+const clock = (date: string, t?: string) => {
   if (!t) return '';
-  const [h, m] = t.split(':').map(Number);
-  if (Number.isNaN(h)) return t;
-  return `${h % 12 || 12}:${String(m ?? 0).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'} ET`;
+  if (Number.isNaN(Number(t.split(':')[0]))) return t;
+  return kickPT(date, t).timeZ;
 };
 const kickerOf = (g: GameDetail) => {
-  const d = new Date(`${g.date}T12:00:00`);
-  const day = Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { weekday: 'long' });
-  const date = Number.isNaN(d.getTime()) ? g.date : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const kp = kickPT(g.date, g.time);
+  const day = fmtYmd(kp.ymd, { weekday: 'long' });
+  const date = fmtYmd(kp.ymd, { month: 'short', day: 'numeric', year: 'numeric' });
   const round = g.type === 'REG' ? `Week ${g.week}` : roundLabel(g).replace(/^\d{4} /, '');
   const when = isNight(g) ? (day ? `${day} night` : 'Night') : day;
-  return [round, when, date, clock(g.time)].filter(Boolean).join(' · ');
+  return [round, when, date, clock(g.date, g.time)].filter(Boolean).join(' · ');
 };
 
 const atsChip = (g: GameDetail): string | null => {

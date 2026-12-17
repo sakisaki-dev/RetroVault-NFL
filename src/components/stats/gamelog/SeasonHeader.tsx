@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import LiveDot from '@/components/LiveDot';
 import { keyOf } from '../records';
 import CountUp from '@/components/brand/CountUp';
+import { fmtYmd, kickPT } from '@/utils/tz';
 
 const ABBR: Record<string, string> = { LA: 'LAR' };
 const ord = (n: number) => {
@@ -16,11 +17,8 @@ const ord = (n: number) => {
 };
 const fmt = (n: number) => n.toLocaleString('en-US');
 const kickoff = (g: NextGame) => {
-  const [y, m, d] = g.date.split('-').map(Number);
-  const [hh, mm] = g.time.split(':').map(Number);
-  const day = new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  const t = `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'PM' : 'AM'} ET`;
-  return { day, t };
+  const k = kickPT(g.date, g.time);
+  return { day: fmtYmd(k.ymd, { weekday: 'short', month: 'short', day: 'numeric' }), t: k.timeZ };
 };
 
 /**

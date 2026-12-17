@@ -1,5 +1,6 @@
 import type { GamePlayer } from '@/config/ovr';
 import { getStints, type IndexedExtras } from '@/utils/playerExtras';
+import { ptYear } from '@/utils/tz';
 
 /**
  * The Arcade's player pool across eras (NFL edition: every season from 1999).
@@ -25,7 +26,7 @@ export const ERAS: { id: Era; label: string; from: number; to: number }[] = [
 ];
 export const eraById = (id: string): (typeof ERAS)[number] => ERAS.find((e) => e.id === id) ?? ERAS[0];
 
-const CURRENT = new Date().getFullYear();
+const CURRENT = ptYear();
 
 /** First and last season of a player's career from his stints (null when none are on file). */
 export const careerSpan = (p: { name: string }, extras: IndexedExtras): [number, number] | null => {

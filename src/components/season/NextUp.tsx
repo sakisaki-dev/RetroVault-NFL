@@ -13,6 +13,7 @@ import { reducedMotion } from '@/utils/motion';
 import type { PickGame, PlayoffOdds } from '@/utils/playoffOdds';
 import { goSeasonSection } from '@/utils/seasonLink';
 import './nextUp.css';
+import { fmtPT, fmtTimePT } from '@/utils/tz';
 
 /**
  * Season page, "Next up": a thin strip of ticket cards under the jumbotron for the coming week's games, and a small LED
@@ -90,8 +91,7 @@ const useNextGames = (odds: PlayoffOdds | null, on: boolean, tickMs: number) => 
 
 const goThisWeek = () => goSeasonSection('this-week', !reducedMotion());
 const localKick = (kick: number) => {
-  const d = new Date(kick);
-  return `${d.toLocaleDateString(undefined, { weekday: 'short' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+  return `${fmtPT(kick, { weekday: 'short' })} ${fmtTimePT(kick)}`;
 };
 const phaseText = (l?: LiveGame) => (l ? (l.period > 4 ? 'OT' : l.desc && /half|final/i.test(l.desc) ? l.desc : `Q${l.period || 1} ${l.clock}`.trim()) : '');
 

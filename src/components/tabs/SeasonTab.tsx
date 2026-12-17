@@ -39,6 +39,7 @@ import { SEASON_PANES, SEASON_PANE_EVENT, clearSeasonJump, goSeasonSection, hash
 import { reducedMotion } from '@/utils/motion';
 import { useSlideDir } from '@/hooks/useSlideDir';
 import { seasonLead } from '@/utils/seasonLive';
+import { fmtPT } from '@/utils/tz';
 
 /** The NFL Season page's views (UX audit 4.6 A): one short page each, Scores first */
 const PANE_TABS: readonly PageTab<SeasonPane>[] = [
@@ -63,7 +64,7 @@ const seasonNum = (id: string) => Number(id.replace(/\D/g, ''));
 /** The live season's scoreboard kicker and its perfect-season pill (the scoreboard's own pill style). */
 const liveStatus = (view: SeasonView) => {
   const l = view.live!;
-  const date = l.updated ? ` · ${l.updated.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : '';
+  const date = l.updated ? ` · ${fmtPT(l.updated, { month: 'short', day: 'numeric' })}` : '';
   return `Live from the save · Week ${l.week} of ${l.weeks}${date}`;
 };
 const perfectWatch = (s: LiveSeason, view: SeasonView) => {

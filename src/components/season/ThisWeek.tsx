@@ -15,6 +15,7 @@ import { openGame, regularGameId, useGameIds } from '@/utils/nflGames';
 import { kickoffText } from '@/utils/seasonLive';
 import type { PickGame, PlayoffOdds } from '@/utils/playoffOdds';
 import './odds.css';
+import { DAY_LONG, TZ_LABEL, fmtYmd, kickPT } from '@/utils/tz';
 
 /**
  * Season page, "This week": the coming week as a schedule, by day and kickoff, each game a slim banner in both clubs'
@@ -25,16 +26,9 @@ const nickOf = (abbr: string) => findNFLTeam(abbr)?.name ?? abbr;
 const pc = (p: number) => `${Math.round(p * 100)}%`;
 const recText = (r: { w: number; l: number; t: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
 
-const clock = (t: string) => {
-  const [h, m] = t.split(':').map(Number);
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
-};
-const DAY: Record<string, string> = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const dateText = (d: string) => {
-  const [, mo, da] = d.split('-').map(Number);
-  return `${MON[mo - 1]} ${da}`;
-};
+// the stored kickoffs are Eastern; the days and slots shown are Pacific (src/utils/tz.ts)
+const clock = (t: string) => t;
+const dateText = (d: string) => fmtYmd(d, { month: 'short', day: 'numeric' });
 const groupBy = <T,>(xs: T[], key: (x: T) => string) => {
   const m = new Map<string, T[]>();
   xs.forEach((x) => m.set(key(x), [...(m.get(key(x)) ?? []), x]));
@@ -165,7 +159,7 @@ const GotwStadium = ({ g, id }: { g: PickGame; id?: string }) => {
       <span className="twg-flag">Game of the week</span>
       {side(g.away, away, g.awayRec, pa, !favHome, 'away')}
       <span className="twg-mid">
-        <span className="twg-kick">{kickoffText(g).replace(/^\w+ \w+ \d+ · /, `${g.day} `)}</span>
+        <span className="twg-kick">{kickoffText(g).replace(/^(\w+) \w+ \d+ · /, '$1 ')}</span>
         <small>{toss ? 'Toss-up' : g.line != null && edge > 0 ? <>Line <b>{favHome ? g.home : g.away} −{edge}</b></> : `${favHome ? home : away} favoured`}</small>
       </span>
       {side(g.home, home, g.homeRec, g.pHome, favHome, 'home')}
@@ -191,8 +185,9 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
   const ids = useGameIds(true);
   const { week, games, scorecard: sc } = odds.picks;
   const days = useMemo(() => {
-    const sorted = [...games].sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`) || Number(b.gotw) - Number(a.gotw));
-    return groupBy(sorted, (g) => g.date).map(([date, gs]) => ({ date, day: gs[0].day, slots: groupBy(gs, (g) => g.time) }));
+    const pt = (g: PickGame) => kickPT(g.date, g.time);
+    const sorted = [...games].sort((a, b) => pt(a).ms - pt(b).ms || Number(b.gotw) - Number(a.gotw));
+    return groupBy(sorted, (g) => pt(g).ymd).map(([date, gs]) => ({ date, day: DAY_LONG[pt(gs[0]).dow], slots: groupBy(gs, (g) => pt(g).time) }));
   }, [games]);
   if (!games.length) return null;
   const up = sc.lastWeek?.upset;
@@ -217,9 +212,9 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
         </span>
       </Reveal>
       {days.map((d) => (
-        <section key={d.date} className="tw-day" aria-label={`${DAY[d.day] ?? d.day}, ${dateText(d.date)}`}>
+        <section key={d.date} className="tw-day" aria-label={`${d.day}, ${dateText(d.date)}`}>
           <h4 className="tw-dh">
-            <b>{DAY[d.day] ?? d.day}</b> {dateText(d.date)}
+            <b>{d.day}</b> {dateText(d.date)}
             <span>
               {d.slots.reduce((a, [, gs]) => a + gs.length, 0)} game{d.slots.reduce((a, [, gs]) => a + gs.length, 0) > 1 ? 's' : ''}
             </span>
@@ -228,7 +223,7 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
             <div key={t} className="tw-slot">
               <span className="tw-tm">
                 {clock(t)}
-                <small>ET</small>
+                <small>{TZ_LABEL}</small>
               </span>
               <ul ref={listIn} className="tw-games">
                 {gs.map((g) => (

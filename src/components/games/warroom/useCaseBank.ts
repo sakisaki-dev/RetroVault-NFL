@@ -6,6 +6,7 @@ import { loadClubRoster, type ClubRosterFile } from '@/utils/clubSeason';
 import { loadHonours, loadInk, loadStreaks } from '@/utils/seasonBoards';
 import type { GamePlayer } from '../gameUtils';
 import { buildBank, type Bank, type CaseFiles } from './bank';
+import { ptYear } from '@/utils/tz';
 
 /** The club-season files run from 1999 to the season in progress */
 const FIRST_SEASON = 1999;
@@ -13,7 +14,7 @@ const FIRST_SEASON = 1999;
 let job: Promise<CaseFiles> | null = null;
 const loadFiles = (): Promise<CaseFiles> =>
   (job ??= (async () => {
-    const last = new Date().getFullYear() + 1;
+    const last = ptYear() + 1;
     const years = Array.from({ length: last - FIRST_SEASON + 1 }, (_, i) => FIRST_SEASON + i);
     const [draft, bio, honours, ink, streaks, rosters] = await Promise.all([
       loadDraftFile() as Promise<DraftFile | null>,

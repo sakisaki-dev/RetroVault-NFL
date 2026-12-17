@@ -65,6 +65,7 @@ import { reducedMotion } from '@/utils/motion';
 import { DraftNightScene, HometownScene, LongOneScene, MilestoneScene, OldVsNewScene, TwoMinuteScene, WeatherGameScene } from './scenes/EightScenes';
 import { draftScenes, hometownScenes, longOneScenes, milestoneScenes, oldNewScenes, twoMinScenes, useSaverExtras, weatherScenes, type DraftNightData, type HometownData, type LongOneData, type MilestoneData, type OldNewData, type TwoMinData, type WxGameData } from './scenes/eightData';
 import { saverDebug } from '@/utils/screensaver';
+import { fmtPT, fmtTimePT, ptDayKey } from '@/utils/tz';
 
 /*
  * The desktop screensaver (owner, 2026-11-17): a full-screen show that cycles through the site's art, one scene at a
@@ -1523,7 +1524,7 @@ const BusLine = ({ now }: { now: Date }) => {
   const bus = useBusSetting();
   const file = useRoute(bus?.route);
   if (!bus || !file) return null;
-  if (file.ends && file.ends < now.toISOString().slice(0, 10)) return null;
+  if (file.ends && file.ends < ptDayKey(now)) return null;
   const st = busState(departures(file, bus.point, now, bus.to), bus.walk, now);
   if (st.kind === 'none') return null;
   // "→ Science Hill 8:42": the stop's short name (the part in brackets, else the street)
@@ -1658,8 +1659,8 @@ const Corner = ({ onWeather, scene, children }: { onWeather: (w: Weather) => voi
   const deg = place?.unit === 'fahrenheit' ? '°F' : '°C';
   return (
     <div ref={ref} className={`sv-corner${fit === 1 ? ' sv-corner--small' : fit === 2 ? ' sv-corner--off' : ''}`}>
-      <span className="sv-corner__time">{now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
-      <span className="sv-corner__date">{now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+      <span className="sv-corner__time">{fmtTimePT(now)}</span>
+      <span className="sv-corner__date">{fmtPT(now, { weekday: 'long', month: 'long', day: 'numeric' })}</span>
       {place && (
         <span className="sv-corner__wx">
           {Icon && <Icon className="sv-corner__icon" aria-hidden="true" />}
@@ -2499,7 +2500,7 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
         const next = weeks.find((w) => w.games.every((g) => g.awayScore === undefined));
         const out: Scene[] = [];
         if (played) out.push({ kind: 'nflscores', kick: `Scoreboard · ${ss.season}`, title: `Week ${played.week} results`, sub: 'Final scores around the league', games: played.games });
-        if (next) out.push({ kind: 'nflscores', kick: `Coming up · ${ss.season}`, title: `Week ${next.week} schedule`, sub: 'Kickoff times Eastern', games: next.games });
+        if (next) out.push({ kind: 'nflscores', kick: `Coming up · ${ss.season}`, title: `Week ${next.week} schedule`, sub: 'Kickoff times Pacific', games: next.games });
         nflDecks.push(out);
         const tables = ['AFC', 'NFC'].map((conf) => {
           const rows = ss.table.filter((r) => r.conference === conf).sort((a, b) => b.pct - a.pct || b.diff - a.diff);

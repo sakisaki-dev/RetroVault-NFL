@@ -25,6 +25,7 @@ import { SpriteHit } from './spriteHit';
 import { useSpriteKey } from './spriteHit';
 import './pregame.css';
 import CountUp from '@/components/brand/CountUp';
+import { fmtYmd, kickPT } from '@/utils/tz';
 
 /**
  * Pre-game view for a game not yet played: win chances from the posted line (playoff_odds.json, the Season page's
@@ -281,9 +282,9 @@ const PreGame = ({ g }: { g: GameDetail }) => {
   const H = tapes[home];
   const tape = A?.gp && H?.gp && seasons ? tapeRows(A, H, seasons.a, seasons.h, power, away, home) : [];
   const night = !!g.time && parseInt(g.time, 10) >= 19;
-  const d = new Date(`${g.date}T12:00:00`);
-  const when = Number.isNaN(d.getTime()) ? g.date : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
-  const kick = g.time ? (() => { const [hh, mm] = g.time!.split(':').map(Number); return `${hh % 12 || 12}:${String(mm ?? 0).padStart(2, '0')} ${hh >= 12 ? 'PM' : 'AM'} ET`; })() : '';
+  const kp = kickPT(g.date, g.time);
+  const when = fmtYmd(kp.ymd, { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '');
+  const kick = kp.timeZ;
   const pA = pHome === undefined ? undefined : 1 - pHome;
   const lineTxt = [line !== undefined ? (line === 0 ? 'Pick' : `${line > 0 ? home : away} −${Math.abs(line)}`) : '', g.total !== undefined ? `O/U ${g.total}` : ''].filter(Boolean).join(' · ');
   const recOf = (t?: TapeData) => (t?.gp ? ` · ${rec(t.w, t.l, t.t)}` : '');

@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils';
 import { NIGHT_FROM, NIGHT_TO, SAVER_IDLE_CHOICES, SAVER_SLEEP_CHOICES, forgetSaverPlace, requestSaverPlace, setSaverIdle, setSaverNight, setSaverSleep, startScreensaver, useSaverIdle, useSaverNight, useSaverPlace, useSaverSleep } from '@/utils/screensaver';
 import { displayName } from '@/utils/displayName';
+import { fmtHour } from '@/utils/tz';
 
 type Tab = 'timing' | 'weather' | 'bus' | 'music';
 const TAB_KEY = 'rv:saver:menu';
@@ -59,7 +60,7 @@ const ScreensaverButton = ({ season }: { season: string | number }) => {
       /* this visit only */
     }
   };
-  const hour = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
+  const hour = fmtHour;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const share = () => {

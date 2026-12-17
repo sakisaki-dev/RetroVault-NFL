@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { ptParts } from '@/utils/tz';
 
 /*
  * The desktop screensaver (owner, 2026-11-17: "a screensaver option for the desktop site so that I can leave my computer
@@ -122,9 +123,9 @@ export const setSaverFx = (v: SaverFx) => {
 };
 export const useSaverFx = () => useSyncExternalStore(sub, () => fxSetting, (): SaverFx => 'real');
 
-/** Inside the overnight rest window (local time) */
+/** Inside the overnight rest window (Pacific time) */
 export const isNightRest = (d = new Date()) => {
-  const h = d.getHours();
+  const h = ptParts(+d).h;
   return h >= NIGHT_FROM || h < NIGHT_TO;
 };
 

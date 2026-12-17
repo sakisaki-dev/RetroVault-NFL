@@ -4,6 +4,7 @@ import { loadGameSeason, type GameDetail, type GamePlayer } from '@/utils/nflGam
 import { findNFLTeam } from '@/utils/nflTeams';
 import { atsOf, played, podiumOf, sitePos, v, winnerOf } from '@/components/game/gameModel';
 import { reducedMotion } from '@/utils/motion';
+import { kickPT } from '@/utils/tz';
 export { reducedMotion };
 
 /** Shared by the NFL screensaver scenes that read the per-game files (public/data/nfl/game/<year>.json). */
@@ -73,14 +74,14 @@ export const notability = (g: GameDetail): number => {
   if (g.ot) s += 2;
   const up = upsetOf([g]);
   if (up) s += 3 + up.points / 7;
-  const day = new Date(`${g.date}T12:00:00`).getDay();
+  const day = kickPT(g.date).dow;
   if (day === 4 || day === 1 || (g.time ?? '') >= '20:00') s += 1.5;
   if (g.type !== 'REG') s += 4 + (g.type === 'SB' ? 3 : 0);
   if ((g.homeScore ?? 0) + (g.awayScore ?? 0) >= 60) s += 1;
   return s;
 };
 export const primetimeLabel = (g: GameDetail): string | null => {
-  const day = new Date(`${g.date}T12:00:00`).getDay();
+  const day = kickPT(g.date).dow;
   if (day === 4 && (g.time ?? '') >= '19:00') return 'Thursday night';
   if (day === 1 && (g.time ?? '') >= '19:00') return 'Monday night';
   if (day === 0 && (g.time ?? '') >= '20:00') return 'Sunday night';

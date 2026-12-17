@@ -3,6 +3,7 @@ import { rowsOf } from '@/utils/gameLogs';
 import { findNFLTeam } from '@/utils/nflTeams';
 import type { Position } from '@/types/player';
 import { kickPoints, rowFg } from '@/utils/kicking';
+import { fmtYmd } from '@/utils/tz';
 
 /** Everything the Game log section computes from a per-player log: one parsed game, position rules, splits, streaks, consistency. */
 export interface Game {
@@ -201,8 +202,7 @@ export const parseGames = (log: GameLog | null | undefined, pos: Position): Game
 
 export const fmtN = (v: number, d = 1) => (Number.isInteger(v) ? String(v) : v.toFixed(d));
 export const fmtDate = (s: string) => {
-  const d = new Date(`${s}T12:00:00`);
-  return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return fmtYmd(s, { month: 'short', day: 'numeric', year: 'numeric' });
 };
 
 export interface Dist { n: number; mean: number; sd: number; floor: number; ceil: number; min: number; max: number }
