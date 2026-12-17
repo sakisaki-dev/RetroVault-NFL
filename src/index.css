@@ -1134,6 +1134,10 @@ details[open] > :not(summary) {
   }
 }
 
+/* Toasts at the top sit below the notch / status bar */
+[data-sonner-toaster][data-y-position='top'] {
+  top: calc(env(safe-area-inset-top, 0px) + 16px) !important;
+}
 /* Toasts (sonner): the same curves as everything else */
 [data-sonner-toast] {
   transition-timing-function: var(--ease-out);

@@ -1,5 +1,5 @@
+import { announceMilestones } from './milestoneToast';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { toast } from 'sonner';
 import { Award, Layers, Repeat2, ScrollText, Store } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TIERS, type AutographFreezer, type CollectionState, type PackType, type Tier, type TierPool } from '@/utils/collection';
@@ -80,7 +80,12 @@ const Exchange = ({ cards, byKey, tierPool, state, content, freeze, onOpenPack, 
   // Milestones: record every line the portfolio has crossed (never removes one)
   useEffect(() => {
     if (value == null || !cards.length) return;
-    checkMilestones(value).forEach((m) => toast.success(`Milestone: ${m.label} unlocked`, { description: 'See it under Exchange · Milestones.' }));
+    announceMilestones(checkMilestones(value).map((m) => m.label), () => {
+      setTab('milestones');
+      const el = document.getElementById('col-exchange');
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    });
   }, [value, cards.length]);
 
   const sets = useSets(cards, content);

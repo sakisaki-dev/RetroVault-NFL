@@ -18,6 +18,7 @@ import { bannerTeamOf } from '@/utils/playerExtras';
 import { getTeamTextColor } from '@/utils/teamColors';
 import { displayName } from '@/utils/displayName';
 import GameSprite from '@/components/GameSprite';
+import { useSwapFade } from '@/utils/motion';
 import { useReveal } from '@/components/motion/Reveal';
 import { peekProps } from '@/components/peek/peekProps';
 import { keyOfPlayer } from '@/utils/playerSearch';
@@ -171,39 +172,37 @@ const NewsTab = () => {
   useEffect(() => writeHashNews(section, team), [section, team]);
   const [openId, setOpenId] = useState<string | null>(null);
 
-  // the most-mentioned card players in the feed (stories and clips alike): the trending strip
+  // the section filter scopes the whole page: the Wire, team chips, Trending and the header count follow it
+  const inSection = useMemo(
+    () => items.filter((i) => (section === 'all' ? true : section === 'video' ? i.type === 'Media' : kindOf(i) === section)),
+    [items, section],
+  );
+  const shown = useMemo(() => (team === 'all' ? inSection : inSection.filter((i) => i.teams.includes(team))), [inSection, team]);
+
+  // the most-mentioned card players in the scoped feed (stories and clips alike): the trending strip
   const trending = useMemo(() => {
     const c = new Map<string, { p: Player; n: number }>();
-    items.forEach((it) => (cast.get(it.id) ?? []).slice(0, 3).forEach((p) => {
+    shown.forEach((it) => (cast.get(it.id) ?? []).slice(0, 3).forEach((p) => {
       const k = keyOfPlayer(p);
       const e = c.get(k);
       if (e) e.n += 1;
       else c.set(k, { p, n: 1 });
     }));
     return [...c.values()].filter((e) => e.n >= 2).sort((a, b) => b.n - a.n || b.p.careerLegacy - a.p.careerLegacy).slice(0, 8);
-  }, [items, cast]);
+  }, [shown, cast]);
   const teamCount = useMemo(() => {
     const c = new Map<string, number>();
-    items.forEach((i) => i.teams.forEach((t) => c.set(t, (c.get(t) ?? 0) + 1)));
+    inSection.forEach((i) => i.teams.forEach((t) => c.set(t, (c.get(t) ?? 0) + 1)));
     return c;
-  }, [items]);
-
+  }, [inSection]);
+  // the chosen club stays in the bar even when this section has nothing for it, so it can be unpicked
   const teams = useMemo(() => {
-    const c = new Map<string, number>();
-    items.forEach((i) => i.teams.forEach((t) => c.set(t, (c.get(t) ?? 0) + 1)));
-    return [...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t);
-  }, [items]);
+    const l = [...teamCount.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t);
+    return team !== 'all' && !l.includes(team) ? [...l, team] : l;
+  }, [teamCount, team]);
 
-  const shown = useMemo(
-    () =>
-      items.filter((i) => {
-        if (team !== 'all' && !i.teams.includes(team)) return false;
-        if (section === 'all') return true;
-        if (section === 'video') return i.type === 'Media';
-        return kindOf(i) === section;
-      }),
-    [items, team, section],
-  );
+  const nClips = shown.filter((i) => i.type === 'Media').length;
+  const nStories = shown.length - nClips;
   const videos = shown.filter((i) => i.type === 'Media');
   const hits = shown.filter((i) => i.type === 'HeadlineNews');
   const stories = shown.filter((i) => i.type !== 'Media' && i.type !== 'HeadlineNews');
@@ -215,7 +214,7 @@ const NewsTab = () => {
   const top = injuryMode ? [] : rest.slice(0, 3);
   const more = injuryMode ? rest : rest.slice(3);
   const quick = injuryMode ? hits : lead && lead.type === 'HeadlineNews' ? hits.filter((i) => i !== lead) : hits;
-  const wire = useMemo(() => items.slice(0, 8), [items]);
+  const wire = useMemo(() => shown.slice(0, 8), [shown]);
   // the feed under the lead, in labelled sections by article type (a single type when a section is picked)
   const groups = useMemo(
     () => GROUPS.map((g) => ({ ...g, items: more.filter((i) => g.kinds.includes(kindOf(i))) })).filter((g) => g.items.length),
@@ -235,6 +234,9 @@ const NewsTab = () => {
   const dirRef = useRef({ key: `${section}-${team}`, section, dir: 0 as -1 | 0 | 1 });
   if (dirRef.current.key !== `${section}-${team}`) dirRef.current = { key: `${section}-${team}`, section, dir: dirRef.current.section !== section ? sectionDir : 0 };
   const filterDir = dirRef.current.dir;
+  const fadeWire = useSwapFade<HTMLElement>(`${section}-${team}`);
+  const fadeFilters = useSwapFade<HTMLDivElement>(section);
+  const fadeCount = useSwapFade<HTMLSpanElement>(`${section}-${team}`);
   const leadReveal = useReveal<HTMLElement>();
   const leadCast = lead ? cast.get(lead.id) ?? [] : [];
   const leadNames = leadCast.map(keyOfPlayer);
@@ -257,7 +259,7 @@ const NewsTab = () => {
             The NFL This Week
           </h2>
           <p className="ss-mast__tagline">
-            {items.length ? `${items.filter((i) => i.type !== 'Media').length} stories and ${items.filter((i) => i.type === 'Media').length} clips, newest first.` : 'The latest from around the league.'}
+            <span ref={fadeCount}>{items.length ? (shown.length ? `${nStories} ${nStories === 1 ? 'story' : 'stories'} and ${nClips} ${nClips === 1 ? 'clip' : 'clips'}, newest first.` : 'Nothing here right now.') : 'The latest from around the league.'}</span>
             <button type="button" className="en-refresh en-refresh--inline" onClick={refresh} disabled={loading} aria-label="Refresh the news">
               <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} aria-hidden /> {at ? `Updated ${timeAgo(new Date(at).toISOString())}` : 'Refresh'}
             </button>
@@ -270,7 +272,7 @@ const NewsTab = () => {
       {/* holds the Wire's place while the feed loads, so the rows below do not jump */}
       {wire.length === 0 && (loading || (!items.length && !error)) && <div className="en-wire-ghost" aria-hidden="true" />}
       {wire.length > 0 && (
-        <section className="en-wire" aria-label="The Wire">
+        <section ref={fadeWire} className="en-wire" aria-label="The Wire">
           <h3 className="en-wire__h">The Wire</h3>
           {/* the list runs twice so the ticker loops without a gap; the copy is hidden from screen readers and taps */}
           <ul className="en-wire__list">
@@ -377,8 +379,8 @@ const NewsTab = () => {
             </section>
           )}
 
-          <div className="en-filters">
-        <div role="group" aria-label="Team" className="en-teams">
+          <div ref={fadeFilters} className="en-filters">
+        {teams.length > 0 && <div role="group" aria-label="Team" className="en-teams">
           <button type="button" aria-pressed={team === 'all'} onClick={() => setTeam('all')} className="en-team en-team--all">
             All teams
           </button>
@@ -388,7 +390,7 @@ const NewsTab = () => {
               <i className="en-team__n" aria-hidden>{teamCount.get(t)}</i>
             </button>
           ))}
-        </div>
+        </div>}
 
         {trending.length > 0 && (
           <section className="en-trend" aria-label="Trending players">
