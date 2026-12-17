@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
-import { Minus, Trophy, TrendingDown, TrendingUp } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { displayName } from '@/utils/displayName';
 import { IS_NFL } from '@/config/edition';
@@ -15,10 +15,12 @@ import { useLeague } from '@/context/LeagueContext';
 import { useGamePool } from '@/utils/useOfficialOvr';
 import type { Player } from '@/types/player';
 import { isInLeague } from '@/components/InLeague';
-import { ArcadeToggle, ClubStrip, LedBoard, LedDigits, PixelIcon, ScoreTile, StadiumHeader, clubVars, type StagePlayer } from '@/components/arcade';
+import { ClubStrip, LedBoard, LedDigits, PixelIcon, ScoreTile, StadiumHeader, clubVars, type StagePlayer } from '@/components/arcade';
 import { Reveal, stag, useArrive } from '@/components/motion/Reveal';
+import { useFieldArt } from '@/components/teamlab/fieldArt';
 import { openClubSeason, prefetchClubSeason } from '@/utils/clubSeason';
 import './sx.css';
+import './power.css';
 import '@/components/season/seaPhone.css';
 
 /**
@@ -215,44 +217,93 @@ const clubLink = (team: string, year?: string | number) => ({
   },
 });
 
-/* ---------------- Power ladder ---------------- */
+/* ---------------- Power board ---------------- */
 
+/**
+ * The power ranking as one LED scoreboard under a crowd strip (owner: "scoreboard i mean"): rank digits, logos, records,
+ * point differential, movement against the season before and pixel-step power bars for the top ten, the rest as compact
+ * plates below, and the leader's best player standing out of the board. Every row opens that club's sheet.
+ */
 export const PowerLadder = ({ season }: { season: SeasonView }) => {
-  const [all, setAll] = useState<'10' | 'all'>('10');
   const rows = [...season.table].filter((r) => Number.isFinite(r.power)).sort((a, b) => a.power - b.power);
+  const lead = rows[0]?.team;
+  const live = !season.superBowl;
+  const wk = playedThrough(season.weeks);
+  const { getAllPlayers, dataVersion } = useLeague();
+  const { seasonOvr } = useGamePool();
+  const art = useFieldArt(lead ?? '', 'night');
+  const arrival = useArrive<HTMLDivElement>(!art.pending);
+  // the leader's QB (as on the season header), else his best player: this season's SZN while it is live, else career legacy
+  const star = useMemo(() => {
+    if (!lead) return undefined;
+    const id = findNFLTeam(lead)?.name;
+    const score = (p: Player) => (live ? seasonOvr?.ovr[`${p.position}:${p.name}`] ?? -1 : p.careerLegacy ?? 0);
+    const club = getAllPlayers()
+      .filter((p) => !p.isRealLegend && (!live || isInLeague(p)) && findNFLTeam(p.team)?.name === id)
+      .sort((a, b) => score(b) - score(a) || (b.careerLegacy ?? 0) - (a.careerLegacy ?? 0));
+    return club.find((p) => p.position === 'QB') ?? club[0];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [getAllPlayers, dataVersion, lead, live, seasonOvr]);
   if (!rows.length) return null;
   const max = Math.max(...rows.map((r) => r.powerScore));
   const min = Math.min(...rows.map((r) => r.powerScore));
-  const shown = all === 'all' ? rows : rows.slice(0, 10);
   const prev = season.prevPower;
+  const top = rows.slice(0, 10);
+  const rest = rows.slice(10);
+  const mv = (r: (typeof rows)[number], small?: boolean) => {
+    const before = prev?.[r.abbr];
+    const move = before ? before - r.power : null;
+    return (
+      <span className={cn('pw-mv', small && 'is-s', move === null ? 'is-new' : move > 0 ? 'is-up' : move < 0 ? 'is-dn' : '')} title={before ? `Ranked ${before} the season before` : 'Not ranked the season before'}>
+        {move === null ? 'NEW' : move > 0 ? <>&#9650;{move}</> : move < 0 ? <>&#9660;{-move}</> : <>&ndash;</>}
+      </span>
+    );
+  };
+  const style = { ...cv(lead), ...(art.crowd ? { ['--pw-crowd' as string]: `url(${art.crowd})` } : {}) } as CSSProperties;
   return (
     <div className="sx-block" id="season-power" style={{ scrollMarginTop: 80 }}>
-      <SectionTitle
-        kicker="Rankings"
-        glyph={TrendingUp}
-        right={<ArcadeToggle label="Ladder length" size="sm" value={all} onChange={(v) => setAll(v as '10' | 'all')} options={[{ value: '10', label: 'Top 10' }, { value: 'all', label: `All ${rows.length}` }]} />}
-      >
-        Power ladder
-      </SectionTitle>
-      <Reveal as="ol" className="sx-ladder">
-        {shown.map((r, ri) => {
-          const before = prev?.[r.abbr];
-          const move = before ? before - r.power : null;
-          return (
-            <li key={r.abbr} className={cn('sx-rung sx-club-link mo-rise', r.power <= 3 && 'is-top')} style={{ ...cv(r.team), ...stag(ri, 40) }} {...clubLink(r.team, season.season)}>
-              <span className="sx-rung__n">{r.power}</span>
-              <TeamLogo team={r.team} decorative className="h-8 w-8 flex-shrink-0" />
-              <span className="sx-rung__name">{r.team}</span>
-              <span className="sx-rung__rec">{r.record}</span>
-              <span className="sx-rung__diff">{signed(r.diff)}</span>
-              <span className={cn('sx-rung__mv', move === null ? 'text-muted-foreground' : move > 0 ? 'text-[hsl(145_63%_55%)]' : move < 0 ? 'text-[hsl(357_80%_70%)]' : 'text-muted-foreground')} title={before ? `Ranked ${before} the season before` : 'Not ranked the season before'}>
-                {move === null ? <span className="font-pixel text-[7px]">NEW</span> : move > 0 ? <><TrendingUp className="h-3 w-3" aria-hidden />{move}</> : move < 0 ? <><TrendingDown className="h-3 w-3" aria-hidden />{-move}</> : <Minus className="h-3 w-3" aria-hidden />}
-              </span>
-              <span className="sx-rung__bar" aria-hidden><i className="mo-grow" style={{ width: `${8 + (92 * (r.powerScore - min)) / Math.max(1, max - min)}%`, ['--i' as string]: ri * 0.7 + 3 }} /></span>
+      <div ref={arrival} className="pw" style={style}>
+        <div className="pw-top">
+          <div className="pw-crowd" aria-hidden />
+          <h2 className="pw-title">
+            <small>{season.season} season{live ? (wk ? ` · after week ${wk}` : ' · in progress') : ' · final'}</small>
+            <b>Power rankings</b>
+          </h2>
+          {star && (
+            <PlayerHit name={star.name} pos={star.position} className="pw-fig" label={`Open ${star.name}'s card`}>
+              <StarSprite name={star.name} pos={star.position} team={lead!} size="l" celebrate />
+            </PlayerHit>
+          )}
+        </div>
+        <ol className="pw-rows">
+          {top.map((r, ri) => (
+            <li key={r.abbr} className={cn('pw-row sx-club-link', r.power <= 3 && 'is-top')} style={{ ...cv(r.team), ['--i' as string]: ri }} {...clubLink(r.team, season.season)} aria-label={`${r.team}, power rank ${r.power}`}>
+              <span className="pw-n">{String(r.power).padStart(2, '0')}</span>
+              <TeamLogo team={r.team} decorative className="pw-logo" />
+              <span className="pw-name"><span>{nick(r.team)}</span></span>
+              <span className="pw-rec">{r.record}</span>
+              <span className="pw-diff">{signed(r.diff)}</span>
+              {mv(r)}
+              <span className="pw-bar" aria-hidden><i style={{ width: `${8 + (92 * (r.powerScore - min)) / Math.max(1, max - min)}%` }} /></span>
             </li>
-          );
-        })}
-      </Reveal>
+          ))}
+        </ol>
+        {rest.length > 0 && (
+          <ul className="pw-rest">
+            {rest.map((r, ri) => (
+              <li key={r.abbr} className="pw-mini sx-club-link" style={{ ...cv(r.team), ['--i' as string]: ri }} {...clubLink(r.team, season.season)} aria-label={`${r.team}, power rank ${r.power}`}>
+                <span className="pw-mini__n">{r.power}</span>
+                <TeamLogo team={r.team} decorative className="pw-mini__logo" />
+                <span className="pw-mini__id">
+                  <b>{nick(r.team)}</b>
+                  <small>{r.record} · {signed(r.diff)}</small>
+                </span>
+                {mv(r, true)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 };

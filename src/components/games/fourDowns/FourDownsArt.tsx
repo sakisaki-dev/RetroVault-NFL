@@ -1,3 +1,5 @@
+import './fourDownsArt.css';
+
 /** The cabinet art (ModeArt): a found huddle over a 4 x 3 field of tiles, three picked, and the down marker. */
 const FourDownsArt = () => (
   <div className="ma-fd" aria-hidden="true">
