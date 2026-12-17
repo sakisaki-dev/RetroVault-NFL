@@ -1,3 +1,4 @@
+import { surnameOf } from '@/utils/displayName';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { BarChart3, ChevronDown } from 'lucide-react';
 import { ViewCount, growProps } from '@/components/motion/Reveal';
@@ -65,7 +66,7 @@ const Bars = ({ k, a, b, fmt = (x: number) => x.toFixed(0) }: { k: string; a: nu
 /** "Why this verdict": value, VOR, ROS and weeks 15-17 each side, the roster-spot credit and the context flags, with the method behind a tip. */
 const Why = ({ r, model, cardValue }: { r: TradeResult; model: TradeModel; cardValue: (k: string) => number | null }) => {
   const t = r.teams[0];
-  const flags = useMemo(() => [...t.sent, ...t.received].flatMap((p) => flagsFor(p, null).filter((f) => f.kind !== 'age').map((f) => ({ id: `${p.key}${f.kind}`, text: `${p.name.split(' ').slice(-1)[0]} · ${f.text}`, tone: f.tone }))), [t]);
+  const flags = useMemo(() => [...t.sent, ...t.received].flatMap((p) => flagsFor(p, null).filter((f) => f.kind !== 'age').map((f) => ({ id: `${p.key}${f.kind}`, text: `${surnameOf(p.name)} · ${f.text}`, tone: f.tone }))), [t]);
   if (r.teams.length > 2) return <div className="dk-why"><SideTotals r={r} model={model} cardValue={cardValue} /></div>;
   return (
     <div className="dk-why mo-pop">

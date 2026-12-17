@@ -14,7 +14,7 @@ import { useInjury } from '@/utils/injuries';
 import { useMarket } from '@/utils/useMarket';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { keyOfPlayer } from '@/utils/playerSearch';
-import { displayName } from '@/utils/displayName';
+import { displayName, surnameOf } from '@/utils/displayName';
 import { fetchTeamNews, timeAgo, useEspnNews, type NewsItem } from '@/utils/espnNews';
 import { useEspnIds } from '@/utils/espnArticle';
 import { namesPlayer } from '@/utils/newsMentions';
@@ -162,7 +162,7 @@ const PlayerNewsBody = ({ player }: { player: Player }) => {
   const gameCards = useMemo(() => {
     const out = new Map<string, RuleCard>();
     const used = new Set<number>();
-    const sur = displayName(player.name).split(' ').slice(-1)[0];
+    const sur = surnameOf(player.name);
     shown.forEach((a) => {
       if (kindOf(a) === 'video' || !articles.includes(a)) return;
       const text = `${a.headline}. ${a.description}`;

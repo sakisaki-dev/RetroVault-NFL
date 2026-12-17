@@ -1,3 +1,4 @@
+import { surnameOf } from '@/utils/displayName';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { Reveal, stag } from '@/components/motion/Reveal';
@@ -95,7 +96,7 @@ const groupsOf = (r: TradeResult, model: TradeModel): Group[] => {
   return groups.map((g) => ({ ...g, rows: g.rows.map((x) => ({ ...x, a: L.length ? x.a : null, b: R.length ? x.b : null })) }));
 };
 
-const surname = (n: string) => n.split(' ').slice(-1)[0];
+const surname = (n: string) => surnameOf(n);
 const clubOfSide = (ps: TradePlayer[]) => ps[0]?.club ?? null;
 const FALLBACK = ['hsl(43 90% 58%)', 'hsl(199 80% 58%)'];
 

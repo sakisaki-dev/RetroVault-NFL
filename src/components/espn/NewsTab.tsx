@@ -301,7 +301,7 @@ const NewsTab = () => {
       )}
       
       {!!items.length && (
-        <div className="ss-front" data-view-dir={filterDir || undefined} key={`${section}-${team}`}>
+        <div className={cn('ss-front', top.length === 0 && 'ss-front--solo')} data-view-dir={filterDir || undefined} key={`${section}-${team}`}>
           {lead && (
             <article ref={leadReveal} className="ss-lead mo-auto en-lead" style={{ ...teamVars(leadClub), '--i': 0 } as CSSProperties}>
               <button type="button" className="ss-cover" onClick={() => read(lead)} aria-label={`Read: ${lead.headline}`} />
@@ -416,6 +416,7 @@ const NewsTab = () => {
         )}
           </div>
 
+          {top.length > 0 && (
           <aside className="ss-side">
             <div className="ss-side__in">
             {top.length > 0 && (
@@ -434,6 +435,7 @@ const NewsTab = () => {
 
             </div>
           </aside>
+          )}
 
           {groups.length > 0 && (
             <div className="ss-more en-sections">

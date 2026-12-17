@@ -3,7 +3,7 @@ import HelmetOrBust from '../../HelmetOrBust';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { ClubStrip, clubVars } from '@/components/arcade';
 import { openPlayerPeek } from '@/components/peek/PlayerPeek';
-import { displayName } from '@/utils/displayName';
+import { displayName, surnameOf } from '@/utils/displayName';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { reducedMotion } from '@/utils/motion';
 import { cn } from '@/lib/utils';
@@ -300,7 +300,7 @@ const Reveal = ({
                   </span>
                 </li>
               );
-            const last = displayName(p.name).split(' ').slice(-1)[0];
+            const last = surnameOf(p.name);
             return (
               <li key={k} className={cn(final && j > plan.lastK[g] && 'is-after', flying && 'is-flying')}>
                 <button type="button" className="gx-stand-fig" aria-label={`${displayName(p.name)}, quick look`} data-player-key={k} onClick={peek(k)}>

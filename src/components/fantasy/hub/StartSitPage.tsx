@@ -1,3 +1,4 @@
+import { surnameOf } from '@/utils/displayName';
 import { openClub } from '@/utils/openClub';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -286,7 +287,7 @@ const StartSitPage = ({ hub, onGo, heroSlot }: { hub: FantasyHub; onGo: (s: Sub)
                     <span className="ss-bch__fig">{prof && <PlayerHit pkey={b.key}><Sprite player={prof.player} club={t?.name} /></PlayerHit>}</span>
                     <span className="ss-bch__who"><b>{nameOf(b.key)}</b><i>{b.key.slice(0, b.key.indexOf(':'))}{b.out ? ' · out' : ''}</i></span>
                     <span className="ss-bch__n"><b>{b.f && !b.out ? f1(b.mid) : '—'}</b>{b.f && <VsChip f={b.f} week={week} />}</span>
-                    {p && over && <button type="button" className="fh-btn fh-btn--swap ss-bch__go" onClick={() => startFromBench(p.slot, b.id)}>Start over {nameOf(over.key).split(' ').slice(-1)[0]}</button>}
+                    {p && over && <button type="button" className="fh-btn fh-btn--swap ss-bch__go" onClick={() => startFromBench(p.slot, b.id)}>Start over {surnameOf(nameOf(over.key))}</button>}
                   </li>
                 );
               })}

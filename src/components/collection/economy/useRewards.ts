@@ -1,3 +1,4 @@
+import { surnameOf } from '@/utils/displayName';
 import { useMemo } from 'react';
 import type { CollectionState } from '@/utils/collection';
 import { collectionSets, type CollectionSet } from '@/utils/economy';
@@ -56,5 +57,5 @@ export interface JerseyLook {
 /** A card's jersey: his club's colour and his number. */
 export const jerseyOf = (t: TopCard): JerseyLook => {
   const team = findNFLTeam(t.info.player.team);
-  return { num: t.info.number, color: team?.primaryColor ?? '226 40% 30%', name: t.info.player.name.split(' ').slice(-1)[0] };
+  return { num: t.info.number, color: team?.primaryColor ?? '226 40% 30%', name: surnameOf(t.info.player.name) };
 };

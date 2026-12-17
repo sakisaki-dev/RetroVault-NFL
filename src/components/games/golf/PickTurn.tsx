@@ -3,7 +3,7 @@ import GameSprite from '../../GameSprite';
 import { ClubStrip, clubVars } from '@/components/arcade';
 import { openPlayerPeek } from '@/components/peek/PlayerPeek';
 import { useLeague } from '@/context/LeagueContext';
-import { displayName } from '@/utils/displayName';
+import { displayName, surnameOf } from '@/utils/displayName';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { usePlayerSearch } from '@/utils/usePlayerSearch';
 import { reducedMotion } from '@/utils/motion';
@@ -180,7 +180,7 @@ const PickTurn = ({
                       <span className="gx-slot-no">{i + 1}</span>
                     </li>
                   );
-                const last = displayName(p.name).split(' ').slice(-1)[0];
+                const last = surnameOf(p.name);
                 return (
                   <li key={key} className="gx-slot">
                     <button type="button" className="gx-slot-fig" aria-label={`${displayName(p.name)}, quick look`} data-player-key={key} onClick={peek(key)}>

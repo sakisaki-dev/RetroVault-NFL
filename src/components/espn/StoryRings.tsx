@@ -9,7 +9,7 @@ import { HeroLogos, teamVars } from '@/components/news/clubArt';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { NEWS_KIND_LABEL, timeAgo, type NewsItem } from '@/utils/espnNews';
 import { bannerTeamOf } from '@/utils/playerExtras';
-import { displayName } from '@/utils/displayName';
+import { displayName, surnameOf } from '@/utils/displayName';
 import { keyOfPlayer } from '@/utils/playerSearch';
 import { KIND_ACCENT, kindOf } from './newsData';
 
@@ -41,7 +41,7 @@ const saveSeen = (s: Set<string>) => {
 
 const clubOf = (it: NewsItem, cast: Player[]) => it.teams[0] || (cast[0] ? bannerTeamOf(cast[0]) : '');
 const labelOf = (it: NewsItem, cast: Player[]) => {
-  if (cast[0]) return displayName(cast[0].name).split(' ').slice(-1)[0];
+  if (cast[0]) return surnameOf(cast[0].name);
   if (it.teams[0]) return it.teams[0];
   return NEWS_KIND_LABEL[kindOf(it)];
 };

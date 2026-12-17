@@ -468,6 +468,8 @@ ol.en-list { list-style: decimal; }
 .en .ss-front { grid-template-areas: 'lead' 'top' 'filt' 'dyk' 'more' 'hits'; }
 @media (min-width: 1024px) {
   .en .ss-front { grid-template-areas: 'filt filt side' 'lead lead side' 'more more side' 'hits hits side'; grid-template-rows: auto auto auto 1fr; }
+  /* a section with nothing for the sidebar (owner: "the side bar has nothing in it so we can just extend the page the full length") */
+  .en .ss-front--solo { grid-template-areas: 'filt filt filt' 'lead lead lead' 'more more more' 'hits hits hits'; }
 }
 @media (max-width: 1023px) {
   .en > .ss-front { order: 1; }

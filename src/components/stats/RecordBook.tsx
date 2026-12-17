@@ -21,7 +21,7 @@ import ChaseChart from './visual/ChaseChart';
 import { getTeamTextColor } from '@/utils/teamColors';
 import { matchPlayerByName } from '@/utils/leagueContent';
 import { CLUB_RECORD_FOR, SEASON_GROUP, entryName, holderName, setInText, useClubRecords, type ClubRecordRow } from './clubRecords';
-import { displayName } from '@/utils/displayName';
+import { displayName, surnameOf } from '@/utils/displayName';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { AwardsHistory, StreaksShelf } from './SeasonRecordTabs';
 import { reducedMotion } from '@/utils/motion';
@@ -295,7 +295,7 @@ export const RecordStrip = ({ headline, players, onSelect, carousel = false }: {
               player: matchPlayerByName(name, players),
               team: top.team,
               year: top.season,
-              sub: next ? (gap > 0 ? `+${gap.toLocaleString()} over ${entryName(next).split(' ').slice(-1)[0]}${next.season ? ` '${String(next.season).slice(-2)}` : ''}` : 'Tied for the lead') : null,
+              sub: next ? (gap > 0 ? `+${gap.toLocaleString()} over ${surnameOf(entryName(next))}${next.season ? ` '${String(next.season).slice(-2)}` : ''}` : 'Tied for the lead') : null,
               club: r,
               broken: !!r.broken,
             };
