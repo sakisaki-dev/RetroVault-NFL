@@ -124,7 +124,7 @@ const ProPlayerBanner = ({
 
   const { first, last } = sealed ? { first: 'Mystery player', last: '? ? ?' } : splitPlayerName(name);
   const posLabel = positionName(position as Position, name);
-  const chipPos = sealed ? sealedHint : position;
+  const chipPos = sealed ? sealedHint : posTag(position, name);
 
   const vars = {
     '--ppb-primary': primary,

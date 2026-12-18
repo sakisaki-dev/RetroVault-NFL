@@ -26,6 +26,7 @@ import InLeague, { isInLeague } from '@/components/InLeague';
 import { RookieBadge } from '@/components/rookie/Rookie';
 import TeamLogo from '@/components/brand/TeamLogo';
 import './searchSheet.css';
+import { posLabel } from '@/utils/playerExtras';
 import { reducedMotion } from '@/utils/motion';
 
 /** Open sheets holding the page's scroll lock */
@@ -212,7 +213,7 @@ export const Row = memo(({ player: p, number, ovr, grade, showActive, peek, firs
         </span>
         <span className="ss-id">
           <span className="ss-line1">
-            <span className="ss-pos">{p.position}</span>
+            <span className="ss-pos">{posLabel(p.position, p.name)}</span>
             <span className="ss-num">#{number}</span>
             {firstName && <span className="ss-first">{firstName}</span>}
             {!p.isRealLegend && isHallOfFamer(p) && <Star className="ss-star" aria-label="Hall of Famer" />}
