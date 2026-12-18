@@ -1121,6 +1121,12 @@ details[open] > :not(summary) {
 .sheet-anim[data-state='closed'][data-swiped] {
   animation: rv-fade-out var(--dur-1) linear forwards;
 }
+/* Closed first (ui/dialog closeFirst): the sheet and its backdrop already left on their own clock and are held off screen,
+   so Radix's unmount must not wait for a CSS exit to play out under them (it holds the page's taps until it ends) */
+.dlg-anim[data-state='closed'][data-close-first],
+.dlg-overlay[data-state='closed'][data-close-first] {
+  animation: rv-fade-out 1ms linear forwards !important;
+}
 /* Reduced motion: dialogs and sheets fade */
 @media (prefers-reduced-motion: reduce) {
   html .dlg-anim[data-state],
