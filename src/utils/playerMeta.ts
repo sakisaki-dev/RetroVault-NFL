@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { Award, Crown, Medal, Star, Trophy } from 'lucide-react';
 import type { Position } from '@/types/player';
+import { twoWayOf } from '@/utils/playerExtras';
 
 // Shared player display metadata (position names, award labels/icons/colors).
 
@@ -14,6 +15,15 @@ export const POSITION_NAMES: Record<Position, string> = {
   DB: 'Defensive back',
   DL: 'Defensive line',
   K: 'Kicker',
+};
+
+const SPOS_NAMES: Record<string, string> = { CB: 'Cornerback', S: 'Safety' };
+
+/** "Wide receiver", or "Wide receiver / Cornerback" for a two-way player (see posLabel in playerExtras). */
+export const positionName = (position: Position, name?: string): string => {
+  const base = POSITION_NAMES[position] ?? position;
+  const t = name ? twoWayOf(position, name) : undefined;
+  return t ? `${base} / ${SPOS_NAMES[t.l] ?? POSITION_NAMES[t.p as Position] ?? t.l}` : base;
 };
 
 export type AwardKey = 'rings' | 'mvp' | 'opoy' | 'sbmvp' | 'roty';

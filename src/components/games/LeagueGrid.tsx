@@ -14,7 +14,7 @@ import { NFL_TEAMS, findNFLTeam } from '@/utils/nflTeams';
 import { cn } from '@/lib/utils';
 import { useJerseyNumbers } from '@/utils/jerseys';
 import { ArcadeButton, Confetti, CountUp } from './ArcadeUI';
-import { STAT_KEYS, awardPack, isDefender, isLegend, loadGameStat, playerKey, type GamePlayer, saveGameStat, shuffle, withSeed } from './gameUtils';
+import { STAT_KEYS, awardPack, isLegend, playsDefense, playsPos, loadGameStat, playerKey, type GamePlayer, saveGameStat, shuffle, withSeed } from './gameUtils';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { ClubLogo, clubLook, playerClub, splitName, useReducedMotion } from './stageKit';
 import HowToStrip from './HowToStrip';
@@ -58,12 +58,12 @@ const COLUMN_CRITERIA: Criterion[] = [
 ];
 
 const POSITION_ROWS: Criterion[] = [
-  { id: 'qb', short: 'QB', label: 'Quarterback', test: (p) => p.position === 'QB' },
-  { id: 'rb', short: 'RB', label: 'Running Back', test: (p) => p.position === 'RB' },
-  { id: 'wr', short: 'WR', label: 'Wide Receiver', test: (p) => p.position === 'WR' },
-  { id: 'te', short: 'TE', label: 'Tight End', test: (p) => p.position === 'TE' },
-  { id: 'ol', short: 'OL', label: 'Offensive Line', test: (p) => p.position === 'OL' },
-  { id: 'def', short: 'DEF', label: 'Defense', test: isDefender },
+  { id: 'qb', short: 'QB', label: 'Quarterback', test: (p) => playsPos(p, 'QB') },
+  { id: 'rb', short: 'RB', label: 'Running Back', test: (p) => playsPos(p, 'RB') },
+  { id: 'wr', short: 'WR', label: 'Wide Receiver', test: (p) => playsPos(p, 'WR') },
+  { id: 'te', short: 'TE', label: 'Tight End', test: (p) => playsPos(p, 'TE') },
+  { id: 'ol', short: 'OL', label: 'Offensive Line', test: (p) => playsPos(p, 'OL') },
+  { id: 'def', short: 'DEF', label: 'Defense', test: playsDefense },
 ];
 
 /** Teams with enough players become rows; otherwise we fall back to position groups. */

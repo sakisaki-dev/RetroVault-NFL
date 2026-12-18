@@ -144,6 +144,40 @@ def trait_extras(pos, rows_, cov, starts=0):
     return out
 
 
+# Two-way players (owner: "travis hunter plays wr and cb so how does that work", "wr/cb pls"). A rule, no names: a player is
+# two-way when in one regular season he took at least TW_MIN_SNAPS offensive AND defensive snaps and each side was at least
+# TW_MIN_SHARE of his offence + defence snaps (nflverse snap counts, 2013 on). It catches Travis Hunter (WR/CB), Patrick Ricard
+# (FB/DT 2019), Scott Matlock (DT/FB 2024) and nobody else; a lineman who lines up in the backfield for a few plays does not.
+# His other position is the one he is listed at on the other side of the ball (weekly stat lines, else snap counts), most games first.
+TW_MIN_SNAPS, TW_MIN_SHARE = 100, 0.2
+SIDE = {"QB": "O", "RB": "O", "WR": "O", "TE": "O", "OL": "O", "LB": "D", "DB": "D", "DL": "D"}
+# nflverse position -> (site position group, label shown after the slash)
+POS2 = {"CB": ("DB", "CB"), "DB": ("DB", "CB"), "S": ("DB", "S"), "SS": ("DB", "S"), "FS": ("DB", "S"),
+        "LB": ("LB", "LB"), "OLB": ("LB", "LB"), "ILB": ("LB", "LB"), "MLB": ("LB", "LB"),
+        "DL": ("DL", "DL"), "DT": ("DL", "DL"), "DE": ("DL", "DL"), "NT": ("DL", "DL"), "EDGE": ("DL", "DL"),
+        "RB": ("RB", "RB"), "FB": ("RB", "RB"), "HB": ("RB", "RB"), "WR": ("WR", "WR"), "TE": ("TE", "TE"), "QB": ("QB", "QB")}
+
+
+def other_side(pos2, rows_, cov):
+    """A two-way player's stat line at his other position over weekly rows (regular season): that position's FIELDS plus its
+    skill-trait extras (passes defended for a back, tackles for loss for a linebacker)."""
+    out = {}
+    for key, col in FIELDS[pos2].items():
+        out[key] = int(sum(n(r, "def_tackles_solo") + n(r, "def_tackle_assists") for r in rows_)) if key == "tkl" else \
+            int(round(sum(cv(r, col) for r in rows_)))
+    out.update(trait_extras(pos2, rows_, cov, 0))
+    return out
+
+
+def two_way(pos, off_def_by_season, listed):
+    """(pos2 group, label) for a player with a real season on both sides of the ball, else None. `listed`: Counter of
+    nflverse positions he was listed at (weekly lines and snap counts)."""
+    if not any(o >= TW_MIN_SNAPS and d >= TW_MIN_SNAPS and min(o, d) / (o + d) >= TW_MIN_SHARE for o, d in off_def_by_season.values()):
+        return None
+    other = [(c, q) for q, c in sorted(listed.items(), key=lambda kv: (-kv[1], kv[0])) if q in POS2 and SIDE.get(POS2[q][0]) != SIDE.get(pos)]
+    return POS2[other[0][1]] if other else None
+
+
 def norm(s: str) -> str:
     s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
     s = re.sub(r"\b(jr|sr|ii|iii|iv|v)\b\.?", " ", s.replace(".", " "))
@@ -388,6 +422,8 @@ def main():
     kick_rates = {}                   # season -> {"fg": {band: [made, attempts]}, "xp": [made, attempts]}, every kicker
     starts = defaultdict(int)         # OL starts
     starts_y = defaultdict(lambda: defaultdict(int))  # OL starts by season
+    od_y = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0]))   # gsis -> season -> [offence, defence snaps] (regular season)
+    listed = defaultdict(lambda: defaultdict(int))                # gsis -> nflverse position -> weekly lines + snap rows
     for y in range(FIRST, LAST + 1):
         for r in rows(f"stats_player_week_{y}.csv.gz"):
             pid = r["player_id"]
@@ -403,6 +439,8 @@ def main():
                 continue
             logs[pid].append(r)
             played[pid].add((y, r["game_id"]))
+            if r["season_type"] == "REG" and r.get("position"):
+                listed[pid][r["position"]] += 1
         for r in rows(f"snap_counts_{y}.csv.gz"):
             p = by_pfr.get(r["pfr_player_id"])
             if not p or not p.get("gsis"):
@@ -412,6 +450,11 @@ def main():
                 continue
             pid = p["gsis"]
             gid = r["game_id"]
+            if r["game_type"] == "REG":
+                od_y[pid][y][0] += n(r, "offense_snaps")
+                od_y[pid][y][1] += n(r, "defense_snaps")
+                if r.get("position"):
+                    listed[pid][r["position"]] += 1
             if (y, gid) not in played[pid]:
                 played[pid].add((y, gid))
                 # a game with snaps and no stat line (an OL, a quiet day): an empty log row keeps games and clubs true
@@ -451,6 +494,7 @@ def main():
                 now[r["gsis_id"]] = (w, ABBR.get(r["team"], r["team"]), r["status"])
     latest_week = max((v[0] for v in now.values()), default=0)
     players, stints, careers, moved = [], {}, {}, []
+    twoway = []
     COV = covered_seasons()
     ends = {}  # key -> season -> the career line at that season's end (for the career graphs)
     pre1999 = {}  # key -> the Wikipedia career before the weekly data (see franchise_pre1999.py)
@@ -470,6 +514,11 @@ def main():
         if retired:
             club = p["club"]  # a past player keeps his last club
         rec = {"n": p["display"], "pos": pos, "team": club, "g": len(reg)}
+        tw = two_way(pos, od_y.get(pid, {}), listed.get(pid, {})) if pid else None
+        pos2 = tw[0] if tw else None
+        if tw:
+            rec["pos2"], rec["spos2"] = tw
+            twoway.append((p["key"], tw[1], sorted(od_y[pid].items())))
         if not p.get("legend") and club != p["club"]:
             moved.append((p["display"], p["club"], club))
         for key, col in FIELDS[pos].items():
@@ -480,6 +529,8 @@ def main():
         if pos in ("WR", "TE"):
             rec["lng"] = None  # not in the weekly data
         rec.update(trait_extras(pos, reg, COV, starts.get(pid, 0)))
+        if pos2:   # his other side's career line, kept apart so no column of his main position is touched
+            rec["two"] = other_side(pos2, reg, COV)
         if pos == "K":
             rec["lng"] = int(max((n(r, "fg_long") for r in reg), default=0)) or None  # his longest field goal
         if pos == "OL":
@@ -622,6 +673,8 @@ def main():
                                              for r in L], "cols": ["season", "week", "type", "team", "opp", "game"] + cols},
                 separators=(",", ":")))
 
+    for k, lab, od in sorted(twoway):
+        print(f"two-way: {k} / {lab}  (offence, defence snaps by season: {[(y, int(o), int(d)) for y, (o, d) in od if o and d]})")
     apply_nicknames(players)
     Y80.mkdir(parents=True, exist_ok=True)
     (Y80 / "players.json").write_text(json.dumps(players, indent=1) + "\n")

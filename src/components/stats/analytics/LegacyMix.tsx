@@ -87,7 +87,7 @@ const LegacyMix = ({ players, onSelect, title = 'Legacy composition', poster = f
                     >
                       <span className="flex min-w-0 items-center gap-1.5" style={clubStyle(player)}>
                         <span className="cs-swatch" aria-hidden="true" />
-                        <PositionBadge position={player.position} className="hidden min-w-[2rem] px-1 py-0 text-[9px] sm:inline-flex" />
+                        <PositionBadge position={player.position} name={player.name} className="hidden min-w-[2rem] px-1 py-0 text-[9px] sm:inline-flex" />
                         <span className="truncate text-xs font-semibold sm:text-sm">{displayName(player.name)}</span>
                       </span>
                       <span className="flex items-center gap-2">

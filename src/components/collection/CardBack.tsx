@@ -6,7 +6,7 @@ import { IS_NFL } from '@/config/edition';
 import { getLegacyTier, isDefensivePosition, isHallOfFamer } from '@/config/stats';
 import { playerSkillGrades } from '@/config/skillGrades';
 import { formatDecimal } from '@/utils/metricColors';
-import { AWARD_META, POSITION_NAMES } from '@/utils/playerMeta';
+import { AWARD_META, positionName } from '@/utils/playerMeta';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { useJerseyNumbers } from '@/utils/jerseys';
 import { useLeagueContent } from '@/utils/leagueContent';
@@ -82,7 +82,7 @@ const CardBack = ({ info, tier, total, variant, finish, kit, prizm }: CardBackPr
         <span className="min-w-0 flex-1">
           <span className="cb__name">{displayName(p.name)}</span>
           <span className="cb__sub">
-            {POSITION_NAMES[p.position] ?? p.position} · {info.cardTeam}
+            {positionName(p.position, p.name)} · {info.cardTeam}
           </span>
         </span>
         <span className="cb__set" title="Set number">

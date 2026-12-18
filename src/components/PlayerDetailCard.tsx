@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { formatDecimal, getMetricTier, getTierBgColor, getTierColor, getTierLabel } from '@/utils/metricColors';
-import { AWARD_META, POSITION_NAMES } from '@/utils/playerMeta';
+import { AWARD_META, positionName } from '@/utils/playerMeta';
 import { IS_NFL } from '@/config/edition';
 import FantasyStrip from '@/components/fantasy/FantasyStrip';
 import { requestFantasyStat } from '@/components/fantasy/stats';
@@ -326,7 +326,7 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
   const rated = player.trueTalent > 0;
   const awards = AWARD_META[isDefense ? 'defense' : 'offense'];
   const headingId = `pdc-${player.position}-${player.name.replace(/\W+/g, '-')}`;
-  const posName = POSITION_NAMES[player.position];
+  const posName = positionName(player.position, player.name);
   const seasonTiles = seasonView ? seasonHeadline(player, seasonView) : null;
   const headline = seasonTiles ?? headlineStats(player);
   const bannerNums = bannerFor(player, seasonView);

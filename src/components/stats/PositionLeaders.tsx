@@ -48,7 +48,7 @@ const RaceRow = ({ board, rank, value, player, max, onSelect }: { board: RecordB
           </span>
           {player.team ? <TeamLogo team={player.team} size={18} decorative backed /> : <span className="w-[18px]" aria-hidden="true" />}
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground"><FitName name={displayName(player.name)} /></span>
-          {board.mixed && <PositionBadge position={player.position} className="min-w-[2rem] px-1.5 py-0.5 text-[10px]" />}
+          {board.mixed && <PositionBadge position={player.position} name={player.name} className="min-w-[2rem] px-1.5 py-0.5 text-[10px]" />}
           <span className={cn('inline-flex shrink-0 items-center gap-1 font-mono text-sm font-bold tabular-nums', leader ? 'text-gold' : 'text-chalk')}>
             {leader && <Crown className="h-3 w-3" aria-hidden="true" />}
             {formatDecimal(value, board.decimals)}

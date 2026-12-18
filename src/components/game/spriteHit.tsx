@@ -7,6 +7,7 @@ import { stripKeySuffix } from '@/utils/nameSuffix';
 import { cn } from '@/lib/utils';
 import { sitePos } from './gameModel';
 import './spriteHit.css';
+import { twoWayOf } from '@/utils/playerExtras';
 
 /*
  * Every player sprite on the game page is a button that opens the site's quick look (components/peek) for him.
@@ -25,6 +26,9 @@ const poolOf = (all: () => { position: string; name: string; isRealLegend?: bool
     if (p.isRealLegend) return;
     const k = `${p.position}:${displayName(p.name)}`;
     m.set(k, k);
+    // a two-way player's other side is listed in the box score at that position (Travis Hunter at CB): same card
+    const tw = twoWayOf(p.position, p.name);
+    if (tw && !m.has(`${tw.p}:${displayName(p.name)}`)) m.set(`${tw.p}:${displayName(p.name)}`, k);
     const b = stripKeySuffix(k);
     if (b !== k && !m.has(b)) m.set(b, k);
     else if (b !== k && m.get(b) !== k) m.set(b, null);

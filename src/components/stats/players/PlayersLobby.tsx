@@ -172,7 +172,7 @@ const PlayersLobby = ({
                 >
                   {p.team && <TeamLogo team={p.team} size={24} decorative backed />}
                   <span className="min-w-0 flex-1 truncate font-semibold">{displayName(p.name)}</span>
-                  <PositionBadge position={p.position} />
+                  <PositionBadge position={p.position} name={p.name} />
                 </button>
               </li>
             );

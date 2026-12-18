@@ -392,6 +392,11 @@ def write_player_extras():
         out["realNumbers"] = {f"{q['pos']}:{q['n']}": int(q["nfl"]["number"]) for q in
                               json.loads((SRC / "players.json").read_text())
                               if (q.get("nfl") or {}).get("number") not in (None, "") and str(q["nfl"]["number"]).isdigit()}
+    if NFL:  # two-way players (build_players.two_way, a snap-count rule): his other position, its label ("WR/CB") and that career line
+        tw = {f"{q['pos']}:{q['n']}": {"p": q["pos2"], "l": q["spos2"], **q["two"]}
+              for q in json.loads((SRC / "players.json").read_text()) if q.get("pos2")}
+        if tw:
+            out["twoWay"] = tw
     if NFL:  # careers from Wikipedia (scripts/nfl/fetch_classics.py): debut, last season, no weekly lines (c), stats the page lacks (m), games estimated (e)
         out["classics"] = {f"{q['pos']}:{q['n']}": {"d": q["nfl"]["debut"], "l": q["nfl"]["last"],
                                                     **({"c": 1} if q["nfl"].get("careerOnly") else {}),

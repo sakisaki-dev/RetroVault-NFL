@@ -172,6 +172,15 @@ RULES.DB = {
   ],
 };
 
+/** A player's rule; a two-way player's game line also carries his other side (Travis Hunter: rec/yd/td, then tackles, INT, PD). */
+export const ruleFor = (pos: Position, other?: string): PosRule => {
+  const base = RULES[pos];
+  const o = other ? RULES[other as Position] : undefined;
+  if (!o || !o.hasLine) return base;
+  const have = new Set(base.line.map((c) => c.id));
+  return { ...base, line: [...base.line, ...o.line.filter((c) => !have.has(c.id))] };
+};
+
 const defScore = (r: GameRow) =>
   num(r, 'def_tackles_solo') + 0.5 * num(r, 'def_tackle_assists') + 4 * num(r, 'def_sacks') + 1.5 * num(r, 'def_tackles_for_loss') + 0.8 * num(r, 'def_qb_hits') +
   6 * num(r, 'def_interceptions') + 1.5 * num(r, 'def_pass_defended') + 3 * num(r, 'def_fumbles_forced') + 6 * num(r, 'def_tds');

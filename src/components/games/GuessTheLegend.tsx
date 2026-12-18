@@ -24,6 +24,7 @@ import {
   getRateScoutLine,
   getStatLine,
   isDefender,
+  sharePos,
   isLegend,
   leagueScore,
   loadGameStat,
@@ -38,6 +39,7 @@ import {
   useRatingTag
 } from './gameUtils';
 import { displayName } from '@/utils/displayName';
+import { posLabel } from '@/utils/playerExtras';
 
 /** A player's club colour, lifted to read on the dark arcade. */
 const teamInk = (p: Player) => getTeamTextColor(bannerTeamOf(p)) ?? 'var(--chalk)';
@@ -331,7 +333,7 @@ const GuessTheLegend = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Ma
         </div>
         <div className="glog-tiles">
           {/* Position and team feedback stay hidden until their clues unlock, so one wrong guess can't give them away */}
-          <Tile label="Pos" value={g.position} state={revealed >= POSITION_CLUE ? (g.position === answer.position ? 'match' : 'wrong') : 'hidden'} />
+          <Tile label="Pos" value={posLabel(g.position, g.name)} state={revealed >= POSITION_CLUE ? (sharePos(g, answer) ? 'match' : 'wrong') : 'hidden'} />
           <Tile label="Team" value={gTeam?.abbreviation ?? '-'} state={revealed >= TEAM_CLUE ? teamTile(gTeam, aTeam) : 'hidden'} />
           <Tile label={tag} value={ovrOf(g)} state={numberTile(ovrOf(g), ovrOf(answer))} />
           <Tile label="Rings" value={g.rings ?? 0} state={numberTile(g.rings ?? 0, answer.rings ?? 0)} />
@@ -562,7 +564,7 @@ const MysteryCard = ({ answer, revealed, ovr, shake }: { answer: Player; reveale
       key={`card-${shake}`}
       style={teamVars(style)}
       role="img"
-      aria-label={`Mystery player card. ${tag} ${ovr}${posKnown ? `, ${answer.position}` : ''}${teamKnown ? `, ${style.team?.name ?? 'unknown club'}, initials ${initials}` : ''}.`}
+      aria-label={`Mystery player card. ${tag} ${ovr}${posKnown ? `, ${posLabel(answer.position, answer.name)}` : ''}${teamKnown ? `, ${style.team?.name ?? 'unknown club'}, initials ${initials}` : ''}.`}
     >
       <span className="gl-card-rays" aria-hidden="true" />
       {teamKnown && <TeamLogo team={style.team} className="gl-card-logo" />}
@@ -575,7 +577,7 @@ const MysteryCard = ({ answer, revealed, ovr, shake }: { answer: Player; reveale
         <span>{tag}</span>
       </div>
       <div className={cn('gl-card-pos', posKnown && 'on')} aria-hidden="true">
-        {posKnown ? answer.position : '??'}
+        {posKnown ? posLabel(answer.position, answer.name) : '??'}
       </div>
       <div className="gl-card-plate" aria-hidden="true">
         <span>{teamKnown ? style.team?.name ?? 'Mystery player' : 'Mystery player'}</span>

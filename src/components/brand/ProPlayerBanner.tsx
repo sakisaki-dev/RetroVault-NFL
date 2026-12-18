@@ -5,7 +5,8 @@ import { Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { NFLTeam } from '@/utils/nflTeams';
 import { getReadableTextOn } from '@/utils/teamColors';
-import { POSITION_NAMES } from '@/utils/playerMeta';
+import { positionName } from '@/utils/playerMeta';
+import { posLabel as posTag } from '@/utils/playerExtras';
 import type { Position } from '@/types/player';
 import TeamLogo, { resolveTeam } from './TeamLogo';
 import GameSprite from '../GameSprite';
@@ -122,7 +123,7 @@ const ProPlayerBanner = ({
   const hasNumber = !sealed && number != null;
 
   const { first, last } = sealed ? { first: 'Mystery player', last: '? ? ?' } : splitPlayerName(name);
-  const posLabel = POSITION_NAMES[position as Position] ?? position;
+  const posLabel = positionName(position as Position, name);
   const chipPos = sealed ? sealedHint : position;
 
   const vars = {
@@ -292,7 +293,7 @@ const ProPlayerBanner = ({
           {decor}
           <div className="ppb__content">
             <span className="ppb__numplate" aria-hidden="true">
-              {sealed ? '?' : hasNumber ? number : position}
+              {sealed ? '?' : hasNumber ? number : posTag(position, name)}
             </span>
             {figureLayer}
             <span className="ppb__row">

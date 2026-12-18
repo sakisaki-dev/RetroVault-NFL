@@ -27,6 +27,7 @@ import { dur, ease } from '@/utils/motion';
 import { displayName } from '@/utils/displayName';
 import { CAREER_LABEL } from '@/config/ovr';
 import { reducedMotion } from '@/utils/motion';
+import { posLabel } from '@/utils/playerExtras';
 
 /*
  * Swipe browser: a full-screen carousel over the binder's current filter and sort (owned cards only). One large card
@@ -681,7 +682,7 @@ const CardBrowser = ({ open, list, owned, display, total, covered = false, focus
               )}
               <p className="cbw__name">{displayName(cur.player.name)}</p>
               <p className="cbw__team">
-                {cur.player.position} · {cur.cardTeam}
+                {posLabel(cur.player.position, cur.player.name)} · {cur.cardTeam}
                 {cur.ovr != null && <> · {CAREER_LABEL} {cur.ovr}</>}
               </p>
               <ul className="cbw__chips" aria-label="Card">

@@ -6,7 +6,7 @@ import { getLegacyTier, isHallOfFamer } from '@/config/stats';
 import { SIM_MIN_GAMES } from '@/config/advanced';
 import type { Family } from '@/config/families';
 import { findNFLTeam } from '@/utils/nflTeams';
-import { POSITION_NAMES } from '@/utils/playerMeta';
+import { positionName } from '@/utils/playerMeta';
 import { useJerseyNumbers } from '@/utils/jerseys';
 import { normalizeName, signatureTeamOf, usePlayerExtras } from '@/utils/playerExtras';
 import ProPlayerBanner from '../../brand/ProPlayerBanner';
@@ -119,7 +119,7 @@ const DdHero = ({ player, ovr, ovrTitle, ovrLabel, ovrAlt, wide, onChoose, onRan
           // the hanging banners (RetiredHangers below) carry the retired number
           retiredBy={null}
           // on a phone the position alone, so the retired banners in the top right corner stay clear of it
-          eyebrow={wide ? `${POSITION_NAMES[player.position]} · Scouting report` : POSITION_NAMES[player.position]}
+          eyebrow={wide ? `${positionName(player.position, player.name)} · Scouting report` : positionName(player.position, player.name)}
           nameAs="h1"
           interactive
           figure={<GameSprite player={player} team={club} kind="figure" size={wide ? 'l' : 'm'} showKit />}

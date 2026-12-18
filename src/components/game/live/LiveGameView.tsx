@@ -26,6 +26,7 @@ import { turfFor, useLiveFieldArt } from './fieldArtFull';
 import { MAX_ZOOM, useFieldZoom } from './useFieldZoom';
 import { SpriteHit } from '../spriteHit';
 import './liveView.css';
+import { twoWayOf } from '@/utils/playerExtras';
 
 /**
  * The live game view (owner-approved mockup, docs/CLAUDE_REFERENCE.md "Live game view"): a night stadium with the
@@ -43,6 +44,9 @@ const useSiteKey = () => {
     getAllPlayers().forEach((p) => {
       const k = `${p.position}:${displayName(p.name)}`;
       m.set(k, k);
+      // a two-way player's other side is listed in the box score at that position (Travis Hunter at CB): same card
+      const tw = twoWayOf(p.position, p.name);
+      if (tw && !m.has(`${tw.p}:${displayName(p.name)}`)) m.set(`${tw.p}:${displayName(p.name)}`, k);
       const b = stripKeySuffix(k);
       if (b !== k && !m.has(b)) m.set(b, k);
       else if (b !== k && m.get(b) !== k) m.set(b, null);

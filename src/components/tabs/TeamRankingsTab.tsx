@@ -326,7 +326,7 @@ const TeamRankingsTab = () => {
                     onClick={() => setSelectedPlayer(p)}
                     className="flex w-full items-center gap-3 border-2 border-[hsl(var(--line)/0.7)] bg-card px-3 py-2 text-left hover:border-gold/70"
                   >
-                    <PositionBadge position={p.position} />
+                    <PositionBadge position={p.position} name={p.name} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{displayName(p.name)}</span>
                       <span className="block text-xs text-muted-foreground">{p.games} GP</span>

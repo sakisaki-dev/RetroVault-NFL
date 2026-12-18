@@ -37,7 +37,7 @@ const ChaseRow = ({ row, max, onSelect }: { row: Row; max: number; onSelect: Sel
           <button type="button" onClick={() => onSelect(p)} {...peekProps(p)} className="truncate rounded font-display text-base font-bold uppercase hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
             {displayName(p.name)}
           </button>
-          <PositionBadge position={p.position} className="min-w-[2rem] px-1.5 py-0.5 text-[10px]" />
+          <PositionBadge position={p.position} name={p.name} className="min-w-[2rem] px-1.5 py-0.5 text-[10px]" />
           <span className="text-xs text-muted-foreground">
             chasing <span className="font-semibold text-gold">{pace.recordName}</span> ·{' '}
             <ClubStrip

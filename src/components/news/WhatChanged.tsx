@@ -287,7 +287,7 @@ export const Spotlight = ({
               >
                 <GameSprite player={p} kind="figure" size="m" className="wc-spot__sprite" />
                 <span className="wc-spot__top">
-                  <PositionBadge position={p.position} />
+                  <PositionBadge position={p.position} name={p.name} />
                   <span className="wc-spot__team">{p.team || 'Free agent'}</span>
                 </span>
                 <span className="wc-spot__name">{displayName(p.name)}</span>

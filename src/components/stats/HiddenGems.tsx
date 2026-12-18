@@ -183,7 +183,7 @@ const HiddenGems = ({ data, onSelect, preview = false }: { data: LeagueData; onS
                   <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                       <span className="min-w-0 max-w-full flex-1 basis-[7rem] truncate font-semibold group-hover:text-gold">{displayName(g.player.name)}</span>
-                      <PositionBadge position={g.player.position} />
+                      <PositionBadge position={g.player.position} name={g.player.name} />
                       {g.player.games < SMALL_SAMPLE && (
                         <span className="shrink-0 rounded bg-panel-2 px-1.5 py-0.5 font-pixel text-[8px] uppercase text-muted-foreground max-sm:basis-auto" title="Under 32 games: rates can still swing">
                           small sample

@@ -5,7 +5,7 @@ import { findNFLTeam, type NFLTeam } from '@/utils/nflTeams';
 import { leagueScore, playerKey, type GamePlayer } from '@/config/ovr';
 import { useGamePool } from '@/utils/useOfficialOvr';
 import { inEra, loadGamePool, type Era } from '@/utils/gamePool';
-import { usePlayerExtras } from '@/utils/playerExtras';
+import { twoWayOf, usePlayerExtras } from '@/utils/playerExtras';
 import { CAREER_LABEL } from '@/config/ovr';
 import { awardPack as collectionAwardPack } from '@/utils/collection';
 import { rand } from './rng';
@@ -21,6 +21,16 @@ export const isLegend = (p: Player): boolean => (p as GamePlayer).isRealLegend =
 export const DEFENSE_POSITIONS: Position[] = ['LB', 'DB', 'DL'];
 
 export const isDefender = (p: Player) => DEFENSE_POSITIONS.includes(p.position);
+
+/**
+ * Does he play this position? A two-way player (Travis Hunter, WR and CB) counts at both, so a game that asks for a position
+ * accepts either: his key stays POS:Name for his main one.
+ */
+export const playsPos = (p: Player, pos: string): boolean => p.position === pos || twoWayOf(p.position, p.name)?.p === pos;
+/** A defender, or a two-way player with a defensive side. */
+export const playsDefense = (p: Player): boolean => isDefender(p) || DEFENSE_POSITIONS.includes((twoWayOf(p.position, p.name)?.p ?? '') as Position);
+/** Both players share a position (either of a two-way player's). */
+export const sharePos = (a: Player, b: Player): boolean => playsPos(a, b.position) || playsPos(b, a.position);
 
 export const POSITION_NAMES: Record<Position, string> = {
   QB: 'Quarterback',
@@ -310,7 +320,7 @@ export const LEAGUE_ONLY_STATS = new Set(['careerLegacy', 'trueTalent', 'dominan
 export type PosFilter = Position | 'DEF' | 'ANY';
 
 export const matchesPos = (pos: PosFilter) => (p: Player) =>
-  pos === 'ANY' ? true : pos === 'DEF' ? isDefender(p) : p.position === pos;
+  pos === 'ANY' ? true : pos === 'DEF' ? playsDefense(p) : playsPos(p, pos);
 
 /** Ranking key for Blind Rank / Keep-Cut: OVR first, League Score breaks ties (fair across positions). */
 export const rankKey = (ovrMap: Map<string, number>) => (p: Player) => (ovrMap.get(playerKey(p)) ?? 0) * 100000 + leagueScore(p);

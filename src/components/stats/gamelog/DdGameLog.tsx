@@ -5,7 +5,8 @@ import { keyOf } from '../records';
 import { useGameLog } from '@/utils/gameLogs';
 import { gameHash, openGame } from '@/utils/nflGames';
 import { cn } from '@/lib/utils';
-import { RULES, roundShort, abbrOf, avg, dist, fmtDate, fmtN, parseGames, streaksOf, teamHue, teamOf, type Game } from './gameLogModel';
+import { ruleFor, roundShort, abbrOf, avg, dist, fmtDate, fmtN, parseGames, streaksOf, teamHue, teamOf, type Game } from './gameLogModel';
+import { twoWayOf, usePlayerExtras } from '@/utils/playerExtras';
 import { PixelSelect } from '@/components/arcade/PixelSelect';
 import './gameLog.css';
 import { displayName } from '@/utils/displayName';
@@ -57,7 +58,8 @@ const Tile = ({ label, value, sub, tone }: { label: string; value: string; sub?:
 const DdGameLog = ({ player, header }: { player: Player; /** the live-season header (active players), drawn above the tabs */ header?: ReactNode }) => {
   const key = keyOf(player);
   const log = useGameLog(key);
-  const rule = RULES[player.position];
+  const extras = usePlayerExtras();
+  const rule = useMemo(() => ruleFor(player.position, twoWayOf(player.position, player.name)?.p), [player.position, player.name, extras]); // eslint-disable-line react-hooks/exhaustive-deps
   const reduced = useReduced();
   const all = useMemo(() => parseGames(log, player.position), [log, player.position]);
 

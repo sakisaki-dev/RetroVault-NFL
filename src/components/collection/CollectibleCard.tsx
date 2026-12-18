@@ -3,7 +3,7 @@ import { Pin } from 'lucide-react';
 import { isLite } from '@/hooks/usePerfMode';
 import { cn } from '@/lib/utils';
 import TeamLogo from '@/components/brand/TeamLogo';
-import { POSITION_NAMES } from '@/utils/playerMeta';
+import { positionName } from '@/utils/playerMeta';
 import { findNFLTeam } from '@/utils/nflTeams';
 import type { GamePlayer } from '@/config/ovr';
 import { finishLabel, prizmInfo, prizmSerial, tierLabel, variantLabel, variantShort, type Finish, type PrizmCopy, type Tier, type Variant } from '@/utils/collection';
@@ -17,6 +17,7 @@ import './collection.css';
 import { displayName, surnameOf } from '@/utils/displayName';
 import { CAREER_LABEL } from '@/config/ovr';
 import { reducedMotion } from '@/utils/motion';
+import { posLabel } from '@/utils/playerExtras';
 
 const motionOk = () => {
   try {
@@ -201,7 +202,7 @@ const CollectibleCard = ({
   const team = findNFLTeam(player.team);
   const photo = owned && realLegend && player.photo?.url ? player.photo : null;
   const jerseyId = `j${useId().replace(/:/g, '')}`;
-  const posName = POSITION_NAMES[player.position] ?? player.position;
+  const posName = positionName(player.position, player.name);
   const mark = owned && marks?.length ? marks[marks.length - 1] : null;
   const FinishIcon = FINISH_ICON[finish];
   const TierIcon = TIER_ICON[tier];
@@ -357,7 +358,7 @@ const CollectibleCard = ({
         </span>
         <span className="fut__meta">
           <span className="fut__ovr">{owned ? (ovr ?? '–') : '?'}</span>
-          <span className="fut__pos">{player.position}</span>
+          <span className="fut__pos">{posLabel(player.position, player.name)}</span>
           {owned && (
             <span className="fut__logo">
               {realLegend && !team ? <span className="fut__star">★</span> : <TeamLogo team={player.team} size={48} decorative />}

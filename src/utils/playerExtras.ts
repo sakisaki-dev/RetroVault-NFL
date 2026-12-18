@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataJson } from '@/utils/dataStore';
+import { displayName } from '@/utils/displayName';
 
 // Optional per-player extras from public/data/player-extras.json (built by scripts/build_league_data.py).
 // Everything here is secondary display info and must never be merged into league career totals.
@@ -52,6 +53,8 @@ export interface PlayerExtras {
   realNumbers?: Record<string, number>;
   /** NFL edition: careers from Wikipedia, "POS:Name" -> {d debut, l last season, c no weekly lines, m stats the page lacks, e games estimated} */
   classics?: Record<string, ClassicNote>;
+  /** NFL edition: "POS:Name" -> his other position and its career line, for two-way players only */
+  twoWay?: Record<string, TwoWayInfo>;
   /**
    * player name -> where he is best known when that differs from his banner (an active player traded away from his
    * best years): the club that retires a Hall of Famer's number. Absent = his banner club.
@@ -60,6 +63,13 @@ export interface PlayerExtras {
   /** player name -> the clubs that retired his number (owner), the first numbering him; absent = his best-known club */
   retiredBy?: Record<string, string[]>;
 }
+
+/**
+ * A two-way player (scripts/nfl/build_players.py two_way: a season with 100+ snaps on both sides of the ball, each side 20%+).
+ * `p` his other position group, `l` the label shown after the slash ("CB"), and that position's career line (`tkl`, `int`,
+ * `sck`, `ff`, `pd`...). Keyed "POS:Name" by his main position, which never changes.
+ */
+export type TwoWayInfo = { p: string; l: string } & Record<string, number | string | null | undefined>;
 
 /** A career taken from Wikipedia (scripts/nfl/fetch_classics.py): debut, last season, `c` = no weekly data at all, `m` = stats the page lacks, `e` = games estimated. */
 export interface ClassicNote {
@@ -121,6 +131,7 @@ export interface IndexedExtras {
   signatureTeams: Record<string, string>;
   realNumbers?: Record<string, number>;
   classics?: Record<string, ClassicNote>;
+  twoWay?: Record<string, TwoWayInfo>;
   legacyTeams: Record<string, string>;
   retiredBy: Record<string, string[]>;
 }
@@ -156,6 +167,7 @@ export const toIndexed = (raw: Partial<PlayerExtras>): IndexedExtras => ({
   stints: normalizeStints(raw.stints),
   realNumbers: raw.realNumbers,
   classics: raw.classics,
+  twoWay: raw.twoWay,
   signatureTeams: Object.fromEntries(Object.entries(reindex<unknown>(raw.signatureTeams)).filter((e): e is [string, string] => typeof e[1] === 'string')),
   legacyTeams: Object.fromEntries(Object.entries(reindex<unknown>(raw.legacyTeams)).filter((e): e is [string, string] => typeof e[1] === 'string')),
   retiredBy: Object.fromEntries(
@@ -201,6 +213,15 @@ export const loadPlayerExtras = (): Promise<IndexedExtras> => {
       return cache;
     });
   return inflight;
+};
+
+/** His other position and career line when he plays both ways (Travis Hunter: WR and CB), from the loaded core extras. */
+export const twoWayOf = (position: string, name: string): TwoWayInfo | undefined => cache?.twoWay?.[`${position}:${displayName(name)}`] ?? cache?.twoWay?.[`${position}:${name}`];
+
+/** The position as people read it: "WR", or "WR/CB" for a two-way player. The key (POS:Name) stays his main position. */
+export const posLabel = (position: string, name?: string): string => {
+  const t = name ? twoWayOf(position, name) : undefined;
+  return t ? `${position}/${t.l}` : position;
 };
 
 /** True once the core extras file is in (read during render; the hook re-renders when it lands). */

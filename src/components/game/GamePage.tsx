@@ -46,6 +46,7 @@ import { gameHeroPieces, scoreMs } from './gameHero';
 import { useHeroLanding } from '@/utils/hero';
 import { Reveal, ViewCount, stag, useArrive, useAutoReveal, useReveal } from '@/components/motion/Reveal';
 import { fmtYmd, kickPT } from '@/utils/tz';
+import { twoWayOf } from '@/utils/playerExtras';
 
 const loadMore = () => import('./MoreGames');
 const loadPre = () => import('./PreGame');
@@ -773,6 +774,9 @@ const GameView = ({ g }: { g: GameDetail }) => {
     getAllPlayers().forEach((p) => {
       const k = `${p.position}:${displayName(p.name)}`;
       m.set(k, k);
+      // a two-way player's other side is listed in the box score at that position (Travis Hunter at CB): same card
+      const tw = twoWayOf(p.position, p.name);
+      if (tw && !m.has(`${tw.p}:${displayName(p.name)}`)) m.set(`${tw.p}:${displayName(p.name)}`, k);
       const b = stripKeySuffix(k);
       if (b !== k && !m.has(b)) m.set(b, k);
       else if (b !== k && m.get(b) !== k) m.set(b, null);

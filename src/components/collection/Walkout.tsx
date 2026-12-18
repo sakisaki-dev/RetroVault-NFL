@@ -22,6 +22,7 @@ import { reducedMotion } from '@/utils/motion';
 import { useCollection } from '@/utils/collection';
 import { pyroOn } from '@/utils/economy';
 import { PyroCannon } from './economy/pixel';
+import { posLabel } from '@/utils/playerExtras';
 
 /** Firework bursts: [left %, top %, delay s]; Legendary fires a second volley. */
 const VOLLEY = [
@@ -304,7 +305,7 @@ const Walkout = ({ card, info, total, beats, step, reduced, badge, onAdvance, on
               )}
               {hero === 'pos' && (
                 <span key="pos" className="wk__pos">
-                  <span className="wk__pos-code">{info.player.position}</span>
+                  <span className="wk__pos-code">{posLabel(info.player.position, info.player.name)}</span>
                   <span className="wk__pos-name">{POSITION_NAMES[info.player.position] ?? info.player.position}</span>
                 </span>
               )}

@@ -40,6 +40,7 @@ import PlayerSearchSheet, { usePlaces, type SheetGroup } from './search/PlayerSe
 import './quickSearch.css';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { QUICK_SEARCH_EVENT, openQuickSearch } from '@/utils/quickSearchEvent';
+import { posLabel } from '@/utils/playerExtras';
 
 export { QUICK_SEARCH_EVENT, openQuickSearch };
 
@@ -113,7 +114,7 @@ const ResultRow = ({ player, number, ovr, grade }: { player: Player; number: num
         </span>
         <span className="relative flex min-w-0 flex-1 flex-col items-start text-left leading-none">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="qs-pos rounded px-1 py-px font-pixel text-[8px]">{player.position}</span>
+            <span className="qs-pos rounded px-1 py-px font-pixel text-[8px]">{posLabel(player.position, player.name)}</span>
             <span
               aria-hidden="true"
               className="qs-plate inline-flex h-4 shrink-0 items-center px-1.5 font-display text-[11px] font-extrabold italic tabular-nums [clip-path:polygon(14%_0,100%_0,86%_100%,0_100%)]"
@@ -150,7 +151,7 @@ const ResultRow = ({ player, number, ovr, grade }: { player: Player; number: num
       </span>
       <span className="relative flex min-w-0 flex-1 flex-col items-start text-left leading-none">
         <span className="flex items-center gap-1.5">
-          <span className="qs-pos rounded px-1 py-px font-pixel text-[8px]">{player.position}</span>
+          <span className="qs-pos rounded px-1 py-px font-pixel text-[8px]">{posLabel(player.position, player.name)}</span>
           {first && <span className="qs-sub truncate font-pixel text-[9px] uppercase">{first}</span>}
           {hof && <Star className="qs-star h-3 w-3 shrink-0 fill-current" aria-label="Hall of Famer" />}
           {player.isRealLegend && <span className="qs-nfl shrink-0 rounded px-1 py-px font-pixel text-[8px]">NFL</span>}

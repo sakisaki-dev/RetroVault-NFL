@@ -149,7 +149,7 @@ const Tile = ({ p, headline, note, onPlayer }: { p: Player; headline?: Headline;
         </span>
         <span className="nsp__body">
           <span className="nsp__top">
-            <PositionBadge position={p.position} />
+            <PositionBadge position={p.position} name={p.name} />
             <span className="nsp__team">{p.team && p.team !== 'FA' ? p.team : 'Free agent'}</span>
             <InLeague player={p} label={false} />
           </span>
