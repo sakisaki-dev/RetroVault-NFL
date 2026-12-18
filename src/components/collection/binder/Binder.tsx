@@ -1,11 +1,10 @@
-import { Suspense, lazy, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDownUp, ChevronLeft, ChevronRight, Coins, GalleryHorizontal, Grid3x3, Layers, Search, SlidersHorizontal, X } from 'lucide-react';
+import { startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowDownUp, ChevronLeft, ChevronRight, Coins, GalleryHorizontal, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { Position } from '@/types/player';
 import { PillScroller } from '@/components/controls';
 import { cn } from '@/lib/utils';
 import { reducedMotion } from '@/utils/motion';
-import { useMedia } from '@/components/teamlab/useMedia';
-import { FINISHES, TIERS, tierRank, type DisplayChoice, type OwnedCard, type Tier } from '@/utils/collection';
+import { FINISHES, TIERS, type DisplayChoice, type OwnedCard, type Tier } from '@/utils/collection';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import PixelLoader from '@/components/ui/PixelLoader';
@@ -21,20 +20,6 @@ import Pennant from '../economy/Pennant';
 import SlabFrame from '../economy/SlabFrame';
 import type { JerseyLook } from '../economy/useRewards';
 import './binder.css';
-
-const HandDeck = lazy(() => import('./HandDeck'));
-
-/** The phone shows the binder as a draw deck (HandDeck.tsx); a small switch brings the grid back, remembered per device */
-const VIEW_KEY = 'rv:binder:view';
-const readView = (): 'deck' | 'grid' => {
-  try {
-    return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'deck';
-  } catch {
-    return 'deck';
-  }
-};
-/** Sorts whose natural order puts the best card first: the deck draws them the other way round (best last) */
-const BEST_FIRST: ReadonlySet<string> = new Set(['tier', 'ovr', 'finish']);
 import AutoLogo from '@/components/brand/AutoLogo';
 
 /*
@@ -135,24 +120,6 @@ const Binder = ({
   const { cols, rows, spread } = useLayout();
   const per = cols * rows;
   const n = filtered.length;
-  const phone = useMedia('(max-width: 639px)');
-  const [deckPref, setViewPref] = useState<'deck' | 'grid'>(readView);
-  const setViewMode = (v: 'deck' | 'grid') => {
-    setViewPref(v);
-    try {
-      localStorage.setItem(VIEW_KEY, v);
-    } catch {
-      /* storage blocked: the choice lasts this visit */
-    }
-  };
-  const showDeck = phone && deckPref === 'deck' && loaded && n > 0;
-  // Draw order: by default the best card is the last one drawn (rarity, then rating, ascending); a sort the owner
-  // picked keeps its order, and the ones that list the best first are drawn the other way round
-  const deckList = useMemo(() => {
-    if (!showDeck) return filtered;
-    if (filters.sort === 'set' && !filters.rev) return [...filtered].sort((a, b) => tierRank(a.tier) - tierRank(b.tier) || (a.ovr ?? 0) - (b.ovr ?? 0) || a.setNo - b.setNo);
-    return BEST_FIRST.has(filters.sort) ? [...filtered].reverse() : filtered;
-  }, [showDeck, filtered, filters.sort, filters.rev]);
   const pages = Math.max(1, Math.ceil(n / per) + (spread && Math.ceil(n / per) % 2 ? 1 : 0));
   const step = spread ? 2 : 1;
   const views = Math.ceil(pages / step);
@@ -294,7 +261,7 @@ const Binder = ({
   openRef.current = onOpen;
   const pageEls = useMemo(
     () =>
-      showDeck ? null : Array.from({ length: pages }, (_, p) => {
+      Array.from({ length: pages }, (_, p) => {
         const live = p >= (mounted - 1) * step && p < (mounted + 2) * step;
         // owner: "collections gets slow the more cards u have": a page far from the open one is one empty box at the
         // page's size (the track, snap points and counter are unchanged), never its pockets. 7,000 cards were ~18,500
@@ -322,7 +289,7 @@ const Binder = ({
       }),
     // renderPocket reads owned / display / fresh / cards from this render
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [showDeck, pages, mounted, step, per, spread, filtered, owned, display, fresh, cards.length, slab, pennants],
+    [pages, mounted, step, per, spread, filtered, owned, display, fresh, cards.length, slab, pennants],
   );
 
   return (
@@ -332,17 +299,6 @@ const Binder = ({
         <h2 id="col-binder" className="section-title">
           Binder
         </h2>
-        {phone && loaded && n > 0 && (
-          <button
-            type="button"
-            className="bk-view"
-            onClick={() => setViewMode(showDeck ? 'grid' : 'deck')}
-            aria-label={showDeck ? 'Show the cards as a grid' : 'Show the cards as a draw deck'}
-          >
-            {showDeck ? <Grid3x3 className="h-4 w-4" aria-hidden="true" /> : <Layers className="h-4 w-4" aria-hidden="true" />}
-            {showDeck ? 'Grid' : 'Deck'}
-          </button>
-        )}
         <div className="bk-seg" role="group" aria-label="Which cards">
           <button type="button" className={cn('bk-seg__b', f.mine && 'is-on')} aria-pressed={f.mine} onClick={() => setMine(true)}>
             My cards <span className="bk-seg__n">{ownedCount}</span>
@@ -490,10 +446,6 @@ const Binder = ({
             )}
           </div>
         </div>
-      ) : showDeck ? (
-        <Suspense fallback={<PixelLoader label="Deck" what="cards" minHeight={420} className="justify-start pt-16" />}>
-          <HandDeck key={`${f.mine}|${f.q}|${f.tier}|${f.finish}|${f.pos}|${f.team}|${f.sort}|${f.rev}|${n}`} list={deckList} owned={owned} display={display} total={cards.length} label={f.mine ? 'Your cards' : 'Full set'} />
-        </Suspense>
       ) : (
         <div ref={bookRef} className={cn('bk', spread && 'bk--spread', skin && `ec-skin ec-skin--${skin}`)} style={{ ['--bk-cols' as string]: cols }}>
           <CoverScene skin={skin} jerseys={jerseys} />
@@ -517,7 +469,7 @@ const Binder = ({
         </div>
       )}
 
-      {loaded && n > 0 && !showDeck && (
+      {loaded && n > 0 && (
         <div className="bk-nav">
           <button type="button" className="bk-nav__b" onClick={() => goTo(view - 1)} disabled={view === 0} aria-label="Previous page">
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />

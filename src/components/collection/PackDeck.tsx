@@ -1,30 +1,26 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { reducedMotion } from '@/utils/motion';
-import { useCurrentClub } from '@/utils/club';
-import { tierLabel, tierRank, type DisplayChoice, type OwnedCard } from '@/utils/collection';
-import PackTunnel, { type TunnelHandle } from '../tunnel/PackTunnel';
-import CollectibleCard from '../CollectibleCard';
-import CardBack from '../CardBack';
-import CardBackArt from '../CardBackArt';
-import { displayWithKit } from '../kits';
-import type { CardInfo } from '../useCardPool';
-import './handDeck.css';
+import { tierLabel, tierRank, type Finish, type PrizmCopy, type Tier, type Variant } from '@/utils/collection';
+import CollectibleCard from './CollectibleCard';
+import CardBack from './CardBack';
+import CardBackArt from './CardBackArt';
+import type { CardInfo } from './useCardPool';
+import './packDeck.css';
 
 /*
- * The phone's Collection: a draw deck (owner, 2026-12-17: "drawn hand fan is nice, i like the background for the pack
- * draw in general so make sure it works and the swipe is intuitive and doesn't get stuck"; before: "for the
- * collections the cards are really small on mobile, maybe like a pack draw one at a time u swipe them away with the
- * best at the back", "i want something that still showcases the backside of the cards"). The cards of the binder's
- * current view lie face down on the pack-opening tunnel's floor (best last). Tap, or swipe up, turns the top one over
- * (the chrome back is the real CardBackArt, the front the real CollectibleCard); swipe it sideways and it joins the
- * hand fanned at the bottom; tap a revealed card (or Flip) to see its real CardBack. After the last card the hand
- * spreads into one big fan; tap any card to pull it forward onto its back; Redraw starts over.
+ * The phone's pack reveal: a draw deck (owner, 2026-12-17: "drawn hand fan is nice, i like the background for the pack
+ * draw in general so make sure it works and the swipe is intuitive and doesn't get stuck", then "wait i mean pack open
+ * not collections page in general"). PackOpening.tsx renders this in place of the tunnel floor's row of cards on a
+ * phone: the pack's cards lie face down on the tunnel floor (best last). Tap, or swipe up, turns the top one over (the
+ * chrome back is the real CardBackArt, the front the real CollectibleCard); swipe it sideways and it joins the hand
+ * fanned at the bottom; tap a revealed card (or Flip) to see its real CardBack. After the last card the hand spreads
+ * into one big fan; tap any card to pull it forward onto its back; Continue goes on to the summary.
  *
- * Scale: only the top few cards of the deck and the last ten of the hand are mounted (a "+N" says how many more are
- * in the hand); the closing fan shows the last eighteen. Dragging writes only transform (and the faces' visibility)
+ * What is revealed is the pack's: PackOpening owns the flip (walkouts, shards, stamps, the crowd, the tunnel's light),
+ * this only asks for it (`onReveal`) and shows what it is told (`revealed`). Dragging writes only transform (and the faces' visibility)
  * on the card being held, and all of it is cleared on release in the same task as the state change, so the CSS
  * transition carries the card from where the finger left it. Pointer events with pointer capture, one pointer at a
  * time; a cancelled, lost or stale pointer always ends the drag and snaps the card back.
@@ -43,26 +39,35 @@ const FLIP_PX = 110;
 
 interface S {
   i: number;
-  rev: Record<number, true>;
   /** The card showing its info back (the top card, or the picked card in the closing fan) */
   info: number | null;
   /** Cards whose info back has been shown: the back stays mounted */
   seen: Record<number, true>;
 }
-const START: S = { i: 0, rev: {}, info: null, seen: {} };
+const START: S = { i: 0, info: null, seen: {} };
 
 /** One card's two faces. Memoized on what it draws, so moving the card around never re-renders the card itself. */
+export interface DeckItem {
+  key: string;
+  info: CardInfo;
+  tier: Tier;
+  finish: Finish;
+  variant?: Variant;
+  kit?: string;
+  prizm?: PrizmCopy;
+  /** The rest of the face (autograph, marks) */
+  front?: Partial<ComponentProps<typeof CollectibleCard>>;
+}
 interface FlipperProps {
-  c: CardInfo;
-  entry: OwnedCard | undefined;
-  choice: DisplayChoice | undefined;
+  item: DeckItem;
+  mark?: string;
   total: number;
   flipped: boolean;
   live: boolean;
   chromeOn: boolean;
   backInfo: boolean;
 }
-const Flipper = memo(({ c, entry, choice, total, flipped, live, chromeOn, backInfo }: FlipperProps) => {
+const Flipper = memo(({ item, mark, total, flipped, live, chromeOn, backInfo }: FlipperProps) => {
   const [face, setFace] = useState<'front' | 'back'>(flipped ? 'back' : 'front');
   const [turning, setTurning] = useState(false);
   const prev = useRef(flipped);
@@ -85,37 +90,35 @@ const Flipper = memo(({ c, entry, choice, total, flipped, live, chromeOn, backIn
       window.clearTimeout(b);
     };
   }, [flipped]);
-  const d = useMemo(() => (entry ? displayWithKit(entry, choice, c.player) : undefined), [entry, choice, c.player]);
+  const c = item.info;
   return (
     <div className={cn('cd__flipper hd-flip', flipped && 'is-flipped')} data-face={face} data-turning={turning ? '' : undefined}>
       <div className="cd__face hd-front" aria-hidden={flipped}>
         <CollectibleCard
+          owned
           player={c.player}
-          tier={c.tier}
-          finish={d?.finish ?? 'base'}
-          variant={d?.variant}
-          kit={d?.kit}
-          prizm={d?.prizm}
-          pinned={d?.pinned}
-          owned={!!entry}
+          tier={item.tier}
+          finish={item.finish}
+          variant={item.variant}
+          kit={item.kit}
+          prizm={item.prizm}
           live={live}
           ovr={c.ovr}
           number={c.number}
           stats={c.stats}
           setNo={c.setNo}
           setTotal={total}
-          hint={c.hint}
-          marks={entry?.marks}
+          {...item.front}
         />
       </div>
       <div className="cd__face cd__face--back hd-back" aria-hidden={!flipped}>
         {backInfo ? (
           <div className="hd-info">
-            <CardBack info={c} tier={c.tier} total={total} variant={d?.variant} finish={d?.finish} kit={d?.kit} prizm={d?.prizm} />
+            <CardBack info={c} tier={item.tier} total={total} variant={item.variant} finish={item.finish} kit={item.kit} prizm={item.prizm} />
           </div>
         ) : chromeOn ? (
           <div className="hd-chrome">
-            <CardBackArt />
+            <CardBackArt mark={mark} />
           </div>
         ) : null}
       </div>
@@ -150,48 +153,59 @@ const GLOW: Record<string, string> = {
   legendary: 'hsl(28 100% 60%)',
 };
 
-interface HandDeckProps {
-  /** The cards in draw order: the first is drawn first, the last is the closing card */
-  list: CardInfo[];
-  owned: Record<string, OwnedCard>;
-  display?: Record<string, DisplayChoice>;
+interface PackDeckProps {
+  /** The pack's cards in reveal order: the last is the best */
+  items: DeckItem[];
+  /** Which cards the pack has turned face up (PackOpening's `open`) */
+  revealed: boolean[];
+  /** Cards that landed without a turn (after their walkout): no flip when they show */
+  still: boolean[];
   total: number;
-  /** Heading of the jumbotron ("Your cards", "Full set") */
-  label: string;
+  /** The mark on the chrome back ("18–0" for a Perfect Season pack) */
+  mark?: string;
+  /** Ask the pack to turn card k face up (it may start that card's walkout instead) */
+  onReveal: (k: number) => void;
+  /** After the last card: on to the summary */
+  onDone: () => void;
+  /** The element of card k (the shards fly from it) */
+  registerEl?: (k: number, el: HTMLElement | null) => void;
+  /** Stamps over the face-up top card (NEW, HOLO, autograph, kit, Prizm) */
+  extras?: (k: number) => ReactNode;
 }
 
-const HandDeck = ({ list, owned, display, total, label }: HandDeckProps) => {
+const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onDone, registerEl, extras }: PackDeckProps) => {
   const L = list.length;
-  const club = useCurrentClub();
   const reduced = reducedMotion();
   const [s, setS] = useState<S>(START);
   const sRef = useRef<S>(START);
   const listRef = useRef(list);
   listRef.current = list;
+  const revRef = useRef(revealed);
+  revRef.current = revealed;
+  const onRevealRef = useRef(onReveal);
+  onRevealRef.current = onReveal;
+  const regRef = useRef(registerEl);
+  regRef.current = registerEl;
   const stageRef = useRef<HTMLDivElement>(null);
-  const tunnelRef = useRef<TunnelHandle>(null);
   const els = useRef(new Map<number, HTMLElement>());
   const dragRef = useRef<Drag | null>(null);
   const lock = useRef({ k: -1, until: 0 });
-  const timers = useRef(new Set<number>());
   const faceTimers = useRef(new WeakMap<HTMLElement, number>());
   const [pop, setPop] = useState<{ k: number; n: number } | null>(null);
   const popN = useRef(0);
-  const [level, setLevel] = useState(1);
-  const [surge, setSurge] = useState(0);
-  const [lastTier, setLastTier] = useState<string | null>(null);
 
-  const later = useCallback((fn: () => void, ms: number) => {
-    const id = window.setTimeout(() => {
-      timers.current.delete(id);
-      fn();
-    }, ms);
-    timers.current.add(id);
-  }, []);
+  // A card turning up (not one that landed after its walkout) pops its tier's light
+  const prevRev = useRef(revealed);
   useEffect(() => {
-    const t = timers.current;
-    return () => t.forEach((id) => window.clearTimeout(id));
-  }, []);
+    const before = prevRev.current;
+    prevRev.current = revealed;
+    revealed.forEach((v, k) => {
+      if (v && !before[k] && !still[k] && tierRank(list[k].tier) >= 1) {
+        popN.current += 1;
+        setPop({ k, n: popN.current });
+      }
+    });
+  }, [revealed, still, list]);
 
   /** All state changes go through here: the ref is current at once, so a second event in the same task sees it */
   const apply = useCallback((next: S) => {
@@ -208,37 +222,23 @@ const HandDeck = ({ list, owned, display, total, label }: HandDeckProps) => {
   };
 
   const reveal = () => {
-    const cur = sRef.current;
-    const k = cur.i;
-    const c = listRef.current[k];
-    if (!c || cur.rev[k] || locked(k)) return false;
+    const k = sRef.current.i;
+    if (!listRef.current[k] || revRef.current[k] || locked(k)) return false;
     lockFor(k);
-    apply({ ...cur, rev: { ...cur.rev, [k]: true } });
-    const r = tierRank(c.tier);
-    if (owned[c.key]) {
-      tunnelRef.current?.flash(1 + r * 3);
-      popN.current += 1;
-      setPop({ k, n: popN.current });
-      setLastTier(c.tier);
-      setLevel((l) => Math.max(l, 1 + r));
-      if (r >= 2) {
-        setSurge(r === 3 ? 3 : 2);
-        later(() => setSurge(0), 1100);
-      }
-    } else setLastTier(null);
+    onRevealRef.current(k);
     return true;
   };
   const toggleInfo = () => {
     const cur = sRef.current;
     const k = cur.i;
-    if (k >= listRef.current.length || !cur.rev[k] || locked(k)) return false;
+    if (k >= listRef.current.length || !revRef.current[k] || locked(k)) return false;
     lockFor(k);
     apply({ ...cur, info: cur.info === k ? null : k, seen: { ...cur.seen, [k]: true } });
     return true;
   };
   const throwTop = () => {
     const cur = sRef.current;
-    if (cur.i >= listRef.current.length || !cur.rev[cur.i]) return false;
+    if (cur.i >= listRef.current.length || !revRef.current[cur.i]) return false;
     apply({ ...cur, i: cur.i + 1, info: null });
     return true;
   };
@@ -250,21 +250,14 @@ const HandDeck = ({ list, owned, display, total, label }: HandDeckProps) => {
   const next = () => {
     const cur = sRef.current;
     if (cur.i >= listRef.current.length) return;
-    if (!cur.rev[cur.i]) reveal();
+    if (!revRef.current[cur.i]) reveal();
     else throwTop();
   };
   const flip = () => {
     const cur = sRef.current;
     if (cur.i >= listRef.current.length) return;
-    if (!cur.rev[cur.i]) reveal();
+    if (!revRef.current[cur.i]) reveal();
     else toggleInfo();
-  };
-  const redraw = () => {
-    cancelDrag();
-    setLevel(1);
-    setLastTier(null);
-    setPop(null);
-    apply(START);
   };
   const pick = (k: number) => {
     const cur = sRef.current;
@@ -346,7 +339,7 @@ const HandDeck = ({ list, owned, display, total, label }: HandDeckProps) => {
     flushSync(() => {
       if (act === 'tap') {
         if (cur.i >= n) pick(d.tapK);
-        else if (!cur.rev[cur.i]) reveal();
+        else if (!revRef.current[cur.i]) reveal();
         else toggleInfo();
       } else if (act === 'reveal') reveal();
       else if (act === 'throw') throwTop();
@@ -385,7 +378,7 @@ const HandDeck = ({ list, owned, display, total, label }: HandDeckProps) => {
         dy: 0,
         moved: false,
         k,
-        rev: !!cur.rev[k],
+        rev: !!revRef.current[k],
         pr: 0,
         el,
         flip: flipEl,
@@ -464,7 +457,7 @@ const HandDeck = ({ list, owned, display, total, label }: HandDeckProps) => {
   const lo = end ? Math.max(0, L - FAN_MAX) : Math.max(0, s.i - HAND_MAX);
   const handN = (end ? L : s.i) - lo;
   const hidden = end ? lo : Math.max(0, s.i - HAND_MAX);
-  const slots: { k: number; c: CardInfo }[] = [];
+  const slots: { k: number; c: DeckItem }[] = [];
   for (let k = lo; k <= hi; k++) slots.push({ k, c: list[k] });
 
   const slotStyle = (k: number): CSSProperties | undefined => {
@@ -499,47 +492,43 @@ const HandDeck = ({ list, owned, display, total, label }: HandDeckProps) => {
   }, []);
 
   const cur = list[Math.min(s.i, L - 1)];
-  const board = useMemo(
-    () => ({ top: label, bottom: lastTier ? tierLabel(lastTier as never) : `${L} cards`, tone: undefined }),
-    [label, lastTier, L],
-  );
-  const topRev = !end && !!s.rev[s.i];
+  const topRev = !end && !!revealed[s.i];
   const hint = end ? 'Tap a card for its back' : topRev ? 'Swipe it away, tap for its back' : 'Tap or swipe up to flip';
 
   return (
     <div ref={rootRef} className={cn('hd', end && 'hd--end', reduced && 'hd--rm')} data-i={s.i} data-count={L}>
-      <PackTunnel ref={tunnelRef} type="standard" club={club} surge={surge} level={level} board={board} reduced={reduced} />
-      <div ref={stageRef} className={cn('hd-stage', end && 'hd-stage--fan')} aria-label="Card deck">
-        {slots.map(({ k, c }) => {
+      <div ref={stageRef} className={cn('hd-stage', end && 'hd-stage--fan')} data-no-swipe="" aria-label="Card deck">
+        {slots.map(({ k, c: item }) => {
+          const c = item.info;
           const d = end || k < s.i ? 'past' : String(k - s.i);
           const isTop = !end && k === s.i;
           const picked = end && s.info === k;
-          const entry = owned[c.key];
           return (
             <div
-              key={c.key}
+              key={`${item.key}-${k}`}
               ref={(el) => {
                 if (el) els.current.set(k, el);
                 else els.current.delete(k);
+                regRef.current?.(k, el);
               }}
-              className={cn('hd-dk', `hd-t-${c.tier}`, picked && 'hd-sel')}
+              className={cn('hd-dk', `hd-t-${item.tier}`, picked && 'hd-sel', still[k] && !s.seen[k] && 'hd-still')}
               data-d={d}
               data-k={k}
-              style={{ ...slotStyle(k), '--glow': GLOW[c.tier], '--pk-pop': GLOW[c.tier] } as CSSProperties}
+              style={{ ...slotStyle(k), '--glow': GLOW[item.tier], '--pk-pop': GLOW[item.tier], '--flip-ms': '620ms' } as CSSProperties}
             >
               <span className="hd-shadow" aria-hidden="true" />
               <Flipper
-                c={c}
-                entry={entry}
-                choice={display?.[c.key]}
+                item={item}
+                mark={mark}
                 total={total}
-                flipped={!s.rev[k] || s.info === k}
-                live={(isTop || picked) && !!s.rev[k]}
+                flipped={!revealed[k] || s.info === k}
+                live={(isTop || picked) && !!revealed[k]}
                 chromeOn={!s.seen[k] && k >= s.i - 1}
                 backInfo={!!s.seen[k]}
               />
               <span className="hd-dim" aria-hidden="true" />
-              {pop?.k === k && owned[c.key] && tierRank(c.tier) >= 1 && <span key={pop.n} className="pk-flip__pop" aria-hidden="true" style={{ '--flip-ms': '620ms' } as CSSProperties} />}
+              {(isTop || picked) && revealed[k] && extras?.(k)}
+              {pop?.k === k && <span key={pop.n} className="pk-flip__pop" aria-hidden="true" style={{ '--flip-ms': '620ms' } as CSSProperties} />}
             </div>
           );
         })}
@@ -554,9 +543,8 @@ const HandDeck = ({ list, owned, display, total, label }: HandDeckProps) => {
         {end ? (
           <>
             <p className="hd-hint">{hint}</p>
-            <button type="button" className="hd-redraw" onClick={redraw}>
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              Redraw
+            <button type="button" className="hd-redraw" onClick={onDone}>
+              Continue
             </button>
           </>
         ) : (
@@ -580,10 +568,10 @@ const HandDeck = ({ list, owned, display, total, label }: HandDeckProps) => {
         )}
       </div>
       <p className="sr-only" role="status">
-        {cur && !end ? `${s.rev[s.i] ? `${tierLabel(cur.tier)}, ` : 'Face-down card, '}${s.i + 1} of ${L}` : `All ${L} cards drawn`}
+        {cur && !end ? `${revealed[s.i] ? `${tierLabel(cur.tier)}, ` : 'Face-down card, '}${s.i + 1} of ${L}` : `All ${L} cards drawn`}
       </p>
     </div>
   );
 };
 
-export default HandDeck;
+export default PackDeck;

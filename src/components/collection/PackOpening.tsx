@@ -10,6 +10,8 @@ import { PACKS, PACK_SHARDS, beginReveal, endReveal, finishLabel, finishRank, pr
 import CollectibleCard from './CollectibleCard';
 import CardBackArt from './CardBackArt';
 import Walkout from './Walkout';
+import PackDeck, { type DeckItem } from './PackDeck';
+import { useMedia } from '@/components/teamlab/useMedia';
 import { bestLast, needsWalkout, skipStep, walkoutBeats, type WkBeat } from './walkoutBeats';
 import type { CardInfo } from './useCardPool';
 import AutographCanvas from './autograph/AutographCanvas';
@@ -236,7 +238,7 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
   const counterRef = useRef<HTMLSpanElement>(null);
   const tunnelRef = useRef<TunnelHandle>(null);
   const sparksRef = useRef<HTMLSpanElement>(null);
-  const cardEls = useRef<(HTMLLIElement | null)[]>([]);
+  const cardEls = useRef<(HTMLElement | null)[]>([]);
   const timers = useRef<number[]>([]);
   // The pack once rolled, and whether it is ripped: refs, so two pointer events in one frame never roll or rip twice
   const rolledRef = useRef<PackCard[] | null>(null);
@@ -246,6 +248,8 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
   const t = type ?? shownType;
   const spec = PACKS[t];
   const reduced = reducedMotion();
+  // On a phone the reveal is the draw deck (PackDeck.tsx): the cards stack face down, swipe into the hand, then fan out
+  const deckMode = useMedia('(max-width: 639px)');
 
   const later = (fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
@@ -318,13 +322,14 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
   const allOpen = pack.length > 0 && open.every(Boolean);
   // The last card has landed: on to the summary
   useEffect(() => {
-    if (phase !== 'reveal' || !allOpen || walk) return;
+    // (the phone's deck ends in its own spread and goes on with Continue)
+    if (phase !== 'reveal' || !allOpen || walk || deckMode) return;
     const id = window.setTimeout(() => {
       sfx('summary');
       setPhase('summary');
     }, TO_SUMMARY_MS);
     return () => window.clearTimeout(id);
-  }, [phase, allOpen, walk]);
+  }, [phase, allOpen, walk, deckMode]);
   useEffect(() => {
     // The summary is the reveal: the Collection may show the pack's cards from here on
     if (phase === 'summary' && !walk) endReveal();
@@ -651,10 +656,64 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
       : phase === 'summary'
         ? summaryLine()
         : phase === 'reveal'
-          ? 'Tap, swipe or press Space to flip the next card.'
+          ? deckMode
+            ? 'Flip each card, then swipe it into your hand.'
+            : 'Tap, swipe or press Space to flip the next card.'
           : 'Opening…';
 
   const showCounter = !preview && phase !== 'sealed';
+
+  // The phone's deck: the pack's cards as it deals them (best last), and the stamps over a face-up card
+  const deckItems = useMemo<DeckItem[]>(
+    () =>
+      pack.map((c, i) => {
+        const info = describe(c);
+        return { key: info.key, info, tier: c.tier, finish: c.finish, variant: c.variant, kit: c.kit, prizm: parOf(c), front: { autograph: c.auto, marks: c.mark ? [c.mark] : undefined } };
+      }),
+    // describe is stable per pool
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pack],
+  );
+  const deckExtras = (i: number) => {
+    const c = pack[i];
+    if (!c) return null;
+    const info = describe(c);
+    const tag = tagOf(c);
+    return (
+      <>
+        {!preview && tag !== 'dupe' && tag !== 'finish' && (
+          <span className={cn('pk-tag', `pk-tag--${tag}`)} aria-hidden="true">
+            {TAG_LABEL[tag]}
+          </span>
+        )}
+        {c.finish === 'holo' && (
+          <span className="pk-holo-hit" aria-hidden="true">
+            <Sparkles className="h-3.5 w-3.5" /> Holo
+          </span>
+        )}
+        {c.auto && (
+          <span className="pk-auto-hit" aria-hidden="true">
+            <Signature className="h-3.5 w-3.5" /> Autograph
+          </span>
+        )}
+        {kits[i] && (
+          <span className={cn('pk-kit-hit', kits[i]!.era ? 'pk-kit-hit--era' : 'pk-kit-hit--alt')} aria-hidden="true">
+            <b>{kits[i]!.era ? 'Throwback' : 'Alt kit'}</b>
+            <span className="pk-kit-hit__label">{kits[i]!.label}</span>
+          </span>
+        )}
+        {parOf(c) && (
+          <span className={cn('pk-par-hit', `pk-par-hit--${parOf(c)!.c}`, kits[i] && 'pk-par-hit--stacked')} aria-hidden="true">
+            {prizmStamp(parOf(c)!.c)}
+          </span>
+        )}
+        <p className="sr-only" role="status">
+          {displayName(info.player.name)}, {variantLabel(c.variant)} variant, {tierLabel(c.tier)} tier, {finishLabel(c.finish)} finish
+          {preview ? '' : `, ${TAG_LABEL[tag]}${c.duplicate ? `, plus ${c.shards} shards` : ''}`}
+        </p>
+      </>
+    );
+  };
 
   // ---- The tunnel: its light, the crowd's mood and the jumbotron ----
   const flippedUp = pack.filter((_, i) => open[i]);
@@ -820,7 +879,28 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
             </div>
           )}
 
-          {phase === 'reveal' && (
+          {phase === 'reveal' && deckMode && (
+            <PackDeck
+              items={deckItems}
+              revealed={open}
+              still={fx.still}
+              total={total}
+              mark={t === 'perfect' ? '18–0' : undefined}
+              onReveal={(k) => {
+                // (a second ask for a card the pack has already turned must never fall through to "all open → summary")
+                if (!openRef.current[k]) flipNext(k);
+              }}
+              onDone={() => {
+                if (walkRef.current) return;
+                sfx('summary');
+                setPhase('summary');
+              }}
+              registerEl={(k, el) => (cardEls.current[k] = el)}
+              extras={deckExtras}
+            />
+          )}
+
+          {phase === 'reveal' && !deckMode && (
             <div className="tn-floor" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onClick={onFloorTap}>
               {t === 'perfect' && mark && !preview && (
                 <p className="pk-provenance">
