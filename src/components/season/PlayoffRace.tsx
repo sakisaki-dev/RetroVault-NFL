@@ -13,6 +13,7 @@ import { SectionTitle } from './SeasonGames';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { openTeamPage } from '@/utils/teamSearch';
 import { displayName } from '@/utils/displayName';
+import { playedFor, useSeasonRoster } from '@/utils/clubFaces';
 import { ClinchTag } from './ClinchTag';
 import { pctText, type OddsClub, type PlayoffOdds } from '@/utils/playoffOdds';
 import './odds.css';
@@ -26,20 +27,21 @@ const nickOf = (abbr: string) => findNFLTeam(abbr)?.name ?? abbr;
 const cv = (club?: string | null) => clubVars(club) as CSSProperties;
 
 /** The best player (Career Legacy) on each club's roster now, for the cards that stand someone on the club colour. */
-export const useClubStars = (): Map<string, Player> => {
+export const useClubStars = (season?: number): Map<string, Player> => {
   const { getAllPlayers, dataVersion } = useLeague();
+  const roster = useSeasonRoster(season);
   return useMemo(() => {
     const m = new Map<string, Player>();
     getAllPlayers().forEach((p) => {
       if (p.isRealLegend || !isInLeague(p)) return;
       const club = findNFLTeam(p.team)?.name;
-      if (!club) return;
+      if (!club || !playedFor(roster, club, p)) return;
       const cur = m.get(club);
       if (!cur || (p.careerLegacy ?? 0) > (cur.careerLegacy ?? 0)) m.set(club, p);
     });
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [getAllPlayers, dataVersion]);
+  }, [getAllPlayers, dataVersion, roster]);
 };
 
 const Bar = ({ p, club, label }: { p: number; club: string; label: string }) => (

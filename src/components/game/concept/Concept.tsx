@@ -148,7 +148,7 @@ const litOf = (x: number, o: number, low?: boolean): number => {
 };
 
 const Hp = ({ n, right, i = 0 }: { n: number; right?: boolean; i?: number }) => (
-  <span className={cn('cx-hp mo-grow', !right && 'mo-grow--r')} style={stag(i)} aria-hidden>
+  <span className={cn('cx-hp mo-grow', right ? 'is-r' : 'mo-grow--r')} style={stag(i)} aria-hidden>
     {Array.from({ length: SEGS }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}
   </span>
 );
