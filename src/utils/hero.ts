@@ -181,23 +181,7 @@ export const piecesOf = (key: string, root: Element): Record<string, Element> =>
   const out: Record<string, Element> = {};
   const tag = (role: string) => root.querySelector(`[data-hp="${role}"]`);
   if (key.startsWith('player:')) {
-    const pk = key.slice(7);
-    const nm = tag('name');
-    if (nm) out.name = nm;
-    else {
-      const last = normName(pk.split(':').slice(1).join(':').split(' ').slice(-1)[0] ?? '');
-      if (last.length > 2) {
-        let best: Element | null = null;
-        const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
-        for (let n = w.nextNode() as Element | null; n; n = w.nextNode() as Element | null) {
-          if (n.children.length > 1) continue;
-          const t = n.textContent ?? '';
-          if (t.length > 40 || !normName(t).includes(last)) continue;
-          if (!best || best.contains(n)) best = n;
-        }
-        if (best) out.name = best;
-      }
-    }
+    // only the sprite flies; names stay put (owner: "don't map names to the card, only map the avatar")
     const sp = tag('sprite') ?? root.querySelector('.game-sprite');
     if (sp) out.sprite = sp;
   }
