@@ -1,4 +1,4 @@
-/* Stats › Home: the "Go deeper" doors (StatsDoors.tsx). Five tiles that fill their row: the big one spans two columns. */
+/* Stats › Home: the "Go deeper" doors (StatsDoors.tsx). Four tiles that fill their row (two by two on phones). */
 .sd-doors {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -7,16 +7,10 @@
   padding: 0;
   list-style: none;
 }
-.sd-doors__big {
-  grid-column: 1 / -1;
-}
 @media (min-width: 1024px) {
   .sd-doors {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
-  }
-  .sd-doors__big {
-    grid-column: span 2;
   }
 }
 .sd-door {
@@ -43,10 +37,6 @@
     box-shadow: inset 0 0 0 1px hsl(var(--gold) / 0.7);
   }
 }
-.sd-door--turf {
-  background: linear-gradient(100deg, #1d6b2a, #0f3d18);
-  box-shadow: inset 0 0 0 1px #3ea04d;
-}
 .sd-door b {
   position: relative;
   display: flex;
@@ -65,9 +55,6 @@
   font-size: 12px;
   font-style: normal;
   color: hsl(var(--muted-foreground));
-}
-.sd-door--turf em {
-  color: rgb(255 255 255 / 0.75);
 }
 .sd-door__icon {
   flex: none;

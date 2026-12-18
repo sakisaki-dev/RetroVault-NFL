@@ -1,7 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
-import { Building2, ChartScatter, ChevronRight, Radar, Swords, Table2 } from 'lucide-react';
+import { Building2, ChartScatter, ChevronRight, Radar, Swords, type LucideIcon } from 'lucide-react';
 import type { Player } from '@/types/player';
-import { cn } from '@/lib/utils';
 import { NFL_TEAMS } from '@/utils/nflTeams';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import TeamLogo from '../../brand/TeamLogo';
@@ -16,15 +15,7 @@ const StatsDoors = ({ players }: { players: Player[] }) => {
   const top = useMemo(() => [...players].filter((p) => !p.isRealLegend).sort((a, b) => b.careerLegacy - a.careerLegacy).slice(0, 3), [players]);
   const clubs = useMemo(() => Array.from(new Set(top.map((p) => bannerTeamOf(p)).filter(Boolean))).slice(0, 3), [top]);
 
-  const doors: { sub: StatsSub; title: string; line: string; Icon: typeof Table2; art: ReactNode; big?: boolean }[] = [
-    {
-      sub: 'players',
-      title: 'Every player',
-      line: `${players.length.toLocaleString()} careers`,
-      Icon: Table2,
-      big: true,
-      art: top.map((p, i) => <StageFigure key={p.name} player={p} size="s" className={cn('sd-door__fig', i === 0 ? '!right-[92px]' : i === 1 ? '!right-[48px]' : '!right-[4px]')} />),
-    },
+  const doors: { sub: StatsSub; title: string; line: string; Icon: LucideIcon; art: ReactNode }[] = [
     {
       sub: 'teams',
       title: 'Clubs',
@@ -50,7 +41,7 @@ const StatsDoors = ({ players }: { players: Player[] }) => {
       </h2>
       <ul ref={listIn} className="sd-doors">
         {doors.map((d) => (
-          <li key={d.sub} className={cn(d.big && 'sd-doors__big')}>
+          <li key={d.sub}>
             <a
               href={buildHash({ tab: 'career', sub: d.sub })}
               onClick={(e) => {
@@ -58,7 +49,7 @@ const StatsDoors = ({ players }: { players: Player[] }) => {
                 e.preventDefault();
                 navigate({ tab: 'career', sub: d.sub });
               }}
-              className={cn('sd-door', d.big && 'sd-door--turf')}
+              className="sd-door"
             >
               <b>
                 <d.Icon className="sd-door__icon" aria-hidden="true" />

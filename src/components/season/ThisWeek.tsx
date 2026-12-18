@@ -10,6 +10,7 @@ import { Reveal, stag, listIn } from '@/components/motion/Reveal';
 import { StarSprite } from './NflSeasonExtras';
 import { SectionTitle } from './SeasonGames';
 import { useClubStars } from './PlayoffRace';
+import { leadQb, playedFor, useSeasonRoster } from '@/utils/clubFaces';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { openGame, regularGameId, useGameIds } from '@/utils/nflGames';
 import { kickoffText } from '@/utils/seasonLive';
@@ -95,26 +96,27 @@ const Banner = ({ g, stars, starters, id, i }: { g: PickGame; stars: ReturnType<
 };
 
 /** Each club's three best active players (career legacy): the quarterback first, then the next two. */
-const useStarters = (clubs: string[]) => {
+const useStarters = (clubs: string[], season: number) => {
   const { getAllPlayers, dataVersion } = useLeague();
+  const roster = useSeasonRoster(season);
   const key = clubs.join('|');
   return useMemo(() => {
     const m = new Map<string, Player[]>();
     getAllPlayers().forEach((p) => {
       if (p.isRealLegend || !isInLeague(p)) return;
       const club = findNFLTeam(p.team)?.name;
-      if (!club || !clubs.includes(club)) return;
+      if (!club || !clubs.includes(club) || !playedFor(roster, club, p)) return;
       m.set(club, [...(m.get(club) ?? []), p]);
     });
     const out = new Map<string, Player[]>();
     m.forEach((ps, club) => {
       const by = [...ps].sort((a, b) => (b.careerLegacy ?? 0) - (a.careerLegacy ?? 0));
-      const qb = by.find((p) => p.position === 'QB');
+      const qb = leadQb(roster, club, by);
       out.set(club, [...(qb ? [qb] : []), ...by.filter((p) => p !== qb)].slice(0, 3));
     });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [getAllPlayers, dataVersion, key]);
+  }, [getAllPlayers, dataVersion, key, roster]);
 };
 
 /**
@@ -122,10 +124,10 @@ const useStarters = (clubs: string[]) => {
  * home team colors and the players versus"): the home club's stadium, each side's three best players facing off with
  * the quarterbacks in the middle, and a scoreboard plate with the kickoff, records, win chances and the line.
  */
-const GotwStadium = ({ g, id }: { g: PickGame; id?: string }) => {
+const GotwStadium = ({ g, id, season }: { g: PickGame; id?: string; season: number }) => {
   const away = nickOf(g.away);
   const home = nickOf(g.home);
-  const starters = useStarters([away, home]);
+  const starters = useStarters([away, home], season);
   // phones take the 1x sprites so two players a side fit on the field
   const phone = useMemo(() => window.matchMedia('(max-width: 639px)').matches, []);
   const players = useMemo<StagePlayer[]>(() => {
@@ -180,8 +182,8 @@ const GotwStadium = ({ g, id }: { g: PickGame; id?: string }) => {
 };
 
 const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
-  const stars = useClubStars();
-  const starters = useStarters(useMemo(() => odds.picks.games.flatMap((g) => [nickOf(g.away), nickOf(g.home)]), [odds.picks.games]));
+  const stars = useClubStars(odds.season);
+  const starters = useStarters(useMemo(() => odds.picks.games.flatMap((g) => [nickOf(g.away), nickOf(g.home)]), [odds.picks.games]), odds.season);
   const ids = useGameIds(true);
   const { week, games, scorecard: sc } = odds.picks;
   const days = useMemo(() => {
@@ -196,7 +198,7 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
   return (
     <div className="sx-block tw" id="this-week">
       <SectionTitle kicker={`Week ${week} · ${games.length} games`} glyph={CalendarDays}>This week</SectionTitle>
-      {gotw && <GotwStadium g={gotw} id={regularGameId(ids, odds.season, gotw.week, gotw.away, gotw.home) ?? gotw.id} />}
+      {gotw && <GotwStadium g={gotw} season={odds.season} id={regularGameId(ids, odds.season, gotw.week, gotw.away, gotw.home) ?? gotw.id} />}
       <Reveal className="tw-line">
         <span>
           Last week's favourites <b>{sc.lastWeek ? recText(sc.lastWeek) : '–'}</b>

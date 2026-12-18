@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { displayName } from '@/utils/displayName';
 import { IS_NFL } from '@/config/edition';
 import { openGame, playoffGameId, useGameIds } from '@/utils/nflGames';
+import { leadQb, playedFor, useSeasonRoster } from '@/utils/clubFaces';
 import { PlayerHit, StarSprite, playoffSeeds } from './NflSeasonExtras';
 import TeamLogo from '@/components/timeline/TeamLogo';
 import { findNFLTeam } from '@/utils/nflTeams';
@@ -47,17 +48,18 @@ export const SeasonJumbo = ({ season, live }: { season: SeasonView; live: boolea
   const { getAllPlayers, dataVersion } = useLeague();
   const { seasonOvr } = useGamePool();
   const id = findNFLTeam(lead ?? '')?.name;
+  const roster = useSeasonRoster(live ? Number(season.season) : undefined);
   // owner: "show the top players on that team with the QB at the front": the club's QB front and centre, its next best
   // players either side (this season's SZN while it is live, else career legacy)
   const best = useMemo(() => {
     const score = (p: Player) => (live ? seasonOvr?.ovr[`${p.position}:${p.name}`] ?? -1 : p.careerLegacy ?? 0);
     const club = getAllPlayers()
-      .filter((p) => !p.isRealLegend && (!live || isInLeague(p)) && findNFLTeam(p.team)?.name === id)
+      .filter((p) => !p.isRealLegend && (!live || isInLeague(p)) && findNFLTeam(p.team)?.name === id && (!live || !id || playedFor(roster, id, p)))
       .sort((a, b) => score(b) - score(a) || (b.careerLegacy ?? 0) - (a.careerLegacy ?? 0));
-    const qb = club.find((p) => p.position === 'QB');
+    const qb = live && id ? leadQb(roster, id, club) : club.find((p) => p.position === 'QB');
     return qb ? [qb, ...club.filter((p) => p !== qb)] : club;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [getAllPlayers, dataVersion, id, live, seasonOvr]);
+  }, [getAllPlayers, dataVersion, id, live, seasonOvr, roster]);
   // the ticker: the club's players in order (QB first), with this season's SZN while live (owner: "a rotating ticker,
   // like the stock ticker, that rotates through the team's players")
   const tape = useMemo(() => best.slice(0, 22), [best]);
@@ -231,6 +233,7 @@ export const PowerLadder = ({ season }: { season: SeasonView }) => {
   const wk = playedThrough(season.weeks);
   const { getAllPlayers, dataVersion } = useLeague();
   const { seasonOvr } = useGamePool();
+  const roster = useSeasonRoster(live ? Number(season.season) : undefined);
   const art = useFieldArt(lead ?? '', 'night');
   const arrival = useArrive<HTMLDivElement>(!art.pending);
   // the leader's QB (as on the season header), else his best player: this season's SZN while it is live, else career legacy
@@ -239,11 +242,11 @@ export const PowerLadder = ({ season }: { season: SeasonView }) => {
     const id = findNFLTeam(lead)?.name;
     const score = (p: Player) => (live ? seasonOvr?.ovr[`${p.position}:${p.name}`] ?? -1 : p.careerLegacy ?? 0);
     const club = getAllPlayers()
-      .filter((p) => !p.isRealLegend && (!live || isInLeague(p)) && findNFLTeam(p.team)?.name === id)
+      .filter((p) => !p.isRealLegend && (!live || isInLeague(p)) && findNFLTeam(p.team)?.name === id && (!live || !id || playedFor(roster, id, p)))
       .sort((a, b) => score(b) - score(a) || (b.careerLegacy ?? 0) - (a.careerLegacy ?? 0));
-    return club.find((p) => p.position === 'QB') ?? club[0];
+    return (live && id ? leadQb(roster, id, club) : club.find((p) => p.position === 'QB')) ?? club[0];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [getAllPlayers, dataVersion, lead, live, seasonOvr]);
+  }, [getAllPlayers, dataVersion, lead, live, seasonOvr, roster]);
   if (!rows.length) return null;
   const max = Math.max(...rows.map((r) => r.powerScore));
   const min = Math.min(...rows.map((r) => r.powerScore));
