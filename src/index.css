@@ -832,13 +832,6 @@
   .rv-view-in.rv-view-fade[data-back][data-view-dir] {
     animation: rv-back-in 480ms cubic-bezier(0.25, 0.8, 0.3, 1) backwards;
   }
-  /* Back with the tapped card's pieces flying home: the page holds still (the ghosts land on it) and only fades, gently */
-  .rv-view-in[data-back='hero'],
-  .rv-view-in.rv-view-fade[data-back='hero'],
-  .rv-view-in[data-back='hero'][data-view-dir],
-  .rv-view-in.rv-view-fade[data-back='hero'][data-view-dir] {
-    animation: rv-view-fade 480ms cubic-bezier(0.25, 0.8, 0.3, 1) backwards;
-  }
   @keyframes rv-back-in {
     from {
       opacity: 0.4;
@@ -1127,6 +1120,12 @@ details[open] > :not(summary) {
 .dlg-anim[data-state='closed'][data-swiped],
 .sheet-anim[data-state='closed'][data-swiped] {
   animation: rv-fade-out var(--dur-1) linear forwards;
+}
+/* Closed first (ui/dialog closeFirst): the sheet and its backdrop already left on their own clock and are held off screen,
+   so Radix's unmount must not wait for a CSS exit to play out under them (it holds the page's taps until it ends) */
+.dlg-anim[data-state='closed'][data-close-first],
+.dlg-overlay[data-state='closed'][data-close-first] {
+  animation: rv-fade-out 1ms linear forwards !important;
 }
 /* Reduced motion: dialogs and sheets fade */
 @media (prefers-reduced-motion: reduce) {

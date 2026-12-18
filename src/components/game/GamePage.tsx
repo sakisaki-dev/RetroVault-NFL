@@ -42,8 +42,6 @@ import '@/components/season/seaPhone.css';
 import { displayName, surnameOf } from '@/utils/displayName';
 import { stripKeySuffix } from '@/utils/nameSuffix';
 import { GameSkeleton } from './GameSkeleton';
-import { gameHeroPieces, scoreMs } from './gameHero';
-import { useHeroLanding } from '@/utils/hero';
 import { Reveal, ViewCount, stag, useArrive, useAutoReveal, useReveal } from '@/components/motion/Reveal';
 import { fmtYmd, kickPT } from '@/utils/tz';
 import { twoWayOf } from '@/utils/playerExtras';
@@ -210,9 +208,9 @@ const GameHead = ({ g }: { g: GameDetail }) => {
           <span className="gm-head__fin">{status}</span>
           {done && (
             <span className="gm-head__score">
-              <b data-final={g.awayScore} className={cn(w === 1 && 'is-lose')}><ViewCount value={g.awayScore!} duration={scoreMs(g.id)} /></b>
+              <b className={cn(w === 1 && 'is-lose')}><ViewCount value={g.awayScore!} duration={900} /></b>
               <i>–</i>
-              <b data-final={g.homeScore} className={cn(w === 0 && 'is-lose')}><ViewCount value={g.homeScore!} duration={scoreMs(g.id)} /></b>
+              <b className={cn(w === 0 && 'is-lose')}><ViewCount value={g.homeScore!} duration={900} /></b>
             </span>
           )}
         </div>
@@ -310,9 +308,9 @@ const Stadium = ({ g, link, pre }: { g: GameDetail; link: Linker; pre?: GamePlay
           <span className="gm-sb__fin">{done ? `Final${g.ot ? ' · OT' : ''}${w === null ? ' · Tie' : ''}` : g.time ? clock(g.time) : 'To play'}</span>
           {done && (
             <div className="gm-sb__score">
-              <span data-final={g.awayScore} className={cn('gm-num', w === 0 && 'is-win', w === 1 && 'is-lose')}><ViewCount value={g.awayScore!} duration={scoreMs(g.id)} /></span>
+              <span className={cn('gm-num', w === 0 && 'is-win', w === 1 && 'is-lose')}><ViewCount value={g.awayScore!} duration={900} /></span>
               <span className="gm-dash">–</span>
-              <span data-final={g.homeScore} className={cn('gm-num', w === 1 && 'is-win', w === 0 && 'is-lose')}><ViewCount value={g.homeScore!} duration={scoreMs(g.id)} /></span>
+              <span className={cn('gm-num', w === 1 && 'is-win', w === 0 && 'is-lose')}><ViewCount value={g.homeScore!} duration={900} /></span>
             </div>
           )}
         </div>
@@ -848,11 +846,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
   const autoReveal = useAutoReveal<HTMLDivElement>();
   // first time this game is opened in a session: its stage, scoreboard and squads play an arrival (src/hooks/arrive.css)
   const arrive = useArrive<HTMLDivElement>();
-  const heroRoot = useRef<HTMLDivElement | null>(null);
-  // a game card's pieces (both logos, the score) fly into the header (utils/hero.ts); a Back flies them home
-  useHeroLanding([`game:${g.id}`], () => gameHeroPieces(heroRoot.current));
   const setRoot = useCallback((el: HTMLDivElement | null) => {
-    heroRoot.current = el;
     (swipeRef as unknown as { current: HTMLDivElement | null }).current = el;
     autoReveal(el);
     arrive(el);

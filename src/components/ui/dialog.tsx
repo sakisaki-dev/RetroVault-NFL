@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { mergeRefs, useSwipeToDismiss } from "@/hooks/useSwipeToDismiss";
 import { pushOverlay } from "@/utils/overlayHistory";
+import { reducedMotion } from "@/utils/motion";
 
 const Dialog = DialogPrimitive.Root;
 
@@ -58,7 +59,119 @@ interface DialogContentProps extends React.ComponentPropsWithoutRef<typeof Dialo
    * page shows behind it; drags from the left 24 px (the system's own Back swipe) and on sideways scrollers are left alone.
    */
   swipeRight?: boolean;
+  /**
+   * Phone sheets only: close by playing the exit first. The tap starts a compositor slide-down (and the backdrop's fade)
+   * on the very next frame, and React's close (the page under re-rendering, unmount, history) runs once it has ended,
+   * in a transition, instead of in the tap's own task where it held the first frame back. `onStart` runs in the tap, as
+   * the slide starts (the card's name flying home). X, Back, Escape and a tap on the backdrop take this path; a swipe
+   * (already moving with the finger) and a close from code (the parent clearing its state) keep the CSS exit.
+   */
+  closeFirst?: { ms?: number; onStart?: (ms: number) => void };
 }
+
+/** The phone sheet's slide-down when it closes first (ms) */
+export const CLOSE_FIRST_MS = 250;
+const DRAWER_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+
+
+/*
+ * Play-first close for a phone sheet (DialogContentProps.closeFirst). begin() runs in the tap: it swallows Radix's
+ * close, starts the WAAPI slide + fade and returns true; when they finish (or a timer, if the tab is hidden) the real
+ * close is clicked through in a transition. Everything is undone if the sheet is shown again or the close is refused.
+ */
+const useCloseFirst = (
+  cfg: DialogContentProps["closeFirst"],
+  nodeRef: React.MutableRefObject<HTMLElement | null>,
+  overlayRef: React.RefObject<HTMLDivElement>,
+  closeRef: React.RefObject<HTMLButtonElement>,
+  node: HTMLElement | null,
+) => {
+  const c = React.useRef(cfg);
+  c.current = cfg;
+  const st = React.useRef({ closing: false, commit: false, set: false, anims: [] as Animation[], timer: 0, guard: 0 }).current;
+  const restore = React.useCallback(() => {
+    window.clearTimeout(st.timer);
+    window.clearTimeout(st.guard);
+    st.anims.splice(0).forEach((a) => {
+      try {
+        a.cancel();
+      } catch {
+        /* gone */
+      }
+    });
+    const n = nodeRef.current;
+    if (n) {
+      n.style.pointerEvents = "";
+      if (st.set) {
+        delete n.dataset.swiped;
+        delete n.dataset.closeFirst;
+      }
+    }
+    if (overlayRef.current) {
+      overlayRef.current.style.pointerEvents = "";
+      delete overlayRef.current.dataset.closeFirst;
+    }
+    st.set = false;
+    st.closing = false;
+    st.commit = false;
+  }, [st, nodeRef, overlayRef]);
+  const begin = React.useCallback((): boolean => {
+    if (st.commit) return false;
+    if (st.closing) return true;
+    const n = nodeRef.current;
+    const o = overlayRef.current;
+    if (!c.current || !n || n.dataset.state !== "open" || n.dataset.swiped !== undefined) return false;
+    if (typeof n.animate !== "function" || reducedMotion() || !window.matchMedia("(max-width: 640px)").matches) return false;
+    st.closing = true;
+    st.set = true;
+    const ms = c.current.ms ?? CLOSE_FIRST_MS;
+    n.style.pointerEvents = "none";
+    if (o) o.style.pointerEvents = "none";
+    // The CSS exit (rv-psheet-out) must not also run once Radix flips to closed: the swiped fade is a hold at the end
+    n.dataset.swiped = "";
+    n.dataset.closeFirst = "";
+    if (o) o.dataset.closeFirst = "";
+    try {
+      c.current.onStart?.(ms);
+    } catch {
+      /* a flight that fails is no reason to keep the sheet open */
+    }
+    const timing: KeyframeAnimationOptions = { duration: ms, easing: DRAWER_EASE, fill: "forwards" };
+    const a = n.animate([{ translate: "0 100%" }], timing);
+    st.anims.push(a);
+    if (o) st.anims.push(o.animate([{ opacity: 0 }], timing));
+    const commit = () => {
+      if (!st.closing || st.commit) return;
+      window.clearTimeout(st.timer);
+      React.startTransition(() => {
+        st.commit = true;
+        closeRef.current?.click();
+        st.commit = false;
+      });
+      // The parent refused to close it: bring it back
+      st.guard = window.setTimeout(() => {
+        if (nodeRef.current?.dataset.state === "open") restore();
+      }, 3000);
+    };
+    a.onfinish = commit;
+    st.timer = window.setTimeout(commit, ms + 300);
+    return true;
+  }, [st, nodeRef, overlayRef, closeRef, restore]);
+  React.useEffect(() => () => {
+    window.clearTimeout(st.timer);
+    window.clearTimeout(st.guard);
+  }, [st]);
+  // A reopen: Radix flips back to open after the close was committed; drop the fills so the CSS entrance shows
+  React.useEffect(() => {
+    if (!node) return;
+    const mo = new MutationObserver(() => {
+      if (st.closing && node.getAttribute("data-state") === "open") restore();
+    });
+    mo.observe(node, { attributes: true, attributeFilter: ["data-state"] });
+    return () => mo.disconnect();
+  }, [node, st, restore]);
+  return begin;
+};
 
 /*
  * The close button and the phone grab handle sit in a zero-height sticky bar at the top of the content, so they stay
@@ -74,6 +187,7 @@ export const useModalChrome = <T extends HTMLElement>(
   hideClose = false,
   swipeHandoff = false,
   swipeRight = false,
+  closeFirst?: DialogContentProps["closeFirst"],
 ) => {
   const overlayRef = React.useRef<HTMLDivElement>(null);
   const closeRef = React.useRef<HTMLButtonElement>(null);
@@ -88,6 +202,7 @@ export const useModalChrome = <T extends HTMLElement>(
   });
   const nodeRef = React.useRef<T | null>(null);
   const [node, setNode] = React.useState<T | null>(null);
+  const begin = useCloseFirst(closeFirst, nodeRef as React.MutableRefObject<HTMLElement | null>, overlayRef, closeRef, node);
   const contentRef = React.useMemo(() => mergeRefs<T>(ref, swipeRef, nodeRef, setNode), [ref, swipeRef]);
   /*
    * Phones: an open dialog or sheet is a history entry (utils/overlayHistory), so the system Back (Safari's edge swipe,
@@ -140,18 +255,23 @@ export const useModalChrome = <T extends HTMLElement>(
           <span />
         </div>
       )}
-      <DialogPrimitive.Close ref={closeRef} className="dlg-x" hidden={hideClose}>
+      <DialogPrimitive.Close
+        ref={closeRef}
+        className="dlg-x"
+        hidden={hideClose}
+        onClick={closeFirst ? (e) => begin() && e.preventDefault() : undefined}
+      >
         <X className="h-5 w-5" aria-hidden="true" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
     </div>
   );
-  return { overlayRef, contentRef, nodeRef, bar };
+  return { overlayRef, contentRef, nodeRef, bar, begin };
 };
 
 const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Content>, DialogContentProps>(
-  ({ className, children, swipeToClose = true, hideClose = false, swipeHandoff = false, overlayClassName, phoneSheet = false, swipeRight = false, ...props }, ref) => {
-    const { overlayRef, contentRef, bar } = useModalChrome(ref, swipeToClose, hideClose, swipeHandoff, swipeRight);
+  ({ className, children, swipeToClose = true, hideClose = false, swipeHandoff = false, overlayClassName, phoneSheet = false, swipeRight = false, closeFirst, onEscapeKeyDown, onInteractOutside, ...props }, ref) => {
+    const { overlayRef, contentRef, bar, begin } = useModalChrome(ref, swipeToClose, hideClose, swipeHandoff, swipeRight, closeFirst);
     return (
       <DialogPortal>
         <DialogOverlay ref={overlayRef} className={overlayClassName} />
@@ -164,6 +284,22 @@ const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.C
             phoneSheet && "dlg--psheet",
           )}
           {...props}
+          onEscapeKeyDown={
+            closeFirst
+              ? (e) => {
+                  onEscapeKeyDown?.(e);
+                  if (!e.defaultPrevented && begin()) e.preventDefault();
+                }
+              : onEscapeKeyDown
+          }
+          onInteractOutside={
+            closeFirst
+              ? (e) => {
+                  onInteractOutside?.(e);
+                  if (!e.defaultPrevented && begin()) e.preventDefault();
+                }
+              : onInteractOutside
+          }
         >
           {children}
           {bar}

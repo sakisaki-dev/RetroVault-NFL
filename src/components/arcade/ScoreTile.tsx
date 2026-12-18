@@ -55,7 +55,7 @@ export const ScoreTile = ({
         <TeamLogo team={p.team} size={22} decorative backed />
         <b className="ax-tile__abbr">{p.team?.abbreviation ?? s.club}</b>
         {s.record && <span className="ax-tile__rec">{s.record}</span>}
-        <span className="ax-tile__score" {...(gameId && s.score != null ? { 'data-hp': side === 'away' ? 'sA' : 'sH' } : {})}>{s.score ?? '–'}</span>
+        <span className="ax-tile__score">{s.score ?? '–'}</span>
       </div>
     );
   };
@@ -63,7 +63,7 @@ export const ScoreTile = ({
   return (
     <Tag
       {...(onClick ? { type: 'button' as const, onClick } : {})}
-      {...(gameId ? { 'data-hero': `game:${gameId}` } : {})}
+      {...(gameId ? { 'data-preload': `game:${gameId}` } : {})}
       aria-label={`${away.club} at ${home.club}${played ? `, ${away.score} to ${home.score}` : ''}`}
       className={cn('ax-tile', onClick && 'ax-tile--btn', selected && 'is-selected', className)}
     >

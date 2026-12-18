@@ -33,7 +33,7 @@ const Ticket = ({ g, abbr, i = 0 }: { g: GameDetail; abbr: string; i?: number })
       <button
         type="button"
         onClick={() => openGame(g.id)}
-        data-hero={`game:${g.id}`}
+        data-preload={`game:${g.id}`}
         aria-label={`${wk}, ${home ? 'vs' : 'at'} ${opp}${done ? `, ${r === 'W' ? 'win' : r === 'L' ? 'loss' : 'tie'} ${pf} to ${pa}` : ', not played yet'}. Open the game`}
         className={cn('cg-ticket', g.type !== 'REG' && 'is-post')}
         style={clubVars(opp)}
@@ -85,7 +85,7 @@ const ClubGames = ({ teamName }: { teamName: string }) => {
               const opp = g.away === abbr ? g.home : g.away;
               return (
                 <li key={y} className="mo-pop" style={stag(bi)}>
-                  <button type="button" onClick={() => openGame(id)} data-hero={`game:${id}`} aria-label={`${y} Super Bowl against ${opp}. Open the game`} className="cg-sb">
+                  <button type="button" onClick={() => openGame(id)} data-preload={`game:${id}`} aria-label={`${y} Super Bowl against ${opp}. Open the game`} className="cg-sb">
                     <PixelIcon name="trophy" size={14} />
                     <span className="font-display text-sm font-bold tabular-nums">{y}</span>
                     <span className="font-pixel text-[8px] uppercase">vs</span>
