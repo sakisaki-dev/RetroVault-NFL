@@ -18,7 +18,7 @@ export const openPlayerCard = (key: string) => {
 };
 
 /*
- * The open card rides in the hash (#stats/players?card=QB:Name): linkable, and a reload or relaunch reopens it (UX audit
+ * The open card rides in the hash (#stats/home?card=QB:Name): linkable, and a reload or relaunch reopens it (UX audit
  * 4.8). It is written in place (replaceState keeps history.state, so a phone's overlay entry stays what it is): Back
  * closes the card through the dialog layer, and closing it takes `card` out of the entry again, so no entry is added.
  * The hash router ignores the param (hashRoute parseHash), so it never counts as a route change.

@@ -149,7 +149,6 @@ const SECTIONS: Record<string, { title: string; items: Section[] }> = {
     title: 'Stats',
     items: [
       { id: 'home', label: 'Home', Icon: House, sub: 'home' },
-      { id: 'players', label: 'Players', Icon: Users, sub: 'players' },
       { id: 'teams', label: 'Teams', Icon: Building2, sub: 'teams' },
       { id: 'graphs', label: 'Graphs', Icon: ChartScatter, sub: 'graphs' },
       { id: 'h2h', label: 'Head-to-Head', Icon: Swords, sub: 'h2h' },

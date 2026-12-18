@@ -14,7 +14,6 @@ import '@/styles/interact.css';
 
 const ALL_SUB_TABS: { id: StatsSub; label: string; short: string; Icon: typeof Users; blurb: string }[] = [
   { id: 'home', label: 'Home', short: 'Home', Icon: House, blurb: 'The league\'s best: records, the lab and doors into the rest' },
-  { id: 'players', label: 'Players', short: 'Players', Icon: Users, blurb: 'Pick a position: podium, top 10 and the full table' },
   { id: 'teams', label: 'Teams', short: 'Teams', Icon: Building2, blurb: 'Every franchise and its roster' },
   { id: 'graphs', label: 'Graphs', short: 'Graphs', Icon: ChartScatter, blurb: 'Graph Builder, the lab\'s charts, landscape and efficiency' },
   { id: 'h2h', label: 'Head-to-Head', short: 'H2H', Icon: Swords, blurb: 'Any two players, every stat' },
@@ -41,7 +40,7 @@ const px = (v: string) => {
 };
 
 /**
- * Stats hub shell: a sticky sub-nav (Home / Players / Teams / Graphs / Head-to-Head / Deep Dive) with a global player
+ * Stats hub shell: a sticky sub-nav (Home / Teams / Graphs / Head-to-Head / Deep Dive) with a global player
  * search, pinned right under the site header. Content below sees `--site-header-h` as header + sub-nav, so
  * sticky bars inside a sub-tab (e.g. the Head-to-Head scoreboard) sit under both.
  */
