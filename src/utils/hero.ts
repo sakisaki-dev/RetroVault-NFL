@@ -702,7 +702,7 @@ const onRouted = () => {
  * A sheet is closing (or about to): fly its pieces into the source row if it is still on screen. Call at the start of the exit,
  * while the sheet is still in the DOM. Returns true when a flight started (the sheet then fades under it).
  */
-export const heroFlyHome = (keys: string[], resolve: Landing['resolve']): boolean => {
+export const heroFlyHome = (keys: string[], resolve: Landing['resolve'], ms?: number): boolean => {
   if (!heroOk()) return false;
   try {
     const pieces = snapPieces(resolve());
@@ -719,7 +719,7 @@ export const heroFlyHome = (keys: string[], resolve: Landing['resolve']): boolea
           if ((a.kind === 'text') !== (bs.kind === 'text')) continue;
           pairs.push({ role, a, b: bs });
         }
-        if (pairs.length && pairs.length <= 4) return !!fly(key, pairs.slice(0, 4), { dur: sheetCloseMs(), ease: drawerEase(), sheet: true });
+        if (pairs.length && pairs.length <= 4) return !!fly(key, pairs.slice(0, 4), { dur: ms ?? sheetCloseMs(), ease: drawerEase(), sheet: true });
       }
     }
   } catch {
@@ -734,7 +734,9 @@ export const useHeroClose = (open: boolean, keys: string[], resolve: Landing['re
   const res = useRef(resolve);
   res.current = resolve;
   useLayoutEffect(() => {
-    if (was.current && !open && keys.length) heroFlyHome(keys, () => res.current());
+    // the sheet closed first (ui/dialog closeFirst): its flight started with the tap
+    const flying = !!current && !current.ended && current.sheet && keys.includes(current.key);
+    if (was.current && !open && keys.length && !flying) heroFlyHome(keys, () => res.current());
     was.current = open;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);

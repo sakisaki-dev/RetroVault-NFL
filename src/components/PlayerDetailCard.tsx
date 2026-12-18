@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { useHeroClose, useHeroLanding } from '@/utils/hero';
+import { heroFlyHome, useHeroClose, useHeroLanding } from '@/utils/hero';
 import { Activity, BarChart3, Gauge, Layers, LayoutDashboard, Milestone, Pencil, Radar, Trophy, Users } from 'lucide-react';
 import { RookieBadge } from '@/components/rookie/Rookie';
 import { openInCompFinder } from './stats/comps/compFinderLink';
@@ -363,6 +363,7 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
         ref={scrollRef}
         phoneSheet
         swipeRight
+        closeFirst={{ onStart: (ms) => heroFlyHome(heroKeys, heroPieces, ms) }}
         onAnimationEnd={(e) => {
           // The exit is over: drop the held player (Radix unmounts the content on the same event)
           if (!open && e.target === e.currentTarget) {
