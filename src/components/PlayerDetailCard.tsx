@@ -183,7 +183,7 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
     () => (selected ? [`player:${selected.position}:${selected.name}`, `player:${selected.position}:${displayName(selected.name)}`] : []),
     [selected],
   );
-  const heroPieces = () => ({ name: scrollRef.current?.querySelector('.ppb__last'), sprite: scrollRef.current?.querySelector('.game-sprite') });
+  const heroPieces = () => ({ sprite: scrollRef.current?.querySelector('.game-sprite') });
   useHeroLanding(heroKeys, heroPieces, open && !!selected);
   useHeroClose(open, heroKeys, heroPieces);
   const { stage, late, finish } = useDeferredStage(!!selectedProp);
