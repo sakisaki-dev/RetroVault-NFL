@@ -29,6 +29,8 @@ interface Snap {
   kind: Kind;
   /** a ready ghost node (not attached) with the piece's look */
   node: HTMLElement;
+  /** the size it lays out at before any transform on it or its ancestors (a scaled tile shows it smaller than this) */
+  nat: { w: number; h: number };
   /** opacity of the piece as seen (its ancestors' too) */
   op: number;
   text: string;
@@ -145,7 +147,8 @@ export const snap = (el: Element, live: boolean): Snap => {
     node.style.lineHeight = `${rect.h}px`;
     node.style.whiteSpace = 'nowrap';
   }
-  return { el, rect, kind, node, op, text };
+  const nat = kind !== 'text' && el instanceof HTMLElement && el.offsetWidth > 0 && el.offsetHeight > 0 ? { w: el.offsetWidth, h: el.offsetHeight } : { w: rect.w, h: rect.h };
+  return { el, rect, kind, node, nat, op, text };
 };
 
 /**
@@ -176,6 +179,32 @@ export const ghostOf = (face: HTMLElement, r: DOMRect) => {
 
 const normName = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 
+/**
+ * True when the sprite is shown cut off: its own box hides most of its picture (a bust crop shows the head of a figure), or an
+ * ancestor that clips (overflow, clip-path: a tile, a scroller) or the screen's edge hides more than a sliver of it
+ */
+const cropped = (el: Element): boolean => {
+  const pic = el.querySelector('img') ?? el;
+  const r = pic.getBoundingClientRect();
+  const area = r.width * r.height;
+  if (!area) return true;
+  let l = Math.max(r.left, 0);
+  let t = Math.max(r.top, 0);
+  let rt = Math.min(r.right, window.innerWidth);
+  let b = Math.min(r.bottom, window.innerHeight);
+  for (let a: Element | null = pic === el ? el.parentElement : pic.parentElement; a && a !== document.body; a = a.parentElement) {
+    const cs = getComputedStyle(a);
+    if (cs.overflowX === 'visible' && cs.overflowY === 'visible' && cs.clipPath === 'none') continue;
+    const ar = a.getBoundingClientRect();
+    l = Math.max(l, ar.left);
+    t = Math.max(t, ar.top);
+    rt = Math.min(rt, ar.right);
+    b = Math.min(b, ar.bottom);
+    if (rt <= l || b <= t) return true;
+  }
+  return ((rt - l) * (b - t)) / area < 0.9;
+};
+
 /** The pieces of a source (a tile, a row) in the page it sits on: role -> element */
 export const piecesOf = (key: string, root: Element): Record<string, Element> => {
   const out: Record<string, Element> = {};
@@ -183,7 +212,8 @@ export const piecesOf = (key: string, root: Element): Record<string, Element> =>
   if (key.startsWith('player:')) {
     // only the sprite flies; names stay put (owner: "don't map names to the card, only map the avatar")
     const sp = tag('sprite') ?? root.querySelector('.game-sprite');
-    if (sp) out.sprite = sp;
+    // a sprite its tile crops (the tile hides its overflow) would fly as a whole figure out of a cut-off one: it stays put
+    if (sp && !cropped(sp)) out.sprite = sp;
   }
   return out;
 };
@@ -298,15 +328,17 @@ const sheetCloseMs = () => cssMs('--dur-sheet-close', 340);
 const viewEase = () => cssStr('--ease-view', 'cubic-bezier(0.32, 0.72, 0, 1)');
 const drawerEase = () => cssStr('--ease-drawer', 'cubic-bezier(0.32, 0.72, 0, 1)');
 
-const place = (n: HTMLElement, r: Rect, kind: Kind) => {
+/** A ghost sits centred on `r` (what the eye sees) at its natural layout size `nat`: the transform then scales it to the seen size */
+const place = (n: HTMLElement, r: Rect, kind: Kind, nat: { w: number; h: number } = r) => {
   n.setAttribute('aria-hidden', 'true');
-  n.className = `hero-ghost${n.className && kind === 'box' ? ` ${n.className}` : ''}`;
+  // a sprite copy keeps only what draws it: the classes the page gave it (a tile's !important position, scale or offsets) must not steer the flight
+  n.className = `hero-ghost${kind === 'box' ? (n.classList.contains('game-sprite') ? ` game-sprite${n.classList.contains('overflow-hidden') ? ' overflow-hidden' : ''}` : n.className ? ` ${n.className}` : '') : ''}`;
   const st = n.style;
   st.position = 'fixed';
-  st.left = `${r.x}px`;
-  st.top = `${r.y}px`;
-  st.width = `${r.w}px`;
-  st.height = `${r.h}px`;
+  st.left = `${r.x + r.w / 2 - nat.w / 2}px`;
+  st.top = `${r.y + r.h / 2 - nat.h / 2}px`;
+  st.width = `${nat.w}px`;
+  st.height = `${nat.h}px`;
   st.margin = '0';
   st.pointerEvents = 'none';
   st.transformOrigin = '50% 50%';
@@ -314,97 +346,15 @@ const place = (n: HTMLElement, r: Rect, kind: Kind) => {
   st.animation = 'none';
   st.transition = 'none';
   st.visibility = 'visible';
+  // the copy carries the source's own look; its individual transform properties would stack on the flight's transform
   st.translate = 'none';
-  if (kind === 'text') st.lineHeight = `${r.h}px`;
+  st.scale = 'none';
+  st.rotate = 'none';
+  st.zoom = '1';
+  if (kind === 'text') st.lineHeight = `${nat.h}px`;
 };
 
 const centre = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
-
-interface FlyOpts {
-  dur: number;
-  ease: string;
-  holdSource?: boolean;
-  sheet?: boolean;
-}
-/** One flight: pieces `a` (where they are) fly to `b` (where they land). Same shape: one ghost. Text: two ghosts, cross-fading over the last 30%. */
-const fly = (key: string, pairs: { role: string; a: Snap; b: Snap }[], o: FlyOpts): Flight | null => {
-  if (!pairs.length) return null;
-  current?.finish();
-  const layer = document.createElement('div');
-  layer.className = 'hero-layer';
-  layer.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(layer);
-  const anims: Animation[] = [];
-  const holds: Animation[] = [];
-  const timing = (extra: KeyframeAnimationOptions = {}): KeyframeAnimationOptions => ({ duration: o.dur, easing: o.ease, fill: 'both', ...extra });
-  const f: Flight = {
-    key,
-    layer,
-    anims,
-    holds,
-    roles: new Set(pairs.map((p) => p.role)),
-    ended: false,
-    until: performance.now() + o.dur,
-    sheet: !!o.sheet,
-    finish: () => {
-      if (f.ended) return;
-      f.ended = true;
-      anims.forEach((a) => {
-        try {
-          a.cancel();
-        } catch {
-          /* gone */
-        }
-      });
-      holds.forEach((a) => {
-        try {
-          a.cancel();
-        } catch {
-          /* gone */
-        }
-      });
-      layer.remove();
-      if (current === f) current = null;
-    },
-  };
-  const hold = (el: Element, ms: number) => {
-    try {
-      holds.push(el.animate({ opacity: [0, 0] }, { duration: ms }));
-    } catch {
-      /* not animatable */
-    }
-  };
-  for (const { a, b } of pairs) {
-    const ca = centre(a.rect);
-    const cb = centre(b.rect);
-    const dx = cb.x - ca.x;
-    const dy = cb.y - ca.y;
-    const s = a.kind === 'text' ? b.rect.h / (a.rect.h || 1) : b.rect.w / (a.rect.w || 1);
-    const ghostA = a.node;
-    place(ghostA, a.rect, a.kind);
-    layer.appendChild(ghostA);
-    const to = `translate(${dx}px, ${dy}px) scale(${s})`;
-    anims.push(ghostA.animate([{ transform: 'translate(0px, 0px) scale(1)' }, { transform: to }], timing()));
-    if (a.kind === 'text') {
-      const ghostB = b.node;
-      place(ghostB, b.rect, b.kind);
-      layer.appendChild(ghostB);
-      anims.push(ghostB.animate([{ transform: `translate(${-dx}px, ${-dy}px) scale(${1 / s})` }, { transform: 'translate(0px, 0px) scale(1)' }], timing()));
-      const fade = { duration: o.dur * 0.3, delay: o.dur * 0.7, easing: 'linear' };
-      anims.push(ghostA.animate([{ opacity: a.op }, { opacity: 0 }], timing(fade)));
-      anims.push(ghostB.animate([{ opacity: 0 }, { opacity: 1 }], timing(fade)));
-    } else if (a.op < 1) {
-      anims.push(ghostA.animate([{ opacity: a.op }, { opacity: 1 }], timing({ easing: 'linear' })));
-    }
-    hold(b.el, o.dur);
-    if (o.holdSource !== false) hold(a.el, o.dur);
-  }
-  current = f;
-  const last = anims.map((a) => a.finished.catch(() => undefined));
-  void Promise.all(last).then(f.finish);
-  window.setTimeout(f.finish, o.dur * 3 + 600); // never leave a ghost behind
-  return f;
-};
 
 const liveRect = (el: Element, kind: Kind): Rect => {
   const base = asRect(el.getBoundingClientRect());
@@ -528,7 +478,7 @@ const flyOpen = (key: string, pairs: { role: string; a: Snap; b: Snap }[], dur: 
   const e0 = Math.min(0.9, clock.ease(clock.lin()));
   for (const { a, b } of pairs) {
     const text = a.kind === 'text';
-    place(a.node, a.rect, a.kind);
+    place(a.node, a.rect, a.kind, a.nat);
     layer.appendChild(a.node);
     let gb: HTMLElement | null = null;
     if (text) {
@@ -566,7 +516,7 @@ const flyOpen = (key: string, pairs: { role: string; a: Snap; b: Snap }[], dur: 
           const c0 = centre(base);
           g.style.transform = `translate(${cx - c0.x}px, ${cy - c0.y}px) scale(${s})`;
         };
-        place1(it.ga, it.a.rect, sz / ((it.text ? it.a.rect.h : it.a.rect.w) || 1));
+        place1(it.ga, it.a.rect, sz / ((it.text ? it.a.rect.h : it.a.nat.w) || 1));
         if (it.gb) {
           // the target-styled copy is rebuilt on the live target every frame (the card may still be settling its fonts and
           // layout after the snapshot), so on the last frame it is exactly the real text
@@ -633,12 +583,19 @@ const waitFor = (get: () => Resolved, roles: string[], ms: number, all = false, 
 /** The key a landing answers to: a capture's key may carry the raw or the shown name, so both are tried */
 const matches = (keys: string[]) => !!cap && keys.includes(cap.key);
 
+/** The row or tile the open card was tapped from: the close flies back to it, not to another copy of the same player */
+let homeSrc: { key: string; el: Element } | null = null;
+
 const land = async (keys: string[], resolve: Landing['resolve'], id: symbol) => {
   // a second landing on the same key while the flight is on (a re-render of the same card) leaves it be
   if (current && !current.ended && keys.includes(current.key)) return;
-  if (!matches(keys) || !fresh()) return;
+  if (!matches(keys) || !fresh()) {
+    if (!(homeSrc && keys.includes(homeSrc.key))) homeSrc = null;
+    return;
+  }
   const c = cap!;
   cap = null;
+  homeSrc = { key: c.key, el: c.src };
   try {
     const roles = [...c.pieces.keys()];
     const found = await waitFor(resolve, roles, 600, true, 200);
@@ -651,12 +608,19 @@ const land = async (keys: string[], resolve: Landing['resolve'], id: symbol) => 
       let b = snap(el, true);
       if (a.kind === 'text' && /^\d+$/.test(a.text)) b = { ...b, node: textLike(b.node, a.text) };
       if ((a.kind === 'text') !== (b.kind === 'text')) continue;
+      if (a.kind !== 'text' && !sameShape(a, b)) continue;
       pairs.push({ role, a, b });
     }
     flyOpen(c.key, pairs, sheetMs(), drawerEase());
   } catch {
     current?.finish();
   }
+};
+/** Two pictures of one figure are the same shape (a bust crop and a full figure are not: they would stretch) */
+const sameShape = (a: Snap, b: Snap) => {
+  const ra = a.nat.w / (a.nat.h || 1);
+  const rb = b.nat.w / (b.nat.h || 1);
+  return Math.abs(ra / (rb || 1) - 1) < 0.12;
 };
 const textLike = (n: HTMLElement, text: string) => {
   n.textContent = text;
@@ -689,12 +653,12 @@ export const useHeroLanding = (keys: string[], resolve: Landing['resolve'], acti
 
 /* ---------------- flying home (Back, a sheet closing) ---------------- */
 
-const inView = (r: Rect) => {
+const inView = (r: Rect, min = 0.5) => {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const ix = Math.max(0, Math.min(r.x + r.w, vw) - Math.max(r.x, 0));
   const iy = Math.max(0, Math.min(r.y + r.h, vh) - Math.max(r.y, 0));
-  return r.w > 0 && r.h > 0 && (ix * iy) / (r.w * r.h) >= 0.5;
+  return r.w > 0 && r.h > 0 && (ix * iy) / (r.w * r.h) >= min;
 };
 
 /** A source on the page for `key`: a [data-hero] with that key, or (players) a row carrying the player's key; never inside `not` */
@@ -715,27 +679,118 @@ const snapPieces = (r: Resolved, roles?: string[]) => {
 };
 
 /**
- * A sheet is closing (or about to): fly its pieces into the source row if it is still on screen. Call at the start of the exit,
- * while the sheet is still in the DOM. Returns true when a flight started (the sheet then fades under it).
+ * The close flight: the card's sprite flies into the source sprite. The ghost follows the LIVE source rect every frame (the
+ * page under the sheet is still settling: the scroll lock lifts, a scroller snaps, a view eases back), so it lands on the
+ * exact spot and size; it is handed over only once the source has held still for a few frames, so nothing shifts after it.
+ */
+const flyClose = (key: string, pairs: { role: string; a: Snap; b: Snap }[], dur: number, ease: string): Flight | null => {
+  if (!pairs.length) return null;
+  current?.finish();
+  const layer = document.createElement('div');
+  layer.className = 'hero-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(layer);
+  const holds: Animation[] = [];
+  let raf = 0;
+  const f: Flight = {
+    key,
+    layer,
+    anims: [],
+    holds,
+    roles: new Set(pairs.map((p) => p.role)),
+    ended: false,
+    until: performance.now() + dur,
+    sheet: true,
+    finish: () => {
+      if (f.ended) return;
+      f.ended = true;
+      cancelAnimationFrame(raf);
+      holds.forEach((h) => {
+        try {
+          h.cancel();
+        } catch {
+          /* gone */
+        }
+      });
+      layer.remove();
+      if (current === f) current = null;
+    },
+  };
+  const hold = (el: Element) => {
+    try {
+      holds.push(el.animate({ opacity: [0, 0] }, { duration: dur * 3 + 600 }));
+    } catch {
+      /* not animatable */
+    }
+  };
+  const ef = easeFn(ease);
+  const t0 = performance.now();
+  const items = pairs.map(({ a, b }) => {
+    place(a.node, a.rect, a.kind, a.nat);
+    layer.appendChild(a.node);
+    hold(a.el);
+    hold(b.el);
+    return { a, b, last: '', still: 0 };
+  });
+  const frame = () => {
+    if (f.ended) return;
+    const now = performance.now();
+    const lin = Math.min(1, (now - t0) / dur);
+    const e = ef(lin);
+    let allStill = true;
+    try {
+      for (const it of items) {
+        const t = asRect(it.b.el.getBoundingClientRect());
+        const ct = centre(t);
+        const ca = centre(it.a.rect);
+        const w = it.a.rect.w * (1 - e) + t.w * e;
+        const cx = ca.x * (1 - e) + ct.x * e;
+        const cy = ca.y * (1 - e) + ct.y * e;
+        it.a.node.style.transform = `translate(${cx - ca.x}px, ${cy - ca.y}px) scale(${w / (it.a.nat.w || 1)})`;
+        const sig = `${Math.round(t.x * 2)},${Math.round(t.y * 2)},${Math.round(t.w * 2)}`;
+        it.still = sig === it.last ? it.still + 1 : 0;
+        it.last = sig;
+        if (it.still < 3) allStill = false;
+      }
+    } catch {
+      return f.finish();
+    }
+    // the flight's time is up and the source has stopped moving (or a beat has passed): the real pieces come back this frame
+    if (lin >= 1 && (allStill || now - t0 > dur + 450)) return f.finish();
+    raf = requestAnimationFrame(frame);
+  };
+  current = f;
+  frame();
+  window.setTimeout(f.finish, dur * 3 + 600); // never leave a ghost behind
+  return f;
+};
+
+/**
+ * A sheet is closing (or about to): fly its pieces into the source tile it was opened from (else the first copy of the player
+ * on screen) if his sprite is there, whole and on screen. Call at the start of the exit, while the sheet is still in the DOM.
+ * Returns true when a flight started (the sheet then fades under it).
  */
 export const heroFlyHome = (keys: string[], resolve: Landing['resolve'], ms?: number): boolean => {
   if (!heroOk()) return false;
   try {
     const pieces = snapPieces(resolve());
     if (!pieces.size) return false;
+    // never back into the sheet that is closing (a card opened from inside a card)
+    const own = Object.values(resolve()).find((e): e is Element => !!e)?.closest('[role="dialog"]');
+    const home = homeSrc && homeSrc.el.isConnected && keys.includes(homeSrc.key) && !own?.contains(homeSrc.el) ? homeSrc : null;
     for (const key of keys) {
-      for (const el of sourcesFor(key)) {
-        if (!inView(layoutRect(el))) continue;
+      const srcs = home ? (home.key === key ? [home.el] : []) : sourcesFor(key);
+      for (const el of srcs) {
         const dst = piecesOf(key, el);
         const pairs: { role: string; a: Snap; b: Snap }[] = [];
         for (const [role, a] of pieces) {
           const d = dst[role];
           if (!sized(d)) continue;
-          const bs = snap(d, false);
-          if ((a.kind === 'text') !== (bs.kind === 'text')) continue;
+          const bs = snap(d, true);
+          if (a.kind === 'text' || bs.kind === 'text' || !sameShape(a, bs) || !inView(bs.rect, 0.9)) continue;
           pairs.push({ role, a, b: bs });
         }
-        if (pairs.length && pairs.length <= 4) return !!fly(key, pairs.slice(0, 4), { dur: ms ?? sheetCloseMs(), ease: drawerEase(), sheet: true });
+        if (pairs.length && pairs.length <= 4) return !!flyClose(key, pairs.slice(0, 4), ms ?? sheetCloseMs(), drawerEase());
       }
     }
   } catch {
