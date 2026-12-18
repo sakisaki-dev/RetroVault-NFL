@@ -50,7 +50,7 @@ const GraphsPage = ({ data, onSelect }: { data: LeagueData; onSelect: (p: Player
   useEffect(() => {
     if (linkedKey === key) {
       synced.current = key;
-      // An old-style link (#stats/players?gx=…) settles on its canonical #stats/graphs form.
+      // An old-style link (#stats/players?gx=…, from before the Players page went) settles on its canonical #stats/graphs form.
       navigate({ tab: 'career', sub: 'graphs', section: route.section, q: configToParams(config) }, { replace: true });
       return;
     }
