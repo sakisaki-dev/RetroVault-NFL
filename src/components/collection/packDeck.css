@@ -250,3 +250,82 @@
 .hd-still .hd-flip.cd__flipper {
   transition: none;
 }
+
+/* ---------- Out of the pack: the rip, then the stack rises from inside it ---------- */
+/* The torn pack stays in front while it slides down and away; the stack lifts out of it and settles in the middle.
+   One scene: the tunnel never changes, nothing cuts or fades to another. */
+.pk-deck.pk-phase--tearing .pk-stage {
+  z-index: 3;
+  pointer-events: none;
+}
+.pk-deck.pk-phase--tearing .pk-pack--tearing {
+  animation: hd-pack-away 0.95s 0.38s cubic-bezier(0.55, 0, 0.8, 0.3) both;
+}
+@keyframes hd-pack-away {
+  0% { transform: translateY(0) rotate(0deg); }
+  18% { transform: translateY(-10px) rotate(-1.2deg); }
+  100% { transform: translateY(80vh) rotate(5deg); }
+}
+.hd-leak {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 40px;
+  width: 150%;
+  height: 300px;
+  margin-left: -75%;
+  translate: 0 -100%;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  /* a shaft of the best pull's light climbing out of the rip, and the glare at the tear itself */
+  background:
+    radial-gradient(ellipse 34% 7% at 50% 100%, #fff, transparent 70%),
+    radial-gradient(ellipse 30% 100% at 50% 100%, color-mix(in srgb, var(--leak) 85%, transparent), transparent 72%);
+  opacity: 0;
+  animation: hd-leak 1.15s 0.05s ease-out both;
+}
+@keyframes hd-leak {
+  0% { opacity: 0; transform: scaleY(0.2); }
+  22% { opacity: 1; transform: scaleY(0.75); }
+  55% { opacity: 0.95; transform: scaleY(1.05); }
+  100% { opacity: 0; transform: scaleY(1.2); }
+}
+.hd--rise .hd-stage {
+  animation: hd-rise 1s 0.3s cubic-bezier(0.18, 0.9, 0.25, 1) backwards;
+}
+@keyframes hd-rise {
+  0% { transform: translateY(40%) scale(0.42); opacity: 0; }
+  14% { opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+.hd-ui {
+  transition: opacity 0.4s;
+}
+.hd--rising .hd-ui {
+  opacity: 0;
+}
+.hd--rising .hd-stage {
+  pointer-events: none;
+}
+.hd-sum {
+  margin: 0;
+  font: 600 13px/1.3 var(--font-body, sans-serif);
+  letter-spacing: 0.03em;
+  color: hsl(var(--muted-foreground));
+  text-align: center;
+}
+.hd-sum b {
+  color: hsl(var(--foreground));
+  font-variant-numeric: tabular-nums;
+}
+.hd--rm .hd-stage,
+[data-perf='lite'] .hd-stage {
+  animation: hd-fade 0.3s both !important;
+}
+.pk-rm .hd-leak,
+[data-perf='lite'] .hd-leak {
+  display: none;
+}
+@keyframes hd-fade {
+  from { opacity: 0; }
+}

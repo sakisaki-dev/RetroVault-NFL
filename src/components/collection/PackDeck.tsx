@@ -146,7 +146,7 @@ interface Drag {
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const GLOW: Record<string, string> = {
+export const GLOW: Record<string, string> = {
   common: 'hsl(25 60% 55%)',
   rare: 'hsl(210 80% 66%)',
   epic: 'hsl(270 90% 72%)',
@@ -165,25 +165,36 @@ interface PackDeckProps {
   mark?: string;
   /** Ask the pack to turn card k face up (it may start that card's walkout instead) */
   onReveal: (k: number) => void;
-  /** After the last card: on to the summary */
-  onDone: () => void;
+  /** The last card is in the hand and the deck has spread into the fan (called once) */
+  onEnd: () => void;
+  /** The pack is finished from outside (Skip, the summary is showing): show the fan at once */
+  ended?: boolean;
+  /** The deck is rising out of the torn pack: cards take no touch until it has settled */
+  rising?: boolean;
+  /** Under the fan once the pack is done: the short summary (new, duplicates, shards) */
+  summary?: ReactNode;
   /** The element of card k (the shards fly from it) */
   registerEl?: (k: number, el: HTMLElement | null) => void;
   /** Stamps over the face-up top card (NEW, HOLO, autograph, kit, Prizm) */
   extras?: (k: number) => ReactNode;
 }
 
-const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onDone, registerEl, extras }: PackDeckProps) => {
+const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, ended, rising, summary, registerEl, extras }: PackDeckProps) => {
   const L = list.length;
   const reduced = reducedMotion();
-  const [s, setS] = useState<S>(START);
-  const sRef = useRef<S>(START);
+  // (a pack that was skipped shows the fan from the first frame; a torn one lifts the stack out of the pack)
+  const first = useRef<S>(ended ? { ...START, i: list.length } : START);
+  const [s, setS] = useState<S>(first.current);
+  const sRef = useRef<S>(first.current);
+  const rise0 = useRef(!ended);
   const listRef = useRef(list);
   listRef.current = list;
   const revRef = useRef(revealed);
   revRef.current = revealed;
   const onRevealRef = useRef(onReveal);
   onRevealRef.current = onReveal;
+  const onEndRef = useRef(onEnd);
+  onEndRef.current = onEnd;
   const regRef = useRef(registerEl);
   regRef.current = registerEl;
   const stageRef = useRef<HTMLDivElement>(null);
@@ -212,6 +223,22 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onDone,
     sRef.current = next;
     setS(next);
   }, []);
+
+  // The fan is the end of the pack: reached by the last throw, or at once when the pack was skipped
+  const endSent = useRef(false);
+  useEffect(() => {
+    if (s.i >= L && L > 0 && !endSent.current) {
+      endSent.current = true;
+      onEndRef.current();
+    }
+  }, [s.i, L]);
+  useEffect(() => {
+    const cur = sRef.current;
+    if (ended && L > 0 && cur.i < L) {
+      cancelRef.current();
+      apply({ ...cur, i: L, info: null });
+    }
+  }, [ended, L, apply]);
 
   const locked = (k: number) => {
     const l = lock.current;
@@ -496,7 +523,7 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onDone,
   const hint = end ? 'Tap a card for its back' : topRev ? 'Swipe it away, tap for its back' : 'Tap or swipe up to flip';
 
   return (
-    <div ref={rootRef} className={cn('hd', end && 'hd--end', reduced && 'hd--rm')} data-i={s.i} data-count={L}>
+    <div ref={rootRef} className={cn('hd', end && 'hd--end', rise0.current && 'hd--rise', rising && 'hd--rising', reduced && 'hd--rm')} data-i={s.i} data-count={L}>
       <div ref={stageRef} className={cn('hd-stage', end && 'hd-stage--fan')} data-no-swipe="" aria-label="Card deck">
         {slots.map(({ k, c: item }) => {
           const c = item.info;
@@ -543,9 +570,7 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onDone,
         {end ? (
           <>
             <p className="hd-hint">{hint}</p>
-            <button type="button" className="hd-redraw" onClick={onDone}>
-              Continue
-            </button>
+            {summary}
           </>
         ) : (
           <>
