@@ -5688,10 +5688,6 @@
    "Green Bay Packers",
    "New England Patriots"
   ],
-  "Malik Heath": [
-   "Green Bay Packers",
-   "Washington Commanders"
-  ],
   "Samori Toure": [
    "Green Bay Packers",
    "Indianapolis Colts",
@@ -7550,6 +7546,11 @@
    "Jacksonville Jaguars",
    "San Francisco 49ers"
   ],
+  "Jason Myers": [
+   "Jacksonville Jaguars",
+   "New York Jets",
+   "Seattle Seahawks"
+  ],
   "Brian Dawkins": [
    "Denver Broncos",
    "Philadelphia Eagles"
@@ -7575,11 +7576,6 @@
    "Los Angeles Chargers",
    "New York Jets",
    "Washington Commanders"
-  ],
-  "Jason Myers": [
-   "Jacksonville Jaguars",
-   "New York Jets",
-   "Seattle Seahawks"
   ],
   "Mike Peterson": [
    "Atlanta Falcons",
@@ -8093,6 +8089,10 @@
    "Indianapolis Colts",
    "Washington Commanders"
   ],
+  "Wil Lutz": [
+   "Denver Broncos",
+   "New Orleans Saints"
+  ],
   "Shaun Rogers": [
    "Cleveland Browns",
    "Detroit Lions",
@@ -8110,10 +8110,6 @@
   "Micah Hyde": [
    "Buffalo Bills",
    "Green Bay Packers"
-  ],
-  "Wil Lutz": [
-   "Denver Broncos",
-   "New Orleans Saints"
   ],
   "Isaac Bruce": [
    "Los Angeles Rams",
@@ -8203,6 +8199,15 @@
    "Miami Dolphins",
    "Tennessee Titans"
   ],
+  "Za'Darius Smith": [
+   "Atlanta Falcons",
+   "Baltimore Ravens",
+   "Cleveland Browns",
+   "Detroit Lions",
+   "Green Bay Packers",
+   "Minnesota Vikings",
+   "Philadelphia Eagles"
+  ],
   "Nate Washington": [
    "Houston Texans",
    "Pittsburgh Steelers",
@@ -8239,15 +8244,6 @@
    "Cleveland Browns",
    "Dallas Cowboys",
    "Las Vegas Raiders"
-  ],
-  "Za'Darius Smith": [
-   "Atlanta Falcons",
-   "Baltimore Ravens",
-   "Cleveland Browns",
-   "Detroit Lions",
-   "Green Bay Packers",
-   "Minnesota Vikings",
-   "Philadelphia Eagles"
   ],
   "Dhani Jones": [
    "Cincinnati Bengals",
@@ -8951,6 +8947,12 @@
    "New York Jets",
    "Seattle Seahawks"
   ],
+  "Daniel Carlson": [
+   "Las Vegas Raiders",
+   "Miami Dolphins",
+   "Minnesota Vikings",
+   "New Orleans Saints"
+  ],
   "Cornelius Griffin": [
    "New York Giants",
    "Washington Commanders"
@@ -9006,12 +9008,6 @@
    "Baltimore Ravens",
    "Chicago Bears",
    "Washington Commanders"
-  ],
-  "Daniel Carlson": [
-   "Las Vegas Raiders",
-   "Miami Dolphins",
-   "Minnesota Vikings",
-   "New Orleans Saints"
   ],
   "John Lynch": [
    "Denver Broncos",
@@ -9601,6 +9597,10 @@
    "Kansas City Chiefs",
    "Seattle Seahawks"
   ],
+  "Jason Sanders": [
+   "Miami Dolphins",
+   "New York Jets"
+  ],
   "Marcus Washington": [
    "Indianapolis Colts",
    "Washington Commanders"
@@ -9685,10 +9685,6 @@
    "Dallas Cowboys",
    "Jacksonville Jaguars",
    "Kansas City Chiefs"
-  ],
-  "Jason Sanders": [
-   "Miami Dolphins",
-   "New York Jets"
   ],
   "Junior Seau": [
    "Los Angeles Chargers",
@@ -9988,6 +9984,14 @@
    "Denver Broncos",
    "New Orleans Saints"
   ],
+  "Joey Slye": [
+   "Carolina Panthers",
+   "Houston Texans",
+   "New England Patriots",
+   "San Francisco 49ers",
+   "Tennessee Titans",
+   "Washington Commanders"
+  ],
   "Mike Vanderjagt": [
    "Dallas Cowboys",
    "Indianapolis Colts"
@@ -10071,14 +10075,6 @@
    "Los Angeles Rams",
    "New England Patriots",
    "Tampa Bay Buccaneers"
-  ],
-  "Joey Slye": [
-   "Carolina Panthers",
-   "Houston Texans",
-   "New England Patriots",
-   "San Francisco 49ers",
-   "Tennessee Titans",
-   "Washington Commanders"
   ],
   "Jevon Kearse": [
    "Philadelphia Eagles",
@@ -12326,6 +12322,12 @@
    "Cincinnati Bengals",
    "Tennessee Titans"
   ],
+  "Eddy Pineiro": [
+   "Carolina Panthers",
+   "Chicago Bears",
+   "New York Jets",
+   "San Francisco 49ers"
+  ],
   "Billy Miller": [
    "Cleveland Browns",
    "Denver Broncos",
@@ -12427,12 +12429,6 @@
    "Atlanta Falcons",
    "Las Vegas Raiders",
    "New Orleans Saints",
-   "San Francisco 49ers"
-  ],
-  "Eddy Pineiro": [
-   "Carolina Panthers",
-   "Chicago Bears",
-   "New York Jets",
    "San Francisco 49ers"
   ],
   "Aaron Brooks": [
@@ -15018,6 +15014,10 @@
    "Baltimore Ravens",
    "Pittsburgh Steelers"
   ],
+  "Cameron Dicker": [
+   "Los Angeles Chargers",
+   "Philadelphia Eagles"
+  ],
   "David Boston": [
    "Arizona Cardinals",
    "Los Angeles Chargers",
@@ -15164,10 +15164,6 @@
   "Jermaine Carter": [
    "Carolina Panthers",
    "Cleveland Browns"
-  ],
-  "Cameron Dicker": [
-   "Los Angeles Chargers",
-   "Philadelphia Eagles"
   ],
   "Jimmy Williams": [
    "San Francisco 49ers",
@@ -15535,6 +15531,15 @@
    "San Francisco 49ers",
    "Washington Commanders"
   ],
+  "Riley Patterson": [
+   "Atlanta Falcons",
+   "Baltimore Ravens",
+   "Cleveland Browns",
+   "Detroit Lions",
+   "Jacksonville Jaguars",
+   "Miami Dolphins",
+   "New York Jets"
+  ],
   "Jim Finn": [
    "Indianapolis Colts",
    "New York Giants"
@@ -15656,15 +15661,6 @@
   "Jarrad Davis": [
    "Detroit Lions",
    "New York Giants",
-   "New York Jets"
-  ],
-  "Riley Patterson": [
-   "Atlanta Falcons",
-   "Baltimore Ravens",
-   "Cleveland Browns",
-   "Detroit Lions",
-   "Jacksonville Jaguars",
-   "Miami Dolphins",
    "New York Jets"
   ],
   "Keion Carpenter": [
@@ -16827,6 +16823,10 @@
    "Detroit Lions",
    "Los Angeles Chargers"
   ],
+  "Chad Ryland": [
+   "Arizona Cardinals",
+   "New England Patriots"
+  ],
   "Courtney Brown": [
    "Cleveland Browns",
    "Denver Broncos"
@@ -16943,10 +16943,6 @@
    "Kansas City Chiefs",
    "New Orleans Saints",
    "Tennessee Titans"
-  ],
-  "Chad Ryland": [
-   "Arizona Cardinals",
-   "New England Patriots"
   ],
   "Mike Cloud": [
    "Kansas City Chiefs",
@@ -18892,6 +18888,13 @@
    "Carolina Panthers",
    "New York Giants"
   ],
+  "Jake Moody": [
+   "Atlanta Falcons",
+   "Baltimore Ravens",
+   "Chicago Bears",
+   "San Francisco 49ers",
+   "Washington Commanders"
+  ],
   "Darrick Vaughn": [
    "Atlanta Falcons",
    "Houston Texans"
@@ -19032,13 +19035,6 @@
    "Las Vegas Raiders",
    "Los Angeles Chargers",
    "New Orleans Saints"
-  ],
-  "Jake Moody": [
-   "Atlanta Falcons",
-   "Baltimore Ravens",
-   "Chicago Bears",
-   "San Francisco 49ers",
-   "Washington Commanders"
   ],
   "Jermaine Haley": [
    "Miami Dolphins",
@@ -22569,6 +22565,11 @@
    "Indianapolis Colts",
    "Tennessee Titans"
   ],
+  "Spencer Shrader": [
+   "Indianapolis Colts",
+   "Kansas City Chiefs",
+   "New York Jets"
+  ],
   "Joe Tuipala": [
    "Buffalo Bills",
    "Cincinnati Bengals",
@@ -22758,11 +22759,6 @@
   "Keondre Coburn": [
    "Kansas City Chiefs",
    "Tennessee Titans"
-  ],
-  "Spencer Shrader": [
-   "Indianapolis Colts",
-   "Kansas City Chiefs",
-   "New York Jets"
   ],
   "Don Morgan": [
    "Arizona Cardinals",
@@ -34526,6 +34522,12 @@
      "from": 2025,
      "to": 2025,
      "rings": []
+    },
+    {
+     "team": "49ers",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
     }
    ],
    "confidence": "confirmed",
@@ -41887,7 +41889,7 @@
     {
      "team": "Cardinals",
      "from": 2025,
-     "to": 2025,
+     "to": 2026,
      "rings": []
     }
    ],
@@ -44272,6 +44274,12 @@
      "from": 2025,
      "to": 2025,
      "rings": []
+    },
+    {
+     "team": "Texans",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
     }
    ],
    "confidence": "confirmed",
@@ -44515,6 +44523,12 @@
     },
     {
      "team": "Steelers",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
+    },
+    {
+     "team": "Ravens",
      "from": 2026,
      "to": 2026,
      "rings": []
@@ -53098,7 +53112,7 @@
     {
      "team": "Jaguars",
      "from": 2024,
-     "to": 2025,
+     "to": 2026,
      "rings": []
     }
    ],
@@ -61267,6 +61281,12 @@
      "from": 2024,
      "to": 2024,
      "rings": []
+    },
+    {
+     "team": "Giants",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
     }
    ],
    "confidence": "confirmed",
@@ -61410,6 +61430,12 @@
      "team": "Raiders",
      "from": 2024,
      "to": 2024,
+     "rings": []
+    },
+    {
+     "team": "Chargers",
+     "from": 2026,
+     "to": 2026,
      "rings": []
     }
    ],
@@ -64907,6 +64933,12 @@
      "from": 2024,
      "to": 2025,
      "rings": []
+    },
+    {
+     "team": "Steelers",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
     }
    ],
    "confidence": "confirmed",
@@ -67657,7 +67689,7 @@
     {
      "team": "Patriots",
      "from": 2025,
-     "to": 2025,
+     "to": 2026,
      "rings": []
     }
    ],
@@ -69115,6 +69147,12 @@
      "team": "Browns",
      "from": 2025,
      "to": 2025,
+     "rings": []
+    },
+    {
+     "team": "Ravens",
+     "from": 2026,
+     "to": 2026,
      "rings": []
     }
    ],
@@ -73201,12 +73239,26 @@
    "evidence": "Games played for each club, season by season (nflverse)."
   },
   "Behren Morton": {
-   "stints": [],
+   "stints": [
+    {
+     "team": "Patriots",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
+    }
+   ],
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
   "Jam Miller": {
-   "stints": [],
+   "stints": [
+    {
+     "team": "Falcons",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
+    }
+   ],
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
@@ -74372,7 +74424,14 @@
    "evidence": "Games played for each club, season by season (nflverse)."
   },
   "Jackie Marshall": {
-   "stints": [],
+   "stints": [
+    {
+     "team": "Titans",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
+    }
+   ],
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
@@ -78299,6 +78358,32 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Jason Myers": {
+   "stints": [
+    {
+     "team": "Jaguars",
+     "from": 2015,
+     "to": 2017,
+     "rings": []
+    },
+    {
+     "team": "Jets",
+     "from": 2018,
+     "to": 2018,
+     "rings": []
+    },
+    {
+     "team": "Seahawks",
+     "from": 2019,
+     "to": 2026,
+     "rings": [
+      2025
+     ]
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Brian Dawkins": {
    "stints": [
     {
@@ -78438,32 +78523,6 @@
      "from": 2022,
      "to": 2022,
      "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Jason Myers": {
-   "stints": [
-    {
-     "team": "Jaguars",
-     "from": 2015,
-     "to": 2017,
-     "rings": []
-    },
-    {
-     "team": "Jets",
-     "from": 2018,
-     "to": 2018,
-     "rings": []
-    },
-    {
-     "team": "Seahawks",
-     "from": 2019,
-     "to": 2026,
-     "rings": [
-      2025
-     ]
     }
    ],
    "confidence": "confirmed",
@@ -78911,6 +78970,18 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Chris Boswell": {
+   "stints": [
+    {
+     "team": "Steelers",
+     "from": 2015,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Joel Bitonio": {
    "stints": [
     {
@@ -78991,18 +79062,6 @@
      "team": "Browns",
      "from": 2023,
      "to": 2024,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Chris Boswell": {
-   "stints": [
-    {
-     "team": "Steelers",
-     "from": 2015,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -81366,6 +81425,30 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Wil Lutz": {
+   "stints": [
+    {
+     "team": "Saints",
+     "from": 2016,
+     "to": 2020,
+     "rings": []
+    },
+    {
+     "team": "Saints",
+     "from": 2022,
+     "to": 2022,
+     "rings": []
+    },
+    {
+     "team": "Broncos",
+     "from": 2023,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Shaun Rogers": {
    "stints": [
     {
@@ -81450,30 +81533,6 @@
      "team": "Bills",
      "from": 2017,
      "to": 2023,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Wil Lutz": {
-   "stints": [
-    {
-     "team": "Saints",
-     "from": 2016,
-     "to": 2020,
-     "rings": []
-    },
-    {
-     "team": "Saints",
-     "from": 2022,
-     "to": 2022,
-     "rings": []
-    },
-    {
-     "team": "Broncos",
-     "from": 2023,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -81984,6 +82043,54 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Za'Darius Smith": {
+   "stints": [
+    {
+     "team": "Ravens",
+     "from": 2015,
+     "to": 2018,
+     "rings": []
+    },
+    {
+     "team": "Packers",
+     "from": 2019,
+     "to": 2021,
+     "rings": []
+    },
+    {
+     "team": "Vikings",
+     "from": 2022,
+     "to": 2022,
+     "rings": []
+    },
+    {
+     "team": "Browns",
+     "from": 2023,
+     "to": 2024,
+     "rings": []
+    },
+    {
+     "team": "Lions",
+     "from": 2024,
+     "to": 2024,
+     "rings": []
+    },
+    {
+     "team": "Eagles",
+     "from": 2025,
+     "to": 2025,
+     "rings": []
+    },
+    {
+     "team": "Falcons",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Nate Washington": {
    "stints": [
     {
@@ -82169,54 +82276,6 @@
      "team": "Bills",
      "from": 2024,
      "to": 2024,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Za'Darius Smith": {
-   "stints": [
-    {
-     "team": "Ravens",
-     "from": 2015,
-     "to": 2018,
-     "rings": []
-    },
-    {
-     "team": "Packers",
-     "from": 2019,
-     "to": 2021,
-     "rings": []
-    },
-    {
-     "team": "Vikings",
-     "from": 2022,
-     "to": 2022,
-     "rings": []
-    },
-    {
-     "team": "Browns",
-     "from": 2023,
-     "to": 2024,
-     "rings": []
-    },
-    {
-     "team": "Lions",
-     "from": 2024,
-     "to": 2024,
-     "rings": []
-    },
-    {
-     "team": "Eagles",
-     "from": 2025,
-     "to": 2025,
-     "rings": []
-    },
-    {
-     "team": "Falcons",
-     "from": 2026,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -82976,6 +83035,18 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Ka'imi Fairbairn": {
+   "stints": [
+    {
+     "team": "Texans",
+     "from": 2017,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Eric Barton": {
    "stints": [
     {
@@ -83213,18 +83284,6 @@
      "rings": [
       2021
      ]
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Ka'imi Fairbairn": {
-   "stints": [
-    {
-     "team": "Texans",
-     "from": 2017,
-     "to": 2026,
-     "rings": []
     }
    ],
    "confidence": "confirmed",
@@ -86257,6 +86316,36 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Daniel Carlson": {
+   "stints": [
+    {
+     "team": "Raiders",
+     "from": 2018,
+     "to": 2025,
+     "rings": []
+    },
+    {
+     "team": "Vikings",
+     "from": 2018,
+     "to": 2018,
+     "rings": []
+    },
+    {
+     "team": "Saints",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
+    },
+    {
+     "team": "Dolphins",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Cornelius Griffin": {
    "stints": [
     {
@@ -86562,36 +86651,6 @@
      "team": "Ravens",
      "from": 2019,
      "to": 2021,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Daniel Carlson": {
-   "stints": [
-    {
-     "team": "Raiders",
-     "from": 2018,
-     "to": 2025,
-     "rings": []
-    },
-    {
-     "team": "Vikings",
-     "from": 2018,
-     "to": 2018,
-     "rings": []
-    },
-    {
-     "team": "Saints",
-     "from": 2026,
-     "to": 2026,
-     "rings": []
-    },
-    {
-     "team": "Dolphins",
-     "from": 2026,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -89849,6 +89908,24 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Jason Sanders": {
+   "stints": [
+    {
+     "team": "Dolphins",
+     "from": 2018,
+     "to": 2024,
+     "rings": []
+    },
+    {
+     "team": "Jets",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Marcus Washington": {
    "stints": [
     {
@@ -90277,24 +90354,6 @@
      "team": "Panthers",
      "from": 2022,
      "to": 2022,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Jason Sanders": {
-   "stints": [
-    {
-     "team": "Dolphins",
-     "from": 2018,
-     "to": 2024,
-     "rings": []
-    },
-    {
-     "team": "Jets",
-     "from": 2026,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -91991,6 +92050,48 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Joey Slye": {
+   "stints": [
+    {
+     "team": "Panthers",
+     "from": 2019,
+     "to": 2020,
+     "rings": []
+    },
+    {
+     "team": "Commanders",
+     "from": 2021,
+     "to": 2023,
+     "rings": []
+    },
+    {
+     "team": "Texans",
+     "from": 2021,
+     "to": 2021,
+     "rings": []
+    },
+    {
+     "team": "49ers",
+     "from": 2021,
+     "to": 2021,
+     "rings": []
+    },
+    {
+     "team": "Patriots",
+     "from": 2024,
+     "to": 2024,
+     "rings": []
+    },
+    {
+     "team": "Titans",
+     "from": 2025,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Mike Vanderjagt": {
    "stints": [
     {
@@ -92417,48 +92518,6 @@
      "team": "Buccaneers",
      "from": 2024,
      "to": 2024,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Joey Slye": {
-   "stints": [
-    {
-     "team": "Panthers",
-     "from": 2019,
-     "to": 2020,
-     "rings": []
-    },
-    {
-     "team": "Commanders",
-     "from": 2021,
-     "to": 2023,
-     "rings": []
-    },
-    {
-     "team": "Texans",
-     "from": 2021,
-     "to": 2021,
-     "rings": []
-    },
-    {
-     "team": "49ers",
-     "from": 2021,
-     "to": 2021,
-     "rings": []
-    },
-    {
-     "team": "Patriots",
-     "from": 2024,
-     "to": 2024,
-     "rings": []
-    },
-    {
-     "team": "Titans",
-     "from": 2025,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -104726,6 +104785,36 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Eddy Pineiro": {
+   "stints": [
+    {
+     "team": "Bears",
+     "from": 2019,
+     "to": 2019,
+     "rings": []
+    },
+    {
+     "team": "Jets",
+     "from": 2021,
+     "to": 2021,
+     "rings": []
+    },
+    {
+     "team": "Panthers",
+     "from": 2022,
+     "to": 2024,
+     "rings": []
+    },
+    {
+     "team": "49ers",
+     "from": 2025,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Billy Miller": {
    "stints": [
     {
@@ -105291,36 +105380,6 @@
      "team": "49ers",
      "from": 2023,
      "to": 2023,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Eddy Pineiro": {
-   "stints": [
-    {
-     "team": "Bears",
-     "from": 2019,
-     "to": 2019,
-     "rings": []
-    },
-    {
-     "team": "Jets",
-     "from": 2021,
-     "to": 2021,
-     "rings": []
-    },
-    {
-     "team": "Panthers",
-     "from": 2022,
-     "to": 2024,
-     "rings": []
-    },
-    {
-     "team": "49ers",
-     "from": 2025,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -108201,6 +108260,18 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Evan McPherson": {
+   "stints": [
+    {
+     "team": "Bengals",
+     "from": 2021,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Priest Holmes": {
    "stints": [
     {
@@ -108735,18 +108806,6 @@
      "team": "Chargers",
      "from": 2024,
      "to": 2024,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Evan McPherson": {
-   "stints": [
-    {
-     "team": "Bengals",
-     "from": 2021,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -119291,6 +119350,24 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Cameron Dicker": {
+   "stints": [
+    {
+     "team": "Chargers",
+     "from": 2022,
+     "to": 2026,
+     "rings": []
+    },
+    {
+     "team": "Eagles",
+     "from": 2022,
+     "to": 2022,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "David Boston": {
    "stints": [
     {
@@ -120051,24 +120128,6 @@
     },
     {
      "team": "Browns",
-     "from": 2022,
-     "to": 2022,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Cameron Dicker": {
-   "stints": [
-    {
-     "team": "Chargers",
-     "from": 2022,
-     "to": 2026,
-     "rings": []
-    },
-    {
-     "team": "Eagles",
      "from": 2022,
      "to": 2022,
      "rings": []
@@ -122094,6 +122153,60 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Riley Patterson": {
+   "stints": [
+    {
+     "team": "Lions",
+     "from": 2021,
+     "to": 2021,
+     "rings": []
+    },
+    {
+     "team": "Jaguars",
+     "from": 2022,
+     "to": 2022,
+     "rings": []
+    },
+    {
+     "team": "Lions",
+     "from": 2023,
+     "to": 2023,
+     "rings": []
+    },
+    {
+     "team": "Browns",
+     "from": 2023,
+     "to": 2024,
+     "rings": []
+    },
+    {
+     "team": "Falcons",
+     "from": 2024,
+     "to": 2024,
+     "rings": []
+    },
+    {
+     "team": "Jets",
+     "from": 2024,
+     "to": 2024,
+     "rings": []
+    },
+    {
+     "team": "Dolphins",
+     "from": 2025,
+     "to": 2026,
+     "rings": []
+    },
+    {
+     "team": "Ravens",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Jim Finn": {
    "stints": [
     {
@@ -122720,60 +122833,6 @@
      "team": "Giants",
      "from": 2022,
      "to": 2022,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Riley Patterson": {
-   "stints": [
-    {
-     "team": "Lions",
-     "from": 2021,
-     "to": 2021,
-     "rings": []
-    },
-    {
-     "team": "Jaguars",
-     "from": 2022,
-     "to": 2022,
-     "rings": []
-    },
-    {
-     "team": "Lions",
-     "from": 2023,
-     "to": 2023,
-     "rings": []
-    },
-    {
-     "team": "Browns",
-     "from": 2023,
-     "to": 2024,
-     "rings": []
-    },
-    {
-     "team": "Falcons",
-     "from": 2024,
-     "to": 2024,
-     "rings": []
-    },
-    {
-     "team": "Jets",
-     "from": 2024,
-     "to": 2024,
-     "rings": []
-    },
-    {
-     "team": "Dolphins",
-     "from": 2025,
-     "to": 2026,
-     "rings": []
-    },
-    {
-     "team": "Ravens",
-     "from": 2026,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -129189,6 +129248,24 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Chad Ryland": {
+   "stints": [
+    {
+     "team": "Patriots",
+     "from": 2023,
+     "to": 2023,
+     "rings": []
+    },
+    {
+     "team": "Cardinals",
+     "from": 2024,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Courtney Brown": {
    "stints": [
     {
@@ -129828,24 +129905,6 @@
      "rings": [
       2019
      ]
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Chad Ryland": {
-   "stints": [
-    {
-     "team": "Patriots",
-     "from": 2023,
-     "to": 2023,
-     "rings": []
-    },
-    {
-     "team": "Cardinals",
-     "from": 2024,
-     "to": 2026,
-     "rings": []
     }
    ],
    "confidence": "confirmed",
@@ -131204,6 +131263,18 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Ivan Pace Jr.": {
+   "stints": [
+    {
+     "team": "Vikings",
+     "from": 2023,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Jose Cortez": {
    "stints": [
     {
@@ -132108,18 +132179,6 @@
      "team": "Saints",
      "from": 2023,
      "to": 2024,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Ivan Pace Jr.": {
-   "stints": [
-    {
-     "team": "Vikings",
-     "from": 2023,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -139840,6 +139899,18 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Cam Little": {
+   "stints": [
+    {
+     "team": "Jaguars",
+     "from": 2024,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Chris Akins": {
    "stints": [
     {
@@ -140578,18 +140649,6 @@
      "team": "Bills",
      "from": 2023,
      "to": 2023,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Cam Little": {
-   "stints": [
-    {
-     "team": "Jaguars",
-     "from": 2024,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -141368,6 +141427,42 @@
      "team": "Panthers",
      "from": 2025,
      "to": 2025,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
+  "Jake Moody": {
+   "stints": [
+    {
+     "team": "49ers",
+     "from": 2023,
+     "to": 2025,
+     "rings": []
+    },
+    {
+     "team": "Commanders",
+     "from": 2025,
+     "to": 2025,
+     "rings": []
+    },
+    {
+     "team": "Bears",
+     "from": 2025,
+     "to": 2025,
+     "rings": []
+    },
+    {
+     "team": "Falcons",
+     "from": 2026,
+     "to": 2026,
+     "rings": []
+    },
+    {
+     "team": "Ravens",
+     "from": 2026,
+     "to": 2026,
      "rings": []
     }
    ],
@@ -142192,42 +142287,6 @@
      "team": "Saints",
      "from": 2024,
      "to": 2024,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Jake Moody": {
-   "stints": [
-    {
-     "team": "49ers",
-     "from": 2023,
-     "to": 2025,
-     "rings": []
-    },
-    {
-     "team": "Commanders",
-     "from": 2025,
-     "to": 2025,
-     "rings": []
-    },
-    {
-     "team": "Bears",
-     "from": 2025,
-     "to": 2025,
-     "rings": []
-    },
-    {
-     "team": "Ravens",
-     "from": 2026,
-     "to": 2026,
-     "rings": []
-    },
-    {
-     "team": "Falcons",
-     "from": 2026,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -143362,6 +143421,18 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Will Reichard": {
+   "stints": [
+    {
+     "team": "Vikings",
+     "from": 2024,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Michael Wiley (RB, Cowboys)": {
    "stints": [
     {
@@ -144168,18 +144239,6 @@
      "team": "Lions",
      "from": 2021,
      "to": 2023,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Will Reichard": {
-   "stints": [
-    {
-     "team": "Vikings",
-     "from": 2024,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -156656,6 +156715,18 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Andy Borregales": {
+   "stints": [
+    {
+     "team": "Patriots",
+     "from": 2025,
+     "to": 2026,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Rahim Abdullah": {
    "stints": [
     {
@@ -157774,18 +157845,6 @@
      "team": "Buccaneers",
      "from": 2023,
      "to": 2025,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Andy Borregales": {
-   "stints": [
-    {
-     "team": "Patriots",
-     "from": 2025,
-     "to": 2026,
      "rings": []
     }
    ],
@@ -165554,6 +165613,30 @@
    "confidence": "confirmed",
    "evidence": "Games played for each club, season by season (nflverse)."
   },
+  "Spencer Shrader": {
+   "stints": [
+    {
+     "team": "Chiefs",
+     "from": 2024,
+     "to": 2024,
+     "rings": []
+    },
+    {
+     "team": "Colts",
+     "from": 2024,
+     "to": 2026,
+     "rings": []
+    },
+    {
+     "team": "Jets",
+     "from": 2024,
+     "to": 2024,
+     "rings": []
+    }
+   ],
+   "confidence": "confirmed",
+   "evidence": "Games played for each club, season by season (nflverse)."
+  },
   "Damon Griffin": {
    "stints": [
     {
@@ -166882,30 +166965,6 @@
      "team": "Chiefs",
      "from": 2023,
      "to": 2023,
-     "rings": []
-    }
-   ],
-   "confidence": "confirmed",
-   "evidence": "Games played for each club, season by season (nflverse)."
-  },
-  "Spencer Shrader": {
-   "stints": [
-    {
-     "team": "Chiefs",
-     "from": 2024,
-     "to": 2024,
-     "rings": []
-    },
-    {
-     "team": "Colts",
-     "from": 2024,
-     "to": 2026,
-     "rings": []
-    },
-    {
-     "team": "Jets",
-     "from": 2024,
-     "to": 2024,
      "rings": []
     }
    ],
@@ -178849,12 +178908,12 @@
   "LB:James Harrison": 92,
   "QB:Carson Palmer": 3,
   "DL:Jason Pierre-Paul": 91,
+  "K:Jason Myers": 5,
   "DB:Brian Dawkins": 20,
   "LB:Brian Urlacher": 54,
   "DB:Quentin Jammer": 23,
   "DL:Cory Redding": 90,
   "WR:Andre Roberts": 18,
-  "K:Jason Myers": 5,
   "LB:Mike Peterson": 53,
   "K:Neil Rackers": 4,
   "DL:Kyle Williams (DL, Bills)": 95,
@@ -178869,11 +178928,11 @@
   "LB:Will Witherspoon": 51,
   "LB:DeMarcus Ware": 94,
   "DL:Brandon Mebane": 92,
+  "K:Chris Boswell": 9,
   "OL:Joel Bitonio": 75,
   "LB:Calvin Pace": 97,
   "DB:Reggie Nelson": 27,
   "DB:Rodney McLeod Jr.": 12,
-  "K:Chris Boswell": 9,
   "DL:Antonio Smith": 94,
   "DL:Haloti Ngata": 94,
   "LB:Tamba Hali": 91,
@@ -178958,10 +179017,10 @@
   "WR:Golden Tate": 0,
   "LB:K.J. Wright": 34,
   "DL:Mario Addison": 97,
+  "K:Wil Lutz": 3,
   "DL:Shaun Rogers": 95,
   "DB:Joe Haden": 23,
   "WR:A.J. Green (WR, Cardinals)": 18,
-  "K:Wil Lutz": 3,
   "K:Jake Elliott": 4,
   "WR:Isaac Bruce": 88,
   "DL:Greg Ellis": 99,
@@ -178985,13 +179044,13 @@
   "DL:Elvis Dumervil": 58,
   "DL:Corey Peters": 98,
   "QB:Ryan Tannehill": 17,
+  "DL:Za'Darius Smith": 53,
   "WR:Nate Washington": 85,
   "LB:Cameron Wake": 91,
   "DB:Captain Munnerlyn": 41,
   "DB:Buster Skrine": 38,
   "K:Dan Bailey": 5,
   "WR:Amari Cooper": 18,
-  "DL:Za'Darius Smith": 53,
   "LB:Dhani Jones": 57,
   "DB:Asante Samuel": 22,
   "LB:Nick Barnett": 55,
@@ -179020,6 +179079,7 @@
   "RB:Marshawn Lynch": 24,
   "DL:Michael Bennett": 79,
   "OL:Charles Leno Jr.": 72,
+  "K:Ka'imi Fairbairn": 15,
   "LB:Eric Barton": 50,
   "RB:Edgerrin James": 32,
   "LB:Danny Clark": 55,
@@ -179027,7 +179087,6 @@
   "QB:Cam Newton": 1,
   "WR:Marvin Jones": 0,
   "OL:Rob Havenstein": 79,
-  "K:Ka'imi Fairbairn": 15,
   "K:Harrison Butker": 7,
   "RB:Ricky Williams": 34,
   "LB:Clark Haggans": 51,
@@ -179267,6 +179326,7 @@
   "OL:Andrew Norwell": 68,
   "LB:Christian Jones (LB, Seahawks)": 48,
   "LB:Frank Clark": 57,
+  "K:Jason Sanders": 19,
   "LB:Marcus Washington": 53,
   "DB:Anthony Henry": 32,
   "WR:Brandon Lloyd": 84,
@@ -179282,7 +179342,6 @@
   "DB:Nate Ebner": 43,
   "DL:Dontari Poe": 95,
   "LB:Markus Golden": 44,
-  "K:Jason Sanders": 19,
   "LB:Junior Seau": 55,
   "DL:Robaire Smith": 98,
   "DL:Darren Howard": 90,
@@ -179347,6 +179406,7 @@
   "DL:Earl Mitchell": 93,
   "DB:Jimmy Smith": 22,
   "OL:Max Garcia": 73,
+  "K:Joey Slye": 6,
   "K:Mike Vanderjagt": 13,
   "TE:Anthony Becht": 88,
   "DB:Nick Harper": 20,
@@ -179363,7 +179423,6 @@
   "DB:Michael Thomas (DB, Bengals)": 31,
   "LB:Jon Bostic": 59,
   "LB:Vince Williams": 98,
-  "K:Joey Slye": 6,
   "DL:Jevon Kearse": 90,
   "WR:Darrell Jackson": 82,
   "LB:David Thornton": 50,
@@ -179810,6 +179869,7 @@
   "DL:Zach Kerr": 0,
   "LB:Kevin Pierre-Louis": 57,
   "OL:Quinton Spain": 67,
+  "K:Eddy Pineiro": 18,
   "TE:Billy Miller": 83,
   "WR:Troy Walters": 17,
   "LB:Rob Morris": 94,
@@ -179832,7 +179892,6 @@
   "TE:Logan Thomas": 82,
   "RB:Tevin Coleman": 28,
   "DB:Erik Harris": 35,
-  "K:Eddy Pineiro": 18,
   "K:Tyler Bass": 16,
   "QB:Aaron Brooks": 2,
   "K:Todd Peterson": 2,
@@ -179948,6 +180007,7 @@
   "DB:Keanu Neal": 31,
   "RB:Peyton Barber": 31,
   "LB:Nick Kwiatkoski": 53,
+  "K:Evan McPherson": 2,
   "RB:Priest Holmes": 31,
   "LB:Dat Nguyen": 59,
   "LB:Orlando Ruff": 94,
@@ -179971,7 +180031,6 @@
   "DL:Pat O'Connor": 95,
   "DB:Chandon Sullivan": 34,
   "TE:Hayden Hurst": 88,
-  "K:Evan McPherson": 2,
   "K:Wade Richey": 9,
   "DL:Corey Simon": 96,
   "DB:William James": 31,
@@ -180394,6 +180453,7 @@
   "K:Mike Badgley": 32,
   "LB:Marquis Haynes": 98,
   "WR:Miles Boykin": 80,
+  "K:Cameron Dicker": 11,
   "WR:David Boston": 89,
   "LB:Jay Foreman": 51,
   "WR:Tai Streets": 84,
@@ -180423,7 +180483,6 @@
   "TE:O.J. Howard": 83,
   "DB:Tarvarius Moore": 30,
   "LB:Jermaine Carter": 40,
-  "K:Cameron Dicker": 11,
   "DB:Jimmy Williams": 41,
   "DL:Ellis Wyms": 97,
   "RB:Moran Norris": 44,
@@ -180507,7 +180566,6 @@
   "DB:Sean Davis": 30,
   "OL:Chase Roullier": 73,
   "OL:Dan Skipper": 70,
-  "WR:Brandon Aiyuk": 11,
   "RB:Jim Finn": 20,
   "DB:Tod McBride": 27,
   "DL:Brandon Noble": 75,
@@ -180802,6 +180860,7 @@
   "TE:Dan Arnold": 85,
   "RB:Phillip Lindsay": 30,
   "RB:Justin Jackson": 42,
+  "K:Chad Ryland": 38,
   "DL:Courtney Brown": 98,
   "DL:Lance Legree": 92,
   "LB:Carlos Polk": 52,
@@ -180831,7 +180890,6 @@
   "LB:Darron Lee": 50,
   "OL:Sam Tevi": 71,
   "LB:Dorian O'Daniel": 44,
-  "K:Chad Ryland": 38,
   "RB:Mike Cloud": 30,
   "TE:Jerame Tuman": 84,
   "TE:Aaron Shea": 84,
@@ -180893,6 +180951,7 @@
   "DB:A.J. Moore": 33,
   "DB:C.J. Moore": 38,
   "DL:Chase Winovich": 50,
+  "LB:Ivan Pace Jr.": 0,
   "K:Jose Cortez": 1,
   "RB:Cecil Martin": 37,
   "WR:Bryan Gilmore": 81,
@@ -180931,7 +180990,6 @@
   "WR:Brandon Zylstra": 13,
   "RB:Buddy Howell": 38,
   "DB:Johnathan Abram": 24,
-  "LB:Ivan Pace Jr.": 0,
   "DB:Justin Lucas": 41,
   "DL:Carlos Hall": 92,
   "LB:Sam Williams (LB, Raiders)": 54,
@@ -181293,6 +181351,7 @@
   "RB:Rashaad Penny": 23,
   "DL:Bravvion Roy": 93,
   "K:Jake Bates": 39,
+  "K:Cam Little": 39,
   "DB:Chris Akins": 36,
   "RB:Olandis Gary": 33,
   "TE:Zeron Flemister": 88,
@@ -181329,7 +181388,6 @@
   "DB:Joshua Kalu": 30,
   "RB:Cullen Gillaspia": 36,
   "RB:Damien Harris": 22,
-  "K:Cam Little": 39,
   "RB:Derrick Blaylock": 23,
   "RB:LaBrandon Toefield": 22,
   "QB:J.P. Losman": 6,
@@ -181454,6 +181512,7 @@
   "DL:Kingsley Keke": 96,
   "DL:Bryan Mone": 91,
   "DB:Myles Hartsfield": 38,
+  "K:Will Reichard": 16,
   "RB:Michael Wiley (RB, Cowboys)": 32,
   "WR:Ron Dugans": 81,
   "DL:DeQuincy Scott": 78,
@@ -181491,7 +181550,6 @@
   "K:Austin Seibert": 15,
   "WR:J.J. Arcega-Whiteside": 82,
   "DB:Jerry Jacobs": 39,
-  "K:Will Reichard": 16,
   "DL:Joe Johnson": 91,
   "DB:Marquis Smith": 21,
   "LB:Eric Johnson (LB, Cardinals)": 59,
@@ -182110,6 +182168,7 @@
   "DL:Jonathan Ledbetter": 93,
   "DB:Brandon Rusnak": 40,
   "WR:Malik Taylor": 86,
+  "K:Andy Borregales": 8,
   "LB:Rahim Abdullah": 53,
   "DL:Tom Burke": 95,
   "WR:Mac Cody": 82,
@@ -182167,7 +182226,6 @@
   "LB:Chapelle Russell": 49,
   "K:Andre Szmyt": 25,
   "LB:Markees Watts": 58,
-  "K:Andy Borregales": 8,
   "K:Ryan Fitzgerald": 10,
   "DL:Chukie Nwokorie": 90,
   "WR:JaJuan Dawson": 11,
@@ -182574,6 +182632,7 @@
   "WR:K.J. Hill": 84,
   "DB:Caleb Farley": 31,
   "OL:Alex Leatherwood": 67,
+  "K:Spencer Shrader": 3,
   "WR:Damon Griffin": 89,
   "TE:Sheldon Jackson": 88,
   "LB:Jeff Kelly": 51,
@@ -182649,7 +182708,6 @@
   "DB:Rachad Wildgoose": 37,
   "DB:Christian Matthew": 37,
   "DL:Keondre Coburn": 91,
-  "K:Spencer Shrader": 3,
   "TE:Matt Cushing": 48,
   "RB:Sedrick Irvin": 33,
   "RB:De'Mond Parker": 31,
@@ -183125,6 +183183,41 @@
   "RB:Walter Payton": 34,
   "OL:Will Shields": 68,
   "OL:Willie Roaf": 77
+ },
+ "twoWay": {
+  "DL:Scott Matlock": {
+   "p": "RB",
+   "l": "RB",
+   "ratt": 0,
+   "ryds": 0,
+   "rtd": 0,
+   "fum": 0,
+   "rec": 8,
+   "recyds": 40,
+   "rectd": 1,
+   "tgt": 9,
+   "tgr": 8
+  },
+  "RB:Patrick Ricard": {
+   "p": "DL",
+   "l": "DL",
+   "tkl": 23,
+   "int": 0,
+   "sck": 1,
+   "ff": 1,
+   "tfl": 4,
+   "tflg": 143
+  },
+  "WR:Travis Hunter": {
+   "p": "DB",
+   "l": "CB",
+   "tkl": 64,
+   "int": 3,
+   "sck": 0,
+   "ff": 0,
+   "pd": 10,
+   "pdg": 18
+  }
  },
  "classics": {
   "QB:Peyton Manning": {
@@ -186219,6 +186312,7 @@
   "Dan Fouts": "Los Angeles Chargers",
   "Dan Hampton": "Chicago Bears",
   "Dan Herron": "Indianapolis Colts",
+  "Dan Jackson": "Carolina Panthers",
   "Dan Klecko": "New England Patriots",
   "Dan Kreider": "Pittsburgh Steelers",
   "Dan Marino": "Miami Dolphins",
@@ -189327,7 +189421,7 @@
   "Malik Cunningham": "Detroit Lions",
   "Malik Davis": "Dallas Cowboys",
   "Malik Harrison": "New York Giants",
-  "Malik Heath": "Washington Commanders",
+  "Malik Heath": "Green Bay Packers",
   "Malik Herring": "Miami Dolphins",
   "Malik Hooker": "Dallas Cowboys",
   "Malik Jackson": "Denver Broncos",
@@ -191905,7 +191999,6 @@
   "Ameer Abdullah": "Minnesota Vikings",
   "Amen Ogbongbemiga": "Los Angeles Chargers",
   "Amik Robertson": "Las Vegas Raiders",
-  "Andre Carter II": "Las Vegas Raiders",
   "Andre Cisco": "Jacksonville Jaguars",
   "Andre Jones Jr.": "Washington Commanders",
   "Andrew Beck": "Denver Broncos",
@@ -192176,7 +192269,6 @@
   "Foster Moreau": "Las Vegas Raiders",
   "Foster Sarell": "Los Angeles Chargers",
   "Fred Johnson": "Philadelphia Eagles",
-  "Gage Larvadain": "Cleveland Browns",
   "Gardner Minshew": "Philadelphia Eagles",
   "Garret Wallow": "Houston Texans",
   "Garrett Bradbury": "Minnesota Vikings",
@@ -192418,7 +192510,6 @@
   "Malcolm Roach": "New Orleans Saints",
   "Maliek Collins": "Dallas Cowboys",
   "Malik Harrison": "Baltimore Ravens",
-  "Malik Heath": "Green Bay Packers",
   "Malik Herring": "Kansas City Chiefs",
   "Malik Willis": "Green Bay Packers",
   "Marco Wilson": "Arizona Cardinals",

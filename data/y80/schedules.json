@@ -63919,11 +63919,25 @@
      "week": 12,
      "games": [
       {
+       "away": "WAS",
+       "away_score": 27,
+       "home": "ARI",
+       "home_score": 17,
+       "line": -6.0
+      },
+      {
        "away": "KC",
        "away_score": 10,
        "home": "BUF",
        "home_score": 13,
        "line": 3.0
+      },
+      {
+       "away": "NO",
+       "away_score": 9,
+       "home": "CIN",
+       "home_score": 19,
+       "line": 9.5
       },
       {
        "away": "PHI",
@@ -63942,12 +63956,72 @@
        "roof": 1
       },
       {
+       "away": "BAL",
+       "away_score": 23,
+       "home": "HOU",
+       "home_score": 26,
+       "line": 6.5,
+       "roof": 1
+      },
+      {
+       "away": "NYG",
+       "away_score": 34,
+       "home": "IND",
+       "home_score": 30,
+       "line": -4.5,
+       "roof": 1
+      },
+      {
+       "away": "TEN",
+       "away_score": 20,
+       "home": "JAX",
+       "home_score": 37,
+       "line": 13.5
+      },
+      {
+       "away": "NE",
+       "away_score": 35,
+       "home": "LAC",
+       "home_score": 10,
+       "line": -3.0,
+       "roof": 1
+      },
+      {
        "away": "GB",
        "away_score": 13,
        "home": "LAR",
        "home_score": 26,
        "line": 2.5,
        "roof": 1
+      },
+      {
+       "away": "NYJ",
+       "away_score": 23,
+       "home": "MIA",
+       "home_score": 12,
+       "line": -6.5
+      },
+      {
+       "away": "ATL",
+       "away_score": 14,
+       "home": "MIN",
+       "home_score": 28,
+       "line": 6.5,
+       "roof": 1
+      },
+      {
+       "away": "DEN",
+       "away_score": 5,
+       "home": "PIT",
+       "home_score": 27,
+       "line": -4.5
+      },
+      {
+       "away": "SEA",
+       "away_score": 17,
+       "home": "SF",
+       "home_score": 20,
+       "line": -1.5
       }
      ]
     }
@@ -63962,33 +64036,33 @@
      },
      {
       "team": "Patriots",
-      "w": 5,
+      "w": 6,
       "l": 5,
       "t": 0
      },
      {
       "team": "Jets",
-      "w": 3,
+      "w": 4,
       "l": 8,
       "t": 0
      },
      {
       "team": "Dolphins",
       "w": 1,
-      "l": 9,
+      "l": 10,
       "t": 0
      }
     ],
     "AFC North": [
      {
       "team": "Bengals",
-      "w": 7,
+      "w": 8,
       "l": 3,
       "t": 0
      },
      {
       "team": "Steelers",
-      "w": 6,
+      "w": 7,
       "l": 4,
       "t": 0
      },
@@ -64001,45 +64075,45 @@
      {
       "team": "Ravens",
       "w": 4,
-      "l": 7,
+      "l": 8,
       "t": 0
      }
     ],
     "AFC South": [
      {
       "team": "Jaguars",
-      "w": 7,
+      "w": 8,
       "l": 3,
       "t": 0
      },
      {
       "team": "Texans",
-      "w": 4,
+      "w": 5,
       "l": 6,
       "t": 0
      },
      {
       "team": "Colts",
       "w": 3,
-      "l": 8,
+      "l": 9,
       "t": 0
      },
      {
       "team": "Titans",
       "w": 1,
-      "l": 9,
+      "l": 10,
       "t": 0
      }
     ],
     "AFC West": [
      {
-      "team": "Broncos",
+      "team": "Chiefs",
       "w": 8,
-      "l": 2,
+      "l": 3,
       "t": 0
      },
      {
-      "team": "Chiefs",
+      "team": "Broncos",
       "w": 8,
       "l": 3,
       "t": 0
@@ -64053,20 +64127,20 @@
      {
       "team": "Chargers",
       "w": 1,
-      "l": 9,
+      "l": 10,
       "t": 0
      }
     ],
     "NFC East": [
      {
       "team": "Giants",
-      "w": 6,
+      "w": 7,
       "l": 3,
       "t": 1
      },
      {
       "team": "Commanders",
-      "w": 4,
+      "w": 5,
       "l": 5,
       "t": 1
      },
@@ -64098,7 +64172,7 @@
      },
      {
       "team": "Vikings",
-      "w": 7,
+      "w": 8,
       "l": 3,
       "t": 0
      },
@@ -64125,20 +64199,20 @@
      {
       "team": "Saints",
       "w": 3,
-      "l": 7,
+      "l": 8,
       "t": 0
      },
      {
       "team": "Falcons",
       "w": 3,
-      "l": 7,
+      "l": 8,
       "t": 0
      }
     ],
     "NFC West": [
      {
       "team": "49ers",
-      "w": 9,
+      "w": 10,
       "l": 1,
       "t": 0
      },
@@ -64151,13 +64225,13 @@
      {
       "team": "Seahawks",
       "w": 6,
-      "l": 4,
+      "l": 5,
       "t": 0
      },
      {
       "team": "Cardinals",
       "w": 3,
-      "l": 8,
+      "l": 9,
       "t": 0
      }
     ]
