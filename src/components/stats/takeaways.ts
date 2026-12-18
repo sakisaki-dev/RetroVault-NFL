@@ -117,11 +117,3 @@ export const leadersTakeaway = (boards: RecordBoardData[]): string | null => {
     ? `${best.player.name} tops ${best.n} of the ${boards.length} position boards, more than anyone.`
     : `${boards.length} position boards, ${tops.size} different leaders: no one tops more than one.`;
 };
-
-/** Full Stat Tables: the size of the league and its biggest position group. */
-export const tablesTakeaway = (groups: { label: string; count: number }[]): string | null => {
-  const total = groups.reduce((s, g) => s + g.count, 0);
-  const biggest = [...groups].sort((a, b) => b.count - a.count)[0];
-  if (!total || !biggest) return null;
-  return `${total} league players across ${groups.length} positions; ${biggest.label.toLowerCase()} are the biggest group with ${biggest.count}.`;
-};

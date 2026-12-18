@@ -6,7 +6,6 @@ import type { Player } from '@/types/player';
 import PlayerCardLayer from '../player/PlayerCardLayer';
 import { useNewSlot } from '@/utils/slot';
 import StatsHome from '../stats/home/StatsHome';
-import PlayersLobby from '../stats/players/PlayersLobby';
 import '../stats/visual/statsArena.css';
 import { HEADLINE_IDS, pickBoards, topBook } from '../stats/records';
 import StatsHub from '../stats/hub/StatsHub';
@@ -14,12 +13,10 @@ import { ClockPage, GamePage, GraphsPage, HeadToHead, PlayerDeepDive, TeamRankin
 import { STATS_SUBS, useHubRoute, type StatsSub } from '../stats/hub/hashRoute';
 import { GameSkeleton } from '@/components/game/GameSkeleton';
 import { useSlideDir } from '@/hooks/useSlideDir';
-import type { Position } from '@/types/player';
 import { cn } from '@/lib/utils';
 
 /**
- * Stats hub. A sticky sub-nav switches between Home (the opener, record book, lab leaders, gems, doors), Players (position
- * lobby: podium, top 10, the full table), Teams, Graphs (the Graph Builder, then the long charts), Head-to-Head and Deep Dive (one player, full width). The sub-tab lives in the
+ * Stats hub. A sticky sub-nav switches between Home (the opener, record book, lab leaders, gems, doors), Teams, Graphs (the Graph Builder, then the long charts), Head-to-Head and Deep Dive (one player, full width). The sub-tab lives in the
  * URL hash (see stats/hub/hashRoute.ts).
  */
 const CareerTab = () => {
@@ -39,7 +36,7 @@ const CareerTab = () => {
   const enters = moved || sub !== firstSub;
   const subDir = useSlideDir(STATS_SUBS.indexOf(sub));
   // Closing the Deep Dive (Back, its X, the swipe): the page under it returns on the touch Back slide (index.css
-  // rv-back-in), Home and Players included (they cut in before). Held for as long as that
+  // rv-back-in), Home included (they cut in before). Held for as long as that
   // page stays, so a later re-render never changes a running animation's length.
   const diveRef = useRef({ sub, back: false });
   if (diveRef.current.sub !== sub) diveRef.current = { sub, back: diveRef.current.sub === 'deepdive' };
@@ -49,7 +46,6 @@ const CareerTab = () => {
   const book = useMemo(() => topBook(careerData), [careerData]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const players = useMemo(() => getAllPlayers(), [getAllPlayers, careerData]);
-  const leaguePlayers = useMemo(() => players.filter((p) => !p.isRealLegend), [players]);
 
 
   if (!careerData) {
@@ -62,9 +58,6 @@ const CareerTab = () => {
   }
 
   const headline = pickBoards(book.boards, HEADLINE_IDS);
-  // Stats › Players keeps its position and the full table in the URL (#stats/players?pos=QB&all=1)
-  const pos = (route.q?.pos as Position | undefined) ?? 'QB';
-  const all = route.q?.all === '1';
 
   return (
     <StatsHub
@@ -84,23 +77,8 @@ const CareerTab = () => {
         </div>
       )}
 
-      {/* Players: the lobby. The search, a puck per position, the podium and top 10, then the full table on request */}
-      {sub === 'players' && (
-        <div ref={autoReveal} data-view-dir={subDir || undefined} data-back={diveBack} className={cn(enters && 'rv-view-in', 'stats-arena container py-6 sm:py-8')}>
-          <PlayersLobby
-            data={careerData}
-            players={leaguePlayers}
-            pos={pos}
-            all={all}
-            onPos={(p) => navigate({ tab: 'career', sub: 'players', q: all ? { pos: p, all: '1' } : { pos: p } }, { replace: true })}
-            onAll={(on) => navigate({ tab: 'career', sub: 'players', q: on ? { pos, all: '1' } : { pos } })}
-            onSelect={setSelectedPlayer}
-          />
-        </div>
-      )}
-
       <Suspense fallback={sub === 'game' ? <GameSkeleton id={route.q?.id} /> : <ViewLoading label={sub} />}>
-      <div key={sub} ref={sub === 'teams' ? autoReveal : undefined} data-view-dir={subDir || undefined} data-back={diveBack} className={diveBack || !(sub === 'home' || sub === 'players' || !enters) ? 'rv-view-in' : undefined}>
+      <div key={sub} ref={sub === 'teams' ? autoReveal : undefined} data-view-dir={subDir || undefined} data-back={diveBack} className={diveBack || !(sub === 'home' || !enters) ? 'rv-view-in' : undefined}>
       {sub === 'teams' && <TeamRankingsTab />}
       {sub === 'game' && <GamePage gameId={route.q?.id} />}
 

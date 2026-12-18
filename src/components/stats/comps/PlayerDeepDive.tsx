@@ -515,8 +515,8 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
     if (pick) choose(keyOf(pick));
   };
 
-  // Phones: swipe right goes back (to the page that opened the Deep Dive, or the Players page on a cold deep link)
-  const { ref: swipeRef, hint: swipeHint } = usePageSwipeBack<HTMLDivElement>({ tab: 'career', sub: 'players' }, canGoBackInApp() ? 'Back' : 'Players');
+  // Phones: swipe right goes back (to the page that opened the Deep Dive, or Stats home on a cold deep link)
+  const { ref: swipeRef, hint: swipeHint } = usePageSwipeBack<HTMLDivElement>({ tab: 'career', sub: 'home' }, canGoBackInApp() ? 'Back' : 'Stats');
   const rootRef = useMemo(() => mergeRefs<HTMLDivElement>(topRef, swipeRef), [swipeRef]);
 
   // Hooks stay above the early returns: the picker renders first, then the report, with the same hook count.
