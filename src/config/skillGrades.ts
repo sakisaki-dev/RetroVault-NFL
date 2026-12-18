@@ -282,6 +282,7 @@ interface CareerCtx {
   overallSorted: number[];
   season: boolean;
   label: string;
+  qualifies: (p: Player) => boolean;
 }
 const careerCache = new WeakMap<readonly Player[], Map<Position, CareerCtx | null>>();
 const shrunkOf = (ctx: Pick<CareerCtx, 'mean' | 'season'>, pos: Position, f: CompFeature, p: Player): number => {
@@ -314,7 +315,7 @@ const careerCtx = (players: Player[], pos: Position): CareerCtx | null => {
     const v = pool.map(f.get).filter(Number.isFinite);
     if (v.length) mean.set(f.id, v.reduce((a, b) => a + b, 0) / v.length);
   });
-  const ctx: CareerCtx = { features, pool, mean, baseline: new Map(), overallSorted: [], season, label };
+  const ctx: CareerCtx = { features, pool, mean, baseline: new Map(), overallSorted: [], season, label, qualifies };
   features.forEach((f) =>
     ctx.baseline.set(f.id, isNoSignal(pos, f.id, ctx.season) ? [] : pool.map((p) => shrunkOf(ctx, pos, f, p)).filter(Number.isFinite).sort((a, b) => a - b)),
   );
@@ -494,7 +495,7 @@ export const playerSkillGrades = (players: Player[], player: Player): { traits: 
       const grade = gradeFor(pct) ?? GRADE_SCALE[GRADE_SCALE.length - 1];
       overall = { pct, rating: ovrFromPercentile(pct), grade, tier: tierFor(grade) };
     }
-    return { traits: rows, overall, smallSample: cc.season ? !cc.pool.includes(player) : !isCareerQualified(player) };
+    return { traits: rows, overall, smallSample: cc.season ? !(cc.pool.includes(player) || (player.position === pos && cc.qualifies(player))) : !isCareerQualified(player) };
   }
   const baseline = positionBaseline(players, player.position);
   const rows = traits.map((t) => {

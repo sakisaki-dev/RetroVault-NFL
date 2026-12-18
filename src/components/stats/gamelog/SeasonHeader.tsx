@@ -7,6 +7,9 @@ import { useThisSeason, type NextGame } from '@/utils/thisSeason';
 import { cn } from '@/lib/utils';
 import LiveDot from '@/components/LiveDot';
 import { keyOf } from '../records';
+import Seg from '../comps/Seg';
+import { playerKey } from '@/config/ovr';
+import { busierSide, useSidePick, useTwoWayData, type Side } from '@/utils/twoWay';
 import CountUp from '@/components/brand/CountUp';
 import { fmtYmd, kickPT } from '@/utils/tz';
 
@@ -27,9 +30,16 @@ const kickoff = (g: NextGame) => {
  * thisseason.json (scripts/nfl/this_season.py). Nothing for a retired player or one with no game this season.
  */
 const SeasonHeader = ({ player, hidePpr }: { player: Player; /** the Deep Dive's Fantasy section already shows PPR */ hidePpr?: boolean }) => {
-  const d = useThisSeason(player.status === 'Active' ? keyOf(player) : null);
+  const d0 = useThisSeason(player.status === 'Active' ? keyOf(player) : null);
+  // A two-way player (WR / CB): the same switch as the skill grades shows his other side's season numbers (two_way.json)
+  const tw = useTwoWayData(player);
+  const [pick, setSide] = useSidePick(playerKey(player));
+  const now = tw?.now && d0 && tw.now.season === d0.season ? tw.now : null;
+  const side: Side = tw && now ? pick ?? busierSide(tw, d0?.season) : 'main';
+  const d = d0 && tw && now && side === 'two' ? { ...d0, line: { ...d0.line, games: now.g, stats: now.s.map(([label, value, rank, of]) => ({ label, value, rank, of })), pace: [], ppr: null, live: undefined } } : d0;
   if (!d) return null;
   const { line, next } = d;
+  const pos = side === 'two' && tw ? tw.l : player.position;
   const club = findNFLTeam(ABBR[line.club] ?? line.club);
   const opp = next ? findNFLTeam(ABBR[next.opp] ?? next.opp) : null;
   const ko = next ? kickoff(next) : null;
@@ -48,13 +58,14 @@ const SeasonHeader = ({ player, hidePpr }: { player: Player; /** the Deep Dive's
             {club?.name} · {line.games} {line.games === 1 ? 'game' : 'games'} through week {d.week}
           </div>
         </div>
+        {tw && now && <div className="ml-auto shrink-0"><Seg<Side> label="Position shown" items={[{ id: 'main', text: player.position }, { id: 'two', text: tw.l }]} value={side} onChange={setSide} /></div>}
       </div>
       <div className="ts__tiles" style={{ '--cols': cols,  '--sp-m': tiles.length % 2 ? 2 : 1, '--sp-d': spanD } as CSSProperties}>
         {tiles.map((s, i) => (
           <div key={s.label} className={cn('ts__tile mo-rise', i === tiles.length - 1 && 'ts__tile--last')} style={stag(i + 1)}>
             <span className="ts__tk">{s.label}</span>
             <span className="ts__tv"><CountUp value={s.value} decimals={Number.isInteger(s.value) ? 0 : 1} /></span>
-            <span className="ts__tr" title={s.rank ? `Among ${s.of} ${player.position}s with a game this season` : undefined}>
+            <span className="ts__tr" title={s.rank ? `Among ${s.of} ${pos}s with a game this season` : undefined}>
               {s.rank ? <><b>{ord(s.rank)}</b> of {s.of}</> : ' '}
             </span>
           </div>

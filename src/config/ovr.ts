@@ -216,6 +216,20 @@ export const seasonPlayerOf = <P extends Player>(p: P, line: Record<string, numb
   return out as unknown as P;
 };
 
+/**
+ * A two-way player as his other side (Travis Hunter as a CB): the same person at the other position group, every stat that
+ * side does not have NaN (never 0), the ones it has from `line` (public/data/nfl/two_way.json). `season` marks a season line.
+ */
+export const otherSidePlayerOf = <P extends Player>(p: P, position: Position, line: Record<string, number>, season: boolean): P => {
+  const out: Record<string, unknown> = { ...p, position };
+  if (season) out.__season = true;
+  else delete out.__season;
+  STAT_FIELDS.forEach((f) => {
+    out[f] = typeof line[f] === 'number' ? line[f] : f === 'games' ? 0 : Number.NaN;
+  });
+  return out as unknown as P;
+};
+
 export type OvrBasis = 'season' | 'career';
 
 /**
