@@ -464,30 +464,51 @@ const CollectionTab = () => {
     if (team !== 'all' && cards.length && !teamOptions.includes(team)) setBf((f) => ({ ...f, team: 'all' }));
   }, [team, cards.length, teamOptions]);
 
+  // The filter and the sort are separate memos: a sort tap re-sorts the list, it never re-filters 7,500 cards, and the
+  // comparators read keys worked out once per card (the surname was re-derived on every comparison: ~200k name parses)
+  const kept = useMemo(
+    () =>
+      cards.filter(
+        (c) =>
+          (tier === 'all' || c.tier === tier) &&
+          (finish === 'all' || (!!owned[c.key] && Object.values(owned[c.key].variants).some((v) => v?.best === finish))) &&
+          (pos === 'all' || c.player.position === pos) &&
+          (team === 'all' || c.franchise === team) &&
+          (missing || !!owned[c.key]) &&
+          matchesQuery(c, bf.q, owned[c.key]),
+      ),
+    [cards, tier, finish, pos, team, missing, owned, bf.q],
+  );
+  const nameKeys = useMemo(() => {
+    const m = new Map<string, { sur: string; full: string }>();
+    for (const c of cards) m.set(c.key, { sur: surnameOf(c.player.name), full: c.player.name });
+    return m;
+  }, [cards]);
   const filtered = useMemo(() => {
-    const list = cards.filter(
-      (c) =>
-        (tier === 'all' || c.tier === tier) &&
-        (finish === 'all' || (!!owned[c.key] && Object.values(owned[c.key].variants).some((v) => v?.best === finish))) &&
-        (pos === 'all' || c.player.position === pos) &&
-        (team === 'all' || c.franchise === team) &&
-        (missing || !!owned[c.key]) &&
-        matchesQuery(c, bf.q, owned[c.key]),
-    );
+    const list = kept;
     const fr = (c: CardInfo) => (owned[c.key] ? finishRank(owned[c.key].best) : -1);
-    const surname = (c: CardInfo) => surnameOf(c.player.name);
     const POS_ORDER = ['QB', 'RB', 'WR', 'TE', 'OL', 'LB', 'DB', 'DL', 'K'];
+    const coll = new Intl.Collator();
     let out = list;
     if (sort === 'ovr') out = [...list].sort((a, b) => (b.ovr ?? 0) - (a.ovr ?? 0) || a.setNo - b.setNo);
     else if (sort === 'tier') out = [...list].sort(byTierDesc);
-    else if (sort === 'finish') out = [...list].sort((a, b) => fr(b) - fr(a) || byTierDesc(a, b));
-    else if (sort === 'recent') out = [...list].sort((a, b) => (owned[b.key]?.last ?? 0) - (owned[a.key]?.last ?? 0) || a.setNo - b.setNo);
-    else if (sort === 'name') out = [...list].sort((a, b) => surname(a).localeCompare(surname(b)) || a.player.name.localeCompare(b.player.name));
-    else if (sort === 'pos')
-      out = [...list].sort((a, b) => POS_ORDER.indexOf(a.player.position) - POS_ORDER.indexOf(b.player.position) || (b.ovr ?? 0) - (a.ovr ?? 0) || a.setNo - b.setNo);
-    else if (sort === 'club') out = [...list].sort((a, b) => a.cardTeam.localeCompare(b.cardTeam) || (b.ovr ?? 0) - (a.ovr ?? 0) || a.setNo - b.setNo);
+    else if (sort === 'finish') {
+      const rank = new Map<string, number>();
+      for (const c of list) rank.set(c.key, fr(c));
+      out = [...list].sort((a, b) => rank.get(b.key)! - rank.get(a.key)! || byTierDesc(a, b));
+    } else if (sort === 'recent') out = [...list].sort((a, b) => (owned[b.key]?.last ?? 0) - (owned[a.key]?.last ?? 0) || a.setNo - b.setNo);
+    else if (sort === 'name')
+      out = [...list].sort((a, b) => {
+        const x = nameKeys.get(a.key)!;
+        const y = nameKeys.get(b.key)!;
+        return coll.compare(x.sur, y.sur) || coll.compare(x.full, y.full);
+      });
+    else if (sort === 'pos') {
+      const pi = new Map(POS_ORDER.map((p, i) => [p, i]));
+      out = [...list].sort((a, b) => (pi.get(a.player.position) ?? -1) - (pi.get(b.player.position) ?? -1) || (b.ovr ?? 0) - (a.ovr ?? 0) || a.setNo - b.setNo);
+    } else if (sort === 'club') out = [...list].sort((a, b) => coll.compare(a.cardTeam, b.cardTeam) || (b.ovr ?? 0) - (a.ovr ?? 0) || a.setNo - b.setNo);
     return bf.rev ? [...out].reverse() : out;
-  }, [cards, tier, finish, pos, team, missing, sort, owned, bf.q, bf.rev]);
+  }, [kept, sort, owned, bf.rev, nameKeys]);
   // First appearance staggers in; later filter changes and "Show more" only fade (utils/motion useStagger)
   const gridMotion = useStagger(loaded && cards.length > 0);
   // The swipe browser shows every owned card of the filter (not just the loaded page of the grid)

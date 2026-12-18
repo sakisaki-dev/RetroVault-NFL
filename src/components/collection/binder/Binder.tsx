@@ -188,7 +188,11 @@ const Binder = ({
     if (firstKey.current === filterKey) return;
     firstKey.current = filterKey;
     if (reducedMotion()) return;
-    bookRef.current?.animate?.([{ opacity: 0.35, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    // The fade runs on the pages on show, not on the whole book: animating the book's opacity made WebKit build a layer
+    // for the entire track (every page of a full set) and a sort took ~1 s to appear (measured: ~1,100 ms -> ~200 ms)
+    const t = trackRef.current;
+    const shown = t ? Array.from(t.children).slice(0, step) : [];
+    shown.forEach((el) => el.animate?.([{ opacity: 0.35, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }));
   }, [filterKey]);
 
   const onKey = (e: React.KeyboardEvent) => {
