@@ -918,6 +918,8 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
               total={total}
               mark={t === 'perfect' ? '18–0' : undefined}
               ended={phase === 'summary'}
+              walking={!!walk}
+              onHandoff={() => tunnelRef.current?.flash(8)}
               onClear={() => {
                 // the cards are out: a tap, and the empty pack drops away
                 tick();

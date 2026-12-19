@@ -116,13 +116,18 @@
 .hd-flip[data-drag] .cd__face,
 .hd-flip[data-drag] .cd__face *,
 .hd-flip[data-drag] .cd__face *::before,
-.hd-flip[data-drag] .cd__face *::after {
+.hd-flip[data-drag] .cd__face *::after,
+.hd-dk[data-blank] .hd-flip .cd__face,
+.hd-dk[data-blank] .hd-flip .cd__face *,
+.hd-dk[data-blank] .hd-flip .cd__face *::before,
+.hd-dk[data-blank] .hd-flip .cd__face *::after {
   mix-blend-mode: normal !important;
   animation-play-state: paused !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-.hd-flip[data-drag] :is(.fut__glare, .fut__light, .fut__idle, .fut__foil, .fut__holo) {
+.hd-flip[data-drag] :is(.fut__glare, .fut__light, .fut__idle, .fut__foil, .fut__holo),
+.hd-dk[data-blank] .hd-flip :is(.fut__glare, .fut__light, .fut__idle, .fut__foil, .fut__holo) {
   opacity: 0 !important;
   transition: none !important;
 }
@@ -366,14 +371,53 @@
   -webkit-mask-image: radial-gradient(closest-side, #000 18%, transparent 100%);
   mask-image: radial-gradient(closest-side, #000 18%, transparent 100%);
 }
-.hd-dk[data-spin] .hd-rays {
-  animation: hd-rays 4s linear infinite;
-}
-@keyframes hd-rays {
-  to { transform: rotate(360deg); }
-}
 .pk-rm .hd-aura,
 .pk-rm .hd-rays,
 [data-perf='lite'] .hd-rays {
   display: none;
+}
+
+/* A card that walks out (unrevealed: while it is dragged, spins and plays its walkout) has a BLANK front (white card stock, a faint sheen): nothing of the player shows before
+   its walkout (no art, name, rating, team colour, tier frame, LEGEND or NEW). */
+.hd-dk[data-blank] .hd-front {
+  background: linear-gradient(115deg, #f3f3f1 0%, #dcdde2 38%, #fbfbf9 52%, #d4d6dc 100%);
+  clip-path: var(--hd-clip);
+}
+.hd-dk[data-blank] .hd-front > * {
+  visibility: hidden;
+}
+
+/* The flash that covers the join from the spin to the walkout */
+.hd-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 42%, #fff 0%, hsl(48 100% 90% / 0.85) 38%, transparent 72%);
+}
+/* The walkout takes the screen over the deck without a cut: the pack's UI fades out (and back when the card lands) */
+.pk-deck .tn-ui {
+  transition: opacity 0.35s ease;
+}
+
+/* A walkout card's layers are ready before its spin starts (rasterised and promoted once, then only opacity / transform move) */
+.hd-dk[data-blank] {
+  will-change: transform, opacity;
+}
+.hd-dk[data-blank] .hd-flip {
+  will-change: transform;
+}
+.hd-aura,
+.hd-rays {
+  will-change: opacity;
+}
+.hd-rays {
+  inset: -55%;
+}
+
+/* near-invisible rather than 0: the browser rasterises these two layers when the card lands on the stack, not on the spin's first frame */
+.hd-dk[data-blank] .hd-aura,
+.hd-dk[data-blank] .hd-rays {
+  opacity: 0.002;
 }
