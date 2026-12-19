@@ -133,7 +133,7 @@ const School = ({ idx, s, onBack, onYear }: { idx: CollegeIndex; s: SchoolFile; 
         <DraftingClubs s={s} />
       </div>
 
-      <SchoolNews s={s} espnId={row?.[3] ?? s.id ?? null} players={players} />
+      <SchoolNews s={s} espnId={row?.[3] ?? s.id ?? null} />
       <Alumni s={s} players={players} club={club} pickOf={pickOf} />
       <ActiveByClub active={active} players={players} />
       <Timeline s={s} onYear={onYear} latest={idx.latest} first={idx.years[0][0]} />
@@ -278,13 +278,15 @@ const DraftingClubs = ({ s }: { s: SchoolFile }) => {
 /* ------------------------------------------------------------------ live college football news */
 
 const NEWS_SHOWN = 6;
+// college stories carry no player chips: name matching would pin NFL players on college news
+const NO_PLAYERS: Player[] = [];
 const NO_CAST = new Map<string, Player[]>();
 
 /**
  * ESPN's college football stories about this school, fetched in the browser when the section nears the screen (never
  * stored anywhere) and shown only here. No ESPN id or no matching story: nothing renders.
  */
-const SchoolNews = ({ s, espnId, players }: { s: SchoolFile; espnId: number | null; players: Map<string, Player> }) => {
+const SchoolNews = ({ s, espnId, }: { s: SchoolFile; espnId: number | null }) => {
   const ref = useRef<HTMLDivElement | null>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
@@ -295,11 +297,9 @@ const SchoolNews = ({ s, espnId, players }: { s: SchoolFile; espnId: number | nu
     io.observe(el);
     return () => io.disconnect();
   }, [seen, espnId]);
-  const names = useMemo(() => [...new Set([s.name, s.s])], [s]);
-  const items = useCollegeNews(espnId, names, seen);
+  const items = useCollegeNews(espnId, s.name, s.s, seen);
   const [all, setAll] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
-  const list = useMemo(() => [...players.values()], [players]);
   if (!espnId || (items && !items.length)) return null;
   const feed = (items ?? []).slice(0, 18);
   const shown = all ? feed : feed.slice(0, NEWS_SHOWN);
@@ -319,7 +319,7 @@ const SchoolNews = ({ s, espnId, players }: { s: SchoolFile; espnId: number | nu
             max={3}
             gap={14}
             className="en-cards"
-            render={(it, i, cell) => <StoryItem key={it.id} it={it} i={i} cell={cell} players={list} cast={NO_CAST} onRead={(x) => setOpenId(x.id)} />}
+            render={(it, i, cell) => <StoryItem key={it.id} it={it} i={i} cell={cell} players={NO_PLAYERS} cast={NO_CAST} onRead={(x) => setOpenId(x.id)} />}
           />
           {feed.length > NEWS_SHOWN && (
             <button type="button" className="en-sec-more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
@@ -334,7 +334,7 @@ const SchoolNews = ({ s, espnId, players }: { s: SchoolFile; espnId: number | nu
           <i />
         </div>
       )}
-      <ArticleReader item={items?.find((i) => i.id === openId) ?? null} order={items ?? []} onOpen={(x) => setOpenId(x.id)} onClose={() => setOpenId(null)} players={list} />
+      <ArticleReader item={items?.find((i) => i.id === openId) ?? null} order={items ?? []} onOpen={(x) => setOpenId(x.id)} onClose={() => setOpenId(null)} players={NO_PLAYERS} />
     </div>
   );
 };

@@ -212,20 +212,25 @@ const COLLEGE_FEED = 'https://site.web.api.espn.com/apis/site/v2/sports/football
 const plain = (s: string) => ` ${s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()} `;
 
 /**
- * Keeps a story only when ESPN tagged this school as a team (category teamId) or its headline or description names
- * the school (whole words; a short or one-word name that is also a common word needs the tag, not just the word).
- * Pure, so it can be checked on its own.
+ * Keeps a story only when the school is its subject: ESPN tagged the school and at most 3 teams in all, or the headline
+ * names the school (whole words, full or short name). A short name that is a common word ("Miami") is not enough on its
+ * own: it needs the tag or the full name. Roundups tagged with many teams are dropped. Pure, so it can be checked alone.
  */
-export const collegeStories = (raw: { articles?: RawItem[] }, espnId: number, names: string[]): NewsItem[] => {
+export const COLLEGE_MAX_TEAMS = 3;
+export const collegeStories = (raw: { articles?: RawItem[] }, espnId: number, full: string, short: string): NewsItem[] => {
   const items = parseNews(raw);
   const rawById = new Map((raw.articles ?? []).map((a) => [String(a.id), a]));
-  const wanted = names.map(plain).filter((n) => n.trim().length >= 4);
+  const f = plain(full);
+  const sh = plain(short);
+  // a one-word short name shared by other schools ("Miami", "Georgia") is ambiguous: only the full name counts then
+  const useShort = sh !== f && sh.trim().length >= 4 && sh.trim().includes(' ');
+  const names = [f, ...(useShort ? [sh] : [])].filter((n) => n.trim().length >= 4);
   return items
     .filter((it) => {
       const cats = rawById.get(it.id)?.categories ?? [];
-      if (cats.some((c) => c.type === 'team' && Number(c.teamId ?? c.team?.id) === espnId)) return true;
-      const text = plain(`${it.headline} ${it.description}`);
-      return wanted.some((n) => text.includes(n));
+      const ids = new Set(cats.filter((c) => c.type === 'team').map((c) => Number(c.teamId ?? c.team?.id)));
+      if (ids.has(espnId) && ids.size <= COLLEGE_MAX_TEAMS) return true;
+      return plain(it.headline).length > 0 && names.some((n) => plain(it.headline).includes(n));
     })
     // college tags are not NFL clubs: no club tint, art or chips from findNFLTeam
     .map((it) => ({ ...it, teams: [] }))
@@ -234,14 +239,14 @@ export const collegeStories = (raw: { articles?: RawItem[] }, espnId: number, na
 
 const collegeCache = new Map<string, Promise<NewsItem[]>>();
 /** One school's latest ESPN college football stories, memoized for the session; [] when none or the fetch fails. */
-export const fetchCollegeNews = (espnId: number | null | undefined, names: string[]): Promise<NewsItem[]> => {
+export const fetchCollegeNews = (espnId: number | null | undefined, full: string, short: string): Promise<NewsItem[]> => {
   if (!espnId) return Promise.resolve([]);
   const key = String(espnId);
   let job = collegeCache.get(key);
   if (!job) {
     job = fetch(`${COLLEGE_FEED}?team=${espnId}&limit=40`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((raw) => collegeStories(raw, espnId, names))
+      .then((raw) => collegeStories(raw, espnId, full, short))
       .catch(() => {
         collegeCache.delete(key);
         return [] as NewsItem[];
@@ -252,16 +257,15 @@ export const fetchCollegeNews = (espnId: number | null | undefined, names: strin
 };
 
 /** A school's stories: undefined while loading, then the list (empty when there are none). Fetched only when `on`. */
-export const useCollegeNews = (espnId: number | null | undefined, names: string[], on = true): NewsItem[] | undefined => {
+export const useCollegeNews = (espnId: number | null | undefined, full: string, short: string, on = true): NewsItem[] | undefined => {
   const [items, setItems] = useState<{ id: number | null | undefined; list: NewsItem[] } | null>(null);
-  const nameKey = names.join('|');
   useEffect(() => {
     if (!on) return;
     let alive = true;
-    void fetchCollegeNews(espnId, nameKey.split('|')).then((list) => alive && setItems({ id: espnId, list }));
+    void fetchCollegeNews(espnId, full, short).then((list) => alive && setItems({ id: espnId, list }));
     return () => {
       alive = false;
     };
-  }, [espnId, nameKey, on]);
+  }, [espnId, full, short, on]);
   return items && items.id === espnId ? items.list : undefined;
 };
