@@ -213,7 +213,13 @@ const Binder = ({
 
   // Counts for the sheet: how many cards each choice would show with the other filters as they are
   const dq = useDeferredValue(f.q); // typing never waits for the binder
-  const pool = useMemo(() => cards.filter((c) => (!f.mine || !!owned[c.key]) && matchesQuery(c, dq, owned[c.key])), [cards, owned, f.mine, dq]);
+  // Only the open sheet reads them: tapping a sort or typing never matches all ~7,500 cards a second time
+  const poolRef = useRef<CardInfo[]>([]);
+  const pool = useMemo(
+    () => (sheet ? cards.filter((c) => (!f.mine || !!owned[c.key]) && matchesQuery(c, dq, owned[c.key])) : poolRef.current),
+    [sheet, cards, owned, f.mine, dq],
+  );
+  poolRef.current = pool; // the counts hold through the sheet's closing animation
   const tierCount = (t: Tier) => pool.filter((c) => c.tier === t).length;
   const posCount = (p: Position) => pool.filter((c) => c.player.position === p).length;
 

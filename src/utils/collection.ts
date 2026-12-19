@@ -772,12 +772,32 @@ const parse = (raw: string | null): CollectionState | null => {
   }
 };
 
-const persist = (s: CollectionState) => {
+/*
+ * Storage writes are coalesced: a big binder is a multi-MB JSON, and every write (a pack's cards, a sale, a display
+ * pick) stringified and stored it on the spot, in the middle of the tap's frame. The in-memory copy is always current
+ * (every read goes through it), the write lands a moment later, and is flushed at once when the page is hidden or closed.
+ */
+let pendingSave: CollectionState | null = null;
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+const flushSave = () => {
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
+  const s = pendingSave;
+  pendingSave = null;
+  if (!s) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
   } catch {
     // Storage unavailable or full; keep the in-memory copy for this visit
   }
+};
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', flushSave);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushSave());
+}
+const persist = (s: CollectionState, delay = 400) => {
+  pendingSave = s;
+  if (saveTimer === undefined) saveTimer = setTimeout(flushSave, delay);
 };
 
 /** Current state; cached so useSyncExternalStore gets a stable snapshot between writes. */
@@ -787,7 +807,7 @@ export const readCollection = (): CollectionState => {
     const stored = parse(localStorage.getItem(STORAGE_KEY));
     if (stored) {
       memory = stored;
-      persist(stored); // write back the validated shape (drops malformed entries)
+      persist(stored, 5000); // write back the validated shape (drops malformed entries), once the page has opened
       // A v1 binder written later (e.g. by a tab still running the old build) is ignored and removed
       if (localStorage.getItem(STORAGE_KEY_V1) != null) localStorage.removeItem(STORAGE_KEY_V1);
     } else {

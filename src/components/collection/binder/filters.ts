@@ -61,6 +61,13 @@ export const writeMinePref = (mine: boolean) => {
 
 /** Accent- and case-blind name match for the search box */
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’.]/g, '').toLowerCase();
+/** A card's folded name and nickname, worked out once per card (folding twice a card was most of a keystroke's cost) */
+const foldedNames = new WeakMap<CardInfo, [string, string]>();
+const namesOf = (c: CardInfo) => {
+  let f = foldedNames.get(c);
+  if (!f) foldedNames.set(c, (f = [fold(c.player.name), fold(c.player.nickname ?? '')]));
+  return f;
+};
 /**
  * Card-type words the binder search understands (owner: "search for specific types of cards ie prizm black kits"):
  * tiers, finishes, art variants, Prizm parallel colours and kits. They are lifted out of the query and the rest is the
@@ -105,7 +112,10 @@ const typed = (k: CardQuery) => !!(k.tier || k.finish || k.variant || k.parallel
 
 export const matchesQuery = (c: CardInfo, q: string, card?: OwnedCard) => {
   const k = parseCardQuery(q);
-  if (k.name && !(fold(c.player.name).includes(k.name) || fold(c.player.nickname ?? '').includes(k.name))) return false;
+  if (k.name) {
+    const [nm, nick] = namesOf(c);
+    if (!(nm.includes(k.name) || nick.includes(k.name))) return false;
+  }
   if (!typed(k)) return true;
   if (k.tier && c.tier !== k.tier) return false;
   if (!(k.finish || k.variant || k.parallel || k.kit)) return true;

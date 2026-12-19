@@ -479,11 +479,12 @@ const CollectionTab = () => {
       ),
     [cards, tier, finish, pos, team, missing, owned, bf.q],
   );
-  const nameKeys = useMemo(() => {
+  // surnames are worked out the first time the Name sort needs them (not for ~7,500 cards on every open)
+  const nameKeys = useMemo(() => (sort === 'name' ? (() => {
     const m = new Map<string, { sur: string; full: string }>();
     for (const c of cards) m.set(c.key, { sur: surnameOf(c.player.name), full: c.player.name });
     return m;
-  }, [cards]);
+  })() : null), [cards, sort]);
   const filtered = useMemo(() => {
     const list = kept;
     const fr = (c: CardInfo) => (owned[c.key] ? finishRank(owned[c.key].best) : -1);
@@ -499,8 +500,8 @@ const CollectionTab = () => {
     } else if (sort === 'recent') out = [...list].sort((a, b) => (owned[b.key]?.last ?? 0) - (owned[a.key]?.last ?? 0) || a.setNo - b.setNo);
     else if (sort === 'name')
       out = [...list].sort((a, b) => {
-        const x = nameKeys.get(a.key)!;
-        const y = nameKeys.get(b.key)!;
+        const x = nameKeys!.get(a.key)!;
+        const y = nameKeys!.get(b.key)!;
         return coll.compare(x.sur, y.sur) || coll.compare(x.full, y.full);
       });
     else if (sort === 'pos') {
@@ -515,7 +516,12 @@ const CollectionTab = () => {
   const browseList = useMemo(() => filtered.filter((c) => !!owned[c.key]), [filtered, owned]);
 
   const shelf = useMemo(() => SHELF_ORDER.filter((t) => packCount(state, t) > 0), [state]);
-  const previewCards = useMemo(() => samplePack(designRows(cards), cards), [cards]);
+  // the preview pack is picked when it is torn, not for every open of the Collection
+  const previewRef = useRef<{ cards: CardInfo[]; pack: ReturnType<typeof samplePack> } | null>(null);
+  const previewCards = useCallback(() => {
+    if (previewRef.current?.cards !== cards) previewRef.current = { cards, pack: samplePack(designRows(cards), cards) };
+    return previewRef.current.pack;
+  }, [cards]);
   const openCard = (c: CardInfo, list: CardInfo[], from?: DOMRect) => setDetail({ info: c, list, from });
   const openOne = useCallback((c: CardInfo) => setDetail({ info: c, list: [c] }), [setDetail]);
   const describe = (pc: { player: Player }) => byKey.get(`${pc.player.position}:${displayName(pc.player.name)}`)!;
@@ -815,7 +821,7 @@ const CollectionTab = () => {
         preview
         type={preview ? 'elite' : null}
         onClose={() => setPreview(false)}
-        onTear={() => (previewCards.length ? previewCards : null)}
+        onTear={() => { const pk = previewCards(); return pk.length ? pk : null; }}
         describe={describe}
         total={cards.length}
         remaining={0}
