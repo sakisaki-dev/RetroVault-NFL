@@ -16,7 +16,9 @@ import { fadeInOnLoad } from '@/utils/fadeInOnLoad';
 type Dest = { go: () => void } | { href: string } | null;
 export const useDraftLinks = (info: DraftInfo | null) => {
   const idx = useCollegeIndex();
-  const slug = info?.college && idx ? idx.schools.find((r) => r[1] === info.college)?.[0] ?? null : null;
+  // By ESPN id first: the player's college is often spelled another way ("Texas-El Paso" for UTEP, "Arizona St."), then by name
+  const id = info?.school?.id;
+  const slug = info?.college && idx ? (id != null ? idx.schools.find((r) => r[3] === id) : undefined)?.[0] ?? idx.schools.find((r) => r[1] === info.college || r[2] === info.college)?.[0] ?? null : null;
   const hasYear = !!(info?.year && idx?.years.some((y) => y[0] === info.year));
   const school: Dest = !info?.college ? null : slug ? { go: () => openCollege('schools', { s: slug }) } : info.school?.id ? { href: `https://www.espn.com/college-football/team/_/id/${info.school.id}` } : null;
   const draft: Dest = !info?.drafted || !info.year ? null : hasYear ? { go: () => openCollege('draft', { y: String(info.year), ...(info.round ? { r: String(info.round) } : {}) }) } : { href: `https://www.espn.com/nfl/draft/rounds/_/season/${info.year}` };
