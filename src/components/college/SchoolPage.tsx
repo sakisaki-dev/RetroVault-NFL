@@ -1,6 +1,6 @@
 import { openClub } from '@/utils/openClub';
 import PixelLoader from '@/components/ui/PixelLoader';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { Player } from '@/types/player';
 import { Reveal, stag } from '@/components/motion/Reveal';
@@ -8,6 +8,13 @@ import TeamLogo from '@/components/brand/TeamLogo';
 import { CollegeMark } from '@/components/player/DraftTiles';
 import { useFieldArtPalette } from '@/components/teamlab/fieldArt';
 import { findNFLTeam } from '@/utils/nflTeams';
+import { useCollegeNews } from '@/utils/espnNews';
+import { StoryItem } from '@/components/espn/NewsTab';
+import { ArticleReader } from '@/components/espn/ArticleReader';
+import { FillGrid } from '@/components/espn/FillGrid';
+import '@/components/news/news-art.css';
+import '@/components/news/story.css';
+import '@/components/espn/espn.css';
 import { markInfo, useSchool, type CollegeIndex, type SchoolFile } from '@/utils/collegeData';
 import { CardName, cardTap, cardVars, Figure, nameOfKey, Outcome, PickName, posOfKey, Scene, schoolColors, schoolPalette, surname, useBestKnownClub, usePlayerMap } from './shared';
 
@@ -126,6 +133,7 @@ const School = ({ idx, s, onBack, onYear }: { idx: CollegeIndex; s: SchoolFile; 
         <DraftingClubs s={s} />
       </div>
 
+      <SchoolNews s={s} espnId={row?.[3] ?? s.id ?? null} players={players} />
       <Alumni s={s} players={players} club={club} pickOf={pickOf} />
       <ActiveByClub active={active} players={players} />
       <Timeline s={s} onYear={onYear} latest={idx.latest} first={idx.years[0][0]} />
@@ -264,6 +272,70 @@ const DraftingClubs = ({ s }: { s: SchoolFile }) => {
         ))}
       </ol>
     </Reveal>
+  );
+};
+
+/* ------------------------------------------------------------------ live college football news */
+
+const NEWS_SHOWN = 6;
+const NO_CAST = new Map<string, Player[]>();
+
+/**
+ * ESPN's college football stories about this school, fetched in the browser when the section nears the screen (never
+ * stored anywhere) and shown only here. No ESPN id or no matching story: nothing renders.
+ */
+const SchoolNews = ({ s, espnId, players }: { s: SchoolFile; espnId: number | null; players: Map<string, Player> }) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || seen) return;
+    if (typeof IntersectionObserver === 'undefined') return setSeen(true);
+    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && (setSeen(true), io.disconnect()), { rootMargin: '1200px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [seen, espnId]);
+  const names = useMemo(() => [...new Set([s.name, s.s])], [s]);
+  const items = useCollegeNews(espnId, names, seen);
+  const [all, setAll] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const list = useMemo(() => [...players.values()], [players]);
+  if (!espnId || (items && !items.length)) return null;
+  const feed = (items ?? []).slice(0, 18);
+  const shown = all ? feed : feed.slice(0, NEWS_SHOWN);
+  return (
+    <div ref={ref} className="sp-pane sp-news" aria-labelledby="sp-nw-title" style={{ '--tc': 'var(--cl-sl)', '--k': 'var(--cl-sl)' } as CSSProperties}>
+      <header className="sp-pane__h">
+        <span className="ax-kicker">ESPN · newest first</span>
+        <h3 id="sp-nw-title" className="cl-h3">
+          News
+        </h3>
+      </header>
+      {items ? (
+        <>
+          <FillGrid
+            items={shown}
+            minW={270}
+            max={3}
+            gap={14}
+            className="en-cards"
+            render={(it, i, cell) => <StoryItem key={it.id} it={it} i={i} cell={cell} players={list} cast={NO_CAST} onRead={(x) => setOpenId(x.id)} />}
+          />
+          {feed.length > NEWS_SHOWN && (
+            <button type="button" className="en-sec-more" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+              {all ? 'Fewer stories' : `+ ${feed.length - NEWS_SHOWN} more`}
+            </button>
+          )}
+        </>
+      ) : (
+        <div className="sp-news__skel" aria-busy="true" aria-label="Loading news">
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
+      <ArticleReader item={items?.find((i) => i.id === openId) ?? null} order={items ?? []} onOpen={(x) => setOpenId(x.id)} onClose={() => setOpenId(null)} players={list} />
+    </div>
   );
 };
 
