@@ -28,6 +28,23 @@ const LED_V = ['10001', '10001', '10001', '10001', '01010', '01010', '00100'];
 const LED_COLS = 12;
 const LED_DOTS = LED_R.flatMap((r, y) => [...('0' + r + '0' + LED_V[y] + '0')].map((c) => c === '1'));
 
+/** The shield's rim on its own (a dark outer line and a coloured inner line, clipped to the shield): the info back and the
+ *  blank reveal front wear it so every face of the card has the same outline. Colours come from `--rim-out` / `--rim-in`. */
+export const ShieldRim = ({ className }: { className?: string }) => {
+  const clip = `sr-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  return (
+    <svg className={cn('pk-back__rim', 'sr-rim', className)} viewBox="0 0 300 426" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <clipPath id={clip}>
+          <polygon points={SHIELD} />
+        </clipPath>
+      </defs>
+      <polygon points={SHIELD} className="sr-out" clipPath={`url(#${clip})`} />
+      <polygon points={SHIELD} className="sr-in" clipPath={`url(#${clip})`} />
+    </svg>
+  );
+};
+
 const CardBackArt = ({ mark = 'RV', finish: forced }: { mark?: string; finish?: string }) => {
   const clip = `pkb-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const { state } = useCollection();

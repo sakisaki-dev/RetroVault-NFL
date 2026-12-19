@@ -7,7 +7,7 @@ import { thud, tick } from '@/utils/haptics';
 import { finishRank, tierLabel, tierRank, type Finish, type PrizmCopy, type Tier, type Variant } from '@/utils/collection';
 import CollectibleCard from './CollectibleCard';
 import CardBack from './CardBack';
-import CardBackArt from './CardBackArt';
+import CardBackArt, { ShieldRim } from './CardBackArt';
 import type { CardInfo } from './useCardPool';
 import './packDeck.css';
 
@@ -140,11 +140,13 @@ const Flipper = memo(({ item, mark, total, flipped, live, chromeOn, backInfo }: 
           setTotal={total}
           {...item.front}
         />
+        {item.walkout && <ShieldRim className="hd-rim-blank" />}
       </div>
       <div className="cd__face cd__face--back hd-back" aria-hidden={!flipped}>
         {backInfo ? (
-          <div className="hd-info">
-            <CardBack info={c} tier={item.tier} total={total} variant={item.variant} finish={item.finish} kit={item.kit} prizm={item.prizm} />
+          <div className={cn('hd-info', `cb--${item.tier}`)}>
+            <CardBack fit info={c} tier={item.tier} total={total} variant={item.variant} finish={item.finish} kit={item.kit} prizm={item.prizm} />
+            <ShieldRim />
           </div>
         ) : chromeOn ? (
           <div className="hd-chrome">
@@ -845,7 +847,7 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, 
                 backInfo={!!s.seen[k]}
               />
               <span className="hd-dim" aria-hidden="true" />
-              {(isTop || picked) && revealed[k] && extras?.(k)}
+              {(isTop || picked) && revealed[k] && s.info !== k && extras?.(k)}
               {pop?.k === k && <span key={pop.n} className="pk-flip__pop" aria-hidden="true" style={{ '--flip-ms': '620ms' } as CSSProperties} />}
             </div>
           );

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { useLeague } from '@/context/LeagueContext';
@@ -35,13 +35,19 @@ interface CardBackProps {
   kit?: string;
   /** Prizm number: the colour parallel the front shows */
   prizm?: PrizmCopy;
+  /** Drops the least important rows (arc stops, then skill grades) until everything left fits the card's height */
+  fit?: boolean;
 }
+/** What `fit` keeps at each step: [skill grades, arc stops] */
+const FIT_STEPS: [number, number][] = [[4, 3], [4, 2], [3, 2], [3, 1], [3, 0], [2, 0], [0, 0]];
 
 /**
  * The back of a card in the large view: career totals, awards, skill-grade bars (league players), a mini career
  * arc (franchise stops with years and rings, from the same builder as the player page) and the set number.
  */
-const CardBack = ({ info, tier, total, variant, finish, kit, prizm }: CardBackProps) => {
+const CardBack = ({ info, tier, total, variant, finish, kit, prizm, fit }: CardBackProps) => {
+  const root = useRef<HTMLDivElement>(null);
+  const [step, setStep] = useState(0);
   const { getAllPlayers } = useLeague();
   const extras = usePlayerExtras();
   const { content } = useLeagueContent();
@@ -75,8 +81,14 @@ const CardBack = ({ info, tier, total, variant, finish, kit, prizm }: CardBackPr
   // Only alternates get a line ("Uniform: Bucs Creamsicle", "Uniform: 1985 Bears (era)"); the home uniform is the standard
   const uniform = variant && variant !== 'auto' ? kitUniform(p, kit, variant, finish) : null;
 
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (fit && el && step < FIT_STEPS.length - 1 && el.scrollHeight > el.clientHeight + 1) setStep(step + 1);
+  });
+  const [gradeMax, arcMax] = fit ? FIT_STEPS[step] : [6, 99];
+
   return (
-    <div className={cn('cb', `cb--${tier}`)}>
+    <div ref={root} className={cn('cb', `cb--${tier}`, fit && 'cb--fit')}>
       <div className="cb__head">
         <span className="cb__logo">{team ? <TeamLogo team={p.team} size={34} decorative /> : <span aria-hidden="true">★</span>}</span>
         <span className="min-w-0 flex-1">
@@ -123,11 +135,11 @@ const CardBack = ({ info, tier, total, variant, finish, kit, prizm }: CardBackPr
         <p className="cb__none">No major awards</p>
       )}
 
-      {grades.length > 0 && (
+      {grades.length > 0 && gradeMax > 0 && (
         <>
           <h4 className="cb__h">Skill grades</h4>
           <ul className="cb__grades">
-            {grades.slice(0, 6).map((g) => (
+            {grades.slice(0, gradeMax).map((g) => (
               <li key={g.trait.id} title={`${g.trait.name}: ${g.display} (${Math.round(g.percentile)}th percentile at ${p.position})`}>
                 <span className="cb__gname">{g.trait.name}</span>
                 <span className="cb__bar" aria-hidden="true">
@@ -140,11 +152,11 @@ const CardBack = ({ info, tier, total, variant, finish, kit, prizm }: CardBackPr
         </>
       )}
 
-      {arc.stints.length > 0 && (
+      {arc.stints.length > 0 && arcMax > 0 && (
         <>
           <h4 className="cb__h">Career arc</h4>
           <ol className="cb__arc">
-            {arc.stints.map((s) => {
+            {arc.stints.slice(0, arcMax).map((s) => {
               const years = stintYears(s);
               return (
                 <li key={s.key} title={s.source}>
