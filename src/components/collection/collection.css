@@ -1027,6 +1027,81 @@ button.fut__card:focus-visible {
   }
 }
 
+/* ---------- Pocket face (CollectibleCard lite: binder pockets on touch screens) ----------
+ * The same pixels on fewer elements: the face pattern and the foil / holo sheen are the face's pseudo-elements (the
+ * same layers in the same paint order: first and last), each stat is one element whose value and label are its two
+ * pseudo-elements (flex items just like the <b> and <span> they replace). The hover-only layers (shadow, glare, finish
+ * light, sparks) are left out: on a touch screen they are display:none, opacity 0 or paused at their invisible start
+ * (hooks/perf.css, "A tap leaves :hover stuck"). */
+.fut--lite:not(.fut--locked):not(.fut--lite-auto) .fut__face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  background:
+    repeating-linear-gradient(115deg, hsl(0 0% 100% / 0.08) 0 1.2cqw, transparent 1.2cqw 3.6cqw),
+    radial-gradient(circle at 70% 25%, hsl(0 0% 100% / 0.35), transparent 55%);
+}
+[data-perf='lite'] .fut--lite:not(.fut--locked):not(.fut--lite-auto) .fut__face::before {
+  opacity: 0.5;
+}
+.fut--lite.fut--f-silver .fut__face::after,
+.fut--lite.fut--f-gold .fut__face::after,
+.fut--lite.fut--f-holo .fut__face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation-play-state: paused !important;
+}
+.fut--lite.fut--f-silver .fut__face::after {
+  background: linear-gradient(115deg, transparent 32%, hsl(0 0% 100% / 0.45) 46%, hsl(210 30% 90% / 0.2) 52%, transparent 64%);
+  background-size: 260% 100%;
+  mix-blend-mode: overlay;
+  animation: fut-sweep 5s ease-in-out infinite;
+}
+.fut--lite.fut--f-gold .fut__face::after {
+  background:
+    radial-gradient(circle at 20% 30%, hsl(48 100% 80% / 0.7) 0 0.3cqw, transparent 0.7cqw),
+    radial-gradient(circle at 75% 60%, hsl(48 100% 80% / 0.6) 0 0.3cqw, transparent 0.7cqw),
+    linear-gradient(115deg, transparent 30%, hsl(48 100% 70% / 0.35) 45%, hsl(0 0% 100% / 0.4) 50%, transparent 62%);
+  background-size: 9cqw 9cqw, 13cqw 13cqw, 260% 100%;
+  mix-blend-mode: screen;
+  opacity: 0.8;
+  animation: fut-sweep-3 5.5s ease-in-out infinite;
+}
+.fut--lite.fut--f-holo .fut__face::after {
+  background:
+    repeating-linear-gradient(110deg, hsl(320 100% 70% / 0.6) 0%, hsl(50 100% 65% / 0.6) 8%, hsl(150 100% 60% / 0.6) 16%, hsl(200 100% 65% / 0.6) 24%, hsl(270 100% 70% / 0.6) 32%, hsl(320 100% 70% / 0.6) 40%),
+    repeating-linear-gradient(45deg, hsl(0 0% 100% / 0.12) 0 0.4cqw, transparent 0.4cqw 2cqw);
+  background-size: 400% 400%, auto;
+  background-position: 30% 30%, 0 0;
+  mix-blend-mode: color-dodge;
+  opacity: 0.55;
+  animation: fut-holo 7s ease-in-out infinite;
+}
+.fut--lite.fut--f-holo.fut--legendary .fut__face::after {
+  mix-blend-mode: screen;
+  opacity: 0.32;
+}
+[data-perf='lite'] .fut--lite.fut--f-holo .fut__face::after {
+  display: none !important;
+}
+.fut--lite .fut__stat::before {
+  content: attr(data-v);
+  min-width: 6.4cqw;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 6.4cqw;
+  text-align: right;
+}
+.fut--lite .fut__stat::after {
+  content: attr(data-c);
+  font-family: var(--font-display);
+  font-weight: 600;
+  opacity: 0.85;
+}
+
 /* ---------- Binder grid ---------- */
 .fut-grid {
   display: grid;

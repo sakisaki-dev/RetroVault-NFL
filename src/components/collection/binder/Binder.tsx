@@ -33,6 +33,14 @@ import AutoLogo from '@/components/brand/AutoLogo';
  */
 
 /** Pockets per page and whether two pages sit side by side, by the viewport width */
+const touchOnly = () => {
+  try {
+    return window.matchMedia('(hover: none)').matches;
+  } catch {
+    return false;
+  }
+};
+
 const useLayout = () => {
   const read = () => {
     if (typeof window === 'undefined') return { cols: 3, rows: 3, spread: false };
@@ -226,6 +234,9 @@ const Binder = ({
   const first = view * step * per;
   const shownTo = Math.min(n, first + step * per);
 
+  // Touch screens (no hover: the same media query as hooks/perf.css's "a tap leaves :hover stuck" block) get the pocket
+  // face: the same pixels on about a third fewer elements. Reduced motion keeps the full card (it shows the sparks)
+  const lite = touchOnly() && !reducedMotion();
   const renderPocket = (c: CardInfo | undefined, i: number, live: boolean) => {
     if (!c) return <li key={`empty-${i}`} className="bk-pocket bk-pocket--empty" aria-hidden="true" />;
     const entry = owned[c.key];
@@ -254,6 +265,7 @@ const Binder = ({
           setTotal={cards.length}
           hint={c.hint}
           marks={entry?.marks}
+          lite={lite}
           onOpen={entry ? (from) => openRef.current(c, from) : undefined}
         />
         {entry && slab === c.key && <SlabFrame />}

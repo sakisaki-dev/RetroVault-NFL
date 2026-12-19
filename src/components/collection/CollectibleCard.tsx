@@ -143,6 +143,12 @@ export interface CollectibleCardProps {
   large?: boolean;
   /** Keep shimmer/sparkle running (otherwise only on hover/focus, so a full binder stays idle) */
   live?: boolean;
+  /**
+   * Pocket face for touch screens (binder): the same pixels on about a third fewer elements. It leaves out what a
+   * touch screen can never show (the hover shadow, glare, finish light and sparks), draws the face pattern and the
+   * foil / holo sheen as pseudo-elements and each stat as one element. Never at detail size.
+   */
+  lite?: boolean;
   /** Pack reveal stamp ("New", "Upgrade", "Dupe +5") */
   badge?: string;
   /** Provenance badges (e.g. a Perfect Season pack) */
@@ -184,6 +190,7 @@ const CollectibleCard = ({
   onOpen,
   large = false,
   live = false,
+  lite = false,
   badge,
   marks,
   pinned = false,
@@ -211,6 +218,7 @@ const CollectibleCard = ({
   const par = owned && variant === 'number' && prizm ? prizm : undefined;
   // Idle animation (owner: subtle, super rare cards only): Holo finish or Legendary tier
   const idle = owned && (finish === 'holo' || tier === 'legendary');
+  const isLite = lite && !large;
   useEffect(() => {
     const el = ref.current;
     if (!idle || !el) return;
@@ -329,7 +337,7 @@ const CollectibleCard = ({
 
   const face = (
     <>
-      {owned && !large && (
+      {owned && !large && (!isLite || (idle && tier === 'legendary')) && (
         <span className="fut__aura" aria-hidden="true">
           <i />
         </span>
@@ -342,7 +350,7 @@ const CollectibleCard = ({
           </span>
         ) : (
         <>
-        <span className="fut__pattern" />
+        {!isLite && <span className="fut__pattern" />}
         {/* Prizm colour parallel: a refractor wash and shimmer stripes in its colour across the face, under the art */}
         {par && <span className="fut__par" />}
         <span className={cn('fut__art', art == null && photo && 'fut__art--photo')}>
@@ -376,12 +384,16 @@ const CollectibleCard = ({
           {owned ? surname : '? ? ?'}
         </span>
         <span className="fut__stats">
-          {(stats ?? []).slice(0, 6).map((s) => (
-            <span key={s.code} className="fut__stat">
-              <b>{owned ? (s.value ?? '–') : '··'}</b>
-              <span>{s.code}</span>
-            </span>
-          ))}
+          {(stats ?? []).slice(0, 6).map((s) =>
+            isLite ? (
+              <span key={s.code} className="fut__stat" data-v={owned ? (s.value ?? '–') : '··'} data-c={s.code} />
+            ) : (
+              <span key={s.code} className="fut__stat">
+                <b>{owned ? (s.value ?? '–') : '··'}</b>
+                <span>{s.code}</span>
+              </span>
+            ),
+          )}
         </span>
         {owned && (
           <span className="fut__pip">
@@ -392,11 +404,11 @@ const CollectibleCard = ({
         )}
         </>
         )}
-        {owned && finish !== 'base' && <span className="fut__foil" />}
-        {owned && finish === 'holo' && <span className="fut__holo" />}
-        {owned && <span className="fut__light" />}
-        {owned && <span className="fut__glare" />}
-        {owned && tier === 'legendary' && (
+        {owned && !isLite && finish !== 'base' && <span className="fut__foil" />}
+        {owned && !isLite && finish === 'holo' && <span className="fut__holo" />}
+        {owned && !isLite && <span className="fut__light" />}
+        {owned && !isLite && <span className="fut__glare" />}
+        {owned && !isLite && tier === 'legendary' && (
           <span className="fut__sparks">
             {SPARKS.map(([x, y], i) => (
               <i key={i} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${(i * 0.37).toFixed(2)}s` }} />
@@ -451,6 +463,8 @@ const CollectibleCard = ({
         owned ? [`fut--${tier}`, `fut--f-${finish}`, variant && `fut--v-${variant}`, par && `fut--p-${par.c}`] : 'fut--locked',
         realLegend && owned && 'fut--nfl',
         large && 'fut--lg',
+        isLite && 'fut--lite',
+        isLite && fullAuto && 'fut--lite-auto',
         live && 'fut--live',
         className,
       )}
@@ -463,7 +477,7 @@ const CollectibleCard = ({
       onPointerUp={onOpen ? release : undefined}
       onPointerCancel={onOpen ? release : undefined}
     >
-      {owned && !large && (
+      {owned && !large && !isLite && (
         <span className="fut__shadow" aria-hidden="true">
           <i />
         </span>
