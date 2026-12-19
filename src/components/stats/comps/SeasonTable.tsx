@@ -9,6 +9,7 @@ import { seasonLabel } from '@/config/edition';
 import { useGameLog, rowsOf, type GameRow } from '@/utils/gameLogs';
 import { useCareerSeasons } from '@/utils/careerSeasons';
 import { normalizeName, twoWayOf, usePlayerExtras } from '@/utils/playerExtras';
+import { useTwoWayData, useTwoWaySide } from '@/utils/twoWay';
 import { INK_STATS, inkFor, useHonours, useInk } from '@/utils/seasonBoards';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { bannerTeamOf } from '@/utils/playerExtras';
@@ -94,13 +95,11 @@ const COLS: Record<string, Col[]> = {
 const colsOf = (position: string): Col[] => (position === 'WR' || position === 'TE' ? COLS.REC : COLS[groupOf(position as Player['position'])] ?? []);
 const PD = C('pd', 'PD', 'Passes defended', ['def_pass_defended']);
 /** His position's columns, then his other side's for a two-way player (Travis Hunter: receiving, then tackles, sacks, INT, FF, PD). */
-const colsFor = (p: Player): Col[] => {
+const colsFor = (p: Player, side: 'main' | 'two'): Col[] => {
   const t = twoWayOf(p.position, p.name);
-  const own = colsOf(p.position);
-  if (!t) return own;
-  const mine = new Set(own.map((c) => c.id));
-  const more = [...colsOf(t.p), ...(t.p === 'DB' ? [PD] : [])].filter((c) => !mine.has(c.id)).map((c) => ({ ...c, card: undefined }));
-  return [...own, ...more];
+  if (!t || side === 'main') return colsOf(p.position);
+  // his other side only, picked at the top of the Deep Dive
+  return [...colsOf(t.p), ...(t.p === 'DB' ? [PD] : [])].map((c) => ({ ...c, card: undefined }));
 };
 
 const ABBR: Record<string, string> = { LA: 'LAR', STL: 'LAR', OAK: 'LV', SD: 'LAC', WSH: 'WAS', JAC: 'JAX' };
@@ -192,7 +191,8 @@ const SeasonTable = ({ player }: { player: Player }) => {
   const inkFile = useInk();
   const honours = useHonours();
   const extras = usePlayerExtras();
-  const cols = useMemo(() => colsFor(player), [player, extras]);
+  const [side] = useTwoWaySide(player, useTwoWayData(player));
+  const cols = useMemo(() => colsFor(player, side), [player, side, extras]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useMemo(() => buildRows(rowsOf(log), cols), [log, cols]);
 
   // SZN by season from the season-end file
