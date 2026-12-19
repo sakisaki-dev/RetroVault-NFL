@@ -35,11 +35,11 @@ interface CardBackProps {
   kit?: string;
   /** Prizm number: the colour parallel the front shows */
   prizm?: PrizmCopy;
-  /** Drops the least important rows (arc stops, then skill grades) until everything left fits the card's height */
+  /** Shows the richest set of rows (skill grades, then career arc stops) that fits the card's height, dropping the least important until it does */
   fit?: boolean;
 }
-/** What `fit` keeps at each step: [skill grades, arc stops] */
-const FIT_STEPS: [number, number][] = [[4, 3], [4, 2], [3, 2], [3, 1], [3, 0], [2, 0], [0, 0]];
+/** What `fit` keeps at each step, richest first: [skill grades, arc stops]. Dropped from the front: the arc goes first, then grades */
+const FIT_STEPS: [number, number][] = [[6, 5], [6, 4], [6, 3], [6, 2], [6, 1], [6, 0], [5, 0], [4, 0], [3, 0], [2, 0], [0, 0]];
 
 /**
  * The back of a card in the large view: career totals, awards, skill-grade bars (league players), a mini career
@@ -110,15 +110,17 @@ const CardBack = ({ info, tier, total, variant, finish, kit, prizm, fit }: CardB
         </p>
       )}
 
-      <h4 className="cb__h">Career</h4>
-      <dl className="cb__stats">
-        {totals.map((s) => (
-          <div key={s.key} title={s.title}>
-            <dd>{fmt(s.value, s.decimals)}</dd>
-            <dt>{s.label}</dt>
-          </div>
-        ))}
-      </dl>
+      <div className="cb__sec cb__sec--career">
+        <h4 className="cb__h">Career</h4>
+        <dl className="cb__stats">
+          {totals.map((s) => (
+            <div key={s.key} title={s.title}>
+              <dd>{fmt(s.value, s.decimals)}</dd>
+              <dt>{s.label}</dt>
+            </div>
+          ))}
+        </dl>
+      </div>
 
       <h4 className="cb__h">Awards</h4>
       {awards.length ? (

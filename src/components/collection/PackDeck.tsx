@@ -753,6 +753,66 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, 
 
   // The info back is drawn 300px wide and scaled to the card
   const rootRef = useRef<HTMLDivElement>(null);
+  // The info back grows to nearly the screen's width (owner: "make it bigger and fill it"): the .hd-flip takes the individual
+  // `scale` / `translate` properties (compositor, they compose with its own rotateY), sized to ~90% of the width and kept
+  // between the title and the controls; it returns to size when the card turns back or leaves.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const stage = stageRef.current;
+    if (!root || !stage) return;
+    const clear = (el: HTMLElement) => {
+      el.removeAttribute('data-big');
+      const f = el.querySelector<HTMLElement>('.hd-flip');
+      f?.style.removeProperty('--big-s');
+      f?.style.removeProperty('--big-x');
+      f?.style.removeProperty('--big-y');
+    };
+    const apply = () => {
+      root.removeAttribute('data-bigcard');
+      els.current.forEach((el, k) => {
+        const f = el.querySelector<HTMLElement>('.hd-flip');
+        if (!f) return;
+        if (k !== s.info) {
+          clear(el);
+          return;
+        }
+        const sr = stage.getBoundingClientRect();
+        const w = el.offsetWidth;
+        const h = el.offsetHeight;
+        if (!w || !h) return;
+        // where the card rests (the picked card in the fan is pulled forward: translateY 20%, scale 1.2)
+        const picked = end ? 1.2 : 1;
+        const cx = sr.left + sr.width / 2;
+        const cy = sr.top + sr.height / 2 + (end ? 0.2 * h : 0);
+        let top = sr.top;
+        root.closest('.pk-dialog')?.querySelectorAll('h1,h2,h3,p').forEach((e) => {
+          if (root.contains(e)) return;
+          const r = e.getBoundingClientRect();
+          if (r.height > 0 && r.bottom < sr.top + sr.height * 0.6 && r.bottom > top) top = r.bottom;
+        });
+        top += 10;
+        // the card's room ends above the Flip / arrows row (the "1 / 5" counter fades out while the big back is up)
+        const ctr = root.querySelector<HTMLElement>('.hd-ctr')?.getBoundingClientRect();
+        const ui = root.querySelector<HTMLElement>('.hd-ui')?.getBoundingClientRect();
+        const bottom = ctr ? ctr.top - 8 : (ui ? ui.top : sr.bottom) + 6;
+        const vw = document.documentElement.clientWidth;
+        const total = Math.min((0.9 * vw) / w, (bottom - top) / h);
+        if (total < 1.04) {
+          clear(el);
+          return;
+        }
+        const mid = (top + bottom) / 2;
+        el.setAttribute('data-big', '');
+        root.setAttribute('data-bigcard', '');
+        f.style.setProperty('--big-s', (total / picked).toFixed(4));
+        f.style.setProperty('--big-x', `${((vw / 2 - cx) / picked).toFixed(1)}px`);
+        f.style.setProperty('--big-y', `${((mid - cy) / picked).toFixed(1)}px`);
+      });
+    };
+    apply();
+    window.addEventListener('resize', apply);
+    return () => window.removeEventListener('resize', apply);
+  }, [s.info, end]);
   useLayoutEffect(() => {
     const st = stageRef.current;
     const root = rootRef.current;
