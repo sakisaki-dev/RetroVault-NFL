@@ -8,6 +8,7 @@ import { headlineStats } from '@/components/player/statLines';
 import { useSeasonView } from '@/components/player/seasonView';
 import CountUp from '@/components/brand/CountUp';
 import { twoWayOf } from '@/utils/playerExtras';
+import { useTwoWayData, useTwoWaySide } from '@/utils/twoWay';
 
 const fmt = (v: number, d: number) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -21,11 +22,16 @@ const OTHER_TILES: [string, string][] = [['tkl', 'Tackles'], ['int', 'INT'], ['s
 
 const DdCareerNumbers = ({ player }: { player: Player }) => {
   const sv = useSeasonView(player);
-  const two = twoWayOf(player.position, player.name);
+  const two0 = twoWayOf(player.position, player.name);
+  // A two-way player shows the side picked at the top of the Deep Dive (Skill ratings switch), not both
+  const [side] = useTwoWaySide(player, useTwoWayData(player));
+  const two = two0 && side === 'two' ? two0 : undefined;
   if (!sv) return null;
   const club = findNFLTeam(sv.line.club === 'LA' ? 'LAR' : sv.line.club);
   const head = headlineStats(player).map((s) => ({ key: s.key, label: s.label.replace(/^Career /, ''), value: s.value, d: s.decimals ?? 0 }));
-  const tiles = [
+  const tiles = two
+    ? OTHER_TILES.filter(([key]) => typeof two[key] === 'number').map(([key, label]) => ({ key, label, value: Number(two[key]) as number | null, d: 0 }))
+    : [
     ...head,
     { key: 'rings', label: player.rings === 1 ? 'Ring' : 'Rings', value: player.rings ?? 0, d: 0 },
     // games once (the headline tiles may already carry it)
@@ -41,15 +47,12 @@ const DdCareerNumbers = ({ player }: { player: Player }) => {
   // phone: the small tiles 3 or 2 across, whichever divides them (else 3, the last spanning what's left)
   const mcols = k % 3 === 0 ? 3 : k % 2 === 0 ? 2 : 3;
   const lastSpanM = mcols - ((k - 1) % mcols);
-  const otherTiles0 = two ? OTHER_TILES.filter(([key]) => typeof two[key] === 'number').length : 0;
-  const otherCols = otherTiles0 % 3 === 0 ? 3 : otherTiles0 % 2 === 0 ? 2 : 3;
-  const otherTiles = two ? OTHER_TILES.filter(([key]) => typeof two[key] === 'number') : [];
   return (
     <Reveal className="ts" style={{ '--tc': club ? `hsl(${club.primaryColor})` : 'hsl(var(--gold))' } as CSSProperties} aria-label="Career numbers">
       <div className="ts__head mo-rise" style={stag(0)}>
         {club && <TeamLogo team={club} size={30} decorative backed />}
         <div className="min-w-0">
-          <div className="ts__k">Career</div>
+          <div className="ts__k">{two ? `Career as ${two.l === 'CB' ? 'a cornerback' : two.l === 'S' ? 'a safety' : two.l}` : 'Career'}</div>
           <div className="ts__s">Totals through last season and this one</div>
         </div>
       </div>
@@ -75,21 +78,6 @@ const DdCareerNumbers = ({ player }: { player: Player }) => {
               </div>
             ))}
           </div>
-        )}
-        {two && (
-          <>
-            <div className="ts__k mt-3">{`As a ${two.l === 'CB' ? 'cornerback' : two.l === 'S' ? 'safety' : two.l}`}</div>
-            <div className="ts__career-small" style={{ '--k': otherTiles.length, '--mcols': otherCols } as CSSProperties} aria-label={`Career as ${two.l}`}>
-              {otherTiles.map(([k, label], i) => (
-                <div key={k} className="ts__tile ts__tile--small mo-rise" style={{ ...stag(i + 1), ...(i === otherTiles.length - 1 ? { '--sp-m': otherCols - ((otherTiles.length - 1) % otherCols) } : {}) } as CSSProperties}>
-                  <span className="ts__tk">{label}</span>
-                  <span className="ts__tv">
-                    <CountUp value={Number(two[k])} decimals={0} />
-                  </span>
-                </div>
-              ))}
-            </div>
-          </>
         )}
       </div>
     </Reveal>

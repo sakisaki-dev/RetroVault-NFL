@@ -45,7 +45,7 @@ export const busierSide = (d: TwoWayData, year: number | null | undefined): Side
   return rows.reduce((a, r) => a + r.x, 0) > rows.reduce((a, r) => a + r.m, 0) ? 'two' : 'main';
 };
 
-// The pick is shared by the Skill ratings and This season panels of one player, so they never disagree.
+// One pick per player, shared by every Deep Dive section (owner: "the toggle at the top should cascade to all lower sections").
 const picks = new Map<string, Side>();
 const subs = new Set<() => void>();
 const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
@@ -53,4 +53,15 @@ const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
 export const useSidePick = (key: string): [Side | null, (s: Side) => void] => {
   const pick = useSyncExternalStore(subscribe, () => picks.get(key) ?? null, () => null);
   return [pick, (s) => { picks.set(key, s); subs.forEach((f) => f()); }];
+};
+
+/**
+ * The side every section shows: his pick from the one switch (Skill ratings, the top of the Deep Dive), else the side he
+ * played more in his latest season on file. 'main' for everyone who is not two-way.
+ */
+export const useTwoWaySide = (player: Player, tw: TwoWayData | null): [Side, (s: Side) => void] => {
+  const [pick, set] = useSidePick(`${player.position}:${player.name}`);
+  if (!tw) return ['main', set];
+  const years = Object.keys(tw.seasons).map(Number).filter(Number.isFinite);
+  return [pick ?? busierSide(tw, years.length ? Math.max(...years) : null), set];
 };
