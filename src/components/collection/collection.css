@@ -1102,6 +1102,38 @@ button.fut__card:focus-visible {
   opacity: 0.85;
 }
 
+/* Lite pockets: the card's drop-shadow filter (0 6px 10px, locked 0 4px 8px) as a blurred copy of the shield behind it,
+ * painted once; a filter over the whole card subtree is re-run whenever anything inside repaints */
+.fut--lite.fut--ds .fut__card {
+  filter: none;
+  transform-style: flat;
+}
+.fut__drop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: blur(5px);
+  transform: translate3d(0, 6px, 0);
+}
+.fut--locked .fut__drop {
+  filter: blur(4px);
+  transform: translate3d(0, 4px, 0);
+}
+.fut__drop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: var(--fut-clip);
+  background: hsl(228 60% 2% / 0.55);
+}
+.fut--locked .fut__drop::before {
+  background: hsl(228 60% 2% / 0.5);
+}
+/* Lite pockets: the art on its own compositing layer, so a repaint around it never re-rasterises the drawing */
+.fut--lite:not(.fut--locked) .fut__art {
+  will-change: transform;
+}
+
 /* ---------- Binder grid ---------- */
 .fut-grid {
   display: grid;

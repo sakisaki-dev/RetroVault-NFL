@@ -219,6 +219,9 @@ const CollectibleCard = ({
   // Idle animation (owner: subtle, super rare cards only): Holo finish or Legendary tier
   const idle = owned && (finish === 'holo' || tier === 'legendary');
   const isLite = lite && !large;
+  // Lite pockets paint the card's drop shadow as one pre-blurred silhouette instead of a filter over the whole card
+  // subtree. Cards with a part outside the shield (pin, mark, ribbon, badge) keep the filter: it shadows those too
+  const cheapShadow = isLite && owned && tier !== 'legendary' && !badge && !mark && !(owned && pinned);
   useEffect(() => {
     const el = ref.current;
     if (!idle || !el) return;
@@ -337,6 +340,7 @@ const CollectibleCard = ({
 
   const face = (
     <>
+      {cheapShadow && <i className="fut__drop" aria-hidden="true" />}
       {owned && !large && (!isLite || (idle && tier === 'legendary')) && (
         <span className="fut__aura" aria-hidden="true">
           <i />
@@ -464,6 +468,7 @@ const CollectibleCard = ({
         realLegend && owned && 'fut--nfl',
         large && 'fut--lg',
         isLite && 'fut--lite',
+        cheapShadow && 'fut--ds',
         isLite && fullAuto && 'fut--lite-auto',
         live && 'fut--live',
         className,
