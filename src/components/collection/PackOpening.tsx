@@ -56,9 +56,9 @@ const PACK_SUB: Record<PackType, string> = {
 
 const TEAR_MS = 720;
 /** On a phone the stack rises out of the torn pack: the tear holds until the pack has slid away */
-const TEAR_DECK_MS = 1380;
+const TEAR_DECK_MS = 1950;
 /** ... and the stack takes no touch until it has settled */
-const RISE_MS = 1450;
+const RISE_MS = 2000;
 /** Flip time: every card, and the best (last) card, which turns slowest. */
 const FLIP_MS = 620;
 const FLIP_BEST_MS = 1000;
@@ -236,6 +236,7 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
   const [tally, setTally] = useState(0);
   const [tear, setTear] = useState(0);
   const [rise, setRise] = useState(false);
+  const [drop, setDrop] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [geo, setGeo] = useState<(TunnelGeo & { cw: number; ch: number; st: number; sb: number }) | null>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
@@ -277,6 +278,7 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
     setTally(0);
     setTear(0);
     setRise(false);
+    setDrop(false);
     setDragging(false);
     document.querySelectorAll('.pk-chip').forEach((n) => n.remove());
   }, []);
@@ -440,10 +442,10 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
     }
     setTear(1);
     if (deckMode) {
-      // the rip is felt, the stack lifts out of the pack and lands a beat before it can be touched
+      // the rip is felt; the cards are pulled out of the pack (PackDeck), the empty pack drops, and the stack takes touch
+      // once it has settled
       tick();
       setRise(true);
-      later(() => tick(), 1000);
       later(() => setRise(false), RISE_MS);
     }
     setPhase('tearing');
@@ -482,9 +484,12 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
     const last = i === pack.length - 1;
     const ms = last ? FLIP_BEST_MS : FLIP_MS;
     sfx(last ? 'flip-best' : 'flip');
-    // (the tap that turns the card is the gesture) the pack's best card lands with a thud
-    if (last) thud();
-    else tick();
+    // (the tap that turns the card is the gesture) the pack's best card lands with a thud; on a phone the deck's spin has
+    // already given its own taps and the final stop
+    if (!deckMode) {
+      if (last) thud();
+      else tick();
+    }
     turnUp(i, ms);
     // the stands answer the card as it lands: a few flashes for a Common, a wall of them for an Epic
     later(() => tunnelRef.current?.flash(1 + tierRank(c.tier) * 3 + (finishRank(c.finish) >= finishRank('gold') ? 3 : 0)), ms * 0.6);
@@ -511,6 +516,7 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
     }
     clearTimers();
     setRise(false);
+    setDrop(false);
     setWalk(null);
     setOpen(cards.map(() => true));
     setFx({ face: cards.map(() => true), turning: cards.map(() => false), still: cards.map(() => true) });
@@ -691,7 +697,7 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
     () =>
       pack.map((c, i) => {
         const info = describe(c);
-        return { key: info.key, info, tier: c.tier, finish: c.finish, variant: c.variant, kit: c.kit, prizm: parOf(c), front: { autograph: c.auto, marks: c.mark ? [c.mark] : undefined } };
+        return { key: info.key, info, walkout: needsWalkout(c), tier: c.tier, finish: c.finish, variant: c.variant, kit: c.kit, prizm: parOf(c), front: { autograph: c.auto, marks: c.mark ? [c.mark] : undefined } };
       }),
     // describe is stable per pool
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -865,7 +871,7 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
           </div>
 
           {(phase === 'sealed' || phase === 'tearing') && (
-            <div className={cn('pk-stage tn-stage', `pk-stage--${t}`)} onClick={phase !== 'sealed' && !deckMode ? advance : undefined}>
+            <div className={cn('pk-stage tn-stage', `pk-stage--${t}`, drop && 'pk-stage--drop')} onClick={phase !== 'sealed' && !deckMode ? advance : undefined}>
               <div
                 className={cn('tn-hang', dragging && 'tn-hang--drag', phase !== 'sealed' && 'tn-hang--ripped')}
                 style={{ '--tear': tear, '--shk': `${SHAKE[t] * Math.max(0.25, tear)}px` } as CSSProperties}
@@ -912,6 +918,11 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
               total={total}
               mark={t === 'perfect' ? '18–0' : undefined}
               ended={phase === 'summary'}
+              onClear={() => {
+                // the cards are out: a tap, and the empty pack drops away
+                tick();
+                setDrop(true);
+              }}
               rising={rise || phase === 'tearing'}
               onReveal={(k) => {
                 // (a second ask for a card the pack has already turned must never fall through to "all open → summary")

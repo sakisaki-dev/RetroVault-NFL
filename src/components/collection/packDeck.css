@@ -251,20 +251,39 @@
   transition: none;
 }
 
-/* ---------- Out of the pack: the rip, then the stack rises from inside it ---------- */
-/* The torn pack stays in front while it slides down and away; the stack lifts out of it and settles in the middle.
-   One scene: the tunnel never changes, nothing cuts or fades to another. */
+/* ---------- Out of the pack: the rip, the cards pulled up out of it, the empty pack dropping away ---------- */
+/* The torn pack sits in front, its top torn open, while the stack is pulled up out of the mouth (it starts inside, the
+   pack's own width, behind the pack's front); then the stack settles in the middle as the empty pack drops away. One
+   scene: the tunnel never changes, nothing cuts or fades to another. (--in-x/-y/-s/--out-y are measured in PackDeck.) */
 .pk-deck.pk-phase--tearing .pk-stage {
   z-index: 3;
   pointer-events: none;
 }
 .pk-deck.pk-phase--tearing .pk-pack--tearing {
-  animation: hd-pack-away 0.95s 0.38s cubic-bezier(0.55, 0, 0.8, 0.3) both;
+  animation: none;
+  /* the torn top: the strip is gone, the cards inside show through the jagged mouth */
+  clip-path: polygon(0 40px, 4% 34px, 12% 40px, 20% 34px, 28% 40px, 36% 34px, 44% 40px, 52% 34px, 60% 40px, 68% 34px, 76% 40px, 84% 34px, 92% 40px, 100% 34px, 100% 100%, 0 100%);
+}
+.pk-deck.pk-phase--tearing .pk-stage--drop .pk-pack--tearing {
+  animation: hd-pack-away 0.8s cubic-bezier(0.5, 0, 0.8, 0.3) both;
 }
 @keyframes hd-pack-away {
   0% { transform: translateY(0) rotate(0deg); }
-  18% { transform: translateY(-10px) rotate(-1.2deg); }
-  100% { transform: translateY(80vh) rotate(5deg); }
+  100% { transform: translateY(85vh) rotate(5deg); }
+}
+.hd[data-intro='in'] .hd-stage {
+  transform: translate(var(--in-x), var(--in-y)) scale(var(--in-s));
+}
+.hd[data-intro='pull'] .hd-stage {
+  transform: translate(var(--in-x), var(--out-y)) scale(var(--in-s));
+  transition: transform 0.7s cubic-bezier(0.2, 1.25, 0.35, 1);
+}
+.hd[data-intro='settle'] {
+  z-index: 4;
+}
+.hd[data-intro='settle'] .hd-stage {
+  transform: none;
+  transition: transform 0.72s cubic-bezier(0.25, 0.9, 0.3, 1);
 }
 .hd-leak {
   position: absolute;
@@ -282,21 +301,13 @@
     radial-gradient(ellipse 34% 7% at 50% 100%, #fff, transparent 70%),
     radial-gradient(ellipse 30% 100% at 50% 100%, color-mix(in srgb, var(--leak) 85%, transparent), transparent 72%);
   opacity: 0;
-  animation: hd-leak 1.15s 0.05s ease-out both;
+  animation: hd-leak 1.7s 0.05s ease-out both;
 }
 @keyframes hd-leak {
   0% { opacity: 0; transform: scaleY(0.2); }
-  22% { opacity: 1; transform: scaleY(0.75); }
-  55% { opacity: 0.95; transform: scaleY(1.05); }
+  18% { opacity: 1; transform: scaleY(0.75); }
+  60% { opacity: 0.9; transform: scaleY(1.05); }
   100% { opacity: 0; transform: scaleY(1.2); }
-}
-.hd--rise .hd-stage {
-  animation: hd-rise 1s 0.3s cubic-bezier(0.18, 0.9, 0.25, 1) backwards;
-}
-@keyframes hd-rise {
-  0% { transform: translateY(40%) scale(0.42); opacity: 0; }
-  14% { opacity: 1; }
-  100% { transform: none; opacity: 1; }
 }
 .hd-ui {
   transition: opacity 0.4s;
@@ -320,12 +331,49 @@
 }
 .hd--rm .hd-stage,
 [data-perf='lite'] .hd-stage {
-  animation: hd-fade 0.3s both !important;
+  transition-duration: 0.2s !important;
 }
 .pk-rm .hd-leak,
 [data-perf='lite'] .hd-leak {
   display: none;
 }
-@keyframes hd-fade {
-  from { opacity: 0; }
+
+/* ---------- The spin: the card lifts toward you and turns, its glow building ---------- */
+.hd-dk[data-spin],
+.hd-dk[data-spin] .hd-flip {
+  transition: none;
+  z-index: 12;
+}
+.hd-aura,
+.hd-rays {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+/* the tier's light round the card, building during the spin */
+.hd-aura {
+  inset: -14%;
+  z-index: 0;
+  border-radius: 40%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow, #fff) 70%, transparent), transparent 100%);
+}
+/* light rays behind the card: only an Epic or better lights them */
+.hd-rays {
+  inset: -70%;
+  z-index: -1;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--glow, #fff) 55%, transparent) 0 6deg, transparent 6deg 22deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 18%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 18%, transparent 100%);
+}
+.hd-dk[data-spin] .hd-rays {
+  animation: hd-rays 4s linear infinite;
+}
+@keyframes hd-rays {
+  to { transform: rotate(360deg); }
+}
+.pk-rm .hd-aura,
+.pk-rm .hd-rays,
+[data-perf='lite'] .hd-rays {
+  display: none;
 }

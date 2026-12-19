@@ -3,7 +3,8 @@ import { flushSync } from 'react-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { reducedMotion } from '@/utils/motion';
-import { tierLabel, tierRank, type Finish, type PrizmCopy, type Tier, type Variant } from '@/utils/collection';
+import { thud, tick } from '@/utils/haptics';
+import { finishRank, tierLabel, tierRank, type Finish, type PrizmCopy, type Tier, type Variant } from '@/utils/collection';
 import CollectibleCard from './CollectibleCard';
 import CardBack from './CardBack';
 import CardBackArt from './CardBackArt';
@@ -44,6 +45,45 @@ interface S {
   /** Cards whose info back has been shown: the back stays mounted */
   seen: Record<number, true>;
 }
+/**
+ * The spin (owner: "id love a one where the card is spinning and then the walkout happens"): on a tap or swipe up the
+ * card lifts toward the viewer and spins on its Y axis, fast at first and easing out; each pull has its own length by
+ * what it is (a Common one short turn, a Rare two, an Epic three with a charge-up, a Legendary / Gold / walkout four with
+ * rays and a shake). It is driven frame by frame (transform on the card, visibility of its two faces) like the drag.
+ */
+interface Prof {
+  turns: number;
+  ms: number;
+  lift: number;
+  wind: number;
+  shake: number;
+  aura: number;
+  rays: number;
+}
+const profileOf = (c: DeckItem): Prof => {
+  const big = c.walkout || tierRank(c.tier) >= 3 || finishRank(c.finish) >= finishRank('gold');
+  if (big) return { turns: 4, ms: 2700, lift: 0.14, wind: 0.2, shake: 4, aura: 1, rays: 1 };
+  const r = tierRank(c.tier);
+  if (r >= 2) return { turns: 3, ms: 2000, lift: 0.11, wind: 0.16, shake: 2.4, aura: 0.9, rays: 0.7 };
+  if (r >= 1) return { turns: 2, ms: 1300, lift: 0.08, wind: 0, shake: 0, aura: 0.65, rays: 0 };
+  return { turns: 1, ms: 900, lift: 0.05, wind: 0, shake: 0, aura: 0.3, rays: 0 };
+};
+const easeOut = (p: number) => 1 - Math.pow(1 - p, 3);
+const calm = () => reducedMotion() || document.documentElement.dataset.perf === 'lite';
+interface Spin {
+  k: number;
+  t: number;
+  rate: number;
+  raf: number;
+  last: number;
+  from: { x: number; y: number; r: number; a: number };
+  prof: Prof;
+  end: boolean;
+  tickN: number;
+  tickAt: number;
+  started: boolean;
+}
+
 const START: S = { i: 0, info: null, seen: {} };
 
 /** One card's two faces. Memoized on what it draws, so moving the card around never re-renders the card itself. */
@@ -55,6 +95,8 @@ export interface DeckItem {
   variant?: Variant;
   kit?: string;
   prizm?: PrizmCopy;
+  /** The card walks out (a chase pull): its spin ends on its back and the walkout plays before it shows */
+  walkout?: boolean;
   /** The rest of the face (autograph, marks) */
   front?: Partial<ComponentProps<typeof CollectibleCard>>;
 }
@@ -171,6 +213,8 @@ interface PackDeckProps {
   ended?: boolean;
   /** The deck is rising out of the torn pack: cards take no touch until it has settled */
   rising?: boolean;
+  /** The stack has been pulled clear of the torn pack (it may drop away now) */
+  onClear?: () => void;
   /** Under the fan once the pack is done: the short summary (new, duplicates, shards) */
   summary?: ReactNode;
   /** The element of card k (the shards fly from it) */
@@ -179,7 +223,7 @@ interface PackDeckProps {
   extras?: (k: number) => ReactNode;
 }
 
-const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, ended, rising, summary, registerEl, extras }: PackDeckProps) => {
+const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, onClear, ended, rising, summary, registerEl, extras }: PackDeckProps) => {
   const L = list.length;
   const reduced = reducedMotion();
   // (a pack that was skipped shows the fan from the first frame; a torn one lifts the stack out of the pack)
@@ -193,6 +237,10 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, 
   revRef.current = revealed;
   const onRevealRef = useRef(onReveal);
   onRevealRef.current = onReveal;
+  const onClearRef = useRef(onClear);
+  onClearRef.current = onClear;
+  const spinRef = useRef<Spin | null>(null);
+  const [spun, setSpun] = useState<Record<number, true>>({});
   const onEndRef = useRef(onEnd);
   onEndRef.current = onEnd;
   const regRef = useRef(registerEl);
@@ -236,6 +284,7 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, 
     const cur = sRef.current;
     if (ended && L > 0 && cur.i < L) {
       cancelRef.current();
+      abortRef.current();
       apply({ ...cur, i: L, info: null });
     }
   }, [ended, L, apply]);
@@ -248,11 +297,160 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, 
     lock.current = { k, until: performance.now() + (reducedMotion() ? 0 : 420) };
   };
 
-  const reveal = () => {
+  // ---------- The spin ----------
+  const spinParts = (k: number) => {
+    const el = els.current.get(k) ?? null;
+    const flip = el?.querySelector<HTMLElement>('.hd-flip') ?? null;
+    const faces = flip ? Array.from(flip.querySelectorAll<HTMLElement>(':scope > .cd__face')) : [];
+    return {
+      el,
+      flip,
+      faces,
+      aura: el?.querySelector<HTMLElement>('.hd-aura') ?? null,
+      rays: el?.querySelector<HTMLElement>('.hd-rays') ?? null,
+    };
+  };
+  const clearSpinStyles = (k: number) => {
+    const { el, flip, faces, aura, rays } = spinParts(k);
+    el?.removeAttribute('data-spin');
+    if (el) el.style.transform = '';
+    if (flip) {
+      flip.style.transform = '';
+      flip.removeAttribute('data-drag');
+    }
+    if (aura) aura.style.opacity = '';
+    if (rays) rays.style.opacity = '';
+    if (stageRef.current) stageRef.current.style.transform = '';
+    if (faces.length) holdFaces(faces);
+  };
+  /** Ends the spin where it stands without revealing anything (the pack was skipped, the deck left) */
+  const abortSpin = () => {
+    const sp = spinRef.current;
+    if (!sp) return;
+    spinRef.current = null;
+    cancelAnimationFrame(sp.raf);
+    clearSpinStyles(sp.k);
+  };
+  const finishSpin = () => {
+    const sp = spinRef.current;
+    if (!sp) return;
+    spinRef.current = null;
+    cancelAnimationFrame(sp.raf);
+    const k = sp.k;
+    const item = listRef.current[k];
+    const { flip, faces } = spinParts(k);
+    const walkout = !!item?.walkout;
+    // the exact resting angle: a chase card ends on its back (its walkout is next), every other card on its face
+    if (flip) flip.style.transform = `rotateY(${walkout ? 180 : 0}deg)`;
+    if (faces[0]) faces[0].style.visibility = walkout ? 'hidden' : 'visible';
+    if (faces[1]) faces[1].style.visibility = walkout ? 'visible' : 'hidden';
+    if (walkout) {
+      onRevealRef.current(k);
+    } else {
+      // the card shows face up with no second turn: it is marked still in the same commit that reveals it
+      flushSync(() => {
+        setSpun((o) => ({ ...o, [k]: true }));
+        onRevealRef.current(k);
+      });
+      if (!revRef.current[k] && flip) flip.style.transform = 'rotateY(180deg)';
+    }
+    clearSpinStyles(k);
+    thud();
+  };
+  const spinFrame = (now: number) => {
+    const sp = spinRef.current;
+    if (!sp) return;
+    const k = sp.k;
+    const item = listRef.current[k];
+    const { el, flip, faces, aura, rays } = spinParts(k);
+    if (!el || !flip || !item || revRef.current[k]) return abortSpin();
+    if (!sp.started) {
+      sp.started = true;
+      sp.last = now;
+      faces.forEach((f) => {
+        const t = faceTimers.current.get(f);
+        if (t) window.clearTimeout(t);
+        faceTimers.current.delete(f);
+      });
+    }
+    el.setAttribute('data-spin', '');
+    flip.setAttribute('data-drag', '');
+    const dt = Math.min(48, now - sp.last);
+    sp.last = now;
+    sp.t += dt * sp.rate;
+    const P = sp.prof;
+    const p = Math.min(1, sp.t / P.ms);
+    const wp = P.wind ? Math.min(1, p / P.wind) : 1;
+    const rp = p <= P.wind ? 0 : (p - P.wind) / (1 - P.wind);
+    const endA = (item.walkout ? 180 : 0) - 360 * P.turns;
+    const th = sp.from.a + (endA - sp.from.a) * easeOut(rp);
+    const up = easeOut(Math.min(1, p / Math.max(0.18, P.wind + 0.08)));
+    const down = p > 0.86 ? (p - 0.86) / 0.14 : 0;
+    const L = up * (1 - easeOut(down));
+    const off = Math.pow(Math.max(0, 1 - sp.t / 180), 2);
+    const wob = P.wind && p < P.wind ? Math.sin(sp.t / 38) * 1.8 * wp : 0;
+    el.style.transform = `translate(${sp.from.x * off}px, ${sp.from.y * off - 14 * L}px) rotate(${sp.from.r * off + wob}deg) scale(${1 + P.lift * L})`;
+    flip.style.transform = `rotateY(${th}deg)`;
+    const m = ((th % 360) + 360) % 360;
+    const front = m < 90 || m > 270;
+    if (faces[0]) faces[0].style.visibility = front ? 'visible' : 'hidden';
+    if (faces[1]) faces[1].style.visibility = front ? 'hidden' : 'visible';
+    const g = easeOut(Math.min(1, p / 0.9));
+    if (aura) aura.style.opacity = String(P.aura * g);
+    if (rays) rays.style.opacity = String(P.rays * g);
+    if (P.shake && stageRef.current && p > P.wind * 0.5 && p < 0.93) {
+      const a = P.shake * Math.min(1, wp) * (p > 0.8 ? (0.93 - p) / 0.13 : 1);
+      stageRef.current.style.transform = `translate(${(Math.random() - 0.5) * 2 * a}px, ${(Math.random() - 0.5) * 2 * a}px)`;
+    } else if (stageRef.current && stageRef.current.style.transform) stageRef.current.style.transform = '';
+    // one light tap each time a face passes face-on (never more than ~11 a second)
+    const n = Math.floor(th / 180);
+    if (n !== sp.tickN) {
+      sp.tickN = n;
+      if (now - sp.tickAt > 90) {
+        sp.tickAt = now;
+        tick();
+      }
+    }
+    if (p >= 1) finishSpin();
+    else sp.raf = requestAnimationFrame(spinFrame);
+  };
+  const startSpin = (k: number, from = { x: 0, y: 0, r: 0, a: 180 }) => {
+    const item = listRef.current[k];
+    if (!item) return;
+    spinRef.current = { k, t: 0, rate: 1, raf: 0, last: 0, from, prof: profileOf(item), end: false, tickN: Math.floor(from.a / 180), tickAt: 0, started: false };
+    // marked at once (the first frame may be a moment away on a busy phone): a second tap now already skips
+    els.current.get(k)?.setAttribute('data-spin', '');
+    tick();
+    spinRef.current.raf = requestAnimationFrame(spinFrame);
+  };
+  /** A second tap during the spin: it runs out at once (fast-forward, never a cut) */
+  const skipSpin = () => {
+    const sp = spinRef.current;
+    if (sp) sp.rate = 7;
+  };
+  useEffect(
+    () => () => {
+      const sp = spinRef.current;
+      if (sp) cancelAnimationFrame(sp.raf);
+      spinRef.current = null;
+    },
+    [],
+  );
+
+  const reveal = (from?: { x: number; y: number; r: number; a: number }) => {
     const k = sRef.current.i;
+    if (spinRef.current) {
+      skipSpin();
+      return true;
+    }
     if (!listRef.current[k] || revRef.current[k] || locked(k)) return false;
     lockFor(k);
-    onRevealRef.current(k);
+    if (calm()) {
+      // reduced motion, performance mode: the plain turn
+      onRevealRef.current(k);
+      return true;
+    }
+    startSpin(k, from);
     return true;
   };
   const toggleInfo = () => {
@@ -271,7 +469,7 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, 
   };
   const prev = () => {
     const cur = sRef.current;
-    if (cur.i <= 0) return;
+    if (cur.i <= 0 || spinRef.current) return;
     apply({ ...cur, i: cur.i - 1, info: null });
   };
   const next = () => {
@@ -319,7 +517,7 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, 
       d.next.classList.remove('hd-drag');
       d.next.style.transform = '';
     }
-    if (d.faces.length) holdFaces(d.faces);
+    if (d.faces.length && !spinRef.current) holdFaces(d.faces);
   };
   /** End a drag with the card back where it was (a cancel, a lost pointer, a stale drag) */
   const cancelDrag = () => {
@@ -333,6 +531,8 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, 
     }
     tidy(d);
   };
+  const abortRef = useRef(abortSpin);
+  abortRef.current = abortSpin;
   const cancelRef = useRef(cancelDrag);
   cancelRef.current = cancelDrag;
 
@@ -358,6 +558,7 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, 
     if (!cancelled) {
       if (!d.moved) act = 'tap';
       else if (cur.i >= n) act = 'snap';
+      else if (spinRef.current) act = 'snap';
       else if (!d.rev) act = d.pr > 0.35 || vy < -0.55 || Math.abs(vx) > 0.7 ? 'reveal' : 'snap';
       else act = Math.abs(d.dx) > 70 || (Math.abs(vx) > 0.4 && Math.abs(d.dx) > 18 && Math.sign(vx) === Math.sign(d.dx)) ? 'throw' : 'snap';
     }
@@ -368,7 +569,7 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, 
         if (cur.i >= n) pick(d.tapK);
         else if (!revRef.current[cur.i]) reveal();
         else toggleInfo();
-      } else if (act === 'reveal') reveal();
+      } else if (act === 'reveal') reveal({ x: d.dx * 0.35, y: d.dy * 0.35, r: d.dx / 40, a: 180 - 180 * d.pr });
       else if (act === 'throw') throwTop();
     });
     tidy(d);
@@ -433,6 +634,7 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, 
       d.moved = true;
       d.dx = dx;
       d.dy = dy;
+      if (spinRef.current) return;
       const el = d.el;
       if (!el || sRef.current.i >= listRef.current.length) return;
       if (!el.classList.contains('hd-drag')) {
@@ -518,12 +720,52 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, 
     return () => ro.disconnect();
   }, []);
 
+  // Out of the pack: the stack starts inside the torn pack (the pack's own width), is pulled up out of its mouth with a
+  // little overshoot, then the stack settles in the middle as the empty pack drops away (PackOpening)
+  const introTimers = useRef<number[]>([]);
+  const clearIntro = () => {
+    introTimers.current.forEach((id) => window.clearTimeout(id));
+    introTimers.current = [];
+    rootRef.current?.removeAttribute('data-intro');
+  };
+  const clearIntroRef = useRef(clearIntro);
+  clearIntroRef.current = clearIntro;
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const st = stageRef.current;
+    const hang = document.querySelector<HTMLElement>('.pk-dialog .tn-hang');
+    if (!rise0.current || !root || !st || !hang) return;
+    const a = hang.getBoundingClientRect();
+    const b = st.getBoundingClientRect();
+    if (!b.width || !a.width) return;
+    const dx = a.left + a.width / 2 - (b.left + b.width / 2);
+    const dy = a.top + a.height / 2 - (b.top + b.height / 2);
+    root.style.setProperty('--in-x', `${dx}px`);
+    root.style.setProperty('--in-y', `${dy}px`);
+    root.style.setProperty('--in-s', String(a.width / b.width));
+    root.style.setProperty('--out-y', `${dy - a.height * 0.98}px`);
+    root.setAttribute('data-intro', 'in');
+    const at = (ms: number, fn: () => void) => introTimers.current.push(window.setTimeout(fn, ms));
+    at(480, () => root.setAttribute('data-intro', 'pull'));
+    at(1180, () => {
+      root.setAttribute('data-intro', 'settle');
+      onClearRef.current?.();
+    });
+    at(1950, () => root.removeAttribute('data-intro'));
+    return () => clearIntroRef.current();
+    // once, on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (ended) clearIntroRef.current();
+  }, [ended]);
+
   const cur = list[Math.min(s.i, L - 1)];
   const topRev = !end && !!revealed[s.i];
   const hint = end ? 'Tap a card for its back' : topRev ? 'Swipe it away, tap for its back' : 'Tap or swipe up to flip';
 
   return (
-    <div ref={rootRef} className={cn('hd', end && 'hd--end', rise0.current && 'hd--rise', rising && 'hd--rising', reduced && 'hd--rm')} data-i={s.i} data-count={L}>
+    <div ref={rootRef} className={cn('hd', end && 'hd--end', rising && 'hd--rising', reduced && 'hd--rm')} data-i={s.i} data-count={L}>
       <div ref={stageRef} className={cn('hd-stage', end && 'hd-stage--fan')} data-no-swipe="" aria-label="Card deck">
         {slots.map(({ k, c: item }) => {
           const c = item.info;
@@ -538,12 +780,18 @@ const PackDeck = ({ items: list, revealed, still, total, mark, onReveal, onEnd, 
                 else els.current.delete(k);
                 regRef.current?.(k, el);
               }}
-              className={cn('hd-dk', `hd-t-${item.tier}`, picked && 'hd-sel', still[k] && !s.seen[k] && 'hd-still')}
+              className={cn('hd-dk', `hd-t-${item.tier}`, picked && 'hd-sel', (still[k] || spun[k]) && !s.seen[k] && 'hd-still')}
               data-d={d}
               data-k={k}
               style={{ ...slotStyle(k), '--glow': GLOW[item.tier], '--pk-pop': GLOW[item.tier], '--flip-ms': '620ms' } as CSSProperties}
             >
               <span className="hd-shadow" aria-hidden="true" />
+              {k >= s.i && !end && (
+                <>
+                  <span className="hd-rays" aria-hidden="true" />
+                  <span className="hd-aura" aria-hidden="true" />
+                </>
+              )}
               <Flipper
                 item={item}
                 mark={mark}
