@@ -10,6 +10,7 @@ and splash/launch-<w>x<h>.png for every size in build_app_icons.SPLASH. vite.con
 Run: python3 scripts/nfl/build_nfl_icons.py            (everything)
      python3 scripts/nfl/build_nfl_icons.py --icons    (icons and manifest only)
      python3 scripts/nfl/build_nfl_icons.py --splash   (launch screens only)
+     python3 scripts/nfl/build_nfl_icons.py --colourways  (the milestone icon colourways: public/nfl-icons/gold/ and ice/)
 """
 from __future__ import annotations
 
@@ -508,7 +509,69 @@ def build_splash() -> None:
         save(V.launch_image(w, h, dpr), B.splash_name(w, h, dpr))
 
 
+# Milestone icon colourways (economy.ts m-icon-gold 16M, m-icon-ice 25M): the night-game design with its luminance
+# remapped through a ramp, so every art pixel stays where it is. src/utils/appIcon.ts swaps the links at runtime.
+RAMPS = {
+    "gold": [hexc(c) for c in ("1c1200", "5a3a05", "b07d12", "ffc93d", "ffe7a0", "fff8dc")],
+    "ice": [hexc(c) for c in ("020307", "0a1118", "1c3a4d", "3a6a85", "8fdcff", "e8fbff")],
+}
+
+
+def recolour(img: Image.Image, ramp: list) -> Image.Image:
+    a = np.asarray(img.convert("RGB")).astype(float)
+    lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]) / 255.0
+    lum = np.clip((lum - 0.04) / 0.86, 0, 1)  # stretch so the sky is near the ramp's floor and the lamps its ceiling
+    pos = lum * (len(ramp) - 1)
+    i = np.clip(pos.astype(int), 0, len(ramp) - 2)
+    f = (pos - i)[..., None]
+    r = np.array(ramp, float)
+    out = r[i] * (1 - f) + r[i + 1] * f
+    return Image.fromarray(np.clip(out + 0.5, 0, 255).astype(np.uint8), "RGB")
+
+
+def build_colourways() -> None:
+    global OUT
+    base = OUT
+    design = design_night()
+    for name, ramp in RAMPS.items():
+        OUT = base / name
+        print(f"Icon colourway {name}:")
+        d = recolour(design, ramp)
+        ic = lambda size: icon_from(d, size)  # noqa: E731
+        def mask(size):
+            k = math.ceil(size / 32)
+            big = up(d, k)
+            off = (big.width - size) // 2
+            return big.crop((off, off, off + size, off + size))
+        save(ic(180), "apple-touch-icon.png")
+        save(ic(192), "icon-192.png")
+        save(ic(512), "icon-512.png")
+        save(mask(192), "icon-maskable-192.png")
+        save(mask(512), "icon-maskable-512.png")
+        save(d, "favicon-32.png")
+        d16 = d.resize((16, 16), Image.NEAREST)
+        ic(48).save(OUT / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)], append_images=[d16, d])
+        manifest = {
+            "id": "../../", "name": "Retro Vault NFL", "short_name": "RV NFL",
+            "description": "League hub for the NFL: stats, Hall of Fame, collection and more.",
+            "lang": "en", "dir": "ltr", "start_url": "../../", "scope": "../../", "display": "standalone",
+            "background_color": "#090d1a", "theme_color": "#090d1a", "categories": ["sports", "entertainment", "games"],
+            "icons": [
+                {"src": f"icon-192.png?v={VERSION}", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                {"src": f"icon-512.png?v={VERSION}", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                {"src": f"icon-maskable-192.png?v={VERSION}", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+                {"src": f"icon-maskable-512.png?v={VERSION}", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+                {"src": f"apple-touch-icon.png?v={VERSION}", "sizes": "180x180", "type": "image/png", "purpose": "any"},
+            ],
+        }
+        (OUT / "manifest.webmanifest").write_text(json.dumps(manifest, indent=2) + "\n")
+    OUT = base
+
+
 def main() -> None:
+    if "--colourways" in sys.argv:
+        build_colourways()
+        return
     only_icons, only_splash = "--icons" in sys.argv, "--splash" in sys.argv
     if not only_splash:
         build_icons()

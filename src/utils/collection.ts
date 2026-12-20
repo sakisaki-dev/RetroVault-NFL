@@ -511,7 +511,7 @@ export interface CollectionState {
   /** Portfolio milestone ids reached (economy.ts MILESTONES); once unlocked, always unlocked */
   unlocks?: string[];
   /** Cosmetics switched on (ids from unlocked milestones); missing = the classic look */
-  cosmetics?: { binder?: string; back?: string; slab?: string; pyro?: 'off' };
+  cosmetics?: { binder?: string; back?: string; slab?: string; pyro?: 'off'; wrapper?: string; tear?: string; sleeve?: string; icon?: string; confetti?: 'off'; launch?: 'on' };
 }
 
 /** One coin movement: amount (+ earned, − spent) and what it was for. */
@@ -764,6 +764,10 @@ const parse = (raw: string | null): CollectionState | null => {
       if (typeof cos.back === 'string' && KIT_RE.test(cos.back)) c.back = LEGACY_COSMETICS.back[cos.back] ?? cos.back;
       if (typeof cos.slab === 'string' && cos.slab.length < 120) c.slab = cos.slab;
       if (cos.pyro === 'off') c.pyro = 'off';
+      const co = cos as Record<string, unknown>;
+      for (const k of ['wrapper', 'tear', 'sleeve', 'icon'] as const) if (typeof co[k] === 'string' && KIT_RE.test(co[k] as string)) c[k] = co[k] as string;
+      if (co.confetti === 'off') c.confetti = 'off';
+      if (co.launch === 'on') c.launch = 'on';
       if (Object.keys(c).length) s.cosmetics = c;
     }
     return s;

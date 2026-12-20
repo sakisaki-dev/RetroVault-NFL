@@ -1,3 +1,4 @@
+import { installAppIcon } from "./utils/appIcon";
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
@@ -81,6 +82,8 @@ installPressFeedback();
 installHero();
 installScrollPause();
 installIdleLoops();
+// The Home Screen icon colourway picked in Milestones (utils/appIcon.ts)
+installAppIcon();
 // Pinned table columns get their edge shadow once the table has scrolled sideways
 initPinScroll();
 
