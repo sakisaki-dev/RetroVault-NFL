@@ -16,6 +16,7 @@ import { openGame, regularGameId, useGameIds } from '@/utils/nflGames';
 import { kickoffText } from '@/utils/seasonLive';
 import type { PickGame, PlayoffOdds } from '@/utils/playoffOdds';
 import './odds.css';
+import { useNextGames, scoreOf, phaseText, type NextGame } from './NextUp';
 import { DAY_LONG, TZ_LABEL, fmtYmd, kickPT } from '@/utils/tz';
 
 /**
@@ -37,7 +38,10 @@ const groupBy = <T,>(xs: T[], key: (x: T) => string) => {
 };
 
 /** One game as a slim banner: each club's half in its own colours with its star's bust, logo, record and win chance. */
-const Banner = ({ g, stars, starters, id, i }: { g: PickGame; stars: ReturnType<typeof useClubStars>; starters: Map<string, Player[]>; id?: string; i: number }) => {
+const Banner = ({ g, n, stars, starters, id, i }: { g: PickGame; n?: NextGame; stars: ReturnType<typeof useClubStars>; starters: Map<string, Player[]>; id?: string; i: number }) => {
+  const sc = n ? scoreOf(n) : undefined;
+  const phase = n?.phase ?? 'pre';
+  const won = sc && phase === 'final' ? (sc.a > sc.h ? 'a' : sc.h > sc.a ? 'h' : null) : null;
   const away = nickOf(g.away);
   const home = nickOf(g.home);
   const pa = 1 - g.pHome;
@@ -45,7 +49,11 @@ const Banner = ({ g, stars, starters, id, i }: { g: PickGame; stars: ReturnType<
   const favHome = g.pHome >= 0.5;
   const fav = favHome ? home : away;
   const edge = Math.abs(g.line ?? 0);
-  const half = (abbr: string, nick: string, rec: string, p: number, isFav: boolean, isHome: boolean) => {
+  const half = (abbr: string, nick: string, rec: string, p: number, isFav0: boolean, isHome: boolean) => {
+    // once a game has started the bright side is the one ahead (or the winner), and the number is the score
+    const mine = sc ? (isHome ? sc.h : sc.a) : null;
+    const theirs = sc ? (isHome ? sc.a : sc.h) : null;
+    const isFav = sc ? mine! > theirs! : isFav0;
     const star = stars.get(nick);
     // up to three of the club's best players; the bar shows as many as its width holds (owner: "more sprites for the longer ones")
     const figs = starters.get(nick)?.length ? starters.get(nick)! : star ? [star] : [];
@@ -65,11 +73,11 @@ const Banner = ({ g, stars, starters, id, i }: { g: PickGame; stars: ReturnType<
           <b>{abbr}</b>
           <small>{rec}</small>
         </span>
-        <b className="twb-p">{pc(p)}</b>
+        <b className="twb-p">{mine != null ? mine : pc(p)}</b>
       </span>
     );
   };
-  const label = `${away} at ${home}, ${kickoffText(g)}: ${toss ? 'toss-up' : `${fav} ${pc(Math.max(g.pHome, pa))}`}`;
+  const label = sc ? `${away} ${sc.a}, ${home} ${sc.h}, ${phase === 'live' ? 'live' : 'final'}` : `${away} at ${home}, ${kickoffText(g)}: ${toss ? 'toss-up' : `${fav} ${pc(Math.max(g.pHome, pa))}`}`;
   const body = (
     <>
       {g.gotw && <span className="twb-flag">Game of the week</span>}
@@ -78,14 +86,26 @@ const Banner = ({ g, stars, starters, id, i }: { g: PickGame; stars: ReturnType<
         <em>at</em>
         {half(g.home, home, g.homeRec, g.pHome, favHome, true)}
       </span>
-      <span className="twb-meta">
-        <span className="twb-fav">{toss ? 'Toss-up' : <>{fav}{g.line != null && edge > 0 ? ` −${edge}` : ''}</>}</span>
-        <span>{g.basis === 'line' ? 'posted line' : 'club ratings'}</span>
-      </span>
+      {phase === 'pre' ? (
+        <span className="twb-meta">
+          <span className="twb-fav">{toss ? 'Toss-up' : <>{fav}{g.line != null && edge > 0 ? ` −${edge}` : ''}</>}</span>
+          <span>{g.basis === 'line' ? 'posted line' : 'club ratings'}</span>
+        </span>
+      ) : phase === 'live' ? (
+        <span className="twb-meta">
+          <span className="twb-live"><i aria-hidden />LIVE</span>
+          <span>{phaseText(n?.live) || 'In progress'}</span>
+        </span>
+      ) : (
+        <span className="twb-meta">
+          <span className="twb-final">Final{n?.live && n.live.period > 4 ? ' · OT' : ''}</span>
+          <span>{won ? `${won === 'a' ? away : home} win` : sc ? 'Tie' : ''}</span>
+        </span>
+      )}
     </>
   );
   return (
-    <li className={cn('twb mo-rise', g.gotw && 'is-gotw')} style={stag(i, 30)}>
+    <li className={cn('twb mo-rise', g.gotw && 'is-gotw', phase === 'live' && 'is-live', phase === 'final' && 'is-final')} style={stag(i, 30)}>
       {id ? (
         <button type="button" className="twb-card" data-preload={`game:${id}`} aria-label={`${label}. Open the game`} onClick={() => openGame(id)}>{body}</button>
       ) : (
@@ -124,7 +144,9 @@ const useStarters = (clubs: string[], season: number) => {
  * home team colors and the players versus"): the home club's stadium, each side's three best players facing off with
  * the quarterbacks in the middle, and a scoreboard plate with the kickoff, records, win chances and the line.
  */
-const GotwStadium = ({ g, id, season }: { g: PickGame; id?: string; season: number }) => {
+const GotwStadium = ({ g, n, id, season }: { g: PickGame; n?: NextGame; id?: string; season: number }) => {
+  const sc = n ? scoreOf(n) : undefined;
+  const phase = n?.phase ?? 'pre';
   const away = nickOf(g.away);
   const home = nickOf(g.home);
   const starters = useStarters([away, home], season);
@@ -144,7 +166,7 @@ const GotwStadium = ({ g, id, season }: { g: PickGame; id?: string; season: numb
       <TeamLogo team={nick} decorative className="twg-logo" />
       <b>{nick}</b>
       <small>{rec} · {role}</small>
-      <span className="twg-p">{pc(p)}</span>
+      <span className="twg-p">{sc ? (role === 'home' ? sc.h : sc.a) : pc(p)}</span>
     </span>
   );
   const pA = clubPlate(away);
@@ -161,8 +183,8 @@ const GotwStadium = ({ g, id, season }: { g: PickGame; id?: string; season: numb
       <span className="twg-flag">Game of the week</span>
       {side(g.away, away, g.awayRec, pa, !favHome, 'away')}
       <span className="twg-mid">
-        <span className="twg-kick">{kickoffText(g).replace(/^(\w+) \w+ \d+ · /, '$1 ')}</span>
-        <small>{toss ? 'Toss-up' : g.line != null && edge > 0 ? <>Line <b>{favHome ? g.home : g.away} −{edge}</b></> : `${favHome ? home : away} favoured`}</small>
+        <span className="twg-kick">{phase === 'live' ? `LIVE · ${phaseText(n?.live) || 'in progress'}` : phase === 'final' ? `Final${n?.live && n.live.period > 4 ? ' · OT' : ''}` : kickoffText(g).replace(/^(\w+) \w+ \d+ · /, '$1 ')}</span>
+        <small>{sc ? (sc.a === sc.h ? (phase === 'final' ? 'Tie' : 'Level') : `${sc.a > sc.h ? away : home} ${phase === 'final' ? 'win' : 'lead'}`) : toss ? 'Toss-up' : g.line != null && edge > 0 ? <>Line <b>{favHome ? g.home : g.away} −{edge}</b></> : `${favHome ? home : away} favoured`}</small>
       </span>
       {side(g.home, home, g.homeRec, g.pHome, favHome, 'home')}
     </span>
@@ -183,9 +205,14 @@ const GotwStadium = ({ g, id, season }: { g: PickGame; id?: string; season: numb
 
 const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
   const stars = useClubStars(odds.season);
-  const starters = useStarters(useMemo(() => odds.picks.games.flatMap((g) => [nickOf(g.away), nickOf(g.home)]), [odds.picks.games]), odds.season);
+  const starters = useStarters(useMemo(() => [...odds.picks.games, ...(odds.picks.played ?? [])].flatMap((g) => [nickOf(g.away), nickOf(g.home)]), [odds.picks.games, odds.picks.played]), odds.season);
   const ids = useGameIds(true);
-  const { week, games, scorecard: sc } = odds.picks;
+  const { week, scorecard: sc } = odds.picks;
+  // the whole week, played games included, each with its state now: live from ESPN, finals with their scores
+  // (owner: "keep the games in order don't remove them just progress through the week")
+  const { games: states } = useNextGames(odds, true, 30_000);
+  const games = useMemo(() => states.map((s) => s.g), [states]);
+  const stateOf = useMemo(() => new Map(states.map((s) => [s.g.id, s])), [states]);
   const days = useMemo(() => {
     const pt = (g: PickGame) => kickPT(g.date, g.time);
     const sorted = [...games].sort((a, b) => pt(a).ms - pt(b).ms || Number(b.gotw) - Number(a.gotw));
@@ -198,7 +225,7 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
   return (
     <div className="sx-block tw" id="this-week">
       <SectionTitle kicker={`Week ${week} · ${games.length} games`} glyph={CalendarDays}>This week</SectionTitle>
-      {gotw && <GotwStadium g={gotw} season={odds.season} id={regularGameId(ids, odds.season, gotw.week, gotw.away, gotw.home) ?? gotw.id} />}
+      {gotw && <GotwStadium g={gotw} n={stateOf.get(gotw.id)} season={odds.season} id={regularGameId(ids, odds.season, gotw.week, gotw.away, gotw.home) ?? gotw.id} />}
       <Reveal className="tw-line">
         <span>
           Last week's favourites <b>{sc.lastWeek ? recText(sc.lastWeek) : '–'}</b>
@@ -229,7 +256,7 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
               </span>
               <ul ref={listIn} className="tw-games">
                 {gs.map((g) => (
-                  <Banner key={g.id} g={g} stars={stars} starters={starters} id={regularGameId(ids, odds.season, g.week, g.away, g.home) ?? g.id} i={n++} />
+                  <Banner key={g.id} g={g} n={stateOf.get(g.id)} stars={stars} starters={starters} id={regularGameId(ids, odds.season, g.week, g.away, g.home) ?? g.id} i={n++} />
                 ))}
               </ul>
             </div>

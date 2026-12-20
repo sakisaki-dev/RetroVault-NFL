@@ -173,3 +173,11 @@ button.twb-card:hover .twb-bar, button.twb-card:focus-visible .twb-bar { border-
   .twg-p { font-size: 18px; }
   .twg-vs { bottom: 40px; font-size: 13px; }
 }
+/* games under way and finished (the whole week stays listed in order) */
+.twb.is-live .twb-bar { box-shadow: 0 0 0 1px rgb(255 77 77 / .6); }
+.twb-live { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-pixel); font-size: 9px; letter-spacing: .08em; color: #ff8080; }
+.twb-live i { width: 6px; height: 6px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 6px #ff4d4d; animation: twb-pulse 1.2s steps(2) infinite; }
+@keyframes twb-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .twb-live i { animation: none; } }
+.twb-final { font-family: var(--font-pixel); font-size: 9px; letter-spacing: .08em; color: hsl(var(--foreground)); text-transform: uppercase; }
+.twb.is-final .twb-half:not(.is-fav) { filter: saturate(.6) brightness(.85); }

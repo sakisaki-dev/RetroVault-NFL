@@ -64,7 +64,7 @@ const useNow = (ms: number): number => {
 };
 
 /** The coming week's games with their phase now; finished games stay as finals (owner: "put them back with the updated score"). */
-const useNextGames = (odds: PlayoffOdds | null, on: boolean, tickMs: number) => {
+export const useNextGames = (odds: PlayoffOdds | null, on: boolean, tickMs: number) => {
   const now = useNow(tickMs);
   const base = useMemo(() => {
     if (!on || !odds) return [];
@@ -107,14 +107,17 @@ const localKick = (kick: number) => {
   return `${fmtPT(kick, { weekday: 'short' })} ${fmtTimePT(kick)}`;
 };
 /** a final's foot: "Bills win 27–20", "Tie 20–20", or plain "Final" when ESPN has no score for it */
-const finalLine = (n: NextGame): string => {
+export const finalLine = (n: NextGame): string => {
   const sc = n.live ? { a: n.live.away.score, h: n.live.home.score } : n.fin;
   if (!sc) return 'Game over';
   const { a, h } = sc;
   if (a === h) return `Tie ${a}–${h}`;
   return `${nickOf(a > h ? n.g.away : n.g.home)} win ${Math.max(a, h)}–${Math.min(a, h)}`;
 };
-const phaseText = (l?: LiveGame) => (l ? (l.period > 4 ? 'OT' : l.desc && /half|final/i.test(l.desc) ? l.desc : `Q${l.period || 1} ${l.clock}`.trim()) : '');
+/** A game's score now (live from ESPN, or the final from the data), if it has started */
+export const scoreOf = (n: NextGame): { a: number; h: number } | undefined =>
+  n.live && n.phase !== 'pre' ? { a: n.live.away.score, h: n.live.home.score } : n.phase === 'final' ? n.fin : undefined;
+export const phaseText = (l?: LiveGame) => (l ? (l.period > 4 ? 'OT' : l.desc && /half|final/i.test(l.desc) ? l.desc : `Q${l.period || 1} ${l.clock}`.trim()) : '');
 
 const Ticket = ({ n, ids, season }: { n: NextGame; ids: ReturnType<typeof useGameIds>; season: number }) => {
   const { g } = n;
