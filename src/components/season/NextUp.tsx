@@ -193,6 +193,8 @@ export const NextUpStrip = ({ odds, show }: { odds: PlayoffOdds | null; show: bo
   const box = useRef<HTMLUListElement | null>(null);
   const [edge, setEdge] = useState({ l: false, r: false });
   const jumped = useRef(false);
+  const touched = useRef(false);
+  const byHand = useCallback(() => { touched.current = true; }, []);
   const measure = useCallback(() => {
     const el = box.current;
     if (el) setEdge({ l: el.scrollLeft > 2, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
@@ -215,15 +217,22 @@ export const NextUpStrip = ({ odds, show }: { odds: PlayoffOdds | null; show: bo
     el.addEventListener('wheel', wheel, { passive: false });
     return () => { ro?.disconnect(); el.removeEventListener('wheel', wheel); };
   }, [measure, count]);
-  // finished games sit first (chronological); open the row at the first game still to come or on
+  // games stay in kickoff order all week; the row sits at the first game still to come or on, and moves on by itself as
+  // each one finishes (owner: "keep the games in order don't remove them just progress through the week"), until the
+  // row is scrolled by hand
+  const at = games.findIndex((n) => n.phase !== 'final');
   useEffect(() => {
     const el = box.current;
-    if (!el || jumped.current || !games.length) return;
+    if (!el || touched.current || !games.length) return;
+    const li = at > 0 ? (el.children[at] as HTMLElement | undefined) : undefined;
+    const left = li ? li.offsetLeft - (el.children[0] as HTMLElement).offsetLeft : 0;
+    const first = !jumped.current;
     jumped.current = true;
-    const i = games.findIndex((n) => n.phase !== 'final');
-    const li = i > 0 ? (el.children[i] as HTMLElement | undefined) : undefined;
-    if (li) { el.scrollLeft = li.offsetLeft - (el.children[0] as HTMLElement).offsetLeft; measure(); }
-  }, [games, measure]);
+    if (Math.abs(el.scrollLeft - left) < 2) return;
+    if (first || reducedMotion()) el.scrollLeft = left;
+    else el.scrollTo({ left, behavior: 'smooth' });
+    measure();
+  }, [at, games.length, measure]);
   if (!show || !odds || !count) return null;
   const page = (d: number) => box.current?.scrollBy({ left: d * box.current.clientWidth * 0.7, behavior: reducedMotion() ? 'auto' : 'smooth' });
   return (
@@ -232,12 +241,12 @@ export const NextUpStrip = ({ odds, show }: { odds: PlayoffOdds | null; show: bo
         <span className="nu-k">Next up · Week {odds.picks.week}</span>
         <span className="nu-m">{count} game{count === 1 ? '' : 's'}</span>
         <span className="nu-arrows">
-          <button type="button" aria-label="Scroll back" tabIndex={-1} disabled={!edge.l} onClick={() => page(-1)}><ChevronLeft className="h-4 w-4" aria-hidden /></button>
-          <button type="button" aria-label="Scroll forward" tabIndex={-1} disabled={!edge.r} onClick={() => page(1)}><ChevronRight className="h-4 w-4" aria-hidden /></button>
+          <button type="button" aria-label="Scroll back" tabIndex={-1} disabled={!edge.l} onClick={() => { byHand(); page(-1); }}><ChevronLeft className="h-4 w-4" aria-hidden /></button>
+          <button type="button" aria-label="Scroll forward" tabIndex={-1} disabled={!edge.r} onClick={() => { byHand(); page(1); }}><ChevronRight className="h-4 w-4" aria-hidden /></button>
         </span>
         <button type="button" className="nu-all" onClick={goThisWeek}>All scores →</button>
       </div>
-      <ul ref={box} className="nu-row" onScroll={measure} data-l={edge.l ? '' : undefined} data-r={edge.r ? '' : undefined}>
+      <ul ref={box} className="nu-row" onScroll={measure} onPointerDown={byHand} onWheel={byHand} onTouchStart={byHand} data-l={edge.l ? '' : undefined} data-r={edge.r ? '' : undefined}>
         {games.map((n) => <Ticket key={n.g.id} n={n} ids={ids} season={odds.season} />)}
       </ul>
     </section>
