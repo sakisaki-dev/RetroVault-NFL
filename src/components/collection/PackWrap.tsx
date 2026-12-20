@@ -2,6 +2,7 @@ import { memo, type ReactNode } from 'react';
 import { Crown, Repeat, Shield, Sparkles, Trophy } from 'lucide-react';
 import { PixelBall } from '@/components/ui/PixelLoader';
 import type { PackType } from '@/utils/collection';
+import type { WrapperSkin } from './packRewards';
 
 /*
  * The phone's foil pack (PackRip.tsx): a crimped cellophane wrapper, 220 x 340 in its own units (the rig scales it).
@@ -64,10 +65,10 @@ const LOOK: Record<PackType, Look> = {
 };
 
 /** One drawing of the wrapper (the layers are the same for every pack; pr-d-<type> in packRip.css colours them) */
-export const PackFoil = memo(({ type, sub }: { type: PackType; sub: string }) => {
+export const PackFoil = memo(({ type, sub, skin }: { type: PackType; sub: string; skin?: WrapperSkin }) => {
   const look = LOOK[type];
   return (
-    <div className={`pr-foil pr-d-${type}`}>
+    <div className={`pr-foil pr-d-${type}${skin ? ` pr-sk pr-sk-${skin}` : ''}`}>
       <div className="pr-film" />
       <div className="pr-prism" />
       <div className="pr-art">
@@ -81,6 +82,8 @@ export const PackFoil = memo(({ type, sub }: { type: PackType; sub: string }) =>
         <span className="pr-pack">Pack</span>
         <span className="pr-ps">{sub}</span>
       </div>
+      {skin === 'led' && <span className="pr-skmark" aria-hidden="true">RV</span>}
+      {skin === 'wax' && <span className="pr-skgum" aria-hidden="true">1 stick of gum</span>}
       <div className="pr-wr-d" />
       <div className="pr-rib" />
       <div className="pr-wr-s" />

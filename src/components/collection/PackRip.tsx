@@ -7,6 +7,8 @@ import type { PackType } from '@/utils/collection';
 import CollectibleCard from './CollectibleCard';
 import { ShieldRim } from './CardBackArt';
 import { Flipper, type DeckItem } from './PackDeck';
+import { packRewards, type WrapperSkin } from './packRewards';
+import { getTeamColors, liftForDarkBg } from '@/utils/teamColors';
 import { BODY_CLIP, PackFoil, PH, PW, SHELL_CLIP, STRIP_CLIP, TY } from './PackWrap';
 import './packRip.css';
 
@@ -204,14 +206,14 @@ const CardFace = memo(({ item, total, live, walkout }: { item: DeckItem; total: 
 CardFace.displayName = 'CardFace';
 
 /** The foil pack: three drawings of one wrapper (body, the strip still sealed, the strip being peeled) */
-const Wrapper = memo(({ type, sub }: { type: PackType; sub: string }) => (
+const Wrapper = memo(({ type, sub, skin }: { type: PackType; sub: string; skin?: WrapperSkin }) => (
   <>
     {(['is-body', 'is-ss', 'is-peel'] as const).map((cls) => (
       <div key={cls} className={cn('pr-part', cls)}>
         <div className="pr-cw">
           <div className="pr-pc" style={{ clipPath: SHELL_CLIP }}>
             <div className="pr-jc" style={{ clipPath: cls === 'is-body' ? BODY_CLIP : STRIP_CLIP }}>
-              <PackFoil type={type} sub={sub} />
+              <PackFoil type={type} sub={sub} skin={skin} />
             </div>
           </div>
         </div>
@@ -239,6 +241,7 @@ interface Engine {
   timers: number[];
   anims: Animation[];
   tear: { p: number; target: number; drag: boolean; done: boolean; raf: number; started: boolean; tickAt: number };
+  confetti: Record<number, boolean>;
 }
 type Layout = Lay;
 
@@ -250,6 +253,9 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
   const pwRef = useRef<HTMLDivElement>(null);
   const zoneRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
+  const chalkRef = useRef<HTMLDivElement>(null);
+  const dustRef = useRef<HTMLDivElement>(null);
+  const [rw] = useState(packRewards);
   const chevRef = useRef<HTMLDivElement>(null);
   const perfRef = useRef<HTMLDivElement>(null);
   const cardsRef = useRef<HTMLDivElement>(null);
@@ -280,6 +286,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
     timers: [],
     anims: [],
     tear: { p: 0, target: 0, drag: false, done: false, raf: 0, started: false, tickAt: 0 },
+    confetti: {},
   });
   const P = useRef({ items, revealed, onTear, onReveal, onReady, onEnd, onFlash, onDrag, walking: !!walking, ended: !!ended });
   P.current = { items, revealed, onTear, onReveal, onReady, onEnd, onFlash, onDrag, walking: !!walking, ended: !!ended };
@@ -393,6 +400,17 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
       tip.style.transform = `translate(${p}px,${TY}px)`;
       tip.style.opacity = t.drag ? '1' : '0';
     }
+    const ch = chalkRef.current;
+    if (ch) {
+      // the chalk line follows the pointer: scaled out from the left, a small hand wobble in height
+      ch.style.opacity = '1';
+      ch.style.transform = `translateY(${(Math.sin(p * 0.19) * 0.9).toFixed(2)}px) scaleX(${(p / PW).toFixed(4)})`;
+      const du = dustRef.current;
+      if (du) {
+        du.style.transform = `translate(${p}px,${TY}px)`;
+        du.style.opacity = t.drag && !calm() ? '1' : '0';
+      }
+    }
     // a light tap every so often along the tear
     const stepAt = Math.floor(p / 26);
     if (t.drag && stepAt > t.tickAt) {
@@ -414,6 +432,44 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
     if (chevRef.current) chevRef.current.style.display = 'none';
     setHint('');
   };
+  /** The chalk line flashes thick and white, the dust bursts, then both fade */
+  function chalkFinish() {
+    const ch = chalkRef.current;
+    if (!ch) return;
+    const du = dustRef.current;
+    if (du) du.style.opacity = '0';
+    ch.style.transform = 'scaleX(1)';
+    ch.animate(
+      [
+        { opacity: 1, transform: 'scaleX(1) scaleY(1)', filter: 'none', offset: 0 },
+        { opacity: 1, transform: 'scaleX(1) scaleY(2.2)', offset: 0.2 },
+        { opacity: 1, transform: 'scaleX(1) scaleY(1.6)', offset: 0.55 },
+        { opacity: 0, transform: 'scaleX(1) scaleY(1.2)', offset: 1 },
+      ],
+      { duration: calm() ? 1 : 1000, easing: 'ease-out', fill: 'forwards' },
+    );
+    if (calm()) return;
+    const host = ch.parentElement;
+    if (!host) return;
+    const box: HTMLElement[] = [];
+    for (let i = 0; i < 16; i++) {
+      const d = document.createElement('i');
+      d.className = 'pr-chunk';
+      const x = (PW * (i + Math.random() * 0.8)) / 16;
+      d.style.cssText = `left:${x}px;top:${TY}px;width:${3 + Math.random() * 4}px;height:${3 + Math.random() * 4}px`;
+      host.appendChild(d);
+      box.push(d);
+      const a = (Math.random() - 0.5) * 2.4 - Math.PI / 2;
+      const v = 14 + Math.random() * 34;
+      d.animate(
+        [
+          { transform: 'translate(0,0) scale(1)', opacity: 0.95 },
+          { transform: `translate(${Math.cos(a) * v}px,${Math.sin(a) * v + 8}px) scale(1.8)`, opacity: 0 },
+        ],
+        { duration: 600 + Math.random() * 400, easing: 'cubic-bezier(.1,.7,.3,1)' },
+      ).onfinish = () => d.remove();
+    }
+  }
   function finishTear() {
     const e = E.current;
     const t = e.tear;
@@ -422,6 +478,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
     t.drag = false;
     if (zoneRef.current) zoneRef.current.style.display = 'none';
     if (tipRef.current) tipRef.current.style.display = 'none';
+    chalkFinish();
     P.current.onDrag?.(false);
     const rig = rigRef.current;
     const ssEl = rig?.querySelector<HTMLElement>('.is-ss');
@@ -661,6 +718,37 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
     }
   };
 
+  // ---------- Pull confetti (milestone reward): pixel footballs and streamers in the player's club colours ----------
+  const confettiFor = (k: number) => {
+    const root = rootRef.current;
+    const it = items[k];
+    if (!rw.confetti || !root || !it || calm() || (it.tier !== 'epic' && it.tier !== 'legendary')) return;
+    if (E.current.confetti[k]) return;
+    E.current.confetti[k] = true;
+    const tc = getTeamColors(it.info.player.team);
+    const cols = tc ? [liftForDarkBg(tc.primary), liftForDarkBg(tc.secondary), '#ffffff'] : ['#ffd23d', '#fff3b0', '#ffffff'];
+    const layer = document.createElement('div');
+    layer.className = 'pr-conf';
+    layer.setAttribute('aria-hidden', 'true');
+    const W = root.clientWidth;
+    const H = root.clientHeight;
+    for (let i = 0; i < 30; i++) {
+      const p = document.createElement('i');
+      const ball = i % 3 === 0;
+      p.className = ball ? 'pr-cf pr-cf--ball' : 'pr-cf';
+      if (!ball) p.style.background = cols[i % cols.length];
+      p.style.cssText += `;left:${(Math.random() * 0.96 + 0.02) * W}px;--fy:${H * (0.55 + Math.random() * 0.4)}px;--dx:${(Math.random() - 0.5) * 90}px;--r:${(Math.random() - 0.5) * 900}deg;animation-duration:${1.9 + Math.random() * 0.6}s;animation-delay:${Math.random() * 0.35}s`;
+      layer.appendChild(p);
+    }
+    root.appendChild(layer);
+    later(() => layer.remove(), 3100);
+  };
+  // a normal Epic / Legendary card gets it as it comes up on top of the stack (a walkout's is in landWalk)
+  useEffect(() => {
+    if (stage === 'play' && top < n && !items[top]?.walkout) confettiFor(top);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, top]);
+
   // ---------- Flick, settle ----------
   const landedAll = () => {
     const e = E.current;
@@ -841,6 +929,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
     const root = rootRef.current?.getBoundingClientRect();
     if (root) burst(r.left + r.width / 2 - root.left, r.top + r.height * 0.4 - root.top);
     flash(600);
+    confettiFor(k);
     if (!calm()) {
       el.animate([{ scale: '1' }, { scale: '1.07', offset: 0.4 }, { scale: '1' }], { duration: 650, easing: 'ease-in-out' });
     }
@@ -1188,12 +1277,22 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
         <div ref={rigBox} className="pr-rigbox" style={{ transform: `translate(${lay.px}px, ${lay.py}px) scale(${lay.sc})` }}>
           <div ref={rigRef} className="pr-rig">
             <div ref={pwRef} className="pr-pw">
-              <Wrapper type={type} sub={sub} />
+              <Wrapper type={type} sub={sub} skin={rw.wrapper} />
               <div ref={perfRef} className="pr-perf" aria-hidden="true" />
               <div ref={chevRef} className="pr-chev" aria-hidden="true">
                 <i>&rsaquo;&rsaquo;&rsaquo;</i>
               </div>
               <div ref={tipRef} className="pr-tip" aria-hidden="true" />
+              {rw.tear === 'chalk' && (
+                <>
+                  <div ref={chalkRef} className="pr-chalk" aria-hidden="true" />
+                  <div ref={dustRef} className="pr-dustg" aria-hidden="true">
+                    {[0, 1, 2, 3, 4].map((i) => (
+                      <i key={i} style={{ '--dx': `${(i - 2) * 5 + (i % 2) * 3}px`, '--dd': `${i * 0.13}s` } as CSSProperties} />
+                    ))}
+                  </div>
+                </>
+              )}
               <div ref={zoneRef} className="pr-zone" role="button" tabIndex={0} aria-label="Tear open the pack: drag along the top seal, or press Enter" />
             </div>
           </div>

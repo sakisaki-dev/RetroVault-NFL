@@ -754,3 +754,184 @@
   animation: none;
   filter: none;
 }
+
+/* ---------- Wrapper skins (milestone rewards): the card backs' art on the pack, same name, icon and text ---------- */
+.pr-foil.pr-sk { box-shadow: none; }
+.pr-foil.pr-sk .pr-prism { display: none; animation: none; }
+.pr-foil.pr-sk .pr-film { background-blend-mode: normal; opacity: 1; }
+.pr-sk .pr-art { z-index: 1; }
+
+/* Field holo: top-down turf, white yard lines, end zones under the seal bands, a still holo tint */
+.pr-sk-field { --ink: #fff; --sealc: 8, 40, 20; }
+.pr-sk-field .pr-film {
+  background:
+    linear-gradient(180deg, #003594 0 14%, transparent 14% 86%, #a5161a 86%),
+    repeating-linear-gradient(180deg, transparent 0 9.1%, rgb(255 255 255 / 0.85) 9.1% 9.9%, transparent 9.9% 14.3%),
+    repeating-linear-gradient(180deg, #2e7d32 0 4.5%, #2a7030 4.5% 9%);
+}
+.pr-foil.pr-sk-field .pr-prism {
+  display: block;
+  left: 0;
+  width: 100%;
+  opacity: 1;
+  will-change: auto;
+  background: linear-gradient(115deg, transparent 15%, rgb(255 150 230 / 0.2) 38%, rgb(140 255 220 / 0.24) 55%, rgb(130 190 255 / 0.18) 72%, transparent 90%);
+}
+.pr-sk-field .pr-ico { color: #fff; }
+.pr-sk-field .pr-pt b { text-shadow: 0 2px 0 rgba(0, 40, 10, 0.7), 0 0 10px rgba(0, 0, 0, 0.35); }
+.pr-sk-field .pr-ps { color: #cdeee0; }
+
+/* Jumbotron: black LED dot matrix, amber RV */
+.pr-sk-led { --ink: #ffb347; --sealc: 40, 22, 4; }
+.pr-sk-led .pr-film {
+  background:
+    radial-gradient(circle, rgb(255 180 80 / 0.22) 1.1px, transparent 1.9px) 0 0 / 5px 5px,
+    #05070f;
+}
+.pr-sk-led .pr-ico { color: #ffb347; }
+.pr-sk-led .pr-pt b { text-shadow: 0 0 8px rgba(255, 153, 0, 0.7); }
+.pr-sk-led .pr-ps { color: #ffcf8a; }
+.pr-skmark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 90px;
+  z-index: 0;
+  text-align: center;
+  font: 800 150px/1 var(--font-pixel, monospace);
+  letter-spacing: 0.02em;
+  color: #ffb347;
+  opacity: 0.5;
+  -webkit-mask: radial-gradient(circle, #000 1.5px, transparent 2.1px) 0 0 / 5px 5px;
+  mask: radial-gradient(circle, #000 1.5px, transparent 2.1px) 0 0 / 5px 5px;
+  pointer-events: none;
+}
+.pr-sk-led .pr-art { z-index: 1; }
+
+/* Wax pack: cream card stock with a printed dot texture, red / cream / blue stripes */
+.pr-sk-wax { --ink: #7a2418; --sealc: 122, 36, 24; }
+.pr-sk-wax .pr-film {
+  background:
+    linear-gradient(180deg, transparent 0 11%, #b4261c 11% 12.6%, #f1e4c4 12.6% 13.6%, #1e4a9a 13.6% 15.2%, transparent 15.2% 83.5%, #1e4a9a 83.5% 85%, #f1e4c4 85% 86%, #b4261c 86% 87.6%, transparent 87.6%),
+    radial-gradient(circle, rgb(122 36 24 / 0.12) 1px, transparent 1.7px) 0 0 / 5px 5px,
+    #f1e4c4;
+}
+.pr-sk-wax .pr-ico { color: #7a2418; fill: rgba(122, 36, 24, 0.18); }
+.pr-sk-wax .pr-pt b { text-shadow: 0 2px 0 rgba(255, 255, 255, 0.55); }
+.pr-sk-wax .pr-ps, .pr-sk-wax .pr-kick { color: #7a2418; }
+.pr-sk-wax .pr-vig { background: radial-gradient(80% 70% at 50% 50%, transparent 55%, rgba(90, 50, 10, 0.3)); }
+.pr-skgum {
+  position: absolute;
+  right: 10px;
+  top: 104px;
+  width: 38px;
+  height: 38px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  border-radius: 50%;
+  background: #b4261c;
+  color: #f1e4c4;
+  font: 400 5.5px/1.25 var(--font-pixel, monospace);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: rotate(-12deg);
+  box-shadow: 0 0 0 2px #f1e4c4, 0 0 0 3px #b4261c;
+  padding: 7px;
+}
+
+/* Black ice: dark glass, thin light-blue cracks */
+.pr-sk-ice { --ink: #cfe3ff; --sealc: 14, 20, 46; }
+.pr-sk-ice .pr-film {
+  background:
+    linear-gradient(32deg, transparent 48%, rgb(207 227 255 / 0.55) 48.3%, transparent 48.8%),
+    linear-gradient(-58deg, transparent 60%, rgb(207 227 255 / 0.4) 60.3%, transparent 60.8%),
+    linear-gradient(80deg, transparent 30%, rgb(207 227 255 / 0.35) 30.3%, transparent 30.8%),
+    linear-gradient(-20deg, transparent 72%, rgb(207 227 255 / 0.3) 72.3%, transparent 72.7%),
+    conic-gradient(from 0deg at 30% 40%, transparent, rgb(140 190 255 / 0.25), transparent 20%),
+    conic-gradient(from 90deg at 70% 70%, transparent, rgb(200 140 255 / 0.2), transparent 25%),
+    linear-gradient(160deg, #0b0f1d, #1c2440 40%, #0b0f1d 60%, #2a3a6a);
+}
+.pr-sk-ice .pr-ico { color: #cfe3ff; fill: rgba(140, 190, 255, 0.2); }
+.pr-sk-ice .pr-pt b { text-shadow: 0 0 12px rgba(140, 190, 255, 0.7), 0 2px 3px rgba(0, 0, 20, 0.8); }
+.pr-sk-ice .pr-ps { color: #cfe3ff; }
+
+/* ---------- Chalk slash tear (milestone reward) ---------- */
+.pr-chalk {
+  position: absolute;
+  left: 0;
+  top: 55px;
+  width: 220px;
+  height: 8px;
+  z-index: 9;
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background:
+    radial-gradient(circle at 30% 40%, transparent 0.6px, #fff 0.9px) 0 0 / 7px 5px,
+    #fff;
+  clip-path: polygon(0.0% 2.08px,2.5% 2.36px,5.0% 3.30px,7.5% 2.11px,10.0% 2.22px,12.5% 2.43px,15.0% 1.38px,17.5% 2.23px,20.0% 2.54px,22.5% 2.96px,25.0% 1.14px,27.5% 1.69px,30.0% 1.14px,32.5% 3.01px,35.0% 2.70px,37.5% 1.01px,40.0% 3.45px,42.5% 3.41px,45.0% 2.60px,47.5% 2.50px,50.0% 1.31px,52.5% 0.94px,55.0% 2.27px,57.5% 1.05px,60.0% 1.39px,62.5% 1.53px,65.0% 0.98px,67.5% 2.11px,70.0% 2.05px,72.5% 3.09px,75.0% 2.25px,77.5% 2.56px,80.0% 2.20px,82.5% 2.62px,85.0% 2.09px,87.5% 1.62px,90.0% 3.49px,92.5% 3.49px,95.0% 3.08px,97.5% 2.74px,100.0% 1.72px,100.0% 5.15px,97.5% 5.29px,95.0% 4.77px,92.5% 6.44px,90.0% 5.56px,87.5% 6.63px,85.0% 5.53px,82.5% 6.90px,80.0% 6.63px,77.5% 4.60px,75.0% 5.10px,72.5% 6.78px,70.0% 5.73px,67.5% 6.95px,65.0% 5.55px,62.5% 4.78px,60.0% 6.11px,57.5% 6.47px,55.0% 5.25px,52.5% 4.81px,50.0% 5.40px,47.5% 6.91px,45.0% 6.42px,42.5% 4.88px,40.0% 5.19px,37.5% 4.84px,35.0% 4.74px,32.5% 6.51px,30.0% 5.03px,27.5% 5.94px,25.0% 5.67px,22.5% 5.06px,20.0% 6.36px,17.5% 4.91px,15.0% 6.14px,12.5% 4.88px,10.0% 5.61px,7.5% 5.11px,5.0% 5.25px,2.5% 6.93px,0.0% 6.53px);
+}
+.pr-dustg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+}
+.pr-dustg i {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  background: #fff;
+  opacity: 0;
+  animation: pr-chalk-dust 0.65s ease-out infinite;
+  animation-delay: var(--dd);
+}
+@keyframes pr-chalk-dust {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.9; }
+  100% { transform: translate(var(--dx), -18px) scale(2.2); opacity: 0; }
+}
+.pr-chunk {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  background: #fff;
+  margin: -2px 0 0 -2px;
+}
+
+/* ---------- Pull confetti (milestone reward) ---------- */
+.pr-conf {
+  position: absolute;
+  inset: 0;
+  z-index: 44;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pr-cf {
+  position: absolute;
+  top: -20px;
+  width: 5px;
+  height: 16px;
+  opacity: 0;
+  animation: pr-conf-fall 2.2s cubic-bezier(.3, .1, .6, 1) both;
+}
+.pr-cf--ball {
+  width: 12px;
+  height: 8px;
+  background: linear-gradient(90deg, transparent 44%, #fff 44% 56%, transparent 56%), #8a4a1c;
+  clip-path: polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%);
+  image-rendering: pixelated;
+}
+@keyframes pr-conf-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate3d(var(--dx), var(--fy), 0) rotate(var(--r)); opacity: 0; }
+}
