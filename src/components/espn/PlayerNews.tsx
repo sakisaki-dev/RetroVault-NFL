@@ -32,7 +32,7 @@ import '@/components/news/story.css';
 import '@/components/news/takes.css';
 import './espn.css';
 import './playerNews.css';
-import { fmtYmd, kickPT } from '@/utils/tz';
+import { fmtYmd, kickPT, ptDayKey } from '@/utils/tz';
 
 /**
  * Deep Dive "News" (NFL edition), after the ESPN player page but deeper: every ESPN article about him (ESPN's athlete
@@ -167,7 +167,7 @@ const PlayerNewsBody = ({ player }: { player: Player }) => {
       if (kindOf(a) === 'video' || !articles.includes(a)) return;
       const text = `${a.headline}. ${a.description}`;
       if (!namesPlayer(text, player) && !new RegExp(`\\b${sur}\\b`).test(text)) return;
-      const day = Date.parse(a.published.slice(0, 10));
+      const day = Date.parse(ptDayKey(Date.parse(a.published) || 0)); // the story's Pacific day
       const g = [...all].reverse().find((x) => {
         const d = Date.parse(x.date);
         return !used.has(x.i) && Number.isFinite(d) && day >= d && day - d <= 3 * 86400000;
