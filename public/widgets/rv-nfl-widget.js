@@ -478,6 +478,80 @@ async function loadBoard(maxAge) {
 async function loadSummary(id, maxAge) {
   return id ? getJson(ESPN + 'summary?event=' + id, 'espn-summary-' + id, maxAge) : null;
 }
+
+// ---------- NBA scoreboard and the NFL / NBA slate (data layer for the scoreboard redesign; not drawn yet) ----------
+// <slate-logic>
+const ESPN_NBA = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/';
+const PT = 'America/Los_Angeles';
+// A date's Pacific calendar day as YYYYMMDD (ESPN's `dates=` format) and as a day number (for same-day tests)
+function ptParts(ms) {
+  const o = {};
+  new Intl.DateTimeFormat('en-US', { timeZone: PT, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ms)).forEach((p) => { o[p.type] = p.value; });
+  return o;
+}
+const ptYmd = (ms) => { const p = ptParts(ms); return p.year + p.month + p.day; };
+const ptDay = (ms) => { const p = ptParts(ms); return Math.floor(Date.UTC(+p.year, +p.month - 1, +p.day) / 864e5); };
+// One NBA scoreboard event -> {away, home: {abbr, name, color, record, score, logoUrl}, state: 'pre'|'in'|'post', period, clock,
+// ot, kickoff (Date), tv}. Quarters are periods 1-4; anything past 4 is overtime.
+function normNbaGame(e) {
+  const c = ((e && e.competitions) || [])[0];
+  if (!c) return null;
+  const st = e.status || c.status || {};
+  const side = (ha) => {
+    const x = (c.competitors || []).find((k) => k.homeAway === ha);
+    if (!x || !x.team) return null;
+    const t = x.team;
+    const col = t.color || t.alternateColor || '333333';
+    return { abbr: t.abbreviation, name: t.shortDisplayName || t.displayName || t.abbreviation, color: '#' + String(col).replace('#', ''),
+      record: (((x.records || [])[0]) || {}).summary || '', score: eNum(x.score), logoUrl: t.logo || '', winner: !!x.winner };
+  };
+  const away = side('away'), home = side('home');
+  if (!away || !home) return null;
+  const state = (st.type || {}).state || 'pre', period = st.period || 0;
+  const tvGeo = arr(c.geoBroadcasts).find((g) => ((g.type || {}).shortName) === 'TV');
+  const names = arr(c.broadcasts).reduce((a, b) => a.concat(arr(b.names)), []).filter((n) => !/league pass/i.test(n));
+  const tv = tvGeo && tvGeo.media ? tvGeo.media.shortName : names[0] || '';
+  return { id: e.id, away, home, state, period, clock: state === 'in' ? (st.displayClock || '') : '', ot: period > 4,
+    detail: (st.type || {}).shortDetail || '', kickoff: new Date(e.date), tv };
+}
+// Today's NBA games (Pacific date), from ESPN's public scoreboard; null when ESPN and the cache both fail
+async function loadNbaBoard(maxAge, ms) {
+  const ymd = ptYmd(ms == null ? Date.now() : ms);
+  const d = await getJson(ESPN_NBA + 'scoreboard?dates=' + ymd, 'espn-nba-' + ymd, maxAge);
+  return d ? arr(d.events).map(normNbaGame).filter(Boolean) : null;
+}
+// Games of either league, one shape for the sort: NFL's normGame has .kick (ms) and home/away.score; NBA's has .kickoff
+const slKick = (g) => (g.kick != null ? g.kick : +g.kickoff);
+const slMargin = (g) => Math.abs((g.home.score || 0) - (g.away.score || 0));
+const slInvolves = (g, abbr) => !!abbr && (g.home.abbr === abbr || g.away.abbr === abbr);
+// live first (closest game first), then upcoming by kickoff, then finals (latest first)
+function sortSlate(list) {
+  const rank = { in: 0, pre: 1, post: 2 };
+  return list.slice().sort((a, b) => (rank[a.state] - rank[b.state]) ||
+    (a.state === 'in' ? slMargin(a) - slMargin(b) || slKick(a) - slKick(b) : a.state === 'post' ? slKick(b) - slKick(a) : slKick(a) - slKick(b)));
+}
+// Featured game: the followed club's if live or today, else the closest live game, else the next to start, else the latest final
+function pickFeatured(sorted, club, today) {
+  const mine = sorted.find((g) => slInvolves(g, club) && (g.state === 'in' || today(g)));
+  if (mine) return mine;
+  const live = sorted.filter((g) => g.state === 'in');
+  if (live.length) return live.slice().sort((a, b) => slMargin(a) - slMargin(b))[0];
+  return sorted.find((g) => g.state === 'pre') || sorted[0] || null;
+}
+// What the widget shows. 'nfl': two or more NFL games today (Pacific) or live; 'nfl+nba': exactly one NFL game on;
+// 'nba': none; nextNfl = the next NFL game not already on today's list, for a footer. now: Date or ms; club: the followed club's abbreviation.
+function pickSlate(nflGames, nbaGames, now, club) {
+  const ms = now instanceof Date ? now.getTime() : now == null ? Date.now() : now;
+  const day = ptDay(ms), today = (g) => ptDay(slKick(g)) === day;
+  const nflAll = arr(nflGames), nbaAll = arr(nbaGames);
+  const nflOn = sortSlate(nflAll.filter((g) => g.state === 'in' || today(g)));
+  const nba = sortSlate(nbaAll.filter((g) => g.state === 'in' || today(g)));
+  const nextNfl = nflAll.filter((g) => g.state === 'pre' && slKick(g) > ms && !nflOn.includes(g)).sort((a, b) => slKick(a) - slKick(b))[0] || null;
+  if (nflOn.length >= 2) return { mode: 'nfl', featured: pickFeatured(nflOn, club, today), nfl: nflOn, nba: [], nextNfl };
+  if (nflOn.length === 1) return { mode: 'nfl+nba', featured: nflOn[0], nfl: nflOn, nba, nextNfl };
+  return { mode: 'nba', featured: pickFeatured(nba, null, today), nfl: [], nba, nextNfl };
+}
+// </slate-logic>
 // Primetime is judged on the league's own clock (US Eastern), not the phone's, so a trip west or abroad never turns
 // Sunday Night Football into an afternoon game: a kickoff at 7 pm Eastern or later (TNF, SNF, MNF, Saturday nights).
 const etOffsetH = (ms) => {
