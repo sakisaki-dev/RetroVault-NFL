@@ -383,8 +383,14 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
     const sp = root?.querySelector<HTMLElement>('.is-peel');
     const spc = sp?.firstElementChild as HTMLElement | null;
     if (!ss || !sp || !spc) return;
-    ss.style.clipPath = `inset(0 0 0 ${p}px)`;
-    spc.style.clipPath = `inset(0 ${PW - p}px 0 0)`;
+    // The cut is a sliding window (overflow box moved one way, its drawing the other): transforms only, so the phone's
+    // compositor moves it without repainting. An animated clip-path repainted both full-size wrapper drawings each frame.
+    const ssIn = ss.firstElementChild as HTMLElement | null;
+    const spIn = spc.firstElementChild as HTMLElement | null;
+    ss.style.transform = `translateX(${p}px)`;
+    if (ssIn) ssIn.style.transform = `translateX(${-p}px)`;
+    spc.style.transform = `translateX(${p - PW}px)`;
+    if (spIn) spIn.style.transform = `translateX(${PW - p}px)`;
     sp.style.transformOrigin = `${p}px ${TY}px`;
     const th = p > 1 ? 9 + 30 * (p / PW) : 0;
     sp.style.transform = `rotate(${th}deg) translate(0,-2px)`;

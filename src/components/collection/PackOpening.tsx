@@ -25,6 +25,7 @@ import './kits.css';
 import { displayName, surnameOf } from '@/utils/displayName';
 import { CAREER_LABEL } from '@/config/ovr';
 import { reducedMotion } from '@/utils/motion';
+import { holdIdle } from '@/utils/quiet';
 
 
 /**
@@ -343,9 +344,14 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
     return () => window.clearTimeout(id);
   }, [phase, allOpen, walk, deckMode]);
   useEffect(() => {
-    // The summary is the reveal: the Collection may show the pack's cards from here on
-    if (phase === 'summary' && !walk) endReveal();
+    // The summary is the reveal: the Collection may show the pack's cards from here on. Once the cards have settled
+    // into their spread: the page behind re-rendering at once froze the spread's motion (~0.5-1 s on a phone).
+    if (phase !== 'summary' || walk) return;
+    const id = window.setTimeout(endReveal, reducedMotion() ? 0 : 1400);
+    return () => window.clearTimeout(id);
   }, [phase, walk]);
+  // Warm-up work elsewhere on the page waits while a pack is open
+  useEffect(() => (isOpen ? holdIdle() : undefined), [isOpen]);
   useEffect(() => {
     if (phase === 'summary') doneRef.current?.focus({ preventScroll: true });
     // The pack button is gone once torn: keep focus in the dialog so Space / Enter keep advancing

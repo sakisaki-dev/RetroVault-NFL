@@ -4,11 +4,14 @@ import { useGamePool } from '@/utils/useOfficialOvr';
 import { IS_NFL } from '@/config/edition';
 import { jerseyIndexFor } from '@/utils/jerseys';
 import { usePlayerExtras } from '@/utils/playerExtras';
+import { whenFree } from '@/utils/quiet';
 
 const idle = (cb: () => void) => {
   const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
-  if (w.requestIdleCallback) w.requestIdleCallback(cb, { timeout: 8000 });
-  else window.setTimeout(cb, 600);
+  // (a pack opening holds it: whenFree)
+  const go = () => whenFree(cb);
+  if (w.requestIdleCallback) w.requestIdleCallback(go, { timeout: 8000 });
+  else window.setTimeout(go, 600);
 };
 /** The page's own opening (data, the first tab, its entrance) gets this long to itself before any warm-up starts: begun
  * in the first idle slot, the ~0.4 s of lab building landed inside the opening and stuttered it */

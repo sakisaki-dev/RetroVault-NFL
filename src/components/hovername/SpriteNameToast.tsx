@@ -71,7 +71,8 @@ const SpriteNameToast = () => {
     };
 
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
+      // (not while a button is held: a drag, such as a pack's tear, would hit-test every sprite each frame)
+      if (e.pointerType === 'touch' || e.buttons) return;
       px = e.clientX;
       py = e.clientY;
       if (!raf) raf = requestAnimationFrame(pick);

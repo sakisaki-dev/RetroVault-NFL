@@ -71,6 +71,17 @@
   position: absolute;
   inset: 0;
 }
+/* the tear's sliding window (renderTear): its own layers, clipped by the box, never repainted while it moves */
+.pr-part.is-ss > .pr-cw,
+.pr-part.is-peel > .pr-cw {
+  overflow: hidden;
+}
+.pr--sealed .pr-part.is-ss > .pr-cw,
+.pr--sealed .pr-part.is-ss > .pr-cw > .pr-pc,
+.pr--sealed .pr-part.is-peel > .pr-cw,
+.pr--sealed .pr-part.is-peel > .pr-cw > .pr-pc {
+  will-change: transform;
+}
 .pr-zone {
   position: absolute;
   left: 0;
