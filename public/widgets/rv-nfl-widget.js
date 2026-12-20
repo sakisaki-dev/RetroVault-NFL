@@ -3328,16 +3328,19 @@ function vgFromNba(g) {
   return { lg: 'nba', id: g.id, state: g.state, kick: +g.kickoff, period: g.period, clock: g.clock, detail: g.detail, ot: g.ot, tv: g.tv || '',
     rawOdds: g.rawOdds, away: vgSide(g.away, 'nba'), home: vgSide(g.home, 'nba'), hp: null };
 }
-function vgFromSched(e, lg) {
+function vgFromSched(e, lg, top) {
   const c = ((e && e.competitions) || [])[0];
   if (!c) return null;
   const side = (ha) => {
     const x = arr(c.competitors).find((k) => k.homeAway === ha);
     if (!x || !x.team) return null;
     const t = x.team, abbr = lg === 'nfl' ? abbrOf(t.abbreviation) : t.abbreviation;
-    const col = lg === 'nfl' ? stripColor(abbr) : '#' + String(t.color || '333333').replace('#', '');
+    // the schedule response carries colour and record only for the requested team (its top-level `team`); the rest is filled in by vFillTeams
+    const mine = top && top.abbreviation === t.abbreviation;
+    const col = lg === 'nfl' ? stripColor(abbr) : mine && top.color ? '#' + top.color : t.color ? '#' + t.color : '';
     const logo = arr(t.logos)[0];
-    return { abbr, name: lg === 'nfl' ? tm(abbr)[0] : t.shortDisplayName || t.displayName || abbr, color: col, rec: '', score: null, logoUrl: logo ? logo.href : '', logo: null };
+    return { abbr, name: lg === 'nfl' ? tm(abbr)[0] : t.shortDisplayName || t.displayName || abbr, color: col, rec: mine ? top.recordSummary || '' : '',
+      score: null, logoUrl: logo ? logo.href : lg === 'nba' ? `https://a.espncdn.com/i/teamlogos/nba/500/${abbr.toLowerCase()}.png` : '', logo: null };
   };
   const away = side('away'), home = side('home');
   if (!away || !home) return null;
@@ -3345,6 +3348,18 @@ function vgFromSched(e, lg) {
   return { lg, id: e.id, state: st.state || 'pre', kick: Date.parse(e.date), period: 0, clock: '', detail: '', ot: false, tv: '', rawOdds: null, away, home, hp: null };
 }
 
+// NBA club colours (ESPN's own), the last resort for a team no loaded scoreboard has
+const NBA_COL = Object.fromEntries('ATL c8102e,BKN 000000,BOS 008348,CHA 1d1160,CHI ce1141,CLE 860038,DAL 0064b1,DEN 0e2240,DET 1d428a,GS fdb927,HOU ce0e2d,IND 0c2340,LAC 12173f,LAL 552583,MEM 5d76a9,MIA 98002e,MIL 00471b,MIN 266092,NO 0a2240,NY 006bb6,OKC 007ac1,ORL 0077c0,PHI 006bb6,PHX 29127a,POR e03a3e,SA c4ced4,SAC 5a2d81,TOR d91244,UTAH 4e008e,WSH e31837'.split(',').map((x) => x.split(' ')));
+// Schedule games lack the opponent's colour and record: take them from any loaded scoreboard row with that team, else the colour map
+function vFillTeams(sched, boards) {
+  const seen = {};
+  boards.forEach((g) => [g.away, g.home].forEach((s) => { const k = g.lg + s.abbr; if (!seen[k]) seen[k] = s; }));
+  sched.forEach((g) => [g.away, g.home].forEach((s) => {
+    const b = seen[g.lg + s.abbr];
+    if (b) { if (!s.color) s.color = b.color; if (!s.rec) s.rec = b.rec; }
+    if (!s.color) s.color = '#' + (NBA_COL[s.abbr] || '333333');
+  }));
+}
 // ESPN's team schedule is huge (logos), so only the next few games are kept, for 6 hours
 async function favSchedule(lg, slug) {
   const p = cachePath('vault-sched-' + lg + '-' + slug);
@@ -3353,7 +3368,7 @@ async function favSchedule(lg, slug) {
     const r = new Request((lg === 'nfl' ? ESPN : ESPN_NBA) + 'teams/' + slug + '/schedule');
     r.timeoutInterval = 8;
     const d = JSON.parse(await r.loadString());
-    const list = arr(d.events).map((e) => vgFromSched(e, lg)).filter((g) => g && g.state !== 'post').slice(0, 6);
+    const list = arr(d.events).map((e) => vgFromSched(e, lg, d.team)).filter((g) => g && g.state !== 'post').slice(0, 6);
     try { fm.writeString(p, JSON.stringify(list)); } catch (e) { /* best effort */ }
     return list;
   } catch (e) {
@@ -3417,6 +3432,7 @@ async function vaultPlan(data) {
   const club = data ? data.club.abbr : 'MIN';
   const [nflB, nbaB, nflSched, nbaSched] = await Promise.all([loadBoard(15e3), loadNbaBoard(15e3, NOWMS), favSchedule('nfl', tm(club)[3]), favSchedule('nba', 'min')]);
   const nflAll = arr(nflB).map(vgFromNfl), nbaAll = arr(nbaB).map(vgFromNba);
+  vFillTeams(nflSched, nflAll); vFillTeams(nbaSched, nbaAll);
   const slate = pickSlate(nflAll, nbaAll, NOWMS, club);
   const nbaToday = nbaAll.filter((g) => g.state === 'in' || vToday(g));
   const favN = favGame(nflAll, nflSched, club), favB = favGame(nbaAll, nbaSched, 'MIN');

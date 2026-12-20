@@ -1,4 +1,9 @@
 {
+ "team": {
+  "abbreviation": "MIN",
+  "color": "266092",
+  "recordSummary": "20-9"
+ },
  "events": [
   {
    "id": "401910164",
@@ -17,7 +22,6 @@
         "id": "16",
         "abbreviation": "MIN",
         "shortDisplayName": "Timberwolves",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
@@ -39,7 +43,6 @@
         "id": "21",
         "abbreviation": "PHX",
         "shortDisplayName": "Suns",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/phx.png",
@@ -76,7 +79,6 @@
         "id": "15",
         "abbreviation": "MIL",
         "shortDisplayName": "Bucks",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/mil.png",
@@ -98,7 +100,6 @@
         "id": "16",
         "abbreviation": "MIN",
         "shortDisplayName": "Timberwolves",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
@@ -135,7 +136,6 @@
         "id": "16",
         "abbreviation": "MIN",
         "shortDisplayName": "Timberwolves",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
@@ -157,7 +157,6 @@
         "id": "25",
         "abbreviation": "OKC",
         "shortDisplayName": "Thunder",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/okc.png",
@@ -194,7 +193,6 @@
         "id": "9",
         "abbreviation": "GS",
         "shortDisplayName": "Warriors",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/gs.png",
@@ -216,7 +214,6 @@
         "id": "16",
         "abbreviation": "MIN",
         "shortDisplayName": "Timberwolves",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
@@ -253,7 +250,6 @@
         "id": "7",
         "abbreviation": "DEN",
         "shortDisplayName": "Nuggets",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/den.png",
@@ -275,7 +271,6 @@
         "id": "16",
         "abbreviation": "MIN",
         "shortDisplayName": "Timberwolves",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
@@ -312,7 +307,6 @@
         "id": "16",
         "abbreviation": "MIN",
         "shortDisplayName": "Timberwolves",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
@@ -334,7 +328,6 @@
         "id": "7",
         "abbreviation": "DEN",
         "shortDisplayName": "Nuggets",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/den.png",
@@ -371,7 +364,6 @@
         "id": "11",
         "abbreviation": "IND",
         "shortDisplayName": "Pacers",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/ind.png",
@@ -393,7 +385,6 @@
         "id": "16",
         "abbreviation": "MIN",
         "shortDisplayName": "Timberwolves",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
@@ -430,7 +421,6 @@
         "id": "16",
         "abbreviation": "MIN",
         "shortDisplayName": "Timberwolves",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
@@ -452,7 +442,6 @@
         "id": "24",
         "abbreviation": "SA",
         "shortDisplayName": "Spurs",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nba/500/sa.png",

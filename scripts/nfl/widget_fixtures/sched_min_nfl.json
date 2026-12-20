@@ -1,4 +1,9 @@
 {
+ "team": {
+  "abbreviation": "MIN",
+  "color": "4f2683",
+  "recordSummary": "10-3"
+ },
  "events": [
   {
    "id": "401873138",
@@ -17,7 +22,6 @@
         "id": "16",
         "abbreviation": "MIN",
         "shortDisplayName": "Vikings",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nfl/500/min.png",
@@ -39,7 +43,6 @@
         "id": "8",
         "abbreviation": "DET",
         "shortDisplayName": "Lions",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nfl/500/det.png",
@@ -76,7 +79,6 @@
         "id": "16",
         "abbreviation": "MIN",
         "shortDisplayName": "Vikings",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nfl/500/min.png",
@@ -98,7 +100,6 @@
         "id": "28",
         "abbreviation": "WSH",
         "shortDisplayName": "Commanders",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nfl/500/wsh.png",
@@ -135,7 +136,6 @@
         "id": "20",
         "abbreviation": "NYJ",
         "shortDisplayName": "Jets",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nfl/500/nyj.png",
@@ -157,7 +157,6 @@
         "id": "16",
         "abbreviation": "MIN",
         "shortDisplayName": "Vikings",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nfl/500/min.png",
@@ -194,7 +193,6 @@
         "id": "16",
         "abbreviation": "MIN",
         "shortDisplayName": "Vikings",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nfl/500/min.png",
@@ -216,7 +214,6 @@
         "id": "3",
         "abbreviation": "CHI",
         "shortDisplayName": "Bears",
-        "color": null,
         "logos": [
          {
           "href": "https://a.espncdn.com/i/teamlogos/nfl/500/chi.png",
