@@ -162,13 +162,10 @@ const SeasonTab = () => {
   const { d: rawOdds, done: oddsDone } = useOddsState(IS_NFL);
   const liveSettled = useLiveSettled();
   const stars = useSeasonStars(IS_NFL ? wanted : null);
-  const finalIds = useMemo(() => new Set(liveGames.filter((g) => g.state === 'post').map((g) => g.gameId)), [liveGames]);
-  // this week's picks drop the games that are already over; with none left, there is no "this week" to show
-  const odds = useMemo<PlayoffOdds | null>(() => {
-    if (!rawOdds || !finalIds.size) return rawOdds;
-    const games = rawOdds.picks.games.filter((g) => !finalIds.has(g.id));
-    return games.length === rawOdds.picks.games.length ? rawOdds : { ...rawOdds, picks: { ...rawOdds.picks, games } };
-  }, [rawOdds, finalIds]);
+  // the week's games stay listed all week, finished ones as finals (owner: "it removes games as soon as they're done …
+  // put them back", "keep the games in order don't remove them just progress through the week"); the sections read
+  // each game's state (live, final) themselves
+  const odds = rawOdds;
   // the coming week's games show only on the live season, the one the odds file is about
   const nextUpOn = IS_NFL && !!odds && odds.status === 'live' && !!wanted && String(odds.season) === wanted.replace(/\D/g, '');
   // the view (#season?v=standings): a link into a section (the tab's section menu, Next up, a division chip) switches it
@@ -230,7 +227,7 @@ const SeasonTab = () => {
   const live1 = (id: string) => id === liveId;
   // the last week every game of has a result (UX audit 1.3: say what the page runs through)
   const scoredWeeks = playedThrough(season?.weeks);
-  const thisWeekOn = !!season && !!odds && String(odds.season) === season.season && odds.status === 'live' && odds.picks.games.length > 0;
+  const thisWeekOn = !!season && !!odds && String(odds.season) === season.season && odds.status === 'live' && odds.picks.games.length + (odds.picks.played?.length ?? 0) > 0;
   if (season && lateEntry.current === null) lateEntry.current = performance.now() - born.current > 600;
   const paneEnters = paneDir !== 0 || lateEntry.current === true;
   return (

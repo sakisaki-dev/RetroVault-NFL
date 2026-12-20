@@ -94,8 +94,8 @@
 .nu-ticket.is-live .nu-bot b { color: #ff8080; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .nu-ticket.is-live .nu-livetag i { animation: none; } }
 [data-perf='lite'] .nu-ticket.is-live .nu-livetag i { animation: none; }
-/* finals stay on the strip: winner bright, loser dimmed, the foot says who won */
-.nu-ticket.is-final .nu-tm.is-lose { opacity: .55; }
+/* finals stay on the strip in full colour (owner: "don't mute colors"): a lighter border marks them, the foot says who won */
+.nu-ticket.is-final { border-color: rgb(255 255 255 / .38); }
 .nu-ticket.is-final .nu-tm.is-win b, .nu-ticket.is-final .nu-tm.is-win .nu-sc { color: hsl(var(--foreground)); }
 .nu-ticket.is-final .nu-top > span:first-child { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .nu-wp--none { background: none; }

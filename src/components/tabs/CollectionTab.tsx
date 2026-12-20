@@ -348,7 +348,7 @@ const CollectionOverlays = ({ detailSlot, playerSlot, owned, state, shardsPerPac
  */
 
 const CollectionTab = () => {
-  const { cards, byKey, tierPool, loaded } = useCardPool();
+  const { cards, byKey, tierPool, loaded, describe: describePlayer } = useCardPool();
   const { state, cards: owned, fresh } = useCollection();
   const { content } = useLeagueContent();
   // Autographs freeze the pulled player's career details as of the pull
@@ -524,7 +524,9 @@ const CollectionTab = () => {
   }, [cards]);
   const openCard = (c: CardInfo, list: CardInfo[], from?: DOMRect) => setDetail({ info: c, list, from });
   const openOne = useCallback((c: CardInfo) => setDetail({ info: c, list: [c] }), [setDetail]);
-  const describe = (pc: { player: Player }) => byKey.get(`${pc.player.position}:${displayName(pc.player.name)}`)!;
+  // Binder keys use the raw name (cardKey); a display-name key or a player missing from the binder still gets a card
+  const describe = (pc: { player: Player }) =>
+    byKey.get(cardKey(pc.player)) ?? byKey.get(`${pc.player.position}:${displayName(pc.player.name)}`) ?? describePlayer(pc.player);
   // What a card shows by default: the display choice when still owned, else auto (with the best kit owned there)
   const shown_ = (c: CardInfo) => {
     const d = displayWithKit(owned[c.key], state.display?.[c.key], c.player);

@@ -631,11 +631,26 @@ def picks(games, rate_all, week):
                     "time": g["time"], "line": g["line"], "pHome": round(p, 3), "basis": basis,
                     "awayRec": recstr(g["away"]), "homeRec": recstr(g["home"]),
                     "_a": g["away"], "_h": g["home"], "ratings": [round(rate_all[g["away"]], 1), round(rate_all[g["home"]], 1)]})
-    # Game of the Week
-    cands = [x for x in nxt if abs(x["pHome"] - 0.5) <= 12 / 100 and (rec(x["_a"]) or 0) > 0.5 and (rec(x["_h"]) or 0) > 0.5]
-    gotw = min(cands, key=lambda x: (round(abs(x["pHome"] - 0.5), 2), -((rec(x["_a"]) or 0) + (rec(x["_h"]) or 0)), x["id"]), default=None)
+    # Game of the Week: chosen once for the whole week (owner: "the game of the week also keeps shifting"). Every game of
+    # the week is a candidate, played or not, on what was known before it: the records going into the week and the
+    # pre-game chance (the line, else the ratings through last week), so the pick stays put as the week's games finish.
+    before = {t: [0.0, 0] for t in range(32)}
+    for g in games:
+        if g["hs"] is None or g["week"] >= week:
+            continue
+        hr = 1.0 if g["hs"] > g["as"] else 0.5 if g["hs"] == g["as"] else 0.0
+        before[g["home"]][0] += hr
+        before[g["home"]][1] += 1
+        before[g["away"]][0] += 1 - hr
+        before[g["away"]][1] += 1
+    pre = lambda t: (before[t][0] / before[t][1]) if before[t][1] else 0  # noqa: E731
+    wk = [(g, chance(g)[0]) for g in games if g["week"] == week]
+    cands = [(g, p) for g, p in wk if abs(p - 0.5) <= 12 / 100 and pre(g["away"]) > 0.5 and pre(g["home"]) > 0.5]
+    best = min(cands, key=lambda c: (round(abs(c[1] - 0.5), 2), -(pre(c[0]["away"]) + pre(c[0]["home"])), c[0]["id"]), default=None)
+    gotw_id = best[0]["id"] if best else None
+    gotw = next((x for x in nxt if x["id"] == gotw_id), None)
     for x in nxt:
-        x["gotw"] = x is gotw
+        x["gotw"] = x["id"] == gotw_id
         x.pop("_a"), x.pop("_h")
 
     # scorecard
@@ -672,7 +687,8 @@ def picks(games, rate_all, week):
     # the same week's games already played, with their scores: the season page's "Next up" keeps the whole week in order
     # (owner: "keep the games in order don't remove them just progress through the week")
     done = [{"id": g["id"], "week": g["week"], "away": TEAMS[g["away"]], "home": TEAMS[g["home"]], "day": g["day"], "date": g["date"],
-             "time": g["time"], "as": g["as"], "hs": g["hs"], "awayRec": recstr(g["away"]), "homeRec": recstr(g["home"])}
+             "time": g["time"], "as": g["as"], "hs": g["hs"], "awayRec": recstr(g["away"]), "homeRec": recstr(g["home"]),
+             "gotw": g["id"] == gotw_id}
             for g in games if g["week"] == week and g["hs"] is not None]
     return nxt, done, ({
         "lastWeek": {"week": last, **tally(lw), "upset": upset} if last else None,
@@ -798,7 +814,7 @@ def main():
         scen = [x for x in scen if not any(o["club"] == x["club"] and order[o["kind"]] < order[x["kind"]] and x["kind"] != "e" and tail(o) == tail(x) for o in scen)]
         scen.sort(key=lambda x: (order[x["kind"]], x["club"]))
     picks_games, picks_done, scorecard = picks(games, rate, week)
-    gotw = next((x["id"] for x in picks_games if x["gotw"]), None)
+    gotw = next((x["id"] for x in picks_games + picks_done if x["gotw"]), None)
     data = {
         "_about": "NFL edition: playoff odds, clinch scenarios and next week's picks. Built by scripts/nfl/playoff_odds.py from games.csv (see its docstring for the model).",
         "season": args.season, "status": status, "week": week, "weeksTotal": weeks_total, "played": len(played), "left": len(remaining),

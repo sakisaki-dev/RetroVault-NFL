@@ -61,6 +61,8 @@ export interface PlayedGame {
   hs: number;
   awayRec: string;
   homeRec: string;
+  /** the week's Game of the Week (chosen once for the whole week) */
+  gotw?: boolean;
 }
 export interface Scorecard {
   lastWeek: null | { week: number; w: number; l: number; t: number; tossups: number; pct: number | null; upset: null | { id: string; winner: string; loser: string; chance: number; score: string; winnerHome: boolean } };
