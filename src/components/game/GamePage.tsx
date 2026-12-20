@@ -35,6 +35,7 @@ import { PixelCup } from '../frontoffice/PixelCup';
 import { leadsOf } from './concept/leads';
 import { useThisSeasonAll } from '@/utils/thisSeason';
 import { MoveList, Ticket, type MoveRow } from './concept/Concept';
+import WatchOn from './WatchOn';
 import './game.css';
 import './gameStage.css';
 import './gameKit.css';
@@ -886,6 +887,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
           {done && <GameInfo g={g} />}
         </>
       )}
+      {!done && !ended && <WatchOn g={g} />}
       {live && statsSection}
 
       {done ? (
