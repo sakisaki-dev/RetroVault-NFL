@@ -3521,71 +3521,98 @@ function vHero(dc, g, label, w, h, big, stamp) {
   if (g.state === 'in') { dc.setFillColor(new Color('#ff4d4d')); dc.fillEllipse(new Rect(cx - 7, cyy + 0.5, 4.5, 4.5)); }
   pix(dc, cap, px0, cyy, 1, '#e8ebf5');
 }
+// ----- Banner strips: each game is a tiny This Week banner -----
+const V_BG = '#0b1020', V_CELL = '#0a0f1d', V_GOLD_LIVE = '#ffd84a', V_GOLD_FIN = '#c9b98a';
+// A club-colour strip that fades into the cell colour by 72% of its width (the colour darkened: 42% club into #05070f)
+function vStrip(dc, x, y, w, h, color) {
+  const base = mixHex('#05070f', vLift(color), 0.42), n = Math.max(8, Math.ceil(w / 3));
+  for (let k = 0; k < n; k++) R(dc, x + (k * w) / n, y, w / n + 0.6, h, new Color(mixHex(base, V_CELL, Math.min(1, k / (n - 1) / 0.72))));
+}
+// Rounded corners over square strips: a ring in the widget's colour, then the state's border (live red, final light, upcoming default)
+function vFrame(dc, g, x, y, w, h, rad) {
+  strokeRounded(dc, x - 1.8, y - 1.8, w + 3.6, h + 3.6, rad + 1.8, 3.6, new Color(V_BG));
+  const c = g.state === 'in' ? rgba('#ff4d4d', 0.75) : g.state === 'post' ? rgba('#ffffff', 0.35) : new Color('#263052');
+  strokeRounded(dc, x + 0.5, y + 0.5, w - 1, h - 1, rad, 1, c);
+}
+// A score in gold: bright with a soft glow when live, softer once final
+function vScore(dc, g, txt, x, y, w, size) {
+  const lv = g.state === 'in';
+  if (lv) [[-1, 0], [1, 0], [0, -1], [0, 1], [-0.8, -0.8], [0.8, 0.8]].forEach(([dx, dy]) => T(dc, txt, x + dx * 1.3, y + dy * 1.3, w, size, { font: dispI(size), color: rgba('#ffcd28', 0.3), align: 'right' }));
+  T(dc, txt, x, y, w, size, { font: dispI(size), color: new Color(lv ? V_GOLD_LIVE : V_GOLD_FIN), align: 'right' });
+}
+// The status chip: a small dark pill with pixel text (upcoming games add the favourite's chance)
+function vChip(dc, g, xr, cy, star) {
+  const lv = g.state === 'in', pre = g.state === 'pre';
+  const txt = (star ? '★ ' : '') + vStatus(g) + (pre ? ' · ' + vOddsText(g) : ''), wd = pixW(txt) + (lv ? 7 : 0) + 8;
+  fillRounded(dc, xr - wd, cy - 5.5, wd, 11, 3, rgba('#05070f', 0.82));
+  let tx = xr - wd + 4;
+  if (lv) { dc.setFillColor(new Color('#ff4d4d')); dc.fillEllipse(new Rect(tx, cy - 2.2, 4.5, 4.5)); tx += 7; }
+  pix(dc, txt, tx, cy - 2.5, 1, lv ? V_RED : '#c8cddc');
+}
+// A stacked banner (away over home): grid cells and the full-width favourite
+function vBanner(dc, g, x, y, w, h, star) {
+  const lh = h / 2, ls = Math.max(9, Math.min(15, lh - 3)), fs = Math.max(10, Math.min(15, lh * 0.9)), pre = g.state === 'pre';
+  [[g.away, y], [g.home, y + lh]].forEach(([s, yy]) => vStrip(dc, x, yy, w, lh + 0.4, s.color));
+  vFrame(dc, g, x, y, w, h, Math.min(7, h / 2));
+  [[g.away, y], [g.home, y + lh]].forEach(([s, yy]) => {
+    const cy = yy + lh / 2;
+    vLogo(dc, s.logo, x + 6, cy - ls / 2, ls);
+    T(dc, s.abbr, x + 6 + ls + 4, cy - fs * 0.6, 40, fs, { font: dispI(s.abbr.length > 3 ? fs - 1.5 : fs), color: new Color('#eef0f6') });
+    if (!pre) vScore(dc, g, String(s.score == null ? 0 : s.score), x + w - 7 - 30, cy - fs * 0.6, 30, fs);
+  });
+  vChip(dc, g, x + w - (pre ? 8 : 38), y + h / 2, star);
+}
+// A one-line banner (away @ home) for the full-row layout; the favourite's chance stays at the right
 function vRow(dc, g, x0, x1, y, h, star) {
-  const cy = y + h / 2, pre = g.state === 'pre', lv = g.state === 'in';
-  if (star) for (let i = 0; i < 24; i++) R(dc, x0 - 4 + (i * (x1 - x0) * 0.7) / 24, y + 1, ((x1 - x0) * 0.7) / 24 + 0.6, h - 2, rgba(HEX.gold, 0.13 * (1 - i / 24)));
-  if (star) pix(dc, '★', x0, cy - 2.7, 1.1, HEX.gold);
-  vLogo(dc, g.away.logo, x0 + 12, cy - 8.5, 17);
-  vLogo(dc, g.home.logo, x0 + 104, cy - 8.5, 17);
-  const ab = (a) => ({ font: dispI(a.length > 3 ? 13 : 15) });
-  T(dc, g.away.abbr, x0 + 32, cy - 9, 40, 15, ab(g.away.abbr));
-  T(dc, g.home.abbr, x0 + 124, cy - 9, 40, 15, ab(g.home.abbr));
+  const yy = y + 1.5, hh = h - 3, cy = y + h / 2, pre = g.state === 'pre', lv = g.state === 'in', zw = 100;
+  vStrip(dc, x0, yy, zw, hh, g.away.color); vStrip(dc, x0 + zw, yy, x1 - x0 - zw, hh, g.home.color);
+  vFrame(dc, g, x0, yy, x1 - x0, hh, 7);
+  const a0 = x0 + 4, a1 = x1 - 4;
+  if (star) pix(dc, '★', a0, cy - 2.7, 1.1, HEX.gold);
+  vLogo(dc, g.away.logo, a0 + 12, cy - 8.5, 17);
+  vLogo(dc, g.home.logo, a0 + 104, cy - 8.5, 17);
+  const ab = (a) => ({ font: dispI(a.length > 3 ? 13 : 15), color: new Color('#eef0f6') });
+  T(dc, g.away.abbr, a0 + 32, cy - 9, 40, 15, ab(g.away.abbr));
+  T(dc, g.home.abbr, a0 + 124, cy - 9, 40, 15, ab(g.home.abbr));
   if (!pre) {
-    T(dc, String(g.away.score == null ? 0 : g.away.score), x0 + 60, cy - 9, 28, 15, { font: dispI(15), align: 'right' });
-    T(dc, String(g.home.score == null ? 0 : g.home.score), x0 + 152, cy - 9, 28, 15, { font: dispI(15), align: 'right' });
+    vScore(dc, g, String(g.away.score == null ? 0 : g.away.score), a0 + 60, cy - 9, 28, 15);
+    vScore(dc, g, String(g.home.score == null ? 0 : g.home.score), a0 + 152, cy - 9, 28, 15);
   }
-  T(dc, '@', x0 + 88, cy - 7, 16, 11, { font: boldF(11), color: new Color('#5b6380'), align: 'center' });
-  const st = vStatus(g), sr = x1 - 58, sw = pixW(st);
-  pixRight(dc, st, sr, cy - 2.5, 1, lv ? V_RED : V_DIM);
+  T(dc, '@', a0 + 88, cy - 7, 16, 11, { font: boldF(11), color: new Color('#5b6380'), align: 'center' });
+  const st = vStatus(g), sr = a1 - 58, sw = pixW(st);
+  pixRight(dc, st, sr, cy - 2.5, 1, lv ? V_RED : '#c8cddc');
   if (lv) { dc.setFillColor(new Color('#ff4d4d')); dc.fillEllipse(new Rect(sr - sw - 7, cy - 2, 4.5, 4.5)); }
-  T(dc, vOddsText(g), x1 - 56, cy - 7.5, 56, 11, { font: semiF(11), color: C.gold, align: 'right' });
+  T(dc, vOddsText(g), a1 - 56, cy - 7.5, 56, 11, { font: semiF(11), color: C.gold, align: 'right' });
 }
 function vCap(dc, x0, x1, y, left, right) {
   pix(dc, left, x0, y + 3, 1, HEX.gold);
   pixRight(dc, right, x1, y + 3, 1, V_DIM);
 }
 
-// A compact two-column grid: every game as two short lines (away over home) with the status and favourite % at the right
-function vCell(dc, g, cx, cw, y, h, star) {
-  const lh = Math.max(11, Math.min(15, (h - 4) / 2)), ls = lh - 2, fs = lh * 0.86, cy = y + h / 2;
-  const y1 = cy - lh / 2 - 0.5, y2 = cy + lh / 2 + 0.5, off = star ? 9 : 0, pre = g.state === 'pre', lv = g.state === 'in';
-  if (star) pix(dc, '★', cx, cy - 2.7, 1.1, HEX.gold);
-  [[g.away, y1], [g.home, y2]].forEach(([s, yc]) => {
-    vLogo(dc, s.logo, cx + off, yc - ls / 2, ls);
-    T(dc, s.abbr, cx + off + ls + 3, yc - fs * 0.6, 36, fs, { font: dispI(s.abbr.length > 3 ? fs - 1.5 : fs) });
-    if (!pre) T(dc, String(s.score == null ? 0 : s.score), cx + off + ls + 3 + 20, yc - fs * 0.6, 26, fs, { font: dispI(fs), align: 'right' });
-  });
-  const st = vStatus(g), sw = pixW(st), xr = cx + cw;
-  pixRight(dc, st, xr, y1 - 2.5, 1, lv ? V_RED : V_DIM);
-  if (lv) { dc.setFillColor(new Color('#ff4d4d')); dc.fillEllipse(new Rect(xr - sw - 7, y1 - 2, 4.5, 4.5)); }
-  T(dc, vOddsText(g), xr - 60, y2 - 6.5, 60, 10, { font: semiF(10), color: C.gold, align: 'right' });
-}
+// A compact two-column grid of stacked banners; the favourite is a full-width banner above it
 async function vaultGrid(plan, dc, w, h, big, stamp) {
-  const x0 = 12, x1 = w - 12, g0 = plan.hero.g;
+  const x0 = 12, x1 = w - 12, g0 = plan.hero.g, gap = 4, cgap = 8, pins = plan.pinned;
   const flat = [].concat(...plan.groups.map((x) => x.rows));
-  const cells = (big ? [] : plan.pinned.map((g) => ({ g, star: true }))).concat(flat.map((g) => ({ g })));
-  const nPin = big ? plan.pinned.length : 0, pinH = 28, minCell = big ? 28 : 24, lo = h - (big ? 24 : 19);
-  let hH = big ? 86 : 50;
-  let nR = Math.ceil(cells.length / 2);
-  if (!big) nR = Math.max(1, Math.min(nR, Math.floor((lo - hH - 5) / minCell)));
-  let avail = lo - (hH + 5) - nPin * pinH;
-  if (big && avail / nR < minCell) { hH = Math.max(52, hH - (nR * minCell - avail)); avail = lo - (hH + 5) - nPin * pinH; } // shrink the hero before dropping a game
-  const shown = cells.slice(0, nR * 2), dropped = cells.length - shown.length, cellH = avail / nR;
-  await vLogos([g0].concat(plan.pinned, shown.map((c) => c.g)));
+  const minCell = big ? 28 : 23, lo = h - (big ? 24 : 19), pinH = 34;
+  let hH = big ? 86 : 50, pinRowH, cellH, gameRows = Math.ceil(flat.length / 2);
+  if (big) {
+    let avail = lo - (hH + 5) - pins.length * pinH;
+    if (avail / gameRows < minCell) { hH = Math.max(52, hH - (gameRows * minCell - avail)); avail = lo - (hH + 5) - pins.length * pinH; } // shrink the hero before dropping a game
+    cellH = avail / gameRows; pinRowH = pinH;
+  } else {
+    const total = Math.max(pins.length + 1, Math.min(pins.length + gameRows, Math.floor((lo - hH - 5) / minCell)));
+    gameRows = total - pins.length; cellH = (lo - hH - 5) / total; pinRowH = cellH;
+  }
+  const shown = flat.slice(0, gameRows * 2), dropped = flat.length - shown.length;
+  await vLogos([g0].concat(pins, shown));
   vHero(dc, g0, plan.hero.label, w, hH, big, stamp);
   let y = hH + 5;
-  if (big) for (const g of plan.pinned) { vRow(dc, g, x0, x1, y, pinH, true); y += pinH; }
-  const gap = 10, cw = (x1 - x0 - gap) / 2;
-  nR = Math.ceil(shown.length / 2);
-  for (let r = 0; r < nR; r++) {
-    const yy = y + r * cellH;
-    if (r || (big && plan.pinned.length)) R(dc, x0, yy, x1 - x0, 1, new Color(V_LINE));
-    for (let c = 0; c < 2; c++) { const it = shown[r * 2 + c]; if (it) vCell(dc, it.g, x0 + c * (cw + gap), cw, yy, cellH, it.star); }
-    R(dc, x0 + cw + gap / 2, yy + 3, 1, cellH - 6, new Color(V_LINE));
-  }
+  for (const g of pins) { vBanner(dc, g, x0, y, x1 - x0, pinRowH - gap, true); y += pinRowH; }
+  const cw = (x1 - x0 - cgap) / 2;
+  shown.forEach((g, i) => vBanner(dc, g, x0 + (i % 2) * (cw + cgap), y + Math.floor(i / 2) * cellH, cw, cellH - gap, false));
   pix(dc, 'RETRO VAULT', x0, h - 14, 1, V_FOOT);
   pixRight(dc, (dropped > 0 ? `+${dropped} MORE · ` : '') + stamp, x1, h - 14, 1, V_FOOT);
-  return { shown: shown.length + 1 + (big ? plan.pinned.length : 0), total: cells.length + 1 + (big ? plan.pinned.length : 0) };
+  return { shown: shown.length + 1 + pins.length, total: flat.length + 1 + pins.length };
 }
 let VGRID = '';
 async function vaultWidget(plan) {
@@ -3639,7 +3666,6 @@ async function vaultWidget(plan) {
   let y = heroH + top0 + 2, first = true;
   for (const it of kept) {
     if (it.t === 'cap') { vCap(dc, x0, x1, y, it.l, it.r); y += capH; first = true; continue; }
-    if (!first) R(dc, x0, y, x1 - x0, 1, new Color(V_LINE));
     vRow(dc, it.g, x0, x1, y, rowH, it.star);
     y += rowH; first = false;
   }

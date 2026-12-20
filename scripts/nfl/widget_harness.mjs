@@ -538,6 +538,7 @@ function restate(ev, lg, nowMs) {
 }
 function vaultScenario(kind) {
   const nfl = clone(SB), nba = clone(NBA_FIX);
+  if (kind === 'few') { nfl.events = nfl.events.slice(0, 5).concat(nfl.events.slice(-1)); nba.events = nba.events.slice(0, 2); } // few enough games for full rows
   if (kind === 'busy16') { // five more games (other clubs) so the full 16-game Sunday slate is on the board
     [['GB', 'HOU', 0], ['IND', 'SEA', 7], ['LAR', 'WAS', 8], ['ATL', 'CIN', 1], ['CLE', 'NE', 3]].forEach(([a, h, donor], i) => {
       const ev = clone(nfl.events[donor]); ev.id = '9000' + i; ev.shortName = `${a} @ ${h}`;
@@ -546,16 +547,16 @@ function vaultScenario(kind) {
       nfl.events.push(ev);
     });
   }
-  const now = { busy: '2026-12-20T13:50', busy16: '2026-12-20T13:50', one: '2026-12-20T18:00', none: '2026-12-22T12:00' }[kind], nowMs = new Date(now).getTime();
+  const now = { busy: '2026-12-20T13:50', busy16: '2026-12-20T13:50', few: '2026-12-20T13:50', one: '2026-12-20T18:00', none: '2026-12-22T12:00' }[kind], nowMs = new Date(now).getTime();
   for (const ev of nfl.events) {
     const mine = ev.shortName === 'MIN VS SF';
-    shiftEv(ev, kind === 'busy' || kind === 'busy16' ? 28 : kind === 'one' ? (mine ? 28 : 21) : 35);
+    shiftEv(ev, kind === 'busy' || kind === 'busy16' || kind === 'few' ? 28 : kind === 'one' ? (mine ? 28 : 21) : 35);
     restate(ev, 'nfl', nowMs);
   }
   for (const ev of nba.events) { if (kind === 'none') shiftEv(ev, 2); restate(ev, 'nba', nowMs); }
   return { now, espn: { scoreboard: nfl, summary: null }, nba, sched: SCHED, vault: true, force: { vault: true } };
 }
-for (const kind of ['busy', 'busy16', 'one', 'none']) {
+for (const kind of ['busy', 'busy16', 'few', 'one', 'none']) {
   for (const fam of ['large', 'medium', 'small']) add(`vault-${kind}-${fam}`, fam, vaultScenario(kind));
   for (const fam of ['accessoryInline', 'accessoryCircular', 'accessoryRectangular']) add(`vault-${kind}-${fam.replace('accessory', 'lock-').toLowerCase()}`, fam, vaultScenario(kind));
 }
