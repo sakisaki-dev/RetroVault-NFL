@@ -7,7 +7,7 @@ import type { PackType } from '@/utils/collection';
 import CollectibleCard from './CollectibleCard';
 import { ShieldRim } from './CardBackArt';
 import { Flipper, type DeckItem } from './PackDeck';
-import { BODY_CLIP, PackFoil, PH, PW, SHELL_CLIP, STRIP_CLIP, TY, WrapFilters } from './PackWrap';
+import { BODY_CLIP, PackFoil, PH, PW, SHELL_CLIP, STRIP_CLIP, TY } from './PackWrap';
 import './packRip.css';
 
 /*
@@ -455,7 +455,8 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
     const onDown = (ev: PointerEvent) => {
       if (t.done || E.current.stage !== 'sealed') return;
       const x = X(ev);
-      if (x > t.p + 96) return;
+      // (a finger must start near where the tear has got to; a mouse can click anywhere on the seal)
+      if (ev.pointerType !== 'mouse' && x > t.p + 96) return;
       zone.setPointerCapture?.(ev.pointerId);
       down = { x: ev.clientX, at: now(), id: ev.pointerId };
       t.drag = true;
@@ -1156,7 +1157,6 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
   const tileW = lay ? (inGrid ? lay.gw : lay.tw) : 0;
   return (
     <div ref={rootRef} className={cn('pr', `pr--${stage}`)} style={cardVars} data-no-swipe="" data-stage={stage} aria-label="Pack opening">
-      <WrapFilters />
 
       {lay && n > 0 && (
         <div ref={cardsRef} className="pr-cards">

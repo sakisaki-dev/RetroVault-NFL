@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from 'react';
 import { Crown, Repeat, Shield, Sparkles, Trophy } from 'lucide-react';
+import { PixelBall } from '@/components/ui/PixelLoader';
 import type { PackType } from '@/utils/collection';
 
 /*
@@ -17,12 +18,17 @@ export const TY = 58;
 
 /** The wrapper's outline: crimped (serrated) top and bottom edges, a notch in the left edge where the tear begins */
 const SHELL = (() => {
+  // square 8-bit teeth: 10-unit steps alternating 0 / 6 deep, straight sides, the tear notch on the left at TY
   const pts: [number, number][] = [];
-  const N = 30;
-  for (let i = 0; i <= N; i++) pts.push([14 + (192 * i) / N, i % 2 ? 0 : 8]);
-  pts.push([217, 26], [220, 70], [220, 210], [217, 300]);
-  for (let i = N; i >= 0; i--) pts.push([14 + (192 * i) / N, PH - (i % 2 ? 0 : 8)]);
-  pts.push([3, 300], [0, 210], [0, 64], [9, 58], [0, 52], [3, 26]);
+  for (let x = 0; x < PW; x += 10) {
+    const y = (x / 10) % 2 ? 6 : 0;
+    pts.push([x, y], [x + 10, y]);
+  }
+  for (let x = PW; x > 0; x -= 10) {
+    const y = PH - ((x / 10) % 2 ? 6 : 0);
+    pts.push([x, y], [x - 10, y]);
+  }
+  pts.push([0, TY + 6], [9, TY], [0, TY - 6]);
   return pts;
 })();
 /** The torn edge: a ragged line along the tear (the same for everyone, so it reads as a real tear) */
@@ -48,14 +54,8 @@ interface Look {
   icon: ReactNode;
 }
 const ICON = 'pr-ico';
-const FOOTBALL = (
-  <svg className={ICON} viewBox="0 0 74 48" aria-hidden="true">
-    <ellipse cx="37" cy="24" rx="33" ry="19" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="3.5" />
-    <path d="M37 9v30M29 15h16M27 22h20M27 29h20M29 35h16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-  </svg>
-);
 const LOOK: Record<PackType, Look> = {
-  standard: { title: ['Standard'], kicker: 'Retro Vault', icon: FOOTBALL },
+  standard: { title: ['Standard'], kicker: 'Retro Vault', icon: <PixelBall className={ICON} /> },
   premium: { title: ['Premium'], kicker: 'Retro Vault', icon: <Shield className={ICON} strokeWidth={2.4} aria-hidden="true" /> },
   elite: { title: ['Elite'], kicker: 'Retro Vault', icon: <Crown className={ICON} strokeWidth={2.4} aria-hidden="true" /> },
   perfect: { title: ['18–0'], kicker: 'Perfect Season', icon: <Trophy className={ICON} strokeWidth={2.2} aria-hidden="true" /> },
@@ -70,7 +70,6 @@ export const PackFoil = memo(({ type, sub }: { type: PackType; sub: string }) =>
     <div className={`pr-foil pr-d-${type}`}>
       <div className="pr-film" />
       <div className="pr-prism" />
-      <div className="pr-band" />
       <div className="pr-art">
         <span className="pr-kick">{look.kicker}</span>
         {look.icon}
@@ -93,27 +92,3 @@ export const PackFoil = memo(({ type, sub }: { type: PackType; sub: string }) =>
   );
 });
 PackFoil.displayName = 'PackFoil';
-
-/** The shared SVG filters of the wrinkled film (one copy, in the PackRip root) */
-export const WrapFilters = () => (
-  <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
-    <defs>
-      <filter id="pr-spec" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.026 0.012" numOctaves="3" seed="11" result="n" />
-        <feSpecularLighting in="n" surfaceScale="6" specularConstant="1.15" specularExponent="26" lightingColor="#ffffff">
-          <feDistantLight azimuth="232" elevation="36" />
-        </feSpecularLighting>
-      </filter>
-      <filter id="pr-diff" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.02 0.03" numOctaves="3" seed="4" result="n" />
-        <feDiffuseLighting in="n" surfaceScale="5" diffuseConstant="1.1" lightingColor="#ffffff">
-          <feDistantLight azimuth="50" elevation="55" />
-        </feDiffuseLighting>
-      </filter>
-      <filter id="pr-warp" x="-5%" y="-5%" width="110%" height="110%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="2" seed="9" result="t" />
-        <feDisplacementMap in="SourceGraphic" in2="t" scale="26" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </defs>
-  </svg>
-);

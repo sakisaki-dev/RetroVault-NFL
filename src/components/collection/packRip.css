@@ -149,13 +149,6 @@
   inset: 0;
 }
 .pr-prism { display: none; }
-.pr-band {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 118px;
-  height: 118px;
-}
 .pr-art {
   position: absolute;
   inset: 0;
@@ -182,7 +175,7 @@
   width: 62px;
   height: 62px;
   margin-left: -31px;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+  /* (an icon's drop-shadow filter re-rasterised under the moving sheen; the icons are strokes, so a soft text-shadow-like halo is dropped) */
 }
 .pr-pt {
   position: absolute;
@@ -197,6 +190,7 @@
   line-height: 0.9;
 }
 .pr-pt b {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   font-weight: 800;
   font-size: 46px;
   letter-spacing: 0.02em;
@@ -223,39 +217,39 @@
   text-transform: uppercase;
   opacity: 0.92;
 }
+/* The wrinkled film: baked once from the old live SVG filters (turbulence + lighting + displacement), which stalled the tear.
+   wr-d: shading (black with alpha, was multiplied), wr-s: glare (white with alpha), wr-r: the warped ribs */
 .pr-wr-d {
   position: absolute;
   inset: 0;
-  background: #7a7a7a;
-  filter: url(#pr-diff);
-  mix-blend-mode: multiply;
+  background: url('./wrap/wr-d.png') 0 0 / 100% 100%;
   opacity: 0.55;
 }
 .pr-wr-s {
   position: absolute;
   inset: 0;
-  background: #000;
-  filter: url(#pr-spec);
+  background: url('./wrap/wr-s.png') 0 0 / 100% 100%;
   opacity: 0.85;
 }
 .pr-rib {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(168deg, rgba(255, 255, 255, 0) 0 17px, rgba(255, 255, 255, 0.22) 18px, rgba(10, 20, 70, 0.16) 20px, rgba(255, 255, 255, 0) 23px 41px);
-  filter: url(#pr-warp);
+  background: url('./wrap/wr-r.png') 0 0 / 100% 100%;
 }
 .pr-seal {
   position: absolute;
   left: 0;
   right: 0;
-  height: 40px;
+  height: 36px;
+  image-rendering: pixelated;
   background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.62) 0 1.5px, rgba(var(--sealc), 0.38) 1.5px 3.5px, rgba(255, 255, 255, 0.18) 3.5px 6px),
+    repeating-conic-gradient(rgba(255, 255, 255, 0.45) 0 25%, rgba(0, 0, 0, 0.18) 0 50%) 0 0 / 8px 8px,
+    linear-gradient(rgba(var(--sealc), 0.3), rgba(var(--sealc), 0.3)),
     linear-gradient(180deg, rgba(235, 244, 255, 0.75), rgba(190, 215, 255, 0.45));
-  box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.7), inset 0 2px 0 rgba(255, 255, 255, 0.4);
 }
-.pr-st { top: 6px; }
-.pr-sb { bottom: 6px; }
+/* the seal bands sit flush to the edge, each with a hard darker line on its inner edge */
+.pr-st { top: 0; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25); }
+.pr-sb { bottom: 0; box-shadow: 0 -4px 0 rgba(0, 0, 0, 0.25); }
 .pr-sheen {
   position: absolute;
   top: -10%;
@@ -285,12 +279,11 @@
     linear-gradient(90deg, rgba(255, 255, 255, 0) 6%, rgba(255, 255, 255, 0.5) 13%, rgba(255, 255, 255, 0) 22%, rgba(255, 255, 255, 0) 68%, rgba(255, 255, 255, 0.35) 82%, rgba(255, 255, 255, 0) 92%),
     linear-gradient(172deg, #fff3c4 0%, #ffd36a 16%, #e0a21e 40%, #b5831f 60%, #f2c758 82%, #fff0a8 100%);
 }
-.pr-d-standard .pr-band { background: linear-gradient(180deg, rgba(60, 36, 6, 0), rgba(60, 36, 6, 0.92) 16%, rgba(48, 28, 4, 0.94) 84%, rgba(60, 36, 6, 0)); }
 .pr-d-standard .pr-ico { color: #fff3c4; }
 .pr-d-standard .pr-pt b { text-shadow: 0 2px 0 rgba(60, 30, 0, 0.5); }
 .pr-d-standard .pr-seal {
   background:
-    repeating-linear-gradient(90deg, rgba(255, 250, 225, 0.7) 0 1.5px, rgba(120, 70, 10, 0.4) 1.5px 3.5px, rgba(255, 250, 225, 0.25) 3.5px 6px),
+    repeating-conic-gradient(rgba(255, 255, 255, 0.45) 0 25%, rgba(0, 0, 0, 0.18) 0 50%) 0 0 / 8px 8px,
     linear-gradient(180deg, rgba(255, 232, 160, 0.8), rgba(222, 170, 70, 0.5));
 }
 .pr-d-standard .pr-ps { color: #ffe9a8; }
@@ -302,7 +295,6 @@
     linear-gradient(90deg, rgba(255, 255, 255, 0) 6%, rgba(255, 255, 255, 0.5) 13%, rgba(255, 255, 255, 0) 22%, rgba(255, 255, 255, 0) 68%, rgba(255, 255, 255, 0.34) 82%, rgba(255, 255, 255, 0) 92%),
     conic-gradient(from 200deg at 50% 40%, #2b6fd6, #b9d6ff, #1b3f8f, #e6f0ff, #3a7be0, #2b6fd6);
 }
-.pr-d-premium .pr-band { background: linear-gradient(180deg, rgba(10, 24, 72, 0), rgba(10, 24, 72, 0.9) 16%, rgba(10, 24, 72, 0.9) 84%, rgba(10, 24, 72, 0)); }
 .pr-d-premium .pr-ico { color: #e6f0ff; fill: rgba(185, 214, 255, 0.35); }
 .pr-d-premium .pr-pt b { text-shadow: 0 2px 4px rgba(5, 15, 60, 0.7); }
 
@@ -313,7 +305,6 @@
     linear-gradient(90deg, rgba(255, 255, 255, 0) 6%, rgba(255, 255, 255, 0.5) 13%, rgba(255, 255, 255, 0) 22%, rgba(255, 255, 255, 0) 68%, rgba(255, 255, 255, 0.36) 82%, rgba(255, 255, 255, 0) 92%),
     conic-gradient(from 180deg at 50% 45%, #ff6ad5, #ffd36a, #6affb0, #6ad5ff, #b16aff, #ff6ad5);
 }
-.pr-d-elite .pr-band { background: linear-gradient(180deg, rgba(36, 8, 70, 0), rgba(36, 8, 70, 0.88) 16%, rgba(36, 8, 70, 0.88) 84%, rgba(36, 8, 70, 0)); }
 .pr-d-elite .pr-ico { color: #fff; fill: rgba(255, 255, 255, 0.28); }
 .pr-d-elite .pr-pt b { text-shadow: 0 0 14px rgba(255, 255, 255, 0.5), 0 2px 3px rgba(40, 10, 80, 0.8); letter-spacing: 0.08em; font-size: 54px; }
 
@@ -324,22 +315,15 @@
     linear-gradient(90deg, rgba(255, 255, 255, 0) 6%, rgba(255, 235, 170, 0.3) 13%, rgba(255, 255, 255, 0) 22%, rgba(255, 255, 255, 0) 70%, rgba(255, 235, 170, 0.22) 84%, rgba(255, 255, 255, 0) 92%),
     radial-gradient(circle at 50% 42%, #2c261b 0, #0a0a0c 72%);
 }
-.pr-d-perfect .pr-band {
-  top: 112px;
-  height: 132px;
-  background: repeating-linear-gradient(180deg, #e8b84a 0 2px, transparent 2px 10px);
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 20%, #000 80%, transparent);
-  mask-image: linear-gradient(180deg, transparent, #000 20%, #000 80%, transparent);
-  opacity: 0.8;
-}
 .pr-d-perfect .pr-ico { color: #f2c25a; }
 .pr-d-perfect .pr-pt b { font-size: 66px; letter-spacing: 0.04em; text-shadow: 0 0 14px rgba(242, 194, 90, 0.55); }
 .pr-d-perfect .pr-kick { color: #f2c25a; top: 64px; font-size: 10px; }
 .pr-d-perfect .pr-seal {
   background:
-    repeating-linear-gradient(90deg, rgba(255, 220, 130, 0.6) 0 1.5px, rgba(10, 10, 14, 0.5) 1.5px 3.5px, rgba(255, 220, 130, 0.14) 3.5px 6px),
+    repeating-conic-gradient(rgba(255, 255, 255, 0.45) 0 25%, rgba(0, 0, 0, 0.18) 0 50%) 0 0 / 8px 8px,
     linear-gradient(180deg, rgba(60, 58, 70, 0.8), rgba(20, 20, 26, 0.6));
 }
+
 .pr-d-perfect .pr-wr-s { opacity: 0.55; }
 
 /* Holo Showcase: black foil with the prism stripes drifting across it, the sparkles */
@@ -361,7 +345,6 @@
 @keyframes pr-prism {
   to { transform: translateX(-33.33%); }
 }
-.pr-d-holo .pr-band { background: linear-gradient(180deg, rgba(14, 10, 40, 0), rgba(14, 10, 40, 0.86) 16%, rgba(14, 10, 40, 0.86) 84%, rgba(14, 10, 40, 0)); }
 .pr-d-holo .pr-ico { color: #fff; }
 .pr-d-holo .pr-pt b { text-shadow: 0 0 14px rgba(255, 255, 255, 0.6), 0 2px 4px rgba(20, 8, 50, 0.9); letter-spacing: 0.06em; }
 .pr-d-holo .pr-pt[data-lines='2'] b:first-child { font-size: 54px; }
@@ -376,7 +359,6 @@
     linear-gradient(90deg, rgba(255, 255, 255, 0) 6%, rgba(255, 235, 170, 0.3) 13%, rgba(255, 255, 255, 0) 22%, rgba(255, 255, 255, 0) 70%, rgba(255, 235, 170, 0.22) 84%, rgba(255, 255, 255, 0) 92%),
     linear-gradient(160deg, #136a46 0%, #0a1f17 48%, #2a2008 100%);
 }
-.pr-d-exchange .pr-band { background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.5) 16%, rgba(0, 0, 0, 0.5) 84%, rgba(0, 0, 0, 0)); border-top: 1px solid rgba(242, 194, 90, 0.5); border-bottom: 1px solid rgba(242, 194, 90, 0.5); }
 .pr-d-exchange .pr-ico { color: #f2c25a; }
 .pr-d-exchange .pr-pt b { text-shadow: 0 2px 4px rgba(0, 20, 10, 0.9); letter-spacing: 0.05em; }
 .pr-d-exchange .pr-pt[data-lines='2'] b:first-child { font-size: 42px; }
@@ -385,7 +367,7 @@
 .pr-d-exchange .pr-ps { top: 272px; }
 .pr-d-exchange .pr-seal {
   background:
-    repeating-linear-gradient(90deg, rgba(255, 220, 130, 0.55) 0 1.5px, rgba(6, 24, 16, 0.5) 1.5px 3.5px, rgba(255, 220, 130, 0.14) 3.5px 6px),
+    repeating-conic-gradient(rgba(255, 255, 255, 0.45) 0 25%, rgba(0, 0, 0, 0.18) 0 50%) 0 0 / 8px 8px,
     linear-gradient(180deg, rgba(40, 90, 64, 0.8), rgba(10, 30, 20, 0.6));
 }
 
@@ -394,6 +376,12 @@
 [data-perf='lite'] .pr-wr-s,
 [data-perf='lite'] .pr-rib {
   display: none;
+}
+/* once the pack is torn the wrapper is gone: nothing keeps animating under the rise and the flicks */
+.pr:not(.pr--sealed) .pr-pw,
+.pr:not(.pr--sealed) .pr-sheen,
+.pr:not(.pr--sealed) .pr-prism {
+  animation-play-state: paused;
 }
 [data-perf='lite'] .pr-pw,
 [data-perf='lite'] .pr-sheen,
@@ -604,9 +592,14 @@
   outline-offset: 2px;
 }
 /* the walkout card in the tray keeps a gold ring */
-.pr-card[data-walk][data-pos='tray'],
-.pr-card[data-walk][data-pos='grid'] {
-  filter: drop-shadow(0 0 5px hsl(45 100% 60% / 0.85));
+.pr-card[data-walk][data-pos='tray']::before,
+.pr-card[data-walk][data-pos='grid']::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  z-index: -1;
+  clip-path: var(--hd-clip);
+  background: hsl(45 100% 60% / 0.85);
 }
 
 /* ---------- The hold ---------- */
@@ -750,4 +743,14 @@
 }
 .pr[data-stage='sealed'] .pr-cards {
   visibility: hidden;
+}
+
+/* the pixel football is 16:9 (the line icons are square) */
+.pr-ico.pl-ball {
+  width: 80px;
+  height: 45px;
+  margin-left: -40px;
+  top: 96px;
+  animation: none;
+  filter: none;
 }
