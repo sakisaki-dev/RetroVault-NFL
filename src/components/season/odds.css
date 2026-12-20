@@ -181,3 +181,8 @@ button.twb-card:hover .twb-bar, button.twb-card:focus-visible .twb-bar { border-
 @media (prefers-reduced-motion: reduce) { .twb-live i { animation: none; } }
 .twb-final { font-family: var(--font-pixel); font-size: 9px; letter-spacing: .08em; color: hsl(var(--foreground)); text-transform: uppercase; }
 .twb.is-final .twb-half:not(.is-fav) { filter: saturate(.6) brightness(.85); }
+/* the state in the banner's middle: LIVE with the clock, or FINAL */
+.twb-bar em.twb-mid { display: grid; place-content: center; justify-items: center; gap: 3px; min-width: 52px; padding: 0 6px; background: rgb(5 7 15 / .88); }
+.twb-mid small { font-family: var(--font-pixel); font-size: 7px; letter-spacing: .06em; color: rgb(255 255 255 / .75); white-space: nowrap; }
+.twb-mid .twb-live { font-size: 8px; }
+.twb-mid .twb-final { font-size: 8px; }

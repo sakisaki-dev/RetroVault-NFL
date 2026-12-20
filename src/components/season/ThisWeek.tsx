@@ -41,7 +41,6 @@ const groupBy = <T,>(xs: T[], key: (x: T) => string) => {
 const Banner = ({ g, n, stars, starters, id, i }: { g: PickGame; n?: NextGame; stars: ReturnType<typeof useClubStars>; starters: Map<string, Player[]>; id?: string; i: number }) => {
   const sc = n ? scoreOf(n) : undefined;
   const phase = n?.phase ?? 'pre';
-  const won = sc && phase === 'final' ? (sc.a > sc.h ? 'a' : sc.h > sc.a ? 'h' : null) : null;
   const away = nickOf(g.away);
   const home = nickOf(g.home);
   const pa = 1 - g.pHome;
@@ -83,23 +82,20 @@ const Banner = ({ g, n, stars, starters, id, i }: { g: PickGame; n?: NextGame; s
       {g.gotw && <span className="twb-flag">Game of the week</span>}
       <span className="twb-bar">
         {half(g.away, away, g.awayRec, pa, !favHome, false)}
-        <em>at</em>
+        {/* the game's state sits in the banner's middle (owner: "put the live indicator in the banner not below the banner") */}
+        {phase === 'live' ? (
+          <em className="twb-mid is-live"><span className="twb-live"><i aria-hidden />LIVE</span><small>{phaseText(n?.live) || 'On'}</small></em>
+        ) : phase === 'final' ? (
+          <em className="twb-mid is-final"><span className="twb-final">Final</span>{n?.live && n.live.period > 4 && <small>OT</small>}</em>
+        ) : (
+          <em>at</em>
+        )}
         {half(g.home, home, g.homeRec, g.pHome, favHome, true)}
       </span>
-      {phase === 'pre' ? (
+      {phase === 'pre' && (
         <span className="twb-meta">
           <span className="twb-fav">{toss ? 'Toss-up' : <>{fav}{g.line != null && edge > 0 ? ` −${edge}` : ''}</>}</span>
           <span>{g.basis === 'line' ? 'posted line' : 'club ratings'}</span>
-        </span>
-      ) : phase === 'live' ? (
-        <span className="twb-meta">
-          <span className="twb-live"><i aria-hidden />LIVE</span>
-          <span>{phaseText(n?.live) || 'In progress'}</span>
-        </span>
-      ) : (
-        <span className="twb-meta">
-          <span className="twb-final">Final{n?.live && n.live.period > 4 ? ' · OT' : ''}</span>
-          <span>{won ? `${won === 'a' ? away : home} win` : sc ? 'Tie' : ''}</span>
         </span>
       )}
     </>
