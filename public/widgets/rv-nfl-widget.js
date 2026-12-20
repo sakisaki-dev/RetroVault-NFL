@@ -3501,21 +3501,22 @@ function vHero(dc, g, label, w, h, big, stamp) {
   vSplit(dc, g.away, g.home, w, h);
   pix(dc, '★ ' + label, 12, 9, 1.2, HEX.gold);
   if (g.state === 'in') vLive(dc, w - 12, 9, 1.2);
-  const cy = 15 + (h - 15) / 2 + 1, ls = big ? 34 : 28, [m, cap] = vMid(g);
-  const sz = big ? 18 : 16;
+  const tiny = h < 56; // the slim band over a compact grid
+  const cy = 15 + (h - 15) / 2 + 1, ls = tiny ? 24 : big ? 34 : 28, [m, cap] = vMid(g);
+  const sz = tiny ? 14 : big ? 18 : 16;
   vLogo(dc, g.away.logo, 12, cy - ls / 2, ls);
   vLogo(dc, g.home.logo, w - 12 - ls, cy - ls / 2, ls);
   const tx = 12 + ls + 8, tw = 70;
-  T(dc, g.away.abbr, tx, big ? cy - 19 : cy - sz * 0.6, tw, sz, { font: dispI(sz) });
-  T(dc, g.home.abbr, w - tx - tw, big ? cy - 19 : cy - sz * 0.6, tw, sz, { font: dispI(sz), align: 'right' });
-  if (big) {
+  T(dc, g.away.abbr, tx, big && !tiny ? cy - 19 : cy - sz * 0.6, tw, sz, { font: dispI(sz) });
+  T(dc, g.home.abbr, w - tx - tw, big && !tiny ? cy - 19 : cy - sz * 0.6, tw, sz, { font: dispI(sz), align: 'right' });
+  if (big && !tiny) {
     T(dc, g.away.rec, tx, cy + 1, tw, 10, { font: semiF(10), color: rgba('#ffffff', 0.8) });
     T(dc, g.home.rec, w - tx - tw, cy + 1, tw, 10, { font: semiF(10), color: rgba('#ffffff', 0.8), align: 'right' });
   }
-  const ms = g.state === 'pre' ? (big ? 26 : 20) : (big ? 38 : 28);
+  const ms = tiny ? (g.state === 'pre' ? 17 : 22) : g.state === 'pre' ? (big ? 26 : 20) : (big ? 38 : 28);
   T(dc, m, w / 2 - 62, cy - ms * 0.62 - (big ? 4 : 3) + 1.5, 124, ms, { font: dispI(ms), color: rgba('#000000', 0.35), align: 'center' });
   T(dc, m, w / 2 - 62, cy - ms * 0.62 - (big ? 4 : 3), 124, ms, { font: dispI(ms), align: 'center' });
-  const cw = pixW(cap), cx = w / 2 - cw / 2, cyy = cy + (big ? 14 : 9);
+  const cw = pixW(cap), cx = w / 2 - cw / 2, cyy = cy + (tiny ? 11 : big ? 14 : 9);
   let px0 = cx;
   if (g.state === 'in') { dc.setFillColor(new Color('#ff4d4d')); dc.fillEllipse(new Rect(cx - 7, cyy + 0.5, 4.5, 4.5)); }
   pix(dc, cap, px0, cyy, 1, '#e8ebf5');
@@ -3543,6 +3544,50 @@ function vCap(dc, x0, x1, y, left, right) {
   pix(dc, left, x0, y + 3, 1, HEX.gold);
   pixRight(dc, right, x1, y + 3, 1, V_DIM);
 }
+
+// A compact two-column grid: every game as two short lines (away over home) with the status and favourite % at the right
+function vCell(dc, g, cx, cw, y, h, star) {
+  const lh = Math.max(11, Math.min(15, (h - 4) / 2)), ls = lh - 2, fs = lh * 0.86, cy = y + h / 2;
+  const y1 = cy - lh / 2 - 0.5, y2 = cy + lh / 2 + 0.5, off = star ? 9 : 0, pre = g.state === 'pre', lv = g.state === 'in';
+  if (star) pix(dc, '★', cx, cy - 2.7, 1.1, HEX.gold);
+  [[g.away, y1], [g.home, y2]].forEach(([s, yc]) => {
+    vLogo(dc, s.logo, cx + off, yc - ls / 2, ls);
+    T(dc, s.abbr, cx + off + ls + 3, yc - fs * 0.6, 36, fs, { font: dispI(s.abbr.length > 3 ? fs - 1.5 : fs) });
+    if (!pre) T(dc, String(s.score == null ? 0 : s.score), cx + off + ls + 3 + 20, yc - fs * 0.6, 26, fs, { font: dispI(fs), align: 'right' });
+  });
+  const st = vStatus(g), sw = pixW(st), xr = cx + cw;
+  pixRight(dc, st, xr, y1 - 2.5, 1, lv ? V_RED : V_DIM);
+  if (lv) { dc.setFillColor(new Color('#ff4d4d')); dc.fillEllipse(new Rect(xr - sw - 7, y1 - 2, 4.5, 4.5)); }
+  T(dc, vOddsText(g), xr - 60, y2 - 6.5, 60, 10, { font: semiF(10), color: C.gold, align: 'right' });
+}
+async function vaultGrid(plan, dc, w, h, big, stamp) {
+  const x0 = 12, x1 = w - 12, g0 = plan.hero.g;
+  const flat = [].concat(...plan.groups.map((x) => x.rows));
+  const cells = (big ? [] : plan.pinned.map((g) => ({ g, star: true }))).concat(flat.map((g) => ({ g })));
+  const nPin = big ? plan.pinned.length : 0, pinH = 28, minCell = big ? 28 : 24, lo = h - (big ? 24 : 19);
+  let hH = big ? 86 : 50;
+  let nR = Math.ceil(cells.length / 2);
+  if (!big) nR = Math.max(1, Math.min(nR, Math.floor((lo - hH - 5) / minCell)));
+  let avail = lo - (hH + 5) - nPin * pinH;
+  if (big && avail / nR < minCell) { hH = Math.max(52, hH - (nR * minCell - avail)); avail = lo - (hH + 5) - nPin * pinH; } // shrink the hero before dropping a game
+  const shown = cells.slice(0, nR * 2), dropped = cells.length - shown.length, cellH = avail / nR;
+  await vLogos([g0].concat(plan.pinned, shown.map((c) => c.g)));
+  vHero(dc, g0, plan.hero.label, w, hH, big, stamp);
+  let y = hH + 5;
+  if (big) for (const g of plan.pinned) { vRow(dc, g, x0, x1, y, pinH, true); y += pinH; }
+  const gap = 10, cw = (x1 - x0 - gap) / 2;
+  nR = Math.ceil(shown.length / 2);
+  for (let r = 0; r < nR; r++) {
+    const yy = y + r * cellH;
+    if (r || (big && plan.pinned.length)) R(dc, x0, yy, x1 - x0, 1, new Color(V_LINE));
+    for (let c = 0; c < 2; c++) { const it = shown[r * 2 + c]; if (it) vCell(dc, it.g, x0 + c * (cw + gap), cw, yy, cellH, it.star); }
+    R(dc, x0 + cw + gap / 2, yy + 3, 1, cellH - 6, new Color(V_LINE));
+  }
+  pix(dc, 'RETRO VAULT', x0, h - 14, 1, V_FOOT);
+  pixRight(dc, (dropped > 0 ? `+${dropped} MORE · ` : '') + stamp, x1, h - 14, 1, V_FOOT);
+  return { shown: shown.length + 1 + (big ? plan.pinned.length : 0), total: cells.length + 1 + (big ? plan.pinned.length : 0) };
+}
+let VGRID = '';
 async function vaultWidget(plan) {
   const { w, h } = widgetSize(FAMILY), big = FAMILY === 'large', small = FAMILY === 'small';
   const dc = newCtx(w, h);
@@ -3584,6 +3629,7 @@ async function vaultWidget(plan) {
     kept.push(it); used += minRow; rows++;
   }
   const dropped = allRows - rows;
+  if (dropped > 0) { const r = await vaultGrid(plan, dc, w, h, big, stamp); VGRID = r.shown + '/' + r.total; return newWidget(w, h, dc, tap(SITE)); }
   const room = avail - caps * capH;
   const extra = rows ? Math.max(0, Math.min(34, room - rows * 56)) : Math.min(room, 60);
   heroH += extra;
@@ -3643,7 +3689,7 @@ async function vaultBuild() {
   await vLogos(lock ? [] : [plan.hero.g]);
   const w = lock ? await vaultLock(plan) : await vaultWidget(plan);
   w.refreshAfterDate = vaultRefresh(plan);
-  if (typeof RV_LOG === 'function') RV_LOG({ mode: 'vault', refreshMin: Math.round((w.refreshAfterDate.getTime() - NOWMS) / MIN), style: FAMILY, screen: null });
+  if (typeof RV_LOG === 'function') RV_LOG({ mode: 'vault', grid: VGRID, refreshMin: Math.round((w.refreshAfterDate.getTime() - NOWMS) / MIN), style: FAMILY, screen: null });
   return w;
 }
 
