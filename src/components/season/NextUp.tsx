@@ -45,6 +45,8 @@ export interface NextGame {
   tag: string | null;
   phase: 'pre' | 'live' | 'final';
   live?: LiveGame;
+  /** the final score from the data, for a game already played (picks.played) */
+  fin?: { a: number; h: number };
 }
 
 const useNow = (ms: number): number => {
@@ -64,7 +66,16 @@ const useNow = (ms: number): number => {
 /** The coming week's games with their phase now; finished games stay as finals (owner: "put them back with the updated score"). */
 const useNextGames = (odds: PlayoffOdds | null, on: boolean, tickMs: number) => {
   const now = useNow(tickMs);
-  const base = useMemo(() => (on && odds ? odds.picks.games.map((g) => ({ g, kick: etInstant(g.date, g.time), tag: tagOf(g) })) : []), [on, odds]);
+  const base = useMemo(() => {
+    if (!on || !odds) return [];
+    const up = odds.picks.games.map((g) => ({ g, kick: etInstant(g.date, g.time), tag: tagOf(g), fin: undefined as NextGame['fin'] }));
+    // the week's games already played come back as finals, in kickoff order with the rest
+    const done = (odds.picks.played ?? []).map((d) => {
+      const g: PickGame = { ...d, line: null, pHome: 0.5, basis: 'rating', ratings: [0, 0], gotw: false };
+      return { g, kick: etInstant(d.date, d.time), tag: tagOf(g), fin: { a: d.as, h: d.hs } };
+    });
+    return [...done, ...up];
+  }, [on, odds]);
   // ESPN is asked while a kickoff is near, a game is on, or a game is over (for its final score)
   const near = base.some((b) => b.kick - now < SOON);
   const snap = useLiveGames(near);
@@ -81,7 +92,7 @@ const useNextGames = (odds: PlayoffOdds | null, on: boolean, tickMs: number) => 
     base.forEach((b) => {
       const lg = matchLive(snap.games, b.g.away, b.g.home, b.kick);
       if (lg?.state === 'in') out.push({ ...b, phase: 'live', live: lg });
-      else if (lg?.state === 'post') out.push({ ...b, phase: 'final', live: lg });
+      else if (lg?.state === 'post' || b.fin) out.push({ ...b, phase: 'final', live: lg });
       else if (b.kick > now) out.push({ ...b, phase: 'pre' });
       else if (now - b.kick < WINDOW) out.push({ ...b, phase: 'live' });
       else out.push({ ...b, phase: 'final', live: lg ?? undefined });
@@ -97,9 +108,9 @@ const localKick = (kick: number) => {
 };
 /** a final's foot: "Bills win 27–20", "Tie 20–20", or plain "Final" when ESPN has no score for it */
 const finalLine = (n: NextGame): string => {
-  const l = n.live;
-  if (!l) return 'Game over';
-  const a = l.away.score, h = l.home.score;
+  const sc = n.live ? { a: n.live.away.score, h: n.live.home.score } : n.fin;
+  if (!sc) return 'Game over';
+  const { a, h } = sc;
   if (a === h) return `Tie ${a}–${h}`;
   return `${nickOf(a > h ? n.g.away : n.g.home)} win ${Math.max(a, h)}–${Math.min(a, h)}`;
 };
@@ -123,8 +134,9 @@ const Ticket = ({ n, ids, season }: { n: NextGame; ids: ReturnType<typeof useGam
     </span>
   );
   const l = n.live;
-  const showScore = !!l && n.phase !== 'pre';
-  const winner = l && n.phase === 'final' ? (l.away.score > l.home.score ? g.away : l.home.score > l.away.score ? g.home : null) : null;
+  const sc = l && n.phase !== 'pre' ? { a: l.away.score, h: l.home.score } : n.phase === 'final' ? n.fin : undefined;
+  const showScore = !!sc;
+  const winner = sc && n.phase === 'final' ? (sc.a > sc.h ? g.away : sc.h > sc.a ? g.home : null) : null;
   const gid = regularGameId(ids, season, g.week, g.away, g.home) ?? g.id;
   const open = () => openGame(gid);
   return (
@@ -144,8 +156,8 @@ const Ticket = ({ n, ids, season }: { n: NextGame; ids: ReturnType<typeof useGam
           <span>{n.phase === 'live' ? <b className="nu-livetag"><i aria-hidden />LIVE</b> : n.phase === 'final' ? 'Final' : localKick(n.kick)}</span>
           {n.phase === 'live' ? <span>{phaseText(l)}</span> : n.tag && <span className={cn('nu-tag', n.tag.length <= 3 && 'is-prime')}>{n.tag}</span>}
         </span>
-        {row(g.away, g.awayRec, showScore ? l!.away.score : undefined)}
-        {row(g.home, g.homeRec, showScore ? l!.home.score : undefined)}
+        {row(g.away, g.awayRec, sc?.a)}
+        {row(g.home, g.homeRec, sc?.h)}
         {n.phase === 'live' && l ? (
           <>
             {/* owner: keep the ticket, add a live tag and more: the bar is the share of the game played, the foot the down and distance */}

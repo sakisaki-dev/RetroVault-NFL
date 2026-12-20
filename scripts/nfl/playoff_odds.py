@@ -669,7 +669,12 @@ def picks(games, rate_all, week):
         loser = g["away"] if winner == g["home"] else g["home"]
         upset = {"id": g["id"], "winner": TEAMS[winner], "loser": TEAMS[loser], "chance": round(1 - up["favP"], 3),
                  "score": f"{max(g['hs'], g['as'])}-{min(g['hs'], g['as'])}", "winnerHome": winner == g["home"]}
-    return nxt, ({
+    # the same week's games already played, with their scores: the season page's "Next up" keeps the whole week in order
+    # (owner: "keep the games in order don't remove them just progress through the week")
+    done = [{"id": g["id"], "week": g["week"], "away": TEAMS[g["away"]], "home": TEAMS[g["home"]], "day": g["day"], "date": g["date"],
+             "time": g["time"], "as": g["as"], "hs": g["hs"], "awayRec": recstr(g["away"]), "homeRec": recstr(g["home"])}
+            for g in games if g["week"] == week and g["hs"] is not None]
+    return nxt, done, ({
         "lastWeek": {"week": last, **tally(lw), "upset": upset} if last else None,
         "season": tally(scored),
     })
@@ -780,7 +785,7 @@ def main():
             c["seed"] = sd
             c["tag"] = "z" if sd == 1 else "y" if sd and TEAMS[t] and t in winners[CONF_OF[t]] else "x" if sd else "e"
     scen = []
-    picks_games, scorecard = [], None
+    picks_games, picks_done, scorecard = [], [], None
     if status == "live":
         for sc in scenarios(games, base_w, rem_n, week, tags):
             sc["text"] = phrase(sc, games, None)
@@ -792,7 +797,7 @@ def main():
         order = {"z": 0, "y": 1, "x": 2, "e": 3}
         scen = [x for x in scen if not any(o["club"] == x["club"] and order[o["kind"]] < order[x["kind"]] and x["kind"] != "e" and tail(o) == tail(x) for o in scen)]
         scen.sort(key=lambda x: (order[x["kind"]], x["club"]))
-    picks_games, scorecard = picks(games, rate, week)
+    picks_games, picks_done, scorecard = picks(games, rate, week)
     gotw = next((x["id"] for x in picks_games if x["gotw"]), None)
     data = {
         "_about": "NFL edition: playoff odds, clinch scenarios and next week's picks. Built by scripts/nfl/playoff_odds.py from games.csv (see its docstring for the model).",
@@ -804,7 +809,7 @@ def main():
         },
         "clubs": clubs,
         "scenarios": scen,
-        "picks": {"week": week, "games": picks_games, "gameOfTheWeek": gotw, "scorecard": scorecard},
+        "picks": {"week": week, "games": picks_games, "played": picks_done, "gameOfTheWeek": gotw, "scorecard": scorecard},
         "draft": {
             "year": args.season + 1,
             "rule": "First round only, each club's own pick (traded picks are not in the data). Out of the playoffs: by record, worst first; "

@@ -48,6 +48,20 @@ export interface PickGame {
   ratings: [number, number];
   gotw: boolean;
 }
+/** A game of the picks' week already played (the season page keeps the whole week in order) */
+export interface PlayedGame {
+  id: string;
+  week: number;
+  away: string;
+  home: string;
+  day: string;
+  date: string;
+  time: string;
+  as: number;
+  hs: number;
+  awayRec: string;
+  homeRec: string;
+}
 export interface Scorecard {
   lastWeek: null | { week: number; w: number; l: number; t: number; tossups: number; pct: number | null; upset: null | { id: string; winner: string; loser: string; chance: number; score: string; winnerHome: boolean } };
   season: { w: number; l: number; t: number; tossups: number; pct: number | null };
@@ -63,7 +77,7 @@ export interface PlayoffOdds {
   method: { line: string; sigma: number; hfa: number; shrink: number };
   clubs: Record<string, OddsClub>;
   scenarios: OddsScenario[];
-  picks: { week: number; games: PickGame[]; gameOfTheWeek: string | null; scorecard: Scorecard };
+  picks: { week: number; games: PickGame[]; played?: PlayedGame[]; gameOfTheWeek: string | null; scorecard: Scorecard };
   /** the projected first round of the next draft: clubs (abbreviations) by average slot, and the rule in words */
   draft?: { year: number; rule: string; order: string[] };
 }
