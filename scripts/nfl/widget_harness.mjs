@@ -39,6 +39,13 @@ for (const slug of 'ari atl bal buf car chi cin cle dal den det gb hou ind jax k
     try { execFileSync('curl', ['-s', '-m', '15', '-o', f, `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500-dark/${slug}.png&h=120&w=120`]); } catch (e) { /* offline: no logos */ }
   }
 }
+// NBA logos (the Vault widget), hotlinked from ESPN like the NFL ones
+for (const slug of 'atl bos bkn cha chi cle dal den det gs hou ind lac lal mem mia mil min no ny okc orl phi phx por sac sa tor utah wsh'.split(' ')) {
+  const f = join(LOGOS, 'nba-' + slug + '.png');
+  if (!existsSync(f)) {
+    try { execFileSync('curl', ['-s', '-m', '15', '-o', f, `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${slug}.png&h=80&w=80`]); } catch (e) { /* offline: no logos */ }
+  }
+}
 // the NFL shield and the conference marks (hotlinked from ESPN like the logos)
 for (const [name, path] of [['nfl', 'leagues/500/nfl.png'], ['nfc', 'nfl/500/nfc.png'], ['afc', 'nfl/500/afc.png']]) {
   const f = join(LOGOS, 'mark-' + name + '.png');
@@ -205,6 +212,21 @@ function makeEnv(family, opts) {
         const p = join(NFL, m[1]);
         if (!existsSync(p)) { this.response.statusCode = 404; throw new Error('404 ' + m[1]); }
         return { path: p, data: m[1] === 'widget.json' && opts.data ? JSON.stringify(opts.data) : null };
+      }
+      if (opts.vault) {
+        // the Vault view: NBA scoreboard, team schedules, and synthetic pre-game moneylines (the fixtures carry none)
+        if (/basketball\/nba\/scoreboard/.test(this.url)) { if (!opts.nba) { this.response.statusCode = 503; throw new Error('nba off'); } return { data: JSON.stringify(opts.nba) }; }
+        if ((m = /\/(football\/nfl|basketball\/nba)\/teams\/min\/schedule/.exec(this.url))) return { data: JSON.stringify(opts.sched[m[1] === 'football/nfl' ? 'nfl' : 'nba']) };
+        if (/\/summary\?event=(\d+)/.test(this.url)) {
+          const id = +/event=(\d+)/.exec(this.url)[1], p = 0.3 + ((id * 2654435761) % 1000) / 1000 * 0.55;
+          const ml = (q) => (q >= 0.5 ? -Math.round((q / (1 - q)) * 100) : Math.round(((1 - q) / q) * 100));
+          return { data: JSON.stringify({ pickcenter: [{ homeTeamOdds: { moneyLine: ml(Math.min(0.95, p * 1.03)) }, awayTeamOdds: { moneyLine: ml(Math.max(0.05, (1 - p) * 1.03)) } }] }) };
+        }
+        if ((m = /teamlogos\/nba\/500\/(?:scoreboard\/)?([a-z]+)\.png/.exec(this.url))) {
+          const f = join(LOGOS, 'nba-' + m[1] + '.png');
+          if (!existsSync(f)) throw new Error('nba logo missing');
+          return { path: f };
+        }
       }
       if (/site\.api\.espn\.com\/apis\/site\/v2\/sports\/football\/nfl\/news/.test(this.url)) {
         if (!opts.news) { this.response.statusCode = 503; throw new Error('news off'); }
@@ -462,11 +484,11 @@ add('final-small', 'small', { now: '2026-11-22T21:40', espn: finalBoard(), data:
 for (const fam of ['large', 'medium', 'small']) add(`preview-${fam}`, fam, { now: '2026-11-28T15:00', espn: upcomingBoard() });
 for (const v of ['club', 'race', 'mvp']) for (const fam of ['large', 'medium', 'small']) add(`between-${v}-${fam}`, fam, { now: '2026-11-24T09:00', force: { mode: 'between', view: v } });
 for (const fam of ['large', 'medium', 'small']) add(`offseason-${fam}`, fam, { now: '2027-03-10T09:00', data: offseasonData() });
-add('final-auto', 'medium', { now: '2026-11-22T21:40', espn: finalBoard(), data: prevData() });
-add('between-auto', 'medium', { now: '2026-11-24T09:00' });
-add('between-auto-large', 'large', { now: '2026-11-24T09:00' });
-add('offline-large', 'large', { now: T0, offline: true });
-add('raw-down-large', 'large', { now: T0, rawDown: true });
+add('final-auto', 'medium', { now: '2026-11-22T21:40', espn: finalBoard(), data: prevData(), param: 'old' });
+add('between-auto', 'medium', { now: '2026-11-24T09:00', param: 'old' });
+add('between-auto-large', 'large', { now: '2026-11-24T09:00', param: 'old' });
+add('offline-large', 'large', { now: T0, offline: true, param: 'old' });
+add('raw-down-large', 'large', { now: T0, rawDown: true, param: 'old' });
 for (const [id, lock, now, espn, mode, view] of [
   ['lock-inline-live', 'accessoryInline', T0, liveBoard(), 'live'], ['lock-inline-between', 'accessoryInline', '2026-11-24T09:00', null, 'between'],
   ['lock-inline-preview', 'accessoryInline', '2026-11-28T15:00', upcomingBoard(), 'preview'],
@@ -485,9 +507,9 @@ for (const s of ['next', 'last', 'leaders', 'division', 'seeds', 'injuries', 'mv
   add(`rot-${s}`, 'large', { now: '2026-11-24T09:00', espn: s === 'last' ? finalBoard() : null, data: s === 'injuries' ? injData() : undefined, force: { mode: 'between', screen: s }, rot: true });
 }
 add('rot-live', 'large', { now: T0, espn: liveBoard(), force: { mode: 'live', style: 'board' }, rot: true });
-add('rot-auto-final', 'large', { now: '2026-11-22T21:40', espn: finalBoard(), data: prevData(), rot: true });
-add('rot-auto-preview', 'large', { now: '2026-11-28T15:00', espn: upcomingBoard(), rot: true });
-add('rot-auto-between', 'large', { now: '2026-11-24T09:20', rot: true });
+add('rot-auto-final', 'large', { now: '2026-11-22T21:40', espn: finalBoard(), data: prevData(), rot: true, param: 'old' });
+add('rot-auto-preview', 'large', { now: '2026-11-28T15:00', espn: upcomingBoard(), rot: true, param: 'old' });
+add('rot-auto-between', 'large', { now: '2026-11-24T09:20', rot: true, param: 'old' });
 const NEWS_NOW = '2026-12-12T13:38';   // the feed was recorded at 21:38Z
 for (const s of ['jumbo', 'wire', 'paper', 'player']) add(`news-${s}`, 'large', { now: NEWS_NOW, news: clone(NEWS), param: 'news', force: { newsScreen: s }, rot: true });
 add('news-auto', 'large', { now: NEWS_NOW, news: clone(NEWS), param: 'news', rot: true });
@@ -496,6 +518,39 @@ add('news-no-players', 'large', { now: NEWS_NOW, news: { articles: NEWS.articles
 add('news-offline-fallback', 'large', { now: '2026-11-24T09:00', param: 'news', rot: true });
 add('rot-old-data', 'large', { now: '2026-11-24T09:00', data: (() => { const c = clone(DATA); for (const k of ['teams', 'division', 'leaders', 'sackRace', 'milestones']) delete c[k]; return c; })(), rot: true });
 
+// ---- the Vault widget: three days from real fixtures, re-dated and re-stated to the view's clock ----
+const NBA_FIX = fix('scoreboard_nba.json');
+const SCHED = { nfl: fix('sched_min_nfl.json'), nba: fix('sched_min_nba.json') };
+const shiftEv = (ev, days) => { const d = new Date(Date.parse(ev.date) + days * 864e5).toISOString().replace(/:\d\d\.\d+Z$/, 'Z').replace(/Z$/, 'Z'); ev.date = ev.competitions[0].date = d; };
+function restate(ev, lg, nowMs) {
+  const kick = Date.parse(ev.date), dur = (lg === 'nfl' ? 3.3 : 2.4) * 3600e3, el = nowMs - kick, c = ev.competitions[0];
+  let h = 0; for (const ch of ev.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const top = lg === 'nfl' ? 31 : 124, a = 3 + (h % (top - 3)), b = 3 + ((h >> 5) % (top - 3));
+  if (el < 0) { setPre(ev, ev.date); return; }
+  if (el < dur) {
+    const f = el / dur, per = Math.min(4, 1 + Math.floor(f * 4)), left = Math.round((1 - ((f * 4) % 1)) * (lg === 'nfl' ? 900 : 720));
+    setLive(ev, per, `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, Math.round(a * f), Math.round(b * f)); return;
+  }
+  const hasScore = c.competitors.every((x) => +x.score > 0) && ev.status.type.state === 'post';
+  const st = { clock: 0, displayClock: '0.0', period: 4, type: { id: '3', name: 'STATUS_FINAL', state: 'post', completed: true, description: 'Final', detail: 'Final', shortDetail: 'Final' } };
+  ev.status = st; c.status = st;
+  if (!hasScore) { side(c, 'away').score = String(a); side(c, 'home').score = String(b); }
+}
+function vaultScenario(kind) {
+  const nfl = clone(SB), nba = clone(NBA_FIX);
+  const now = { busy: '2026-12-20T13:50', one: '2026-12-20T18:00', none: '2026-12-22T12:00' }[kind], nowMs = new Date(now).getTime();
+  for (const ev of nfl.events) {
+    const mine = ev.shortName === 'MIN VS SF';
+    shiftEv(ev, kind === 'busy' ? 28 : kind === 'one' ? (mine ? 28 : 21) : 35);
+    restate(ev, 'nfl', nowMs);
+  }
+  for (const ev of nba.events) { if (kind === 'none') shiftEv(ev, 2); restate(ev, 'nba', nowMs); }
+  return { now, espn: { scoreboard: nfl, summary: null }, nba, sched: SCHED, vault: true, force: { vault: true } };
+}
+for (const kind of ['busy', 'one', 'none']) {
+  for (const fam of ['large', 'medium', 'small']) add(`vault-${kind}-${fam}`, fam, vaultScenario(kind));
+  for (const fam of ['accessoryInline', 'accessoryCircular', 'accessoryRectangular']) add(`vault-${kind}-${fam.replace('accessory', 'lock-').toLowerCase()}`, fam, vaultScenario(kind));
+}
 const kicker = (t) => `<div style="font:8px Menlo,monospace;letter-spacing:1px;color:rgba(255,255,255,.6);margin:6px 0 4px">${t}</div>`;
 // offline after a good run: the cache serves the data, the sprites and the last ESPN responses
 {

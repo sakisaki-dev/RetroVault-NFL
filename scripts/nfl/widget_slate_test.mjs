@@ -20,6 +20,8 @@ const eNum = (x) => { const n = parseFloat(x); return isNaN(n) ? null : n; };
 const { normNbaGame, loadNbaBoard, pickSlate, ptYmd } = new Function('getJson', 'arr', 'eNum',
   block + '\nreturn { normNbaGame, loadNbaBoard, pickSlate, ptYmd };')(getJson, arr, eNum);
 
+const oblock = /\/\/ <odds-logic>([\s\S]*?)\/\/ <\/odds-logic>/.exec(src)[1];
+const { mlProb, oddsFromSummary, oddsFromBoard } = new Function('arr', oblock + '\nreturn { mlProb, oddsFromSummary, oddsFromBoard };')(arr);
 let n = 0;
 const t = async (name, f) => { await f(); n++; console.log('ok  ' + name); };
 const NOW = Date.parse('2026-12-20T21:00:00Z'); // 1 pm Pacific, Sunday
@@ -107,5 +109,16 @@ await t('nfl mode: a busy slate, sorted, followed club featured', () => {
 await t('a live NFL game from last night still counts as on', () => {
   const r = pickSlate([nfl('late', 'in', '2026-12-21T05:00:00Z', 'SEA', 'SF', 10, 7), nfl('l2', 'in', '2026-12-21T05:00:00Z', 'LV', 'LAC', 3, 6)], games, Date.parse('2026-12-21T08:00:00Z'), null);
   assert.equal(r.mode, 'nfl');
+});
+await t('odds: de-vigged moneyline, predictor fallback, scoreboard line, none', () => {
+  assert.ok(Math.abs(mlProb(-150, 130) - 0.6 / (0.6 + 100 / 230)) < 1e-4);
+  assert.ok(Math.abs(mlProb(-110, -110) - 0.5) < 1e-9);
+  const pc = { pickcenter: [{ homeTeamOdds: { moneyLine: -200 }, awayTeamOdds: { moneyLine: 170 } }], predictor: { homeTeam: { gameProjection: '40' } } };
+  assert.ok(oddsFromSummary(pc) > 0.6);
+  assert.equal(oddsFromSummary({ predictor: { homeTeam: { gameProjection: '62.5' } } }), 0.625);
+  assert.equal(oddsFromSummary({}), null);
+  assert.ok(oddsFromBoard({ homeTeamOdds: { moneyLine: 120 }, awayTeamOdds: { moneyLine: -140 } }) < 0.5);
+  assert.ok(oddsFromBoard({ moneyline: { home: { close: { odds: '-300' } }, away: { close: { odds: '+250' } } } }) > 0.7);
+  assert.equal(oddsFromBoard(null), null);
 });
 console.log(`\n${n} tests passed`);

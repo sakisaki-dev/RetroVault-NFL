@@ -1,0 +1,476 @@
+{
+ "events": [
+  {
+   "id": "401910164",
+   "date": "2026-12-22T01:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "pre"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "16",
+        "abbreviation": "MIN",
+        "shortDisplayName": "Timberwolves",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2026-06-22T17:28Z"
+         }
+        ]
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "21",
+        "abbreviation": "PHX",
+        "shortDisplayName": "Suns",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/phx.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2024-06-25T21:17Z"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910181",
+   "date": "2026-12-24T01:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "pre"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "15",
+        "abbreviation": "MIL",
+        "shortDisplayName": "Bucks",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/mil.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2024-06-25T21:17Z"
+         }
+        ]
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "16",
+        "abbreviation": "MIN",
+        "shortDisplayName": "Timberwolves",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2026-06-22T17:28Z"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401909100",
+   "date": "2026-12-26T01:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "pre"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "16",
+        "abbreviation": "MIN",
+        "shortDisplayName": "Timberwolves",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2026-06-22T17:28Z"
+         }
+        ]
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "25",
+        "abbreviation": "OKC",
+        "shortDisplayName": "Thunder",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/okc.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2024-06-25T21:17Z"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910204",
+   "date": "2026-12-28T01:30Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "pre"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "9",
+        "abbreviation": "GS",
+        "shortDisplayName": "Warriors",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/gs.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2024-06-25T21:17Z"
+         }
+        ]
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "16",
+        "abbreviation": "MIN",
+        "shortDisplayName": "Timberwolves",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2026-06-22T17:28Z"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910210",
+   "date": "2026-12-29T03:30Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "pre"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "7",
+        "abbreviation": "DEN",
+        "shortDisplayName": "Nuggets",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/den.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2024-06-25T21:17Z"
+         }
+        ]
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "16",
+        "abbreviation": "MIN",
+        "shortDisplayName": "Timberwolves",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2026-06-22T17:28Z"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910230",
+   "date": "2026-12-31T21:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "pre"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "16",
+        "abbreviation": "MIN",
+        "shortDisplayName": "Timberwolves",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2026-06-22T17:28Z"
+         }
+        ]
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "7",
+        "abbreviation": "DEN",
+        "shortDisplayName": "Nuggets",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/den.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2024-06-25T21:17Z"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910243",
+   "date": "2027-01-03T00:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "pre"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "11",
+        "abbreviation": "IND",
+        "shortDisplayName": "Pacers",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/ind.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2025-06-24T14:58Z"
+         }
+        ]
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "16",
+        "abbreviation": "MIN",
+        "shortDisplayName": "Timberwolves",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2026-06-22T17:28Z"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910257",
+   "date": "2027-01-04T00:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "pre"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "16",
+        "abbreviation": "MIN",
+        "shortDisplayName": "Timberwolves",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/min.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2026-06-22T17:28Z"
+         }
+        ]
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "24",
+        "abbreviation": "SA",
+        "shortDisplayName": "Spurs",
+        "color": null,
+        "logos": [
+         {
+          "href": "https://a.espncdn.com/i/teamlogos/nba/500/sa.png",
+          "width": 500,
+          "height": 500,
+          "alt": "",
+          "rel": [
+           "full",
+           "default"
+          ],
+          "lastUpdated": "2024-06-25T21:17Z"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

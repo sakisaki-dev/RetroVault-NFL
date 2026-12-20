@@ -41,6 +41,14 @@ morning from public sources and commits it, and the phone reads the files straig
 
 ## It changes with the moment
 
+**Default look: Vault.** Unless the widget's Parameter holds `old`, `classic` or `news`, every size draws the Vault scoreboard: a
+hero band split in the two clubs' colours (the Vikings' game today, else the Timberwolves', else whichever of the two plays next), then
+rows that stretch to fill the widget: the other favourite pinned with a star, then every other game of the day, closest pre-game odds
+first. One NFL game today adds tonight's NBA slate; a busy NFL day is NFL only; no NFL adds an "NFL next up" group. Scores come live
+from ESPN at every run, pre-game odds (de-vigged moneyline, else ESPN's projection) are fetched once per game per day, times are
+Pacific, and the footer shows when it last updated. Lock screen: the hero game only. The table below describes the older
+views, still used by the Parameter above.
+
 Every time the widget runs it decides what matters right now, in this order:
 
 | # | When | What it shows |
@@ -193,6 +201,9 @@ A widget can't run on its own schedule; it hands iOS a `refreshAfterDate`. RV NF
 
 | Situation | Next refresh |
 |---|---|
+| **Vault:** a shown game is live | about **90 seconds** (iOS may stretch it) |
+| **Vault:** a kickoff within the hour | every **5 minutes**, then 5-45 minutes ahead of that |
+| **Vault:** otherwise | **30-45 minutes** |
 | The club's game is live | every **5 minutes** (about the shortest interval iOS honours) |
 | Other games are live | every **10 minutes** |
 | Sunday slate between windows | within 10 minutes |

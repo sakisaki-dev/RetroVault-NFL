@@ -116,7 +116,7 @@ function widgetSize(family) {
   return family === 'small' ? { w: sm, h: sm } : family === 'medium' ? { w: wide, h: sm } : { w: wide, h: tall };
 }
 const tap = (url) => {
-  const p = PARAM.replace(/\bscreen:[a-z]+/gi, '').replace(/\b(bug|classic|board|news)\b/gi, '').trim();
+  const p = PARAM.replace(/\bscreen:[a-z]+/gi, '').replace(/\b(bug|classic|board|news|old)\b/gi, '').trim();
   if (!p) return url;
   if (/^http/i.test(p) || p.includes('://')) return p;
   return 'shortcuts://run-shortcut?name=' + encodeURIComponent(p);
@@ -148,10 +148,11 @@ const safe = (s) => s.replace(/[^a-z0-9.]+/gi, '_').slice(-120);
 const cachePath = (k) => fm.joinPath(cacheDir, safe(k));
 const ageOf = (p) => { try { return NOWMS - fm.modificationDate(p).getTime(); } catch (e) { return Infinity; } };
 // src: a URL (ESPN) or {path} (our data: raw GitHub, then Pages). Returns the Requests to try in order.
+let REQ_TIMEOUT = 10; // seconds a request may take; the Vault view shortens it so a slow network falls back to the cache
 function makeRequests(src, timeout) {
   return (typeof src === 'string' ? [src] : dataUrls(src.path)).map((u) => {
     const r = new Request(u);
-    r.timeoutInterval = timeout || 10;
+    r.timeoutInterval = timeout || REQ_TIMEOUT;
     return r;
   });
 }
@@ -457,7 +458,8 @@ function normGame(e) {
   const g = { id: e.id, date: e.date, kick: Date.parse(e.date), state: (st.type || {}).state || 'pre', period: st.period || 0,
     clock: st.displayClock || '', detail: (st.type || {}).shortDetail || '', desc: (st.type || {}).description || '',
     home: side('home'), away: side('away'), venue: (c.venue || {}).fullName || '', indoor: !!(c.venue || {}).indoor,
-    leaders: arr(c.leaders), headline: ((arr(c.headlines)[0]) || {}).shortLinkText || '', odds: ((arr(c.odds)[0]) || {}).details || '' };
+    leaders: arr(c.leaders), headline: ((arr(c.headlines)[0]) || {}).shortLinkText || '', odds: ((arr(c.odds)[0]) || {}).details || '',
+    rawOdds: arr(c.odds)[0] || null, tv: ((arr(arr(c.broadcasts)[0] && arr(c.broadcasts)[0].names))[0]) || '' };
   const s = c.situation;
   if (s) {
     const possId = s.possession;
@@ -512,7 +514,7 @@ function normNbaGame(e) {
   const names = arr(c.broadcasts).reduce((a, b) => a.concat(arr(b.names)), []).filter((n) => !/league pass/i.test(n));
   const tv = tvGeo && tvGeo.media ? tvGeo.media.shortName : names[0] || '';
   return { id: e.id, away, home, state, period, clock: state === 'in' ? (st.displayClock || '') : '', ot: period > 4,
-    detail: (st.type || {}).shortDetail || '', kickoff: new Date(e.date), tv };
+    detail: (st.type || {}).shortDetail || '', kickoff: new Date(e.date), tv, rawOdds: arr(c.odds)[0] || null };
 }
 // Today's NBA games (Pacific date), from ESPN's public scoreboard; null when ESPN and the cache both fail
 async function loadNbaBoard(maxAge, ms) {
@@ -552,6 +554,35 @@ function pickSlate(nflGames, nbaGames, now, club) {
   return { mode: 'nba', featured: pickFeatured(nba, null, today), nfl: [], nba, nextNfl };
 }
 // </slate-logic>
+// <odds-logic>
+// Pre-game home win probability: the de-vigged moneyline, else ESPN's predictor, else the scoreboard's own line, else null
+const mlImplied = (m) => (m < 0 ? -m / (-m + 100) : 100 / (m + 100));
+function mlProb(homeMl, awayMl) {
+  const h = parseFloat(homeMl), a = parseFloat(awayMl);
+  if (!isFinite(h) || !isFinite(a) || !h || !a) return null;
+  const ph = mlImplied(h), pa = mlImplied(a);
+  return ph / (ph + pa);
+}
+function oddsFromBoard(o) {
+  if (!o) return null;
+  if (o.homeTeamOdds && o.awayTeamOdds) { const p = mlProb(o.homeTeamOdds.moneyLine, o.awayTeamOdds.moneyLine); if (p != null) return p; }
+  const ml = o.moneyline;
+  if (ml && ml.home && ml.away) {
+    const side = (x) => (x.close && x.close.odds) || (x.open && x.open.odds);
+    const p = mlProb(side(ml.home), side(ml.away));
+    if (p != null) return p;
+  }
+  return null;
+}
+function oddsFromSummary(s) {
+  if (!s) return null;
+  const pc = arr(s.pickcenter)[0];
+  if (pc && pc.homeTeamOdds && pc.awayTeamOdds) { const p = mlProb(pc.homeTeamOdds.moneyLine, pc.awayTeamOdds.moneyLine); if (p != null) return p; }
+  const pr = s.predictor && s.predictor.homeTeam && parseFloat(s.predictor.homeTeam.gameProjection);
+  if (isFinite(pr) && pr > 0 && pr < 100) return pr / 100;
+  return null;
+}
+// </odds-logic>
 // Primetime is judged on the league's own clock (US Eastern), not the phone's, so a trip west or abroad never turns
 // Sunday Night Football into an afternoon game: a kickoff at 7 pm Eastern or later (TNF, SNF, MNF, Saturday nights).
 const etOffsetH = (ms) => {
@@ -3271,8 +3302,338 @@ async function newsLarge(data, ctx) {
   return NEWS_FN[name](data, items);
 }
 
+// ---------- Vault: the scoreboard (NFL + NBA), the default look ----------
+// Favourites first (the Vikings, the Timberwolves), then the rest by closest pre-game odds. The hero band is the first
+// favourite's game today (else the soonest next one); rows below stretch to fill the widget. Scores are read live from ESPN
+// at every run; pre-game odds are fetched once per game per day. All times Pacific.
+GLYPHS['★'] = ['..#..', '#####', '.###.', '##.##', '#...#'];
+const V_LINE = '#1a2238', V_DIM = '#8d93a8', V_FOOT = '#6f7795', V_RED = '#ff8080';
+const ptFmt = (ms, o) => new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: PT }, o)).format(new Date(ms)).replace(/ /g, ' ');
+const ptClock = (ms) => ptFmt(ms, { hour: 'numeric', minute: '2-digit', hour12: true });
+const ptHour = (ms) => parseInt(ptFmt(ms, { hour: 'numeric', hour12: false }), 10) % 24;
+const ptWeekday = (ms) => ptFmt(ms, { weekday: 'short' }).toUpperCase();
+const ptShort = (ms) => { const t = ptClock(ms); return t.replace(':00 ', ' '); };
+const vLift = (c) => (lumOf(c) < 0.015 ? mixHex(c, '#ffffff', 0.22) : c);
+const vDark = (c) => mixHex(vLift(c), '#05070f', 0.3);
+
+function vgSide(s, lg) {
+  if (lg === 'nfl') return { abbr: s.abbr, name: tm(s.abbr)[0], color: stripColor(s.abbr), rec: s.rec || '', score: s.score, logoUrl: '', logo: null };
+  return { abbr: s.abbr, name: s.name, color: s.color, rec: s.record || '', score: s.score, logoUrl: s.logoUrl || '', logo: null };
+}
+function vgFromNfl(g) {
+  return { lg: 'nfl', id: g.id, state: g.state, kick: g.kick, period: g.period, clock: g.clock, detail: g.detail, ot: g.period > 4, tv: g.tv || '',
+    rawOdds: g.rawOdds, away: vgSide(g.away, 'nfl'), home: vgSide(g.home, 'nfl'), hp: null };
+}
+function vgFromNba(g) {
+  return { lg: 'nba', id: g.id, state: g.state, kick: +g.kickoff, period: g.period, clock: g.clock, detail: g.detail, ot: g.ot, tv: g.tv || '',
+    rawOdds: g.rawOdds, away: vgSide(g.away, 'nba'), home: vgSide(g.home, 'nba'), hp: null };
+}
+function vgFromSched(e, lg) {
+  const c = ((e && e.competitions) || [])[0];
+  if (!c) return null;
+  const side = (ha) => {
+    const x = arr(c.competitors).find((k) => k.homeAway === ha);
+    if (!x || !x.team) return null;
+    const t = x.team, abbr = lg === 'nfl' ? abbrOf(t.abbreviation) : t.abbreviation;
+    const col = lg === 'nfl' ? stripColor(abbr) : '#' + String(t.color || '333333').replace('#', '');
+    const logo = arr(t.logos)[0];
+    return { abbr, name: lg === 'nfl' ? tm(abbr)[0] : t.shortDisplayName || t.displayName || abbr, color: col, rec: '', score: null, logoUrl: logo ? logo.href : '', logo: null };
+  };
+  const away = side('away'), home = side('home');
+  if (!away || !home) return null;
+  const st = (c.status || e.status || {}).type || {};
+  return { lg, id: e.id, state: st.state || 'pre', kick: Date.parse(e.date), period: 0, clock: '', detail: '', ot: false, tv: '', rawOdds: null, away, home, hp: null };
+}
+
+// ESPN's team schedule is huge (logos), so only the next few games are kept, for 6 hours
+async function favSchedule(lg, slug) {
+  const p = cachePath('vault-sched-' + lg + '-' + slug);
+  if (fm.fileExists(p) && ageOf(p) < 6 * HOUR) { try { return JSON.parse(fm.readString(p)); } catch (e) { /* refetch */ } }
+  try {
+    const r = new Request((lg === 'nfl' ? ESPN : ESPN_NBA) + 'teams/' + slug + '/schedule');
+    r.timeoutInterval = 8;
+    const d = JSON.parse(await r.loadString());
+    const list = arr(d.events).map((e) => vgFromSched(e, lg)).filter((g) => g && g.state !== 'post').slice(0, 6);
+    try { fm.writeString(p, JSON.stringify(list)); } catch (e) { /* best effort */ }
+    return list;
+  } catch (e) {
+    if (fm.fileExists(p)) { try { return JSON.parse(fm.readString(p)); } catch (e2) { /* none */ } }
+    return [];
+  }
+}
+
+// Pre-game home win probability, once per game per Pacific day
+async function gameOdds(g) {
+  const p = cachePath(`vault-odds-${g.lg}-${g.id}-${ptYmd(NOWMS)}`);
+  if (fm.fileExists(p)) { try { return JSON.parse(fm.readString(p)).p; } catch (e) { /* refetch */ } }
+  let hp = null, ok = false;
+  try {
+    const r = new Request((g.lg === 'nfl' ? ESPN : ESPN_NBA) + 'summary?event=' + g.id);
+    r.timeoutInterval = 6;
+    const sum = JSON.parse(await r.loadString());
+    ok = true;
+    hp = oddsFromSummary(sum);
+  } catch (e) { /* the scoreboard's own line */ }
+  if (hp == null) hp = oddsFromBoard(g.rawOdds);
+  if (ok || hp != null) { try { fm.writeString(p, JSON.stringify({ p: hp })); } catch (e) { /* best effort */ } }
+  return hp;
+}
+
+const vCloseness = (g) => (g.hp == null ? 1 : Math.abs(g.hp - 0.5));
+const vByOdds = (list) => list.slice().sort((a, b) => vCloseness(a) - vCloseness(b) || a.kick - b.kick);
+const vOddsText = (g) => (g.hp == null ? '—' : `${g.hp >= 0.5 ? g.home.abbr : g.away.abbr} ${Math.round(Math.max(g.hp, 1 - g.hp) * 100)}%`);
+const vToday = (g) => ptDay(g.kick) === ptDay(NOWMS);
+function vStatus(g) {
+  if (g.state === 'in') {
+    if (/half/i.test(g.detail)) return 'HALF';
+    return `${g.period > 4 && g.lg === 'nfl' ? 'OT' : g.period > 4 && g.lg === 'nba' ? 'OT' : 'Q' + g.period} ${g.clock}`.toUpperCase();
+  }
+  if (g.state === 'post') return g.ot ? 'FINAL/OT' : 'FINAL';
+  return vToday(g) ? ptClock(g.kick) : `${ptWeekday(g.kick)} ${ptShort(g.kick)}`;
+}
+
+// The fav's game today (live or later today), else its next game
+function favGame(all, sched, abbr) {
+  const mine = all.filter((g) => slInvolves(g, abbr));
+  const now = mine.find((g) => g.state === 'in' || vToday(g));
+  if (now) return { g: now, today: true };
+  const byId = new Map(mine.map((g) => [g.id, g]));
+  const cands = mine.filter((g) => g.state === 'pre' && g.kick > NOWMS).concat(sched.filter((g) => slInvolves(g, abbr) && g.kick > NOWMS && !byId.has(g.id)));
+  cands.sort((a, b) => a.kick - b.kick);
+  return cands[0] ? { g: cands[0], today: false } : null;
+}
+const vHeroLabel = (f, g) => {
+  const name = (f.abbr ? (g.home.abbr === f.abbr ? g.home : g.away).name : '').toUpperCase();
+  if (g.state === 'in') return name;
+  if (!vToday(g)) return `${name} · NEXT`;
+  return `${name} · ${ptHour(g.kick) >= 17 ? 'TONIGHT' : 'TODAY'}`;
+};
+const vCounts = (rows) => {
+  const l = rows.filter((g) => g.state === 'in').length, f = rows.filter((g) => g.state === 'post').length;
+  return l || f ? [l ? l + ' LIVE' : '', f ? f + ' FINAL' : ''].filter(Boolean).join(' · ') : rows.length + (rows.length === 1 ? ' GAME' : ' GAMES');
+};
+
+async function vaultPlan(data) {
+  const club = data ? data.club.abbr : 'MIN';
+  const [nflB, nbaB, nflSched, nbaSched] = await Promise.all([loadBoard(15e3), loadNbaBoard(15e3, NOWMS), favSchedule('nfl', tm(club)[3]), favSchedule('nba', 'min')]);
+  const nflAll = arr(nflB).map(vgFromNfl), nbaAll = arr(nbaB).map(vgFromNba);
+  const slate = pickSlate(nflAll, nbaAll, NOWMS, club);
+  const nbaToday = nbaAll.filter((g) => g.state === 'in' || vToday(g));
+  const favN = favGame(nflAll, nflSched, club), favB = favGame(nbaAll, nbaSched, 'MIN');
+  if (favN) favN.abbr = club;
+  if (favB) favB.abbr = 'MIN';
+  const favs = [favN, favB].filter(Boolean);
+  const nextUp = nflAll.filter((g) => g.state === 'pre' && g.kick > NOWMS && !vToday(g)).sort((a, b) => a.kick - b.kick).slice(0, 4);
+  const pool = new Map();
+  [].concat(favs.map((f) => f.g), slate.nfl, nbaToday, nextUp).forEach((g) => pool.set(g.lg + g.id, g));
+  await Promise.all([...pool.values()].map(async (g) => { g.hp = await gameOdds(g); }));
+  let heroF = favs.find((f) => f.today) || favs.slice().sort((a, b) => a.g.kick - b.g.kick)[0] || null;
+  let hero = heroF ? { g: heroF.g, label: vHeroLabel(heroF, heroF.g), fav: true } : null;
+  if (!hero) {
+    const g = slate.featured || slate.nextNfl;
+    if (!g) return null;
+    hero = { g, label: g.state === 'pre' && !vToday(g) ? (g.lg === 'nfl' ? 'NFL' : 'NBA') + ' · NEXT' : (g.lg === 'nfl' ? 'NFL' : 'NBA') + ' · FEATURED', fav: false };
+  }
+  const pinned = favs.filter((f) => f !== heroF).map((f) => f.g);
+  const used = new Set([hero.g].concat(pinned));
+  const free = (list) => vByOdds(list.filter((g) => !used.has(g)));
+  const groups = [];
+  const add = (cap, rows, right) => { if (rows.length) groups.push({ cap, rows, right: right || vCounts(rows) }); };
+  if (slate.mode === 'nfl') add('NFL · CLOSEST ODDS FIRST', free(slate.nfl));
+  else if (slate.mode === 'nfl+nba') { add('NFL TODAY', free(slate.nfl)); add('NBA TONIGHT · CLOSEST ODDS FIRST', free(nbaToday)); }
+  else { add('NBA TONIGHT · CLOSEST ODDS FIRST', free(nbaToday)); add('NFL · NEXT UP', nextUp.filter((g) => !used.has(g)), nextUp.length + ' GAMES'); }
+  const shown = [hero.g].concat(pinned, ...groups.map((x) => x.rows));
+  return { hero, pinned, groups, shown, all: nflAll.concat(nbaAll, nflSched, nbaSched), club };
+}
+
+// ----- drawing -----
+async function vLogos(games) {
+  const jobs = [];
+  for (const g of games) for (const s of [g.away, g.home]) {
+    if (s.logo) continue;
+    jobs.push((async () => {
+      if (g.lg === 'nfl') s.logo = await logoImage(s.abbr);
+      else if (s.logoUrl) s.logo = await getImage(`https://a.espncdn.com/combiner/i?img=${s.logoUrl.replace('https://a.espncdn.com', '')}&h=80&w=80`, `logo-nba-${s.abbr}.png`, 30 * 864e5);
+    })());
+  }
+  await Promise.all(jobs);
+}
+function vLogo(dc, img, x, y, s) {
+  if (!img) return;
+  const k = Math.min(s / img.size.width, s / img.size.height);
+  const w = img.size.width * k, h = img.size.height * k;
+  dc.drawImageInRect(img, new Rect(x + (s - w) / 2, y + (s - h) / 2, w, h));
+}
+function vSplit(dc, a, b, w, h) {
+  const ca = vDark(a.color), cb = vDark(b.color);
+  R(dc, 0, 0, w, h, new Color(cb));
+  const n = Math.ceil(h);
+  for (let i = 0; i < n; i++) R(dc, 0, i, w * (0.58 - 0.14 * (i / n)), 1.3, new Color(ca));
+}
+function vLive(dc, xr, y, size = 1) { // "LIVE" in red, top right
+  const wd = pixW('LIVE') * size;
+  dc.setFillColor(new Color('#ff4d4d'));
+  dc.fillEllipse(new Rect(xr - wd - 8, y + 0.5, 4.5, 4.5));
+  pix(dc, 'LIVE', xr - wd, y, size, V_RED);
+}
+function vMid(g) { // [big, caption]
+  const o = vOddsText(g);
+  if (g.state === 'pre') return [vToday(g) ? ptClock(g.kick) : `${ptWeekday(g.kick)} ${ptShort(g.kick)}`, (g.tv ? g.tv.toUpperCase() + ' · ' : '') + o];
+  return [`${g.away.score == null ? 0 : g.away.score}–${g.home.score == null ? 0 : g.home.score}`, `${g.state === 'in' ? vStatus(g) : vStatus(g)} · ${o}`];
+}
+function vHero(dc, g, label, w, h, big, stamp) {
+  vSplit(dc, g.away, g.home, w, h);
+  pix(dc, '★ ' + label, 12, 9, 1.2, HEX.gold);
+  if (g.state === 'in') vLive(dc, w - 12, 9, 1.2);
+  const cy = 15 + (h - 15) / 2 + 1, ls = big ? 34 : 28, [m, cap] = vMid(g);
+  const sz = big ? 18 : 16;
+  vLogo(dc, g.away.logo, 12, cy - ls / 2, ls);
+  vLogo(dc, g.home.logo, w - 12 - ls, cy - ls / 2, ls);
+  const tx = 12 + ls + 8, tw = 70;
+  T(dc, g.away.abbr, tx, big ? cy - 19 : cy - sz * 0.6, tw, sz, { font: dispI(sz) });
+  T(dc, g.home.abbr, w - tx - tw, big ? cy - 19 : cy - sz * 0.6, tw, sz, { font: dispI(sz), align: 'right' });
+  if (big) {
+    T(dc, g.away.rec, tx, cy + 1, tw, 10, { font: semiF(10), color: rgba('#ffffff', 0.8) });
+    T(dc, g.home.rec, w - tx - tw, cy + 1, tw, 10, { font: semiF(10), color: rgba('#ffffff', 0.8), align: 'right' });
+  }
+  const ms = g.state === 'pre' ? (big ? 26 : 20) : (big ? 38 : 28);
+  T(dc, m, w / 2 - 62, cy - ms * 0.62 - (big ? 4 : 3) + 1.5, 124, ms, { font: dispI(ms), color: rgba('#000000', 0.35), align: 'center' });
+  T(dc, m, w / 2 - 62, cy - ms * 0.62 - (big ? 4 : 3), 124, ms, { font: dispI(ms), align: 'center' });
+  const cw = pixW(cap), cx = w / 2 - cw / 2, cyy = cy + (big ? 14 : 9);
+  let px0 = cx;
+  if (g.state === 'in') { dc.setFillColor(new Color('#ff4d4d')); dc.fillEllipse(new Rect(cx - 7, cyy + 0.5, 4.5, 4.5)); }
+  pix(dc, cap, px0, cyy, 1, '#e8ebf5');
+}
+function vRow(dc, g, x0, x1, y, h, star) {
+  const cy = y + h / 2, pre = g.state === 'pre', lv = g.state === 'in';
+  if (star) for (let i = 0; i < 24; i++) R(dc, x0 - 4 + (i * (x1 - x0) * 0.7) / 24, y + 1, ((x1 - x0) * 0.7) / 24 + 0.6, h - 2, rgba(HEX.gold, 0.13 * (1 - i / 24)));
+  if (star) pix(dc, '★', x0, cy - 2.7, 1.1, HEX.gold);
+  vLogo(dc, g.away.logo, x0 + 12, cy - 8.5, 17);
+  vLogo(dc, g.home.logo, x0 + 104, cy - 8.5, 17);
+  const ab = (a) => ({ font: dispI(a.length > 3 ? 13 : 15) });
+  T(dc, g.away.abbr, x0 + 32, cy - 9, 40, 15, ab(g.away.abbr));
+  T(dc, g.home.abbr, x0 + 124, cy - 9, 40, 15, ab(g.home.abbr));
+  if (!pre) {
+    T(dc, String(g.away.score == null ? 0 : g.away.score), x0 + 60, cy - 9, 28, 15, { font: dispI(15), align: 'right' });
+    T(dc, String(g.home.score == null ? 0 : g.home.score), x0 + 152, cy - 9, 28, 15, { font: dispI(15), align: 'right' });
+  }
+  T(dc, '@', x0 + 88, cy - 7, 16, 11, { font: boldF(11), color: new Color('#5b6380'), align: 'center' });
+  const st = vStatus(g), sr = x1 - 58, sw = pixW(st);
+  pixRight(dc, st, sr, cy - 2.5, 1, lv ? V_RED : V_DIM);
+  if (lv) { dc.setFillColor(new Color('#ff4d4d')); dc.fillEllipse(new Rect(sr - sw - 7, cy - 2, 4.5, 4.5)); }
+  T(dc, vOddsText(g), x1 - 56, cy - 7.5, 56, 11, { font: semiF(11), color: C.gold, align: 'right' });
+}
+function vCap(dc, x0, x1, y, left, right) {
+  pix(dc, left, x0, y + 3, 1, HEX.gold);
+  pixRight(dc, right, x1, y + 3, 1, V_DIM);
+}
+async function vaultWidget(plan) {
+  const { w, h } = widgetSize(FAMILY), big = FAMILY === 'large', small = FAMILY === 'small';
+  const dc = newCtx(w, h);
+  R(dc, 0, 0, w, h, new Color('#0b1020'));
+  const stamp = ptClock(NOWMS), g0 = plan.hero.g;
+  const x0 = 12, x1 = w - 12, footH = 14, bottom = h - 9 - 5;
+  if (small) {
+    await vLogos([g0]);
+    const bh = 118;
+    vSplit(dc, g0.away, g0.home, w, bh);
+    pix(dc, '★ ' + plan.hero.label.split(' · ')[0], 10, 9, 1.1, HEX.gold);
+    if (g0.state === 'in') vLive(dc, w - 10, 9, 1.1);
+    const [m] = vMid(g0), cy = 52, ls = 38;
+    vLogo(dc, g0.away.logo, 10, cy - ls / 2, ls); vLogo(dc, g0.home.logo, w - 10 - ls, cy - ls / 2, ls);
+    const ms = g0.state === 'pre' ? 14 : 26;
+    T(dc, m, w / 2 - 36 + (g0.state === 'pre' ? 0 : 0), cy - ms * 0.62, 72, ms, { font: dispI(ms), align: 'center', color: C.chalk });
+    T(dc, g0.away.abbr, 6, cy + 24, ls + 8, 15, { font: dispI(15), align: 'center' });
+    T(dc, g0.home.abbr, w - 6 - ls - 8, cy + 24, ls + 8, 15, { font: dispI(15), align: 'center' });
+    if (g0.state === 'pre') pixCenter(dc, (g0.tv || '').toUpperCase(), w / 2, cy + 18, 1, '#e8ebf5');
+    else pixCenter(dc, vStatus(g0), w / 2, cy + 18, 1, '#e8ebf5');
+    T(dc, g0.hp == null ? '—' : `${vOddsText(g0)} to win`, 10, bh + 9, w - 20, 13, { font: semiF(13), color: C.gold, align: 'center' });
+    pix(dc, 'RETRO VAULT', 10, h - 14, 1, V_FOOT);
+    pixRight(dc, stamp, w - 10, h - 14, 1, V_FOOT);
+    return newWidget(w, h, dc, tap(SITE));
+  }
+  // list items
+  const items = plan.pinned.map((g) => ({ t: 'row', g, star: true }));
+  if (big) plan.groups.forEach((gr) => { items.push({ t: 'cap', l: gr.cap, r: gr.right }); gr.rows.forEach((g) => items.push({ t: 'row', g })); });
+  else plan.groups.forEach((gr) => gr.rows.forEach((g) => items.push({ t: 'row', g })));
+  let heroH = big ? 86 : 62;
+  const minRow = big ? 27 : 32, capH = 13, top0 = 3;
+  let avail = bottom - footH + 4 - heroH - top0 - 4;
+  const kept = []; let used = 0, rows = 0, caps = 0;
+  const allRows = items.filter((i) => i.t === 'row').length;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.t === 'cap') { if (!items[i + 1] || items[i + 1].t !== 'row') continue; if (used + capH + minRow > avail) break; kept.push(it); used += capH; caps++; continue; }
+    if (used + minRow > avail || (!big && rows >= 2)) break;
+    kept.push(it); used += minRow; rows++;
+  }
+  const dropped = allRows - rows;
+  const room = avail - caps * capH;
+  const extra = rows ? Math.max(0, Math.min(34, room - rows * 56)) : Math.min(room, 60);
+  heroH += extra;
+  const rowH = rows ? (room - extra) / rows : 0;
+  await vLogos([g0].concat(kept.filter((i) => i.t === 'row').map((i) => i.g)));
+  vHero(dc, g0, plan.hero.label, w, heroH, big, stamp);
+  let y = heroH + top0 + 2, first = true;
+  for (const it of kept) {
+    if (it.t === 'cap') { vCap(dc, x0, x1, y, it.l, it.r); y += capH; first = true; continue; }
+    if (!first) R(dc, x0, y, x1 - x0, 1, new Color(V_LINE));
+    vRow(dc, it.g, x0, x1, y, rowH, it.star);
+    y += rowH; first = false;
+  }
+  pix(dc, 'RETRO VAULT', x0, h - 14, 1, V_FOOT);
+  pixRight(dc, (dropped > 0 ? `+${dropped} MORE · ` : '') + stamp, x1, h - 14, 1, V_FOOT);
+  return newWidget(w, h, dc, tap(SITE));
+}
+
+async function vaultLock(plan) {
+  const g = plan.hero.g, w = new ListWidget();
+  w.url = tap(SITE);
+  const o = vOddsText(g), st = vStatus(g);
+  const score = g.state === 'pre' ? `${g.away.abbr} @ ${g.home.abbr}` : `${g.away.abbr} ${g.away.score || 0}-${g.home.score || 0} ${g.home.abbr}`;
+  if (FAMILY === 'accessoryInline') { const t = w.addText(`${score} · ${st}`); t.lineLimit = 1; return w; }
+  if (FAMILY === 'accessoryCircular') {
+    w.addAccessoryWidgetBackground = true; w.setPadding(0, 0, 0, 0);
+    const fav = g.hp == null ? null : g.hp >= 0.5 ? g.home.abbr : g.away.abbr;
+    const image = g.hp == null ? textRing(g.state === 'pre' ? ptShort(g.kick).split(' ')[0] : String(g.away.score || 0) + '-' + String(g.home.score || 0), g.home.abbr, g.state === 'in' ? 'LIVE' : 'NEXT')
+      : gaugeImage(Math.max(g.hp, 1 - g.hp), Math.round(Math.max(g.hp, 1 - g.hp) * 100) + '%', fav);
+    const im = w.addImage(image); im.imageSize = new Size(64, 64); im.centerAlignImage();
+    return w;
+  }
+  w.addAccessoryWidgetBackground = false; w.setPadding(2, 4, 2, 4);
+  lockText(w, '★ ' + plan.hero.label, Font.boldSystemFont(9.5), 0.75);
+  lockText(w, g.state === 'pre' ? score : `${g.away.abbr} ${g.away.score || 0}  ${g.home.abbr} ${g.home.score || 0}`, Font.heavySystemFont(17), 1);
+  lockText(w, `${st} · ${o}`, Font.mediumSystemFont(11), 0.85);
+  w.addSpacer();
+  return w;
+}
+
+// Refresh: ~90 s while a shown game is live, 5 min within an hour of a kickoff, else 30-60 min (iOS treats it as a hint)
+function vaultRefresh(plan) {
+  if (plan.shown.some((g) => g.state === 'in')) return new Date(NOWMS + 90e3);
+  const kicks = plan.all.filter((g) => g.state === 'pre' && g.kick > NOWMS).map((g) => g.kick).sort((a, b) => a - b);
+  const dt = kicks.length ? kicks[0] - NOWMS : Infinity;
+  if (dt <= HOUR) return new Date(NOWMS + Math.max(MIN, Math.min(5 * MIN, dt)));
+  return new Date(NOWMS + Math.max(5 * MIN, Math.min(45 * MIN, dt - HOUR + 5 * MIN)));
+}
+const vaultOn = () => !!FORCE.vault || (!FORCE.mode && !FORCE.screen && !FORCE.style && !FORCE.view && !FORCE.newsScreen && !FORCE.board && !FORCE.summary && !/\b(old|classic|news)\b/i.test(PARAM));
+async function vaultBuild() {
+  REQ_TIMEOUT = 6;
+  const data = await getJson({ path: FEED }, 'widget.json', 30 * MIN);
+  const plan = await vaultPlan(data);
+  REQ_TIMEOUT = 10;
+  if (!plan) return null;
+  const lock = String(FAMILY).startsWith('accessory');
+  await vLogos(lock ? [] : [plan.hero.g]);
+  const w = lock ? await vaultLock(plan) : await vaultWidget(plan);
+  w.refreshAfterDate = vaultRefresh(plan);
+  if (typeof RV_LOG === 'function') RV_LOG({ mode: 'vault', refreshMin: Math.round((w.refreshAfterDate.getTime() - NOWMS) / MIN), style: FAMILY, screen: null });
+  return w;
+}
+
 // ---------- main ----------
 async function build() {
+  if (vaultOn()) { try { const vw = await vaultBuild(); if (vw) return vw; } catch (e) { REQ_TIMEOUT = 10; if (FORCE.vault) throw e; /* else fall back to the older views */ } }
   const data = await getJson({ path: 'data/nfl/widget.json' }, 'widget.json', 15 * MIN);
   if (!data) return offlineWidget();
   let board = null;
