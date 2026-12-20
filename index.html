@@ -50,6 +50,18 @@
       #rv-boot p.on{opacity:1}
       #rv-boot button{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10% - 50px + env(safe-area-inset-bottom,0px));min-height:44px;padding:0 22px;border:0;border-radius:8px;background:#ffc83d;color:#000;font:800 15px -apple-system,system-ui,sans-serif;text-transform:uppercase}
       #rv-boot button.on{display:block}
+      /* the launch line-up (Milestones, m-launch): the owner's top five cards' players in place of the vault door */
+      #rv-lu{position:absolute;inset:0;background:linear-gradient(#070b1c,#0d1430 55%,#111b3d);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding-top:env(safe-area-inset-top,0px)}
+      #rv-lu .lw{text-align:center;font:italic 800 clamp(44px,15vw,84px)/.92 "Barlow Condensed",Impact,-apple-system,system-ui,sans-serif;text-transform:uppercase;color:#fff;text-shadow:0 3px 0 #1a2f66,0 0 24px rgba(80,120,255,.35);flex:0 0 auto;margin-bottom:14px}
+      #rv-lu .lw em{display:block;color:#ffc83d;font-style:inherit;text-shadow:0 3px 0 #8a5a0a,0 0 24px rgba(255,200,61,.3)}
+      #rv-lu .lt{align-self:stretch;flex:0 0 auto;position:relative;display:flex;justify-content:center;align-items:center;padding:0 8px 40px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 2px,transparent 2px 20%),linear-gradient(#2f7a2c,#1f5a22)}
+      #rv-lu .lt::after{content:'';position:absolute;left:0;right:0;top:100%;height:100vh;background:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 2px,transparent 2px 20%),#1f5a22}
+      #rv-lu .lp{flex:0 1 calc((100vw - 16px)/5);max-width:170px;min-width:0;text-align:center;opacity:0;transform:translateY(14px);animation:rvlu .45s ease-out forwards}
+      #rv-lu .lp:nth-child(even){margin-bottom:34px;position:relative;z-index:0}
+      #rv-lu .lp:nth-child(odd){position:relative;z-index:1}
+      #rv-lu .lp img{display:block;width:285%;margin:0 -92%;max-width:none;aspect-ratio:1;image-rendering:pixelated;filter:drop-shadow(0 4px 0 rgba(0,0,0,.35))}
+      #rv-lu .lp span{display:block;margin-top:-10px;position:relative;font:800 11px/1.1 -apple-system,system-ui,sans-serif;color:#fff;text-transform:uppercase;letter-spacing:.04em;text-shadow:0 1px 2px #000}
+      @keyframes rvlu{to{opacity:1;transform:none}}
     </style>
     <link rel="preload" as="style" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Silkscreen:wght@400;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Silkscreen:wght@400;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" /></noscript>
@@ -66,6 +78,15 @@
       (function(){
         var b=document.getElementById("rv-boot"),cv=document.getElementById("rv-cv"),m=document.getElementById("rv-boot-msg"),k=document.getElementById("rv-boot-btn"),root=document.getElementById("root");
         var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+        /* launch line-up snapshot kept by the Collection (src/components/collection/economy/LaunchLineup.tsx); the NFL edition prefixes its storage keys */
+        var LU=null;
+        try{var raw=localStorage.getItem("nfl:rv:launch")||localStorage.getItem("rv:launch");if(raw){LU=JSON.parse(raw);if(!LU||!LU.cast||!LU.cast.length)LU=null}}catch(e){LU=null}
+        if(LU){
+          var lu=document.createElement("div");lu.id="rv-lu";
+          var h='<div class="lw">RETRO<em>VAULT</em></div><div class="lt">';
+          for(var q=0;q<LU.cast.length&&q<5;q++){var c=LU.cast[q];if(typeof c.src!=="string"||c.src.indexOf("data:image/png")!==0)continue;h+='<div class="lp" style="animation-delay:'+(120+q*90)+'ms"><img alt="" src="'+c.src+'"><span>'+String(c.n||"").replace(/[<>&"]/g,"")+"</span></div>"}
+          lu.innerHTML=h+"</div>";cv.style.display="none";b.insertBefore(lu,b.firstChild)
+        }
         var t0=performance.now(),ready=false,openAt=-1,gone=false,raf=0,ctx=cv.getContext("2d");
         function say(x,btn){m.textContent=x;m.className="on";if(btn)k.className="on"}
         setTimeout(function(){if(!ready)say("Slow connection, still loading")},5000);
@@ -204,9 +225,9 @@
           if(gone)return;lift();cancelAnimationFrame(raf);m.className=k.className="";b.className="roll fade";
           setTimeout(finish,300);
         }
-        function open(){ready=true;if(reduce)setTimeout(fadeOut,0)}
+        function open(){ready=true;if(LU)setTimeout(fadeOut,Math.max(0,1300-(performance.now()-t0)));else if(reduce)setTimeout(fadeOut,0)}
         size();addEventListener("resize",onResize);
-        draw(0,-1,1);last=Math.floor(0)+"|"+W+"x"+H;if(!reduce)raf=requestAnimationFrame(frame);
+        if(!LU){draw(0,-1,1);last=Math.floor(0)+"|"+W+"x"+H;if(!reduce)raf=requestAnimationFrame(frame)}
         window.__rvBootDone=function(){
           if(ready)return;
           var l=document.querySelector("link[data-app-css]");

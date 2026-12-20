@@ -87,6 +87,8 @@ interface BinderProps {
   ownedCount: number;
   /** Milestone binder skin (economy cosmetics), the binder's cover */
   skin?: string | null;
+  /** Card sleeve (economy cosmetics): 'penny' | 'toploader' | 'piping'. A class on the binder root; CSS only. */
+  sleeve?: string | null;
   /** The three most valuable owned cards' jerseys (the Locker room cover) */
   jerseys?: JerseyLook[];
   /** The card in the graded slab (owned) */
@@ -113,6 +115,7 @@ const Binder = ({
   teamOptions,
   ownedCount,
   skin,
+  sleeve,
   jerseys,
   slab,
   pennants,
@@ -266,8 +269,15 @@ const Binder = ({
         </li>
       );
     const d = entry ? displayWithKit(entry, display?.[c.key], c.player) : undefined;
+    // club piping edges in the card's own club colours (the sleeve sits outside the card face)
+    const team = sleeve === 'piping' ? findNFLTeam(c.player.team) : undefined;
     return (
-      <li key={c.key} className={cn('bk-pocket', fresh?.has(c.key) && 'fut-tile--fresh', !entry && 'bk-pocket--locked', entry && slab === c.key && 'bk-pocket--slab')} {...peekProps(entry ? c.player : null)}>
+      <li
+        key={c.key}
+        className={cn('bk-pocket', fresh?.has(c.key) && 'fut-tile--fresh', !entry && 'bk-pocket--locked', entry && slab === c.key && 'bk-pocket--slab')}
+        style={team ? ({ ['--pk' as string]: `hsl(${team.primaryColor})` } as React.CSSProperties) : undefined}
+        {...peekProps(entry ? c.player : null)}
+      >
         <CollectibleCard
           player={c.player}
           tier={c.tier}
@@ -326,7 +336,7 @@ const Binder = ({
       }),
     // renderPocket reads owned / display / fresh / cards from this render
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pages, mounted, warm, step, per, spread, filtered, owned, display, fresh, cards.length, slab, pennants],
+    [pages, mounted, warm, step, per, spread, filtered, owned, display, fresh, cards.length, slab, pennants, sleeve],
   );
 
   return (
@@ -484,7 +494,7 @@ const Binder = ({
           </div>
         </div>
       ) : (
-        <div ref={bookRef} className={cn('bk', spread && 'bk--spread', skin && `ec-skin ec-skin--${skin}`)} style={{ ['--bk-cols' as string]: cols }}>
+        <div ref={bookRef} className={cn('bk', spread && 'bk--spread', sleeve && `bk--sl-${sleeve}`, skin && `ec-skin ec-skin--${skin}`)} style={{ ['--bk-cols' as string]: cols }}>
           <CoverScene skin={skin} jerseys={jerseys} />
           <span className="bk__rings" aria-hidden="true">
             <i />

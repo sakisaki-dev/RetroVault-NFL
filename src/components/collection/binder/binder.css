@@ -760,3 +760,69 @@
 .bk-sort__sel { flex: 1; min-width: 0; max-width: 220px; }
 .bk-sort__pills { flex: 1; min-width: 0; width: auto; }
 .bk-sort__pills .ctl-pills__pill { min-height: 32px; padding: 4px 12px; font-size: 13px; }
+
+/* ---------- Card sleeves (economy.ts m-penny / m-toploader / m-piping): a class on the binder root, CSS only. The sleeve is the
+   pocket around the card; the card face is never touched (cards are timeless). ---------- */
+/* penny sleeve: thin clear film, glossy sheen, open at the top */
+.bk--sl-penny .bk-pocket {
+  padding: 5px 4px 3px;
+  border-radius: 3px 3px 7px 7px;
+  background: linear-gradient(180deg, transparent, hsl(0 0% 100% / 0.05));
+  box-shadow:
+    inset 1px 0 0 hsl(0 0% 100% / 0.34),
+    inset -1px 0 0 hsl(0 0% 100% / 0.34),
+    inset 0 -1px 0 hsl(0 0% 100% / 0.4);
+}
+.bk--sl-penny .bk-pocket::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, hsl(0 0% 0% / 0.35), transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+.bk--sl-penny .bk-pocket::after {
+  background: linear-gradient(115deg, hsl(0 0% 100% / 0.2), hsl(0 0% 100% / 0.04) 40%, hsl(0 0% 100% / 0.16) 70%, hsl(0 0% 100% / 0.03));
+}
+/* top-loader: thick rigid clear case with a thumb notch */
+.bk--sl-toploader .bk-pocket {
+  padding: 9px 6px 10px;
+  border-radius: 6px;
+  background: hsl(210 60% 92% / 0.1);
+  box-shadow:
+    inset 0 0 0 2px hsl(210 60% 92% / 0.55),
+    inset 0 0 0 3px hsl(0 0% 100% / 0.14),
+    0 1px 0 hsl(0 0% 0% / 0.4);
+}
+.bk--sl-toploader .bk-pocket::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 28%;
+  height: 5px;
+  translate: -50% 0;
+  border-radius: 3px;
+  background: hsl(210 60% 92% / 0.38);
+  box-shadow: inset 0 1px 0 hsl(0 0% 0% / 0.25);
+  pointer-events: none;
+  z-index: 2;
+}
+.bk--sl-toploader .bk-pocket::after {
+  background: linear-gradient(112deg, transparent 22%, hsl(0 0% 100% / 0.14) 34%, hsl(0 0% 100% / 0.04) 42%, transparent 50%);
+}
+/* club piping: a thin gold line, a club-colour band, a gold line, round the card */
+.bk--sl-piping .bk-pocket {
+  padding: 8px 7px 6px;
+  border-radius: 7px;
+  --pk: hsl(226 40% 30%);
+  box-shadow:
+    inset 0 0 0 1.5px hsl(var(--gold)),
+    inset 0 0 0 4.5px var(--pk),
+    inset 0 0 0 5.5px hsl(var(--gold));
+}
+.bk--sl-piping .bk-pocket--empty {
+  box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.05);
+}

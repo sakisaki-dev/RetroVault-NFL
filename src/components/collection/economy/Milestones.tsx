@@ -6,7 +6,8 @@ import { fmtCoins } from '@/utils/cardMarket';
 import { NFL_TEAMS } from '@/utils/nflTeams';
 import { displayName } from '@/utils/displayName';
 import { PixelSelect } from '@/components/arcade';
-import { MILESTONES, activeCosmetic, pyroOn, setCosmetic, setPyro, setSlab, slabKey, type Milestone } from '@/utils/economy';
+import { IS_NFL } from '@/config/edition';
+import { MILESTONES, activeCosmetic, confettiOn, launchOn, pyroOn, setConfetti, setCosmetic, setLaunch, setPyro, setSlab, slabKey, type CosmeticKind, type Milestone } from '@/utils/economy';
 import type { CollectionSet } from '@/utils/economy';
 import CardBackArt from '../CardBackArt';
 import CollectibleCard from '../CollectibleCard';
@@ -30,7 +31,8 @@ interface MilestonesProps {
 }
 
 const short = (n: number) => (n >= 1_000_000 ? `${n / 1_000_000}M` : `${n / 1000}K`);
-const KIND_LABEL: Record<Milestone['kind'], string> = { binder: 'Binder cover', back: 'Card back', slab: 'Display', pyro: 'Walkout', case: 'Collection' };
+const KIND_LABEL: Record<Milestone['kind'], string> = { binder: 'Binder cover', back: 'Card back + wrapper', slab: 'Display', pyro: 'Walkout', case: 'Collection', tear: 'Pack tear', confetti: 'Pulls', sleeve: 'Card sleeve', launch: 'Launch screen', icon: 'App icon' };
+const ICON_ART = `${import.meta.env.BASE_URL}nfl-icons/`;
 const CUP_BANDS = ['140 45% 32%', '215 70% 45%', '38 85% 52%', '0 70% 46%', '270 50% 48%', '190 70% 40%', '330 60% 50%', '45 90% 55%'];
 
 // ---------- the value track ----------
@@ -123,7 +125,65 @@ const SlabPreview = ({ info, state, total }: { info?: CardInfo; state: Collectio
   );
 };
 
-const Preview = ({ m, props }: { m: Milestone; props: { state: CollectionState; top: TopCard[]; byKey: Map<string, CardInfo>; total: number; pyro: boolean; cups: number } }) => {
+/** A small pack wrapper chip (the skin that comes with each card back) */
+const WrapperChip = ({ skin }: { skin: string }) => (
+  <span className={cn('rw-wrap', `rw-wrap--${skin}`)} aria-hidden="true">
+    <i />
+    <b>RV</b>
+  </span>
+);
+
+const SleevePreview = ({ kind }: { kind: string }) => (
+  <div className={cn('rw-sl', `rw-sl--${kind}`)} aria-hidden="true">
+    <div className="rw-sl__card">
+      <small>88</small>
+      DIGGS
+    </div>
+  </div>
+);
+
+const TearPreview = () => (
+  <div className="rw-tear" aria-hidden="true">
+    <div className="rw-tear__pack">
+      <b>RV</b>
+    </div>
+    <i className="rw-tear__chalk" />
+    <i className="rw-tear__dust" />
+  </div>
+);
+
+const CONFETTI = ['#ffc83d', '#e8364a', '#2f9bff', '#ffffff', '#3ecf6a', '#b36bff'];
+const ConfettiPreview = ({ on }: { on: boolean }) => (
+  <div className={cn('rw-conf', on && 'is-on')} aria-hidden="true">
+    {Array.from({ length: 22 }, (_, i) => (
+      <i key={i} style={{ left: `${(i * 37) % 100}%`, background: CONFETTI[i % CONFETTI.length], animationDelay: `${((i * 53) % 100) / 60}s`, ['--dx' as string]: `${((i * 29) % 30) - 15}px` } as CSSProperties} />
+    ))}
+    <span className="rw-conf__badge">LEGENDARY</span>
+  </div>
+);
+
+const LAUNCH_FALLBACK = ['#3a5fa8', '#a83a3a', '#2f8f4f', '#c98a12', '#6b3aa8'];
+const LaunchPreview = ({ top }: { top: TopCard[] }) => (
+  <div className="rw-ph" aria-hidden="true">
+    <span className="rw-ph__logo">
+      RETRO<em>VAULT</em>
+    </span>
+    <span className="rw-ph__row">
+      {Array.from({ length: 5 }, (_, i) => (
+        <i key={i} style={{ ['--k' as string]: top[i] ? `hsl(${jerseyOf(top[i]).color})` : LAUNCH_FALLBACK[i] } as CSSProperties} />
+      ))}
+    </span>
+    <span className="rw-ph__turf" />
+  </div>
+);
+
+const IconPreview = ({ cw }: { cw: string }) => (
+  <span className="rw-ic" aria-hidden="true">
+    <img src={`${ICON_ART}${cw}/icon-192.png?v=nightgame`} alt="" width={84} height={84} draggable={false} />
+  </span>
+);
+
+const Preview = ({ m, props }: { m: Milestone; props: { state: CollectionState; top: TopCard[]; byKey: Map<string, CardInfo>; total: number; pyro: boolean; confetti: boolean; cups: number } }) => {
   switch (m.kind) {
     case 'binder':
       return (
@@ -141,8 +201,19 @@ const Preview = ({ m, props }: { m: Milestone; props: { state: CollectionState; 
       return (
         <div className="rw-back">
           <CardBackArt finish={m.key} />
+          <WrapperChip skin={m.key} />
         </div>
       );
+    case 'sleeve':
+      return <SleevePreview kind={m.key} />;
+    case 'tear':
+      return <TearPreview />;
+    case 'confetti':
+      return <ConfettiPreview on={props.confetti} />;
+    case 'launch':
+      return <LaunchPreview top={props.top} />;
+    case 'icon':
+      return <IconPreview cw={m.key} />;
     case 'slab': {
       const pick = slabKey(props.state);
       return <SlabPreview info={pick ? props.byKey.get(pick) : props.top[0]?.info} state={props.state} total={props.total} />;
@@ -161,7 +232,16 @@ const Preview = ({ m, props }: { m: Milestone; props: { state: CollectionState; 
 const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
   const unlocked = new Set(state.unlocks ?? []);
   const next = MILESTONES.find((m) => !unlocked.has(m.id));
-  const active = { binder: activeCosmetic(state, 'binder'), back: activeCosmetic(state, 'back') };
+  const active = {
+    binder: activeCosmetic(state, 'binder'),
+    back: activeCosmetic(state, 'back'),
+    wrapper: activeCosmetic(state, 'wrapper'),
+    tear: activeCosmetic(state, 'tear'),
+    sleeve: activeCosmetic(state, 'sleeve'),
+    icon: activeCosmetic(state, 'icon'),
+  };
+  const confetti = confettiOn(state);
+  const launch = launchOn(state);
   const slab = slabKey(state);
   const pyro = pyroOn(state);
   const total = byKey.size;
@@ -197,12 +277,46 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
 
   const action = (m: Milestone, open: boolean) => {
     if (!open) return null;
-    if (m.kind === 'binder' || m.kind === 'back') {
+    if (m.kind === 'back') {
+      const onBack = active.back === m.key;
+      const onWrap = active.wrapper === m.key;
+      return (
+        <div className="flex w-full flex-col gap-2">
+          <button type="button" className={cn('ec-btn ec-btn--sm', onBack ? 'ec-btn--ghost' : 'ec-btn--gold')} aria-pressed={onBack} onClick={() => setCosmetic('back', onBack ? null : m.key)}>
+            {onBack ? 'Card back on · off' : 'Use the card back'}
+          </button>
+          <button type="button" className={cn('ec-btn ec-btn--sm', onWrap ? 'ec-btn--ghost' : 'ec-btn--gold')} aria-pressed={onWrap} onClick={() => setCosmetic('wrapper', onWrap ? null : m.key)}>
+            {onWrap ? 'Wrapper on · off' : 'Use the wrapper'}
+          </button>
+        </div>
+      );
+    }
+    if (m.kind === 'binder' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon') {
       const on = active[m.kind] === m.key;
       return (
-        <button type="button" className={cn('ec-btn ec-btn--sm', on ? 'ec-btn--ghost' : 'ec-btn--gold')} aria-pressed={on} onClick={() => setCosmetic(m.kind as 'binder' | 'back', on ? null : m.key)}>
-          {on ? 'In use · switch off' : 'Use it'}
+        <div className="flex w-full flex-col gap-2">
+          <button type="button" className={cn('ec-btn ec-btn--sm', on ? 'ec-btn--ghost' : 'ec-btn--gold')} aria-pressed={on} onClick={() => setCosmetic(m.kind as CosmeticKind, on ? null : m.key)}>
+            {on ? 'In use · switch off' : 'Use it'}
+          </button>
+          {m.kind === 'icon' && <p className="rw-card__note">iOS uses the new icon only after the app is added to the Home Screen again. Do Collection → Backup first: re-adding wipes your cards.</p>}
+        </div>
+      );
+    }
+    if (m.kind === 'confetti') {
+      return (
+        <button type="button" className={cn('ec-btn ec-btn--sm', confetti ? 'ec-btn--ghost' : 'ec-btn--gold')} aria-pressed={confetti} onClick={() => setConfetti(!confetti)}>
+          {confetti ? 'On · switch off' : 'Switch on'}
         </button>
+      );
+    }
+    if (m.kind === 'launch') {
+      return (
+        <div className="flex w-full flex-col gap-2">
+          <button type="button" className={cn('ec-btn ec-btn--sm', launch ? 'ec-btn--ghost' : 'ec-btn--gold')} aria-pressed={launch} onClick={() => setLaunch(!launch)}>
+            {launch ? 'On · switch off' : 'Switch on'}
+          </button>
+          <p className="rw-card__note">Shows while the app opens. iOS&apos;s own launch picture can&apos;t change.</p>
+        </div>
       );
     }
     if (m.kind === 'pyro') {
@@ -269,15 +383,15 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
             )}
           </div>
         </li>
-        {MILESTONES.map((m) => {
+        {MILESTONES.filter((m) => IS_NFL || m.kind !== 'icon').map((m) => {
           const open = unlocked.has(m.id);
-          const on = (m.kind === 'binder' || m.kind === 'back') && active[m.kind] === m.key ? true : (m.kind === 'pyro' && open && pyro) || (m.kind === 'slab' && !!slab) || (m.kind === 'case' && open);
+          const on = ((m.kind === 'binder' || m.kind === 'back' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon') && active[m.kind] === m.key) || (m.kind === 'back' && active.wrapper === m.key) || (m.kind === 'confetti' && open && confetti) || (m.kind === 'launch' && open && launch) || (m.kind === 'pyro' && open && pyro) || (m.kind === 'slab' && !!slab) || (m.kind === 'case' && open);
           const share = value == null ? 0 : Math.min(1, value / m.at);
           return (
             <li key={m.id} className={cn('rw-card', open && 'is-open', on && 'is-on')}>
               <div className="rw-card__stage">
                 <div className={cn('rw-card__prev', !open && 'is-locked')}>
-                  <Preview m={m} props={{ state, top, byKey, total, pyro: open && pyro, cups }} />
+                  <Preview m={m} props={{ state, top, byKey, total, pyro: open && pyro, confetti: open && confetti, cups }} />
                 </div>
                 {!open && <Lock className="rw-card__lock" aria-hidden="true" />}
               </div>
