@@ -12,7 +12,6 @@ import CardBackArt from './CardBackArt';
 import Walkout from './Walkout';
 import { type DeckItem } from './PackDeck';
 import PackRip, { type RipHandle } from './PackRip';
-import { useMedia } from '@/components/teamlab/useMedia';
 import { bestLast, needsWalkout, skipStep, walkoutBeats, type WkBeat } from './walkoutBeats';
 import type { CardInfo } from './useCardPool';
 import AutographCanvas from './autograph/AutographCanvas';
@@ -255,7 +254,8 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
   const spec = PACKS[t];
   const reduced = reducedMotion();
   // On a phone the reveal is the draw deck (PackDeck.tsx): the cards stack face down, swipe into the hand, then fan out
-  const deckMode = useMedia('(max-width: 639px)');
+  // (desktop now opens the same way, with the mouse: drag or click to tear, click to turn a card, hold on a walkout)
+  const deckMode = true;
 
   const later = (fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
