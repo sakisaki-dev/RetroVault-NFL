@@ -7,7 +7,7 @@ import { careerPool, careerPoolLabel, seasonPoolLabel, foldAdvanced, gradeFor, o
 import { careerRatingOf } from '@/config/ovr';
 import { advancedPcts, useAdvanced } from '@/utils/nflAdvanced';
 import { useSkillRatings } from '@/utils/useSkillRatings';
-import { busierSide, useSidePick, useTwoWayData, type Side } from '@/utils/twoWay';
+import { useTwoWayData, useTwoWaySide, type Side } from '@/utils/twoWay';
 import Seg from './Seg';
 import type { PeekBoard } from './LeaderboardPeek';
 import DdSkills from './DdSkills';
@@ -42,8 +42,8 @@ const DdSkillsSwitch = ({ player, car, players, seasonOvr, onOpenPlayer, careerO
   const shown = mode ?? (hasSeason ? 'season' : 'career');
   // Two-way players (Travis Hunter, WR / CB): a second switch grades his other side against that position (owner: "grade him as cb too")
   const tw = useTwoWayData(player);
-  const [sidePick, setSide] = useSidePick(key);
-  const side = tw ? sidePick ?? busierSide(tw, shown === 'season' ? seasonOvr?.season : null) : 'main';
+  // The one switch for every section below (owner: "the toggle at the top should cascade to all lower sections")
+  const [side, setSide] = useTwoWaySide(player, tw);
   const two = side === 'two' && !!tw;
   const twoSeasonLine = tw?.seasons[String(seasonOvr?.season)]?.line;
   const twoMe = useMemo(

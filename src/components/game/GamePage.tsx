@@ -305,7 +305,7 @@ const Stadium = ({ g, link, pre }: { g: GameDetail; link: Linker; pre?: GamePlay
       <div ref={revSb} className="gm-sb" style={{ ['--ca' as string]: toneOf(g.away), ['--ch' as string]: toneOf(g.home) }}>
         {club(0)}
         <div className="gm-sb__mid" role="img" aria-label={done ? `${teamName(g.away)} ${g.awayScore}, ${teamName(g.home)} ${g.homeScore}` : 'Not played yet'}>
-          <span className="gm-sb__fin">{done ? `Final${g.ot ? ' · OT' : ''}${w === null ? ' · Tie' : ''}` : g.time ? clock(g.time) : 'To play'}</span>
+          <span className="gm-sb__fin">{done ? `Final${g.ot ? ' · OT' : ''}${w === null ? ' · Tie' : ''}` : g.time ? clock(g.date, g.time) : 'To play'}</span>
           {done && (
             <div className="gm-sb__score">
               <span className={cn('gm-num', w === 0 && 'is-win', w === 1 && 'is-lose')}><ViewCount value={g.awayScore!} duration={900} /></span>

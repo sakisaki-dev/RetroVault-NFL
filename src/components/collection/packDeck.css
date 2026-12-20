@@ -1,0 +1,555 @@
+/* The phone's pack reveal deck (PackDeck.tsx): the pack-opening tunnel (PackTunnel) behind a stack of face-down cards, the hand
+   fanned at the bottom. Only transform / opacity move; the card being dragged gets inline transform and nothing else. */
+
+.hd {
+  --hd-clip: polygon(0% 8.5%, 6% 4.2%, 17% 3%, 27% 0.6%, 73% 0.6%, 83% 3%, 94% 4.2%, 100% 8.5%, 100% 85%, 90% 91%, 66% 95.4%, 50% 100%, 34% 95.4%, 10% 91%, 0% 85%);
+  /* over the tunnel floor of the pack dialog (tunnel.css .tn-floor's box), under the title */
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 74px;
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The stage is where cards are held: no page scroll starts on it, so a swipe up flips and a sideways swipe throws */
+.hd-stage {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  /* as wide as the phone allows, while the hand (a quarter of a card tall) and the controls still fit under it */
+  width: min(68cqw, calc((100cqh - 196px) / 1.8));
+  aspect-ratio: 100 / 142;
+  margin-top: 18px;
+  touch-action: none;
+}
+
+.hd-dk {
+  position: absolute;
+  inset: 0;
+  perspective: 1100px;
+  transform-origin: 50% 50%;
+  transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.35s;
+  will-change: transform;
+  touch-action: none;
+}
+.hd-dk.hd-drag,
+.hd-dk.hd-drag .hd-flip {
+  transition: none;
+}
+.hd-dk[data-d='0'] {
+  z-index: 9;
+  cursor: grab;
+}
+.hd-dk[data-d='1'] { transform: translateY(5%) scale(0.94); z-index: 8; --dim: 0.32; }
+.hd-dk[data-d='2'] { transform: translateY(9.5%) scale(0.88); z-index: 7; --dim: 0.52; }
+.hd-dk[data-d='3'] { transform: translateY(13%) scale(0.82); z-index: 6; --dim: 0.66; }
+.hd-dk[data-d='past'] {
+  z-index: calc(10 + var(--z, 0));
+  pointer-events: none;
+  transform: translate(var(--hx, 0), var(--hy, 108%)) rotate(var(--hr, 0deg)) scale(var(--hs, 0.27));
+}
+.hd-stage--fan .hd-dk[data-d='past'] {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.hd-stage--fan .hd-dk.hd-sel {
+  z-index: 60;
+  transform: translate(0, 20%) rotate(0deg) scale(1.2);
+}
+
+/* The shadow under every card; the deck's dimming and the glow share the card's shield */
+.hd-shadow {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -1.5%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, hsl(228 60% 2% / 0.75), transparent 70%);
+  pointer-events: none;
+}
+.hd-dim {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  clip-path: var(--hd-clip);
+  opacity: var(--dim, 0);
+  transition: opacity 0.45s;
+  pointer-events: none;
+}
+.hd-more {
+  position: absolute;
+  z-index: 3;
+  left: -27%;
+  top: 148%;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: hsl(var(--night) / 0.8);
+  border: 1px solid hsl(var(--line));
+  font: 800 13px var(--font-display, sans-serif);
+  letter-spacing: 0.05em;
+  color: hsl(var(--gold));
+  pointer-events: none;
+}
+.hd--end .hd-more {
+  left: 50%;
+  top: 118%;
+  translate: -50% 0;
+}
+
+/* The flip: the faces and their spring are .cd__flipper / .cd__face (collection.css: iOS-safe, backface-visibility with
+   the -webkit- prefix, the far face hidden outright at edge-on, no filter / overflow / clip-path on the 3D element) */
+.hd-flip.cd__flipper {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.62s cubic-bezier(0.3, 1.2, 0.4, 1), scale 0.5s cubic-bezier(0.2, 0.9, 0.25, 1), translate 0.5s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+/* The info back grown to nearly the screen's width (PackDeck sizes it) */
+.hd-dk[data-big] .hd-flip {
+  scale: var(--big-s, 1);
+  translate: var(--big-x, 0) var(--big-y, 0);
+}
+.hd-dk[data-big] {
+  z-index: 70;
+}
+.hd-count {
+  transition: opacity 0.3s;
+}
+.hd[data-bigcard] .hd-count {
+  opacity: 0;
+}
+.hd-flip[data-drag] .cd__face,
+.hd-flip[data-drag] .cd__face *,
+.hd-flip[data-drag] .cd__face *::before,
+.hd-flip[data-drag] .cd__face *::after,
+.hd-dk[data-blank] .hd-flip .cd__face,
+.hd-dk[data-blank] .hd-flip .cd__face *,
+.hd-dk[data-blank] .hd-flip .cd__face *::before,
+.hd-dk[data-blank] .hd-flip .cd__face *::after {
+  mix-blend-mode: normal !important;
+  animation-play-state: paused !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.hd-flip[data-drag] :is(.fut__glare, .fut__light, .fut__idle, .fut__foil, .fut__holo),
+.hd-dk[data-blank] .hd-flip :is(.fut__glare, .fut__light, .fut__idle, .fut__foil, .fut__holo) {
+  opacity: 0 !important;
+  transition: none !important;
+}
+.hd-front {
+  height: 100%;
+}
+.hd-back .hd-chrome,
+.hd-back .hd-info {
+  width: 100%;
+  height: 100%;
+}
+.hd-chrome {
+  container-type: inline-size;
+}
+.hd-info {
+  container-type: inline-size;
+  clip-path: var(--hd-clip);
+  overflow: hidden;
+  background: #000;
+}
+.hd-info .cb {
+  /* drawn at its own size (300px wide, as in the card detail) and scaled to the card (--hd-s, set by HandDeck) */
+  width: 300px;
+  height: calc(100% / var(--hd-s, 0.8));
+  transform: scale(var(--hd-s, 0.8));
+  transform-origin: 0 0;
+  border-radius: 0;
+  padding: 44px 26px 64px;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.hd-info .cb__head {
+  padding-top: 0;
+}
+/* The info back wears the shield outline (ShieldRim): dark outer line, the tier's colour inside it; the flat box-shadow frame
+   of the detail view is dropped here because the shield's clip would cut it at the corners */
+.hd-info {
+  position: relative;
+  --cb-tier: #c98a5e;
+  --rim-out: #0b1020;
+  --rim-in: var(--cb-tier);
+}
+.hd-info.cb--rare { --cb-tier: #8fb2d4; }
+.hd-info.cb--epic { --cb-tier: #b48cf0; }
+.hd-info.cb--legendary { --cb-tier: #f39a52; }
+.hd-info .cb {
+  box-shadow: none;
+  overflow-y: hidden;
+}
+.sr-rim {
+  z-index: 3;
+}
+.sr-rim polygon {
+  fill: none;
+}
+.sr-out {
+  stroke: var(--rim-out, #0b1020);
+  stroke-width: 26;
+}
+.sr-in {
+  stroke: var(--rim-in, #c9ced8);
+  stroke-width: 18;
+}
+/* The spare height goes to the career tiles (they stretch, their text stays centred) so the card is filled, not left bare */
+.hd-info .cb--fit {
+  display: flex;
+  flex-direction: column;
+}
+.hd-info .cb--fit > * {
+  flex: 0 0 auto;
+}
+.hd-info .cb--fit > .cb__sec--career {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.hd-info .cb__sec--career .cb__stats {
+  flex: 1 1 auto;
+  grid-auto-rows: minmax(0, 1fr);
+}
+.hd-info .cb__stats > div {
+  justify-content: center;
+}
+/* readable at phone size: the labels the detail view draws at 7-8px are lifted (the card is scaled to ~1x here) */
+.hd-info .cb__h {
+  margin: 8px 0 5px;
+  font-size: 11.5px;
+}
+.hd-info .cb__stats dt {
+  font-size: 11.5px;
+}
+.hd-info .cb__stats dd {
+  font-size: 16px;
+}
+.hd-info .cb__stats > div {
+  padding: 3px 2px;
+}
+.hd-info .cb__sub {
+  font-size: 12px;
+  white-space: normal;
+  line-height: 1.2;
+}
+.hd-info .cb__art {
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+.hd-info .cb__head {
+  padding-bottom: 8px;
+}
+/* a long name wraps to a second line instead of being cut off */
+.hd-info .cb__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
+  overflow: hidden;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+/* team logos that are dark on the dark card (Giants, Jets, Texans) sit on a light disc */
+.hd-info .cb__logo {
+  border-radius: 50%;
+  background: hsl(0 0% 96%);
+  width: 40px;
+  height: 40px;
+}
+.hd-info .cb__grades li {
+  font-size: 12px;
+}
+.hd-info .cb__awards li {
+  font-size: 12px;
+}
+.hd-info .cb__arc li,
+.hd-info .cb__none,
+.hd-info .cb__hof {
+  font-size: 12px;
+}
+
+/* The blank reveal front has the same outline as the back (a card mid-spin, not a white blob) */
+.hd-rim-blank {
+  display: none;
+  --rim-out: #0b1020;
+  --rim-in: #c9ced8;
+}
+.hd-dk[data-blank] .hd-front > .hd-rim-blank {
+  display: block;
+  visibility: visible;
+  z-index: 3;
+}
+
+/* Controls and the one hint line */
+.hd-ui {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 26px 16px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(transparent, hsl(228 60% 3% / 0.82) 42%);
+  pointer-events: none;
+}
+.hd-ui > * {
+  pointer-events: auto;
+}
+.hd-count {
+  margin: 0;
+  font: 800 30px/1 var(--font-display, sans-serif);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.hd-count small {
+  font-size: 18px;
+  color: hsl(var(--muted-foreground));
+}
+.hd-ctr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.hd-arrow {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid hsl(var(--line));
+  background: hsl(var(--night) / 0.85);
+  color: hsl(var(--foreground));
+  touch-action: manipulation;
+}
+.hd-arrow:disabled {
+  opacity: 0.3;
+}
+.hd-flipbtn,
+.hd-redraw {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: hsl(var(--gold));
+  color: hsl(228 47% 10%);
+  font: 800 16px var(--font-display, sans-serif);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+.hd-hint {
+  margin: 0;
+  font: 400 9px var(--font-pixel, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  color: hsl(var(--muted-foreground));
+}
+
+/* Reduced motion, performance mode: the cards still move to where they go, without the spring */
+.hd--rm .hd-dk,
+.hd--rm .hd-dim {
+  transition-duration: 0.01s;
+}
+.hd--rm .hd-flip.cd__flipper {
+  transition-duration: 0.01s;
+}
+[data-perf='lite'] .hd-dk,
+[data-perf='lite'] .hd-dim {
+  transition-duration: 0.18s;
+}
+[data-perf='lite'] .hd-flip.cd__flipper {
+  transition-duration: 0.3s;
+}
+
+/* A card that landed after its walkout shows face up at once */
+.hd-still .hd-flip.cd__flipper {
+  transition: none;
+}
+
+/* ---------- Out of the pack: the rip, the cards pulled up out of it, the empty pack dropping away ---------- */
+/* The torn pack sits in front, its top torn open, while the stack is pulled up out of the mouth (it starts inside, the
+   pack's own width, behind the pack's front); then the stack settles in the middle as the empty pack drops away. One
+   scene: the tunnel never changes, nothing cuts or fades to another. (--in-x/-y/-s/--out-y are measured in PackDeck.) */
+.pk-deck.pk-phase--tearing .pk-stage {
+  z-index: 3;
+  pointer-events: none;
+}
+.pk-deck.pk-phase--tearing .pk-pack--tearing {
+  animation: none;
+  /* the torn top: the strip is gone, the cards inside show through the jagged mouth */
+  clip-path: polygon(0 40px, 4% 34px, 12% 40px, 20% 34px, 28% 40px, 36% 34px, 44% 40px, 52% 34px, 60% 40px, 68% 34px, 76% 40px, 84% 34px, 92% 40px, 100% 34px, 100% 100%, 0 100%);
+}
+.pk-deck.pk-phase--tearing .pk-stage--drop .pk-pack--tearing {
+  animation: hd-pack-away 0.8s cubic-bezier(0.5, 0, 0.8, 0.3) both;
+}
+@keyframes hd-pack-away {
+  0% { transform: translateY(0) rotate(0deg); }
+  100% { transform: translateY(85vh) rotate(5deg); }
+}
+.hd[data-intro='in'] .hd-stage {
+  transform: translate(var(--in-x), var(--in-y)) scale(var(--in-s));
+}
+.hd[data-intro='pull'] .hd-stage {
+  transform: translate(var(--in-x), var(--out-y)) scale(var(--in-s));
+  transition: transform 0.7s cubic-bezier(0.2, 1.25, 0.35, 1);
+}
+.hd[data-intro='settle'] {
+  z-index: 4;
+}
+.hd[data-intro='settle'] .hd-stage {
+  transform: none;
+  transition: transform 0.72s cubic-bezier(0.25, 0.9, 0.3, 1);
+}
+.hd-leak {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 40px;
+  width: 150%;
+  height: 300px;
+  margin-left: -75%;
+  translate: 0 -100%;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  /* a shaft of the best pull's light climbing out of the rip, and the glare at the tear itself */
+  background:
+    radial-gradient(ellipse 34% 7% at 50% 100%, #fff, transparent 70%),
+    radial-gradient(ellipse 30% 100% at 50% 100%, color-mix(in srgb, var(--leak) 85%, transparent), transparent 72%);
+  opacity: 0;
+  animation: hd-leak 1.7s 0.05s ease-out both;
+}
+@keyframes hd-leak {
+  0% { opacity: 0; transform: scaleY(0.2); }
+  18% { opacity: 1; transform: scaleY(0.75); }
+  60% { opacity: 0.9; transform: scaleY(1.05); }
+  100% { opacity: 0; transform: scaleY(1.2); }
+}
+.hd-ui {
+  transition: opacity 0.4s;
+}
+.hd--rising .hd-ui {
+  opacity: 0;
+}
+.hd--rising .hd-stage {
+  pointer-events: none;
+}
+.hd-sum {
+  margin: 0;
+  font: 600 13px/1.3 var(--font-body, sans-serif);
+  letter-spacing: 0.03em;
+  color: hsl(var(--muted-foreground));
+  text-align: center;
+}
+.hd-sum b {
+  color: hsl(var(--foreground));
+  font-variant-numeric: tabular-nums;
+}
+.hd--rm .hd-stage,
+[data-perf='lite'] .hd-stage {
+  transition-duration: 0.2s !important;
+}
+.pk-rm .hd-leak,
+[data-perf='lite'] .hd-leak {
+  display: none;
+}
+
+/* ---------- The spin: the card lifts toward you and turns, its glow building ---------- */
+.hd-dk[data-spin],
+.hd-dk[data-spin] .hd-flip {
+  transition: none;
+  z-index: 12;
+}
+.hd-aura,
+.hd-rays {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+/* the tier's light round the card, building during the spin */
+.hd-aura {
+  inset: -14%;
+  z-index: 0;
+  border-radius: 40%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow, #fff) 70%, transparent), transparent 100%);
+}
+/* light rays behind the card: only an Epic or better lights them */
+.hd-rays {
+  inset: -70%;
+  z-index: -1;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--glow, #fff) 55%, transparent) 0 6deg, transparent 6deg 22deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 18%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 18%, transparent 100%);
+}
+.pk-rm .hd-aura,
+.pk-rm .hd-rays,
+[data-perf='lite'] .hd-rays {
+  display: none;
+}
+
+/* A card that walks out (unrevealed: while it is dragged, spins and plays its walkout) has a BLANK front (white card stock, a faint sheen): nothing of the player shows before
+   its walkout (no art, name, rating, team colour, tier frame, LEGEND or NEW). */
+.hd-dk[data-blank] .hd-front {
+  background: linear-gradient(115deg, #f3f3f1 0%, #dcdde2 38%, #fbfbf9 52%, #d4d6dc 100%);
+  clip-path: var(--hd-clip);
+}
+.hd-dk[data-blank] .hd-front > * {
+  visibility: hidden;
+}
+
+/* The flash that covers the join from the spin to the walkout */
+.hd-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 42%, #fff 0%, hsl(48 100% 90% / 0.85) 38%, transparent 72%);
+}
+/* The walkout takes the screen over the deck without a cut: the pack's UI fades out (and back when the card lands) */
+.pk-deck .tn-ui {
+  transition: opacity 0.35s ease;
+}
+
+/* A walkout card's layers are ready before its spin starts (rasterised and promoted once, then only opacity / transform move) */
+.hd-dk[data-blank] {
+  will-change: transform, opacity;
+}
+.hd-dk[data-blank] .hd-flip {
+  will-change: transform;
+}
+.hd-aura,
+.hd-rays {
+  will-change: opacity;
+}
+.hd-rays {
+  inset: -55%;
+}
+
+/* near-invisible rather than 0: the browser rasterises these two layers when the card lands on the stack, not on the spin's first frame */
+.hd-dk[data-blank] .hd-aura,
+.hd-dk[data-blank] .hd-rays {
+  opacity: 0.002;
+}
+.hd-info .cb__grades b {
+  font-size: 11px;
+}

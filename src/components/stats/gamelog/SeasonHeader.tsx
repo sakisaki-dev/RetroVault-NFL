@@ -7,9 +7,7 @@ import { useThisSeason, type NextGame } from '@/utils/thisSeason';
 import { cn } from '@/lib/utils';
 import LiveDot from '@/components/LiveDot';
 import { keyOf } from '../records';
-import Seg from '../comps/Seg';
-import { playerKey } from '@/config/ovr';
-import { busierSide, useSidePick, useTwoWayData, type Side } from '@/utils/twoWay';
+import { useTwoWaySide, useTwoWayData, type Side } from '@/utils/twoWay';
 import CountUp from '@/components/brand/CountUp';
 import { fmtYmd, kickPT } from '@/utils/tz';
 
@@ -33,9 +31,10 @@ const SeasonHeader = ({ player, hidePpr }: { player: Player; /** the Deep Dive's
   const d0 = useThisSeason(player.status === 'Active' ? keyOf(player) : null);
   // A two-way player (WR / CB): the same switch as the skill grades shows his other side's season numbers (two_way.json)
   const tw = useTwoWayData(player);
-  const [pick, setSide] = useSidePick(playerKey(player));
+  // follows the one switch at the top (Skill ratings); no switch of its own
+  const [pick] = useTwoWaySide(player, tw);
   const now = tw?.now && d0 && tw.now.season === d0.season ? tw.now : null;
-  const side: Side = tw && now ? pick ?? busierSide(tw, d0?.season) : 'main';
+  const side: Side = tw && now ? pick : 'main';
   const d = d0 && tw && now && side === 'two' ? { ...d0, line: { ...d0.line, games: now.g, stats: now.s.map(([label, value, rank, of]) => ({ label, value, rank, of })), pace: [], ppr: null, live: undefined } } : d0;
   if (!d) return null;
   const { line, next } = d;
@@ -58,7 +57,6 @@ const SeasonHeader = ({ player, hidePpr }: { player: Player; /** the Deep Dive's
             {club?.name} · {line.games} {line.games === 1 ? 'game' : 'games'} through week {d.week}
           </div>
         </div>
-        {tw && now && <div className="ml-auto shrink-0"><Seg<Side> label="Position shown" items={[{ id: 'main', text: player.position }, { id: 'two', text: tw.l }]} value={side} onChange={setSide} /></div>}
       </div>
       <div className="ts__tiles" style={{ '--cols': cols,  '--sp-m': tiles.length % 2 ? 2 : 1, '--sp-d': spanD } as CSSProperties}>
         {tiles.map((s, i) => (

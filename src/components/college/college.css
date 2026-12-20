@@ -582,3 +582,9 @@ button.sp-tl__dots:hover { background: rgb(255 255 255 / 0.08); }
   :is(.dn-card, .dn-ft, .dn-pq, .sp-pq):has(button.cl-cname):hover { translate: none; }
 }
 .sp-dc__r:hover { filter: brightness(1.2); } .sp-dc__r:focus-visible { outline: 2px solid hsl(var(--gold, 45 100% 60%)); outline-offset: 2px; }
+
+/* the school page's live news: a light skeleton while ESPN answers, then the site's story cards in the school's colours */
+.sp-news__skel { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.sp-news__skel i { display: block; height: 150px; border-radius: 14px; background: color-mix(in srgb, var(--cl-sl, #fff) 10%, hsl(var(--panel))); animation: sp-news-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes sp-news-pulse { from { opacity: 0.45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sp-news__skel i { animation: none; } }

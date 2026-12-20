@@ -7,6 +7,8 @@ import { gameHash, openGame } from '@/utils/nflGames';
 import { cn } from '@/lib/utils';
 import { ruleFor, roundShort, abbrOf, avg, dist, fmtDate, fmtN, parseGames, streaksOf, teamHue, teamOf, type Game } from './gameLogModel';
 import { twoWayOf, usePlayerExtras } from '@/utils/playerExtras';
+import { useTwoWayData, useTwoWaySide } from '@/utils/twoWay';
+import type { Position } from '@/types/player';
 import { PixelSelect } from '@/components/arcade/PixelSelect';
 import './gameLog.css';
 import { displayName } from '@/utils/displayName';
@@ -59,7 +61,10 @@ const DdGameLog = ({ player, header }: { player: Player; /** the live-season hea
   const key = keyOf(player);
   const log = useGameLog(key);
   const extras = usePlayerExtras();
-  const rule = useMemo(() => ruleFor(player.position, twoWayOf(player.position, player.name)?.p), [player.position, player.name, extras]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A two-way player: the side picked at the top of the Deep Dive picks the columns (owner: "the toggle at the top should cascade")
+  const [side] = useTwoWaySide(player, useTwoWayData(player));
+  const twoPos = twoWayOf(player.position, player.name)?.p;
+  const rule = useMemo(() => (side === 'two' && twoPos ? ruleFor(twoPos as Position) : ruleFor(player.position)), [player.position, side, twoPos, extras]); // eslint-disable-line react-hooks/exhaustive-deps
   const reduced = useReduced();
   const all = useMemo(() => parseGames(log, player.position), [log, player.position]);
 

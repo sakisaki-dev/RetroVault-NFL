@@ -1919,6 +1919,10 @@ body::before {
 .pts-pill[data-ready='true'] .pts-pill__ready {
   display: inline;
 }
+/* never over a dialog (the pack opening) */
+body[data-scroll-locked] .pts-hint {
+  display: none;
+}
 .pts-hint {
   position: fixed;
   /* At the top, where the pull pill itself appears (UX audit 1.6): it points at the gesture and covers only the

@@ -61,11 +61,12 @@ const useNow = (ms: number): number => {
   return now;
 };
 
-/** The coming week's games with their phase now; finished games drop off unless ESPN shows the final. */
+/** The coming week's games with their phase now; finished games stay as finals (owner: "put them back with the updated score"). */
 const useNextGames = (odds: PlayoffOdds | null, on: boolean, tickMs: number) => {
   const now = useNow(tickMs);
   const base = useMemo(() => (on && odds ? odds.picks.games.map((g) => ({ g, kick: etInstant(g.date, g.time), tag: tagOf(g) })) : []), [on, odds]);
-  const near = base.some((b) => b.kick - now < SOON && now - b.kick < WINDOW + 3600_000);
+  // ESPN is asked while a kickoff is near, a game is on, or a game is over (for its final score)
+  const near = base.some((b) => b.kick - now < SOON);
   const snap = useLiveGames(near);
   // dev only (?liveFixture=1): the game nearest its kickoff is shown live from a recorded state
   const fixture = liveFixtureOn();
@@ -83,6 +84,7 @@ const useNextGames = (odds: PlayoffOdds | null, on: boolean, tickMs: number) => 
       else if (lg?.state === 'post') out.push({ ...b, phase: 'final', live: lg });
       else if (b.kick > now) out.push({ ...b, phase: 'pre' });
       else if (now - b.kick < WINDOW) out.push({ ...b, phase: 'live' });
+      else out.push({ ...b, phase: 'final', live: lg ?? undefined });
     });
     return out.sort((a, b) => a.kick - b.kick);
   }, [base, snap.games, now]);
@@ -92,6 +94,14 @@ const useNextGames = (odds: PlayoffOdds | null, on: boolean, tickMs: number) => 
 const goThisWeek = () => goSeasonSection('this-week', !reducedMotion());
 const localKick = (kick: number) => {
   return `${fmtPT(kick, { weekday: 'short' })} ${fmtTimePT(kick)}`;
+};
+/** a final's foot: "Bills win 27–20", "Tie 20–20", or plain "Final" when ESPN has no score for it */
+const finalLine = (n: NextGame): string => {
+  const l = n.live;
+  if (!l) return 'Game over';
+  const a = l.away.score, h = l.home.score;
+  if (a === h) return `Tie ${a}–${h}`;
+  return `${nickOf(a > h ? n.g.away : n.g.home)} win ${Math.max(a, h)}–${Math.min(a, h)}`;
 };
 const phaseText = (l?: LiveGame) => (l ? (l.period > 4 ? 'OT' : l.desc && /half|final/i.test(l.desc) ? l.desc : `Q${l.period || 1} ${l.clock}`.trim()) : '');
 
@@ -105,7 +115,7 @@ const Ticket = ({ n, ids, season }: { n: NextGame; ids: ReturnType<typeof useGam
   const awayFill = clubPlate(nickOf(g.away)).fill;
   const homeFill = clubPlate(nickOf(g.home)).fill;
   const row = (abbr: string, rec: string, score?: number) => (
-    <span className={cn('nu-tm', abbr === fav && !toss && 'is-fav')}>
+    <span className={cn('nu-tm', n.phase === 'final' ? showScore && (abbr === winner ? 'is-win' : winner && 'is-lose') : abbr === fav && !toss && 'is-fav')}>
       <TeamLogo team={nickOf(abbr)} decorative className="h-[22px] w-[22px]" />
       <b>{abbr}</b>
       {n.phase === 'live' && n.live?.sit?.poss && nickOf(n.live.sit.poss) === nickOf(abbr) && <i className="nu-poss" title="Has the ball" aria-label="has the ball" />}
@@ -114,6 +124,7 @@ const Ticket = ({ n, ids, season }: { n: NextGame; ids: ReturnType<typeof useGam
   );
   const l = n.live;
   const showScore = !!l && n.phase !== 'pre';
+  const winner = l && n.phase === 'final' ? (l.away.score > l.home.score ? g.away : l.home.score > l.away.score ? g.home : null) : null;
   const gid = regularGameId(ids, season, g.week, g.away, g.home) ?? g.id;
   const open = () => openGame(gid);
   return (
@@ -121,7 +132,7 @@ const Ticket = ({ n, ids, season }: { n: NextGame; ids: ReturnType<typeof useGam
       <button
         type="button"
         data-preload={`game:${gid}`}
-        className={cn('nu-ticket', n.phase === 'live' && 'is-live')}
+        className={cn('nu-ticket', n.phase === 'live' && 'is-live', n.phase === 'final' && 'is-final')}
         style={{ '--nu-fav': plate.fill, '--nu-a': awayFill, '--nu-h': homeFill } as CSSProperties}
         aria-label={`${nickOf(g.away)} at ${nickOf(g.home)}, ${n.phase === 'live' ? 'live' : n.phase === 'final' ? 'final' : localKick(n.kick)}. Open the game`}
         onClick={open}
@@ -142,6 +153,14 @@ const Ticket = ({ n, ids, season }: { n: NextGame; ids: ReturnType<typeof useGam
             <span className="nu-bot">
               <span>{l.sit?.dd ? [l.sit.dd, spotLabel(l)].filter(Boolean).join(' · ') : /half/i.test(l.desc) ? 'Halftime' : l.desc}</span>
               <b>{l.sit?.redZone ? 'Red zone' : ''}</b>
+            </span>
+          </>
+        ) : n.phase === 'final' ? (
+          <>
+            <span className="nu-wp nu-wp--none" aria-hidden />
+            <span className="nu-bot">
+              <span>{finalLine(n)}</span>
+              <b>{l && l.period > 4 ? 'OT' : ''}</b>
             </span>
           </>
         ) : (
@@ -173,6 +192,7 @@ export const NextUpStrip = ({ odds, show }: { odds: PlayoffOdds | null; show: bo
   const ids = useGameIds(true);
   const box = useRef<HTMLUListElement | null>(null);
   const [edge, setEdge] = useState({ l: false, r: false });
+  const jumped = useRef(false);
   const measure = useCallback(() => {
     const el = box.current;
     if (el) setEdge({ l: el.scrollLeft > 2, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
@@ -195,6 +215,15 @@ export const NextUpStrip = ({ odds, show }: { odds: PlayoffOdds | null; show: bo
     el.addEventListener('wheel', wheel, { passive: false });
     return () => { ro?.disconnect(); el.removeEventListener('wheel', wheel); };
   }, [measure, count]);
+  // finished games sit first (chronological); open the row at the first game still to come or on
+  useEffect(() => {
+    const el = box.current;
+    if (!el || jumped.current || !games.length) return;
+    jumped.current = true;
+    const i = games.findIndex((n) => n.phase !== 'final');
+    const li = i > 0 ? (el.children[i] as HTMLElement | undefined) : undefined;
+    if (li) { el.scrollLeft = li.offsetLeft - (el.children[0] as HTMLElement).offsetLeft; measure(); }
+  }, [games, measure]);
   if (!show || !odds || !count) return null;
   const page = (d: number) => box.current?.scrollBy({ left: d * box.current.clientWidth * 0.7, behavior: reducedMotion() ? 'auto' : 'smooth' });
   return (
