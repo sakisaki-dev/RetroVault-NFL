@@ -23,6 +23,26 @@ window.addEventListener(
   true,
 );
 
+// A new deploy replaces the hashed code and style files: a page left open since the last build then asks for files that
+// are gone ("Unable to preload CSS for /assets/clubSeason-….css"). Reload onto the new build once instead of failing;
+// a second failure within a minute falls through to the tab's reload card. Local data lives in storage and is untouched.
+window.addEventListener("vite:preloadError", (e) => {
+  let last = 0;
+  try {
+    last = Number(sessionStorage.getItem("rv-preload-reload")) || 0;
+  } catch {
+    /* storage blocked: reload anyway, the page-load guard below still holds */
+  }
+  if (Date.now() - last < 60_000) return;
+  try {
+    sessionStorage.setItem("rv-preload-reload", String(Date.now()));
+  } catch {
+    /* ignore */
+  }
+  e.preventDefault();
+  window.location.reload();
+});
+
 // The NFL edition keeps its browser storage under its own prefix (before anything reads it)
 installNflStorage();
 
