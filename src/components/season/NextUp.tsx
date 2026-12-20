@@ -71,7 +71,7 @@ export const useNextGames = (odds: PlayoffOdds | null, on: boolean, tickMs: numb
     const up = odds.picks.games.map((g) => ({ g, kick: etInstant(g.date, g.time), tag: tagOf(g), fin: undefined as NextGame['fin'] }));
     // the week's games already played come back as finals, in kickoff order with the rest
     const done = (odds.picks.played ?? []).map((d) => {
-      const g: PickGame = { ...d, line: null, pHome: 0.5, basis: 'rating', ratings: [0, 0], gotw: false };
+      const g: PickGame = { ...d, line: null, pHome: 0.5, basis: 'rating', ratings: [0, 0], gotw: !!d.gotw };
       return { g, kick: etInstant(d.date, d.time), tag: tagOf(g), fin: { a: d.as, h: d.hs } };
     });
     return [...done, ...up];
