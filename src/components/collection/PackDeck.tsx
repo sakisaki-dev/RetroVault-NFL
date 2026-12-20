@@ -97,7 +97,7 @@ interface FlipperProps {
   chromeOn: boolean;
   backInfo: boolean;
 }
-const Flipper = memo(({ item, mark, total, flipped, live, chromeOn, backInfo }: FlipperProps) => {
+export const Flipper = memo(({ item, mark, total, flipped, live, chromeOn, backInfo }: FlipperProps) => {
   const [face, setFace] = useState<'front' | 'back'>(flipped ? 'back' : 'front');
   const [turning, setTurning] = useState(false);
   const prev = useRef(flipped);
