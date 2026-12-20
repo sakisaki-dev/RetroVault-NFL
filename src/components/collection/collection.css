@@ -2887,6 +2887,21 @@ button.fut__card:focus-visible {
 .cd {
   scrollbar-width: none;
 }
+/*
+ * What shows past either end of the scene (owner: "when u click a card and scroll down the background cuts off
+ * abruptly"): iOS's bounce pulled the content away and showed the dialog's plain navy under it. The dialog itself now
+ * carries the scene's two ends, dark at the top and the club glow at the bottom, so a pull past either end continues it.
+ */
+.cd.cd {
+  background:
+    radial-gradient(ellipse 70% 45% at var(--cd-x) 100%, color-mix(in srgb, var(--cd-a) 75%, transparent), transparent 70%),
+    linear-gradient(180deg, #04060b 50%, color-mix(in srgb, var(--cd-a) 28%, #05070d) 50%);
+}
+.cd--legendary.cd--legendary {
+  background:
+    radial-gradient(ellipse 70% 45% at var(--cd-x) 100%, color-mix(in srgb, var(--cd-a) 65%, transparent), transparent 70%),
+    linear-gradient(180deg, #0a0804 50%, color-mix(in srgb, var(--cd-a) 22%, #07060a) 50%);
+}
 .cd::-webkit-scrollbar {
   display: none;
 }
