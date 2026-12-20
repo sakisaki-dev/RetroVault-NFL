@@ -7,11 +7,40 @@ import { useAdvanced } from '@/utils/nflAdvanced';
  */
 export const QUIET_MS = 6000;
 
+/*
+ * Motion holds: while a show is on screen (a pack opening), warm-up work waits. Safari has no requestIdleCallback, so its
+ * idle slots are plain timers that fired in the middle of the pack's tear and flicks (frames of 70-200 ms).
+ */
+let holds = 0;
+let held: (() => void)[] = [];
+/** Holds warm-up work until the returned release is called (and a short beat after, for the closing motion). */
+export const holdIdle = (): (() => void) => {
+  holds++;
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    if (--holds > 0) return;
+    window.setTimeout(() => {
+      if (holds) return;
+      const fns = held;
+      held = [];
+      fns.forEach((f) => f());
+    }, 900);
+  };
+};
+/** Runs `fn` now, or once every hold is released. */
+export const whenFree = (fn: () => void): void => {
+  if (holds) held.push(fn);
+  else fn();
+};
+
 /** Runs `fn` in the next idle slot (4 s at most): successive warm-up steps each get a slot, so none is one long stall. */
 export const idleSlot = (fn: () => void): void => {
   const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
-  if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 4000 });
-  else window.setTimeout(fn, 300);
+  const go = () => whenFree(fn);
+  if (w.requestIdleCallback) w.requestIdleCallback(go, { timeout: 4000 });
+  else window.setTimeout(go, 300);
 };
 
 /** Runs `fn` in an idle slot once the page has been open QUIET_MS; returns a cancel. */
@@ -22,8 +51,8 @@ export const whenQuiet = (fn: () => void): (() => void) => {
   const t = window.setTimeout(
     () => {
       if (!live) return;
-      if (w.requestIdleCallback) handle = w.requestIdleCallback(() => live && fn(), { timeout: 8000 });
-      else fn();
+      if (w.requestIdleCallback) handle = w.requestIdleCallback(() => live && whenFree(() => live && fn()), { timeout: 8000 });
+      else whenFree(() => live && fn());
     },
     Math.max(0, QUIET_MS - performance.now()),
   );
