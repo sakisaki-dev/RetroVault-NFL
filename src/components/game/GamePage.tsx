@@ -158,7 +158,8 @@ const Compare = ({ g }: { g: GameDetail }) => {
   return <MoveList away={g.away} home={g.home} rows={moves} />;
 };
 
-/** The ticket's details (venue, surface, coaches, weather, line, over/under, referee) behind one collapsed row */
+/** The ticket's details (venue, surface, coaches, weather, line, over/under, referee) in one row, open to start (owner: "keep
+ *  the game info open by default"); its summary still folds it away */
 const GameInfo = ({ g }: { g: GameDetail }) => {
   const done = played(g);
   const total = done ? g.awayScore! + g.homeScore! : null;
@@ -168,7 +169,7 @@ const GameInfo = ({ g }: { g: GameDetail }) => {
     g.referee ? `Referee ${g.referee}` : null,
   ].filter(Boolean);
   return (
-    <details className="gm-info">
+    <details className="gm-info" open>
       <summary><ScrollText className="h-4 w-4" aria-hidden /> Game info</summary>
       <div className="gm-info__body">
         <Ticket g={g} />
