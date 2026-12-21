@@ -559,7 +559,10 @@ const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >=
 const isFinish = (x: unknown): x is Finish => FINISHES.some((f) => f.key === x);
 const isPack = (x: unknown): x is PackType => SHELF_ORDER.includes(x as PackType);
 const isTier = (x: unknown): x is Tier => TIERS.some((t) => t.key === x);
-const KEY_RE = /^[A-Z]{2}:.+/;
+// Card keys are "POS:Name". One-letter positions count: kickers and punters ("K:Chris Boswell", "P:…") failed the old
+// two-letter test, so every kicker card was dropped from the binder on the next load, and the trimmed binder saved
+// (QA pass 4, COLLECTION-1).
+const KEY_RE = /^[A-Z]{1,4}:.+/;
 
 /** One variant entry (or a whole pre-variant card): needs a valid best finish. */
 const parseVariant = (x: unknown): VariantCard | null => {
