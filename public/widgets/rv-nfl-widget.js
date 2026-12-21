@@ -3388,8 +3388,10 @@ async function favSchedule(lg, slug) {
   try {
     const r = new Request((lg === 'nfl' ? ESPN : ESPN_NBA) + 'teams/' + slug + '/schedule');
     r.timeoutInterval = 8;
-    const d = JSON.parse(await r.loadString());
-    const list = arr(d.events).map((e) => vgFromSched(e, lg, d.team)).filter((g) => g && g.state !== 'post').slice(0, 6);
+    let text = await r.loadString();
+    const team = jsonSlice(text, 'team') || {}, list = [];
+    jsonEach(text, 'events', (e) => { const g = vgFromSched(e, lg, team); if (g && g.state !== 'post') list.push(g); return list.length < 6; });
+    text = null;
     try { fm.writeString(p, JSON.stringify(list)); } catch (e) { /* best effort */ }
     return list;
   } catch (e) {
@@ -3416,6 +3418,26 @@ function jsonSlice(text, key) {
     else if (ch === close && --depth === 0) { try { return JSON.parse(text.slice(i, j + 1)); } catch (e) { return null; } }
   }
   return null;
+}
+// Each element of the array after `"key":`, parsed one at a time and handed to fn; stops when fn returns false. A 1 MB
+// schedule then never exists as one parsed tree (the widget's ~30 MB limit killed runs there on the phone).
+function jsonEach(text, key, fn) {
+  const at = text.indexOf('"' + key + '"');
+  if (at < 0) return;
+  let i = text.indexOf('[', at + key.length + 2);
+  if (i < 0) return;
+  let depth = 0, inStr = false, start = -1;
+  for (let j = i; j < text.length; j++) {
+    const ch = text[j];
+    if (inStr) { if (ch === '\\') j++; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') { inStr = true; if (depth === 1 && start < 0) start = j; continue; }
+    if (ch === '[' || ch === '{') { if (depth === 1 && start < 0) start = j; depth++; continue; }
+    if (ch === ']' || ch === '}') {
+      depth--;
+      if (depth === 1 && start >= 0) { let v; try { v = JSON.parse(text.slice(start, j + 1)); } catch (e) { v = undefined; } start = -1; if (v !== undefined && fn(v) === false) return; }
+      if (depth === 0) return;
+    }
+  }
 }
 // Pre-game home win probability, once per game per Pacific day. At most SUMMARY_CAP summaries are fetched per run, one at a
 // time (the rest use the scoreboard's own line this run and are fetched on a later one), so a first run on a 20-game day
@@ -3478,7 +3500,7 @@ const vCounts = (rows) => {
 
 async function vaultPlan(data) {
   const club = data ? data.club.abbr : 'MIN';
-  const [nflB, nbaB] = await Promise.all([loadBoard(15e3), loadNbaBoard(15e3, NOWMS)]);
+  const nflB = await loadBoard(15e3), nbaB = await loadNbaBoard(15e3, NOWMS); // one at a time, like the schedules
   const nflSched = await favSchedule('nfl', tm(club)[3]), nbaSched = await favSchedule('nba', 'min'); // one at a time: the NBA schedule alone is ~1 MB of JSON
   const nflAll = arr(nflB).map(vgFromNfl), nbaAll = arr(nbaB).map(vgFromNba);
   vFillTeams(nflSched, nflAll); vFillTeams(nbaSched, nbaAll);
