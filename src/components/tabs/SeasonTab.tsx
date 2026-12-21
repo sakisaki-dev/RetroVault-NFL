@@ -17,7 +17,6 @@ import { HighlightReel, useSeasonStars } from '@/components/season/NflSeasonExtr
 import PlayoffRace from '@/components/season/PlayoffRace';
 import ThisWeek from '@/components/season/ThisWeek';
 import Pickem from '@/components/season/Pickem';
-import UpcomingWeeks from '@/components/season/UpcomingWeeks';
 import { NextUpLamp, NextUpStrip } from '@/components/season/NextUp';
 import { useOddsState, type PlayoffOdds } from '@/utils/playoffOdds';
 import { useLiveSettled, useLiveSlice } from '@/utils/liveLayer';
@@ -275,7 +274,6 @@ const SeasonTab = () => {
                   {thisWeekOn && (
                     <Later step={1}>
                       <Pickem odds={odds!} />
-                      <UpcomingWeeks odds={odds!} />
                     </Later>
                   )}
                   {/* Under This Week's schedule nothing else: the reel, the scores browser and Around the league went (owner: "everything underneath the schedule ... I have never used and I think is redundant"). */}

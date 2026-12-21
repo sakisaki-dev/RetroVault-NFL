@@ -1,5 +1,5 @@
 import { CalendarDays } from 'lucide-react';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import TeamLogo from '@/components/timeline/TeamLogo';
 import { ClubStrip, clubPlate, SpriteStage, type StagePlayer } from '@/components/arcade';
@@ -12,14 +12,14 @@ import { SectionTitle } from './SeasonGames';
 import { useClubStars } from './PlayoffRace';
 import { leadQb, playedFor, useSeasonRoster } from '@/utils/clubFaces';
 import { findNFLTeam } from '@/utils/nflTeams';
-import { openGame, regularGameId, useGameIds } from '@/utils/nflGames';
+import { ROUND_NAME, openGame, regularGameId, useGameIds, useSeasonGames, type GameDetail } from '@/utils/nflGames';
 import { kickoffText } from '@/utils/seasonLive';
 import { situationOf } from '@/components/game/live/liveField';
 import { fgGeometry, useFgRanges } from '@/components/game/live/fgRange';
 import type { PickGame, PlayoffOdds } from '@/utils/playoffOdds';
 import './odds.css';
-import { useNextGames, scoreOf, phaseText, type NextGame } from './NextUp';
-import { DAY_LONG, TZ_LABEL, fmtYmd, kickPT } from '@/utils/tz';
+import { scoreOf, phaseText, tagOf, useNow, usePhased, type NextGame } from './NextUp';
+import { DAY_LONG, DAY_SHORT, TZ_LABEL, fmtYmd, kickPT } from '@/utils/tz';
 
 /**
  * Season page, "This week": the coming week as a schedule, by day and kickoff, each game a slim banner in both clubs'
@@ -299,58 +299,234 @@ const LiveField = ({ n, live, on, pick, id }: { n: NextGame; live: NextGame[]; o
   );
 };
 
+/* ---------------- the schedule window ---------------- */
+
+// standard normal CDF (Abramowitz-Stegun 7.1.26 erf): a game with no line yet gets the site's rating model (playoff_odds.json method)
+const phi = (x: number) => {
+  const z = Math.abs(x) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * z);
+  const erf = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+  return x >= 0 ? 0.5 * (1 + erf) : 0.5 * (1 - erf);
+};
+const SOON = 15 * 60_000;
+const etDay = (date: string) => DAY_SHORT[new Date(`${date}T12:00:00Z`).getUTCDay()];
+
+/**
+ * The whole season in kickoff order (the season's game file with ESPN's finals folded in), each game with both clubs' records
+ * going into it: the posted line where the odds file has one, else the rating model; finals carry their score.
+ */
+const useSlate = (odds: PlayoffOdds, games: GameDetail[] | null | undefined) =>
+  useMemo(() => {
+    const priced = new Set<string>();
+    const typeOf = new Map<string, string>();
+    if (!games) return { base: [] as Omit<NextGame, 'phase' | 'live'>[], priced, typeOf };
+    const oddsKey = new Map(Object.keys(odds.clubs).map((k) => [nickOf(k), k]));
+    const club = (a: string) => odds.clubs[oddsKey.get(nickOf(a)) ?? a];
+    const picks = new Map(odds.picks.games.map((p) => [`${p.week}-${nickOf(p.away)}-${nickOf(p.home)}`, p]));
+    const rec = new Map<string, { w: number; l: number; t: number }>();
+    const recOf = (a: string) => rec.get(nickOf(a)) ?? (rec.set(nickOf(a), { w: 0, l: 0, t: 0 }), rec.get(nickOf(a))!);
+    const rows = games
+      .filter((d) => d.season === odds.season)
+      .map((d) => ({ d, kick: kickPT(d.date, d.time).ms }))
+      .sort((a, b) => a.kick - b.kick || a.d.id.localeCompare(b.d.id));
+    const base = rows.map(({ d, kick }) => {
+      const ra = recOf(d.away);
+      const rh = recOf(d.home);
+      const done = d.awayScore !== undefined && d.homeScore !== undefined;
+      const pick = !done && d.type === 'REG' ? picks.get(`${d.week}-${nickOf(d.away)}-${nickOf(d.home)}`) : undefined;
+      const a = club(d.away);
+      const h = club(d.home);
+      const recs = { awayRec: recText(ra), homeRec: recText(rh) };
+      const g: PickGame = pick
+        ? { ...pick, id: d.id, ...recs }
+        : {
+            id: d.id, week: d.week, away: d.away, home: d.home, day: etDay(d.date), date: d.date, time: d.time ?? '', line: null,
+            pHome: !done && a && h ? phi((h.rating - a.rating + odds.method.hfa) / odds.method.sigma) : 0.5, basis: 'rating', ...recs,
+            ratings: [a?.rating ?? 0, h?.rating ?? 0], gotw: false,
+          };
+      if (pick) priced.add(d.id);
+      typeOf.set(d.id, d.type);
+      if (done) {
+        const [ar, hr] = d.awayScore! > d.homeScore! ? ['w', 'l'] as const : d.awayScore! < d.homeScore! ? ['l', 'w'] as const : ['t', 't'] as const;
+        ra[ar]++;
+        rh[hr]++;
+      }
+      return { g, kick, tag: tagOf(g), fin: done ? { a: d.awayScore!, h: d.homeScore! } : undefined };
+    });
+    return { base, priced, typeOf };
+  }, [odds, games]);
+
+type Slot = { t: string; games: NextGame[] };
+type Day = { ymd: string; day: string; slots: Slot[]; n: number };
+type Wk = { key: string; label: string; days: Day[]; n: number };
+const weekLabel = (type: string, week: number) => (type === 'REG' ? `Week ${week}` : ROUND_NAME[type] ?? type);
+
+/** Where the reader left the window, for Back from a game (owner: "should survive going back"); kept while the next game is the same. */
+let kept: { anchor: string; top: number; open: number[] } | null = null;
+// placeholder heights for a week not built yet (a day header, and a banner row; two banners a row from 640 px)
+const DAY_H = 52;
+const perGame = () => (window.matchMedia('(min-width: 640px)').matches ? 44 : 84);
+
+/**
+ * The season's schedule in a fixed scrolling window (owner: "the next game is at the top and we can scroll up to see the previous
+ * ones and scroll down to see the ones past the week"): it opens with the next game at its top, played weeks above with their
+ * scores, the weeks to come below. Weeks are built as they scroll near, and one built above the view keeps the view still.
+ */
+const ScheduleWindow = ({ weeks, anchorId, priced, stars, starters }: { weeks: Wk[]; anchorId: string; priced: Set<string>; stars: ReturnType<typeof useClubStars>; starters: Map<string, Player[]> }) => {
+  const box = useRef<HTMLDivElement | null>(null);
+  const [keep] = useState(() => (kept && kept.anchor === anchorId ? kept : null));
+  const anchorWk = Math.max(0, weeks.findIndex((w) => w.days.some((d) => d.slots.some((s) => s.games.some((n) => n.g.id === anchorId)))));
+  const [open, setOpen] = useState<Set<number>>(() => new Set(keep?.open ?? [anchorWk - 1, anchorWk, anchorWk + 1].filter((i) => i >= 0 && i < weeks.length)));
+  const openRef = useRef(open);
+  openRef.current = open;
+  const built = useRef<Set<number> | null>(null);
+  const estAt = useRef(new Map<number, number>());
+  const [per] = useState(perGame);
+  const est = (w: Wk) => w.days.length * DAY_H + w.n * per;
+
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    if (!built.current) {
+      // first paint: where the reader left it, else the next game at the top (its day header too when it opens the day)
+      built.current = new Set(open);
+      if (keep) {
+        el.scrollTop = keep.top;
+        return;
+      }
+      const at = el.querySelector<HTMLElement>('[data-anchor]');
+      if (!at) return;
+      const head = at.dataset.anchor === 'slot' ? at.closest('.tw-day')?.querySelector<HTMLElement>('.tw-dh')?.offsetHeight ?? 0 : 0;
+      el.scrollTop = Math.max(0, at.offsetTop - head - 6);
+      return;
+    }
+    // a week built above the view: shift by what it grew, so the games in view stay put (Safari has no scroll anchoring)
+    open.forEach((i) => {
+      if (built.current!.has(i)) return;
+      built.current!.add(i);
+      const node = el.querySelector<HTMLElement>(`[data-wk="${i}"]`);
+      const was = estAt.current.get(i);
+      if (!node || was === undefined) return;
+      if (node.offsetTop < el.scrollTop) el.scrollTop += node.offsetHeight - was;
+    });
+  }, [open, keep]);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (es) => {
+        const add = es.filter((e) => e.isIntersecting).map((e) => Number((e.target as HTMLElement).dataset.wk));
+        if (add.length) setOpen((s) => (add.every((i) => s.has(i)) ? s : new Set([...s, ...add])));
+      },
+      { root: el, rootMargin: '700px 0px' },
+    );
+    el.querySelectorAll('[data-wk][data-closed]').forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, [open]);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    // saved on every scroll, never on unmount: by then the window has left the page and reads 0
+    const save = () => el.isConnected && (kept = { anchor: anchorId, top: el.scrollTop, open: [...openRef.current] });
+    save();
+    el.addEventListener('scroll', save, { passive: true });
+    return () => el.removeEventListener('scroll', save);
+  }, [anchorId, open]);
+
+  return (
+    <div ref={box} className="tw-win" tabIndex={0} aria-label="Season schedule">
+      {weeks.map((w, i) => {
+        if (!open.has(i)) {
+          const h = est(w);
+          estAt.current.set(i, h);
+          return <section key={w.key} data-wk={i} data-closed="" className="tw-wk" style={{ height: h }} aria-label={w.label} />;
+        }
+        let n = 0;
+        return (
+          <section key={w.key} data-wk={i} className="tw-wk" aria-label={w.label}>
+            {w.days.map((d) => {
+              const firstSlot = d.slots.findIndex((s) => s.games.some((x) => x.g.id === anchorId));
+              return (
+                <section key={d.ymd} className="tw-day" data-anchor={firstSlot === 0 ? 'day' : undefined} aria-label={`${d.day}, ${dateText(d.ymd)}`}>
+                  <h4 className="tw-dh">
+                    <b>{d.day}</b> {dateText(d.ymd)}
+                    <span>{w.label} · {d.n} game{d.n > 1 ? 's' : ''}</span>
+                  </h4>
+                  {d.slots.map((s, k) => (
+                    <div key={s.t} className="tw-slot" data-anchor={k > 0 && k === firstSlot ? 'slot' : undefined}>
+                      <span className="tw-tm">
+                        {clock(s.t)}
+                        <small>{TZ_LABEL}</small>
+                      </span>
+                      <ul ref={listIn} className="tw-games">
+                        {s.games.map((x) => (
+                          <Banner key={x.g.id} g={x.g} n={x} bare={!priced.has(x.g.id)} stars={stars} starters={starters} id={x.g.id} i={n++} />
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </section>
+              );
+            })}
+          </section>
+        );
+      })}
+    </div>
+  );
+};
+
 const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
   const stars = useClubStars(odds.season);
-  const starters = useStarters(useMemo(() => [...odds.picks.games, ...(odds.picks.played ?? [])].flatMap((g) => [nickOf(g.away), nickOf(g.home)]), [odds.picks.games, odds.picks.played]), odds.season);
   const ids = useGameIds(true);
-  const { week, scorecard: sc } = odds.picks;
-  // the whole week, played games included, each with its state now: live from ESPN, finals with their scores
-  // (owner: "keep the games in order don't remove them just progress through the week")
-  const { games: states } = useNextGames(odds, true, 30_000);
-  const games = useMemo(() => states.map((s) => s.g), [states]);
-  const stateOf = useMemo(() => new Map(states.map((s) => [s.g.id, s])), [states]);
-  const days = useMemo(() => {
-    const pt = (g: PickGame) => kickPT(g.date, g.time);
-    const sorted = [...games].sort((a, b) => pt(a).ms - pt(b).ms || Number(b.gotw) - Number(a.gotw));
-    return groupBy(sorted, (g) => pt(g).ymd).map(([date, gs]) => ({ date, day: DAY_LONG[pt(gs[0]).dow], slots: groupBy(gs, (g) => pt(g).time) }));
-  }, [games]);
+  const seasonGames = useSeasonGames(odds.season);
+  const { base, priced, typeOf } = useSlate(odds, seasonGames);
+  const now = useNow(30_000);
+  // ESPN is asked only while a game without a result is near its kickoff or past it
+  const { games: states } = usePhased(base, now, base.some((b) => !b.fin && b.kick - now < SOON));
+  const clubs = useMemo(() => [...new Set(base.flatMap((b) => [nickOf(b.g.away), nickOf(b.g.home)]))].sort(), [base]);
+  const starters = useStarters(clubs, odds.season);
+  const weeks = useMemo(() => {
+    const out: Wk[] = [];
+    states.forEach((x) => {
+      const type = typeOf.get(x.g.id) ?? 'REG';
+      const key = `${type}-${x.g.week}`;
+      let w = out[out.length - 1];
+      if (!w || w.key !== key) out.push((w = { key, label: weekLabel(type, x.g.week), days: [], n: 0 }));
+      const k = kickPT(x.g.date, x.g.time);
+      let d = w.days[w.days.length - 1];
+      if (!d || d.ymd !== k.ymd) w.days.push((d = { ymd: k.ymd, day: DAY_LONG[k.dow], slots: [], n: 0 }));
+      let s = d.slots[d.slots.length - 1];
+      if (!s || s.t !== k.time) d.slots.push((s = { t: k.time, games: [] }));
+      s.games.push(x);
+      d.n++;
+      w.n++;
+    });
+    return out;
+  }, [states, typeOf]);
   const [chosen, setChosen] = useState<string | null>(null);
   const liveNow = useMemo(() => states.filter((x) => x.phase === 'live' && x.live), [states]);
   const feat = liveNow.find((x) => x.g.id === chosen) ?? toWatch(liveNow);
-  if (!games.length) return null;
-  const gotw = games.find((g) => g.gotw);
-  let n = 0;
+  if (seasonGames === null) return null;
+  // the next game: the first without a result (the last game once the season is over)
+  const anchor = states.find((x) => x.phase !== 'final') ?? states[states.length - 1];
+  const anchorWeek = anchor ? weeks.find((w) => w.key === `${typeOf.get(anchor.g.id) ?? 'REG'}-${anchor.g.week}`) : undefined;
+  // the Game of the Week, while its week is the one on now
+  const gotw = odds.picks.games.find((g) => g.gotw);
+  const gotwOn = gotw && anchor && gotw.week === anchor.g.week ? gotw : undefined;
+  const stateOf = (g: PickGame) => states.find((x) => x.g.week === g.week && nickOf(x.g.away) === nickOf(g.away) && nickOf(x.g.home) === nickOf(g.home));
   return (
     <div className="sx-block tw" id="this-week">
-      <SectionTitle kicker={`Week ${week} · ${games.length} games`} glyph={CalendarDays}>This week</SectionTitle>
-      {feat && (
-        <LiveField n={feat} live={liveNow} on={feat.g.id} pick={setChosen} id={regularGameId(ids, odds.season, feat.g.week, feat.g.away, feat.g.home) ?? feat.g.id} />
+      <SectionTitle kicker={anchorWeek ? `${anchorWeek.label} · ${anchorWeek.n} games` : 'Schedule'} glyph={CalendarDays}>This week</SectionTitle>
+      {feat && <LiveField n={feat} live={liveNow} on={feat.g.id} pick={setChosen} id={feat.g.id} />}
+      {!feat && gotwOn && <GotwStadium g={gotwOn} n={stateOf(gotwOn)} season={odds.season} id={stateOf(gotwOn)?.g.id ?? regularGameId(ids, odds.season, gotwOn.week, gotwOn.away, gotwOn.home) ?? gotwOn.id} />}
+      {anchor ? (
+        <ScheduleWindow key={anchor.g.id} weeks={weeks} anchorId={anchor.g.id} priced={priced} stars={stars} starters={starters} />
+      ) : (
+        <div className="tw-win" aria-busy="true" />
       )}
-      {!feat && gotw && <GotwStadium g={gotw} n={stateOf.get(gotw.id)} season={odds.season} id={regularGameId(ids, odds.season, gotw.week, gotw.away, gotw.home) ?? gotw.id} />}
-      {days.map((d) => (
-        <section key={d.date} className="tw-day" aria-label={`${d.day}, ${dateText(d.date)}`}>
-          <h4 className="tw-dh">
-            <b>{d.day}</b> {dateText(d.date)}
-            <span>
-              {d.slots.reduce((a, [, gs]) => a + gs.length, 0)} game{d.slots.reduce((a, [, gs]) => a + gs.length, 0) > 1 ? 's' : ''}
-            </span>
-          </h4>
-          {d.slots.map(([t, gs]) => (
-            <div key={t} className="tw-slot">
-              <span className="tw-tm">
-                {clock(t)}
-                <small>{TZ_LABEL}</small>
-              </span>
-              <ul ref={listIn} className="tw-games">
-                {gs.map((g) => (
-                  <Banner key={g.id} g={g} n={stateOf.get(g.id)} stars={stars} starters={starters} id={regularGameId(ids, odds.season, g.week, g.away, g.home) ?? g.id} i={n++} />
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
-      ))}
-      <p className="sx-note">Win chances from the betting lines.</p>
+      <p className="sx-note">Win chances from the betting lines, else club ratings.</p>
     </div>
   );
 };

@@ -27,7 +27,7 @@ const SOON = 15 * 60_000;
 const nickOf = (abbr: string) => findNFLTeam(abbr)?.name ?? abbr;
 const pc = (p: number) => `${Math.round(p * 100)}%`;
 
-const tagOf = (g: PickGame): string | null => {
+export const tagOf = (g: PickGame): string | null => {
   const [, mo, da] = g.date.split('-').map(Number);
   const hour = Number(g.time.split(':')[0]);
   if (mo === 12 && da === 25) return 'Christmas';
@@ -49,7 +49,7 @@ export interface NextGame {
   fin?: { a: number; h: number };
 }
 
-const useNow = (ms: number): number => {
+export const useNow = (ms: number): number => {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     let t: number | undefined;
@@ -76,8 +76,13 @@ export const useNextGames = (odds: PlayoffOdds | null, on: boolean, tickMs: numb
     });
     return [...done, ...up];
   }, [on, odds]);
+  return usePhased(base, now);
+};
+
+type PhaseBase = Omit<NextGame, 'phase' | 'live'>;
+/** Each game's phase now (live from ESPN, final with its score, or still to come), in kickoff order. `near` says when ESPN is asked. */
+export const usePhased = (base: PhaseBase[], now: number, near: boolean = base.some((b) => b.kick - now < SOON)) => {
   // ESPN is asked while a kickoff is near, a game is on, or a game is over (for its final score)
-  const near = base.some((b) => b.kick - now < SOON);
   const snap = useLiveGames(near);
   // dev only (?liveFixture=1): the game nearest its kickoff is shown live from a recorded state
   const fixture = liveFixtureOn();
