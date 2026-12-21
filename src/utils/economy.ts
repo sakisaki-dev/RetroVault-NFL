@@ -607,9 +607,9 @@ export const setUnlockAllDemo = (v: boolean) => {
 };
 export const unlockAllOn = () => unlockAllDemo;
 export const rewardUnlocked = (s: CollectionState, kind: RewardKind | 'wrapper', key?: string): boolean =>
-  unlockAllDemo ? true : kind === 'wrapper'
-    ? rewardUnlocked(s, 'back', key) // each card back also unlocks its pack wrapper
-    : MILESTONES.some((m) => m.kind === kind && (key == null || m.key === key) && !!s.unlocks?.includes(m.id));
+  unlockAllDemo ||
+  (kind === 'wrapper' && rewardUnlocked(s, 'back', key)) || // each card back also unlocks its pack wrapper
+  MILESTONES.some((m) => m.kind === kind && (key == null || m.key === key) && !!s.unlocks?.includes(m.id)); // Night aerial, Bulb marquee: wrapper milestones
 
 /** Switches a binder cover or card back on (an unlocked one) or, with null, back to the classic look. */
 export const setCosmetic = (kind: CosmeticKind, id: string | null): boolean => {
