@@ -102,14 +102,14 @@ const Section = ({ id, icon: Icon, title, kicker, children, className, g }: { id
   </section>
 );
 
-/** The jump bar's sections, in page order; a chip shows only while its section is on the page */
+/** The jump bar's sections, Box score first; a chip shows only while its section is on the page */
 const JUMPS = [
   { id: 'gm-watch', label: 'Watch' },
+  { id: 'gm-pstats', label: 'Box score' },
   { id: 'gm-recap', label: 'Recap' },
   { id: 'gm-stars', label: 'Stars' },
   { id: 'gm-tape', label: 'Move list' },
   { id: 'gm-matchup', label: 'Matchup' },
-  { id: 'gm-pstats', label: 'Box score' },
   { id: 'pg-tape', label: 'Tape' },
   { id: 'pg-h2h', label: 'Head to head' },
   { id: 'pg-key', label: 'Injuries' },

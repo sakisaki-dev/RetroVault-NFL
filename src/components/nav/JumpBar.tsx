@@ -43,12 +43,15 @@ export const JumpBar = ({ items, label = 'Jump to', scroller, under, className, 
       raf = 0;
       const line = el.getBoundingClientRect().bottom + Math.min(200, window.innerHeight * 0.3);
       let hit: string | null = null;
+      let best = -Infinity;
       const now: string[] = [];
       for (const it of items) {
         const s = document.getElementById(it.id);
         if (!s) continue;
         now.push(it.id);
-        if (s.getBoundingClientRect().top <= line) hit = it.id;
+        const top = s.getBoundingClientRect().top;
+        // The lowest section that has reached the line (chips need not follow the page order)
+        if (top <= line && top > best) (best = top), (hit = it.id);
       }
       setHere((h) => (h.length === now.length && h.every((x, i) => x === now[i]) ? h : now));
       setActive(hit);
