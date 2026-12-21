@@ -64,6 +64,19 @@ const LOOK: Record<PackType, Look> = {
   exchange: { title: ['Legends', 'Exchange'], kicker: 'Retro Vault', icon: <Repeat className={ICON} strokeWidth={2.4} aria-hidden="true" /> },
 };
 
+/** Each skin's own wording per pack type: the engraving (ice) and the wax gum badge */
+const SKIN_MSG: Record<'ice', Record<PackType, string>> = {
+  ice: { standard: 'Chipped', premium: 'Cracked', elite: 'Shattered', perfect: 'Gold vein', holo: 'Prism ice', exchange: 'Cold trade' },
+};
+const GUM: Record<PackType, string> = {
+  standard: '1 stick of gum',
+  premium: '2 sticks of gum',
+  elite: '3 sticks of gum',
+  perfect: 'Gold wrap gum',
+  holo: 'Rainbow gum',
+  exchange: 'Swap gum',
+};
+
 /** One drawing of the wrapper (the layers are the same for every pack; pr-d-<type> in packRip.css colours them) */
 export const PackFoil = memo(({ type, sub, skin }: { type: PackType; sub: string; skin?: WrapperSkin }) => {
   const look = LOOK[type];
@@ -83,7 +96,8 @@ export const PackFoil = memo(({ type, sub, skin }: { type: PackType; sub: string
         <span className="pr-ps">{sub}</span>
       </div>
       {skin === 'led' && <span className="pr-skmark" aria-hidden="true">RV</span>}
-      {skin === 'wax' && <span className="pr-skgum" aria-hidden="true">1 stick of gum</span>}
+      {skin === 'wax' && <span className="pr-skgum" aria-hidden="true">{GUM[type]}</span>}
+      {skin === 'ice' && <span className="pr-skmsg" aria-hidden="true">{SKIN_MSG.ice[type]}</span>}
       <div className="pr-wr-d" />
       <div className="pr-rib" />
       <div className="pr-wr-s" />

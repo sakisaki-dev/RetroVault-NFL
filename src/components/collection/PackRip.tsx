@@ -5,7 +5,7 @@ import { reducedMotion } from '@/utils/motion';
 import { thud, tick } from '@/utils/haptics';
 import type { PackType } from '@/utils/collection';
 import CollectibleCard from './CollectibleCard';
-import { ShieldRim } from './CardBackArt';
+import CardBackArt from './CardBackArt';
 import { Flipper, type DeckItem } from './PackDeck';
 import { packRewards, type WrapperSkin } from './packRewards';
 import { getTeamColors, liftForDarkBg } from '@/utils/teamColors';
@@ -175,7 +175,7 @@ const layoutFor = (W: number, H: number, n0: number): Lay => {
 };
 
 /** One card's two faces. Memoized on what it draws, so moving the card never re-renders it. */
-const CardFace = memo(({ item, total, live, walkout }: { item: DeckItem; total: number; live: boolean; walkout: boolean }) => {
+const CardFace = memo(({ item, total, live, walkout, mark }: { item: DeckItem; total: number; live: boolean; walkout: boolean; mark: string }) => {
   const c = item.info;
   return (
     <>
@@ -199,7 +199,7 @@ const CardFace = memo(({ item, total, live, walkout }: { item: DeckItem; total: 
       </div>
       {walkout && (
         <div className="pr-blank" aria-hidden="true">
-          <ShieldRim />
+          <CardBackArt mark={mark} />
         </div>
       )}
     </>
@@ -1278,7 +1278,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
               >
                 <span className="pr-glow" aria-hidden="true" />
                 <span className="pr-sh" aria-hidden="true" />
-                <CardFace item={item} total={total} live={k === top && stage === 'play'} walkout={!!item.walkout} />
+                <CardFace item={item} total={total} live={k === top && stage === 'play'} walkout={!!item.walkout} mark={type === 'perfect' ? '18–0' : 'RV'} />
                 <span className="pr-dim" aria-hidden="true" />
                 <div className="pr-ex">{!landed[k] && k <= top && stage !== 'rise' && extras?.(k)}</div>
               </div>
