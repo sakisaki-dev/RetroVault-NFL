@@ -263,7 +263,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
         {NAV_TABS.map((tab) => {
           const isActive = activeTab === tab.value;
           return (
-            <li key={tab.value} className={cn('shrink-0', IS_NFL && 'sm:flex-1 sm:flex sm:justify-center')}>
+            <li key={tab.value} className={cn('shrink-0', IS_NFL && 'sm:flex-auto sm:flex sm:justify-center')}>
               <a
                 ref={(el) => (tabRefs.current[tab.value] = el)}
                 // a real link (middle-click and "open in new tab" work); a plain click switches in place as before
