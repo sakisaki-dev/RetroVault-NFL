@@ -55,7 +55,12 @@ const seedLabel = (c: OddsClub) =>
   c.seed == null ? 'Out' : c.seed === 1 ? 'Seed 1 · bye' : c.tag === 'y' ? `Seed ${c.seed} · division` : `Seed ${c.seed} · wild card`;
 
 /** `through`: the week the whole page runs through (ESPN's finals included); the odds themselves may be a few weeks older. */
-const PlayoffRace = ({ odds, through }: { odds: PlayoffOdds; through?: number }) => {
+/**
+ * `table`: the page's own standings, whose records (by abbreviation) the race shows, so its W-L matches the Table one
+ * tap away; the odds file's records can be weeks older (QA pass 4, SEASON-2: 49ers 9-1 here, 13-1 in the Table).
+ */
+const PlayoffRace = ({ odds, through, table }: { odds: PlayoffOdds; through?: number; table?: readonly { abbr: string; w: number; l: number; t: number }[] }) => {
+  const records = useMemo(() => new Map((table ?? []).map((r) => [r.abbr, r] as const)), [table]);
   const arrive = useArrive<HTMLDivElement>();
   const [conf, setConf] = useState<'AFC' | 'NFC'>('NFC');
   const [open, setOpen] = useState<string | null>(null);
@@ -139,7 +144,10 @@ const PlayoffRace = ({ odds, through }: { odds: PlayoffOdds; through?: number })
                             <ClinchTag tag={c.tag} />
                           </span>
                         </th>
-                        <td className="po-r po-rec">{c.w}-{c.l}{c.t ? `-${c.t}` : ''}</td>
+                        <td className="po-r po-rec">{(() => {
+                          const r = records?.get(abbr) ?? c;
+                          return `${r.w}-${r.l}${r.t ? `-${r.t}` : ''}`;
+                        })()}</td>
                         {final ? (
                           <td className="po-res">{seedLabel(c)}</td>
                         ) : (

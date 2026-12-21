@@ -319,7 +319,7 @@ const SeasonTab = () => {
               )}
               {pane === 'playoffs' && (
                 <>
-                  {odds && String(odds.season) === season.season && !season.superBowl && !season.playoffs?.length && <PlayoffRace odds={odds} through={scoredWeeks} />}
+                  {odds && String(odds.season) === season.season && !season.superBowl && !season.playoffs?.length && <PlayoffRace odds={odds} through={scoredWeeks} table={season.table} />}
                   <PlayoffBracket season={season} />
                 </>
               )}
@@ -342,7 +342,7 @@ const SeasonTab = () => {
               <>
                 {IS_NFL && <CrowdDivider />}
                 {IS_NFL && <SeasonClubWall season={season} live={isLive} upcoming={upcoming && String(upcoming.season) === season.season ? upcoming.games : undefined} />}
-                {IS_NFL && odds && String(odds.season) === season.season && !season.superBowl && !season.playoffs?.length && <PlayoffRace odds={odds} through={scoredWeeks} />}
+                {IS_NFL && odds && String(odds.season) === season.season && !season.superBowl && !season.playoffs?.length && <PlayoffRace odds={odds} through={scoredWeeks} table={season.table} />}
                 {IS_NFL && odds && String(odds.season) === season.season && odds.status === 'live' && <ThisWeek odds={odds} />}
                 {IS_NFL && <SeasonLeaders season={Number(season.season)} inProgress={!season.superBowl} />}
                 {IS_NFL && <CrowdDivider />}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { NAV, attachSwipe, contentAfter, optionsOf, type Dir, type SwipeCtx } from '@/utils/swipeSlide';
 
 /*
@@ -26,7 +26,13 @@ export function useSwipeTabs<T extends string | number>({
 }) {
   const live = useRef({ values, value, onChange });
   live.current = { values, value, onChange };
-  const el = ref.current; // read during render: a page that mounts its area late re-renders and re-attaches
+  // The area, picked up after every commit: a page that mounts its area late, or remounts it (Season keys its pane div by
+  // pane, so a pane change swaps the node), re-attaches to the live node. Read during render it was still the old,
+  // detached div on the render after a pane change, so swiping inside the new pane did nothing (QA pass 4, SEASON-1).
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (ref.current !== el) setEl(ref.current);
+  });
   useEffect(() => {
     if (!el || !enabled) return;
     el.style.touchAction = 'pan-y';
