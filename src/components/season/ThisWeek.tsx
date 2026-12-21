@@ -318,7 +318,6 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
   const liveNow = useMemo(() => states.filter((x) => x.phase === 'live' && x.live), [states]);
   const feat = liveNow.find((x) => x.g.id === chosen) ?? toWatch(liveNow);
   if (!games.length) return null;
-  const up = sc.lastWeek?.upset;
   const gotw = games.find((g) => g.gotw);
   let n = 0;
   return (
@@ -328,20 +327,6 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
         <LiveField n={feat} live={liveNow} on={feat.g.id} pick={setChosen} id={regularGameId(ids, odds.season, feat.g.week, feat.g.away, feat.g.home) ?? feat.g.id} />
       )}
       {!feat && gotw && <GotwStadium g={gotw} n={stateOf.get(gotw.id)} season={odds.season} id={regularGameId(ids, odds.season, gotw.week, gotw.away, gotw.home) ?? gotw.id} />}
-      <Reveal className="tw-line">
-        <span>
-          Last week's favourites <b>{sc.lastWeek ? recText(sc.lastWeek) : '–'}</b>
-        </span>
-        {up && (
-          <span>
-            Upset: <ClubStrip club={nickOf(up.winner)} size="sm">{nickOf(up.winner)}</ClubStrip> over the {nickOf(up.loser)}, a {pc(up.chance)} shot
-          </span>
-        )}
-        <span>
-          Season <b>{recText(sc.season)}</b>
-          {sc.season.pct != null ? ` · ${Math.round(sc.season.pct * 100)}%` : ''}
-        </span>
-      </Reveal>
       {days.map((d) => (
         <section key={d.date} className="tw-day" aria-label={`${d.day}, ${dateText(d.date)}`}>
           <h4 className="tw-dh">
