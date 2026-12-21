@@ -12,6 +12,7 @@ import { displayName } from '@/utils/displayName';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { openGame, useGameIds } from '@/utils/nflGames';
 import { CalendarDays, Landmark } from 'lucide-react';
+import { JumpBar } from '@/components/nav/JumpBar';
 import { PageTabs, type PageTab } from '@/components/nav/PageTabs';
 import type { ClubTab } from '@/utils/openClub';
 import { mirrorClubHash } from './clubRoute';
@@ -62,6 +63,8 @@ const AFTER_CLOSE_MS = 60;
  * fixture list; stat leaders, black ink and the cap) and the roster as a yearbook. Every season 1999 on.
  * Anything that leaves the sheet (a player card, a game, the club's all-time page) closes it first.
  */
+const sheetOf = (el: HTMLElement) => el.closest<HTMLElement>('.cs-sheet');
+
 const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce, open, onClose }: Props) => {
   const team = findNFLTeam(club);
   const abbr = team?.abbreviation;
@@ -274,6 +277,12 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
               {data === undefined ? (
                 <PixelLoader what={`the ${year} ${team.name}`} minHeight={FULL} />
               ) : (
+                <>
+                <JumpBar variant="club" label="Jump to a part of the season" under=".cs-bar-top" scroller={sheetOf} items={[
+                  ...(tickets.length ? [{ id: 'cs-schedule', label: 'Schedule' }] : []),
+                  ...(rows.length ? [{ id: 'cs-roster', label: 'Roster' }] : []),
+                  { id: 'cs-stats', label: 'Stats' },
+                ]} />
                 <div className="pg cs-fadein" ref={autoReveal} key={`${abbr}-${year}`}>
                   <Reveal className="pg-front pg-front--solo">
                     <ClubSeasonFacing abbr={abbr} year={year} cell={data.cell} table={data.schedule?.table ?? null} tickets={tickets} result={result} onOpenGame={openGameFromSheet} />
@@ -282,13 +291,13 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
                   <ClubSeasonDraft abbr={abbr} clubName={team.name} year={year} onOpen={toCollege} />
                   <div className="pg-mag">
                     <div className="pg-col">
-                      <Section title="The schedule" note={tickets.length ? `${tickets.filter((t) => !t.bye).length} games` : undefined}>
+                      <Section id="cs-schedule" title="The schedule" note={tickets.length ? `${tickets.filter((t) => !t.bye).length} games` : undefined}>
                         {tickets.length ? <Fixtures tickets={tickets} onOpen={openGameFromSheet} /> : <p className="pg-note">No games on file for {year}.</p>}
                         {tickets.some((t) => t.upset) && <p className="pg-note">Upset: 3+ points against the closing line</p>}
                       </Section>
                     </div>
                     <div className="pg-col">
-                      <Section title="Stat leaders">
+                      <Section id="cs-stats" title="Stat leaders">
                         <Leaders rows={rows} club={club} year={year} onPick={pick} />
                       </Section>
                       <ClubSeasonInk club={abbr} season={year} onPick={pick} />
@@ -300,10 +309,11 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
                       )}
                     </div>
                   </div>
-                  <Section title="The roster · yearbook" note={rows.length ? `${rows.length} players` : undefined} className="pg-roster">
+                  <Section id="cs-roster" title="The roster · yearbook" note={rows.length ? `${rows.length} players` : undefined} className="pg-roster">
                     {rows.length ? <Yearbook rows={rows} club={club} year={year} onPick={pick} /> : <p className="pg-note">No roster lines on file for {year}.</p>}
                   </Section>
                 </div>
+                </>
               )}
                 </>
               )}

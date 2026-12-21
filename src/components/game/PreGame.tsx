@@ -344,17 +344,17 @@ const PreGame = ({ g }: { g: GameDetail }) => {
       </div>
       <div className="pg-duo">
         {tape.length > 0 && (
-          <section aria-labelledby="pg-tape-h" className="space-y-3 pg-duo__a">
+          <section id="pg-tape" aria-labelledby="pg-tape-h" className="space-y-3 pg-duo__a">
             <SectionHeader title={<span id="pg-tape-h" className="gm-sech"><Star className="h-5 w-5 text-[hsl(var(--gold))]" aria-hidden /> Tale of the tape</span>} kicker={`${g.season} so far`} />
             <MoveList away={away} home={home} rows={tape} title="Tale of the tape" />
           </section>
         )}
-        <section aria-labelledby="pg-h2h-h" className="space-y-3 pg-duo__b">
+        <section id="pg-h2h" aria-labelledby="pg-h2h-h" className="space-y-3 pg-duo__b">
           <SectionHeader title={<span id="pg-h2h-h" className="gm-sech"><History className="h-5 w-5 text-[hsl(var(--gold))]" aria-hidden /> Head to head</span>} kicker="Last five meetings" />
           <H2H g={g} away={away} home={home} />
         </section>
       </div>
-      <section aria-labelledby="pg-key-h" className="space-y-3">
+      <section id="pg-key" aria-labelledby="pg-key-h" className="space-y-3">
         <SectionHeader title={<span id="pg-key-h" className="gm-sech"><CalendarClock className="h-5 w-5 text-[hsl(var(--gold))]" aria-hidden /> Key players</span>} kicker="Leaders and injuries" />
         <Reveal className="pg-clubs">
           <div className="mo-run-l min-w-0"><ClubPlayers club={away} raw={raw} hurt={hurtBy[away]} /></div>

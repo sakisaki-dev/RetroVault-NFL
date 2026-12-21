@@ -117,8 +117,8 @@ export const useWatch = (g: GameDetail): Service[] | null => {
  * picked C for the phone, a watch bar along the header's foot with logo buttons, and A for desktop, a row of named
  * pills under the kickoff time in the scoreboard). `icons` drops the names; each link still says its service.
  */
-export const WatchLinks = ({ list, icons, className }: { list: Service[]; icons?: boolean; className?: string }) => (
-  <nav className={className ? `wo ${className}` : 'wo'} aria-label="Where to watch">
+export const WatchLinks = ({ list, icons, className, id }: { list: Service[]; icons?: boolean; className?: string; id?: string }) => (
+  <nav id={id} className={className ? `wo ${className}` : 'wo'} aria-label="Where to watch">
     <span className="wo-k">Watch</span>
     <ul className="wo-row">
       {list.map((s) => (

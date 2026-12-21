@@ -35,6 +35,7 @@ import { PixelCup } from '../frontoffice/PixelCup';
 import { leadsOf } from './concept/leads';
 import { useThisSeasonAll } from '@/utils/thisSeason';
 import { MoveList, Ticket, type MoveRow } from './concept/Concept';
+import { JumpBar } from '@/components/nav/JumpBar';
 import { useWatch, WatchLinks, type Service } from './WatchOn';
 import ClubWordmark, { logoIsWordmark } from '@/components/brand/ClubWordmark';
 import OffDefStrip from './OffDefStrip';
@@ -100,6 +101,19 @@ const Section = ({ id, icon: Icon, title, kicker, children, className, g }: { id
     {children}
   </section>
 );
+
+/** The jump bar's sections, in page order; a chip shows only while its section is on the page */
+const JUMPS = [
+  { id: 'gm-watch', label: 'Watch' },
+  { id: 'gm-recap', label: 'Recap' },
+  { id: 'gm-stars', label: 'Stars' },
+  { id: 'gm-tape', label: 'Move list' },
+  { id: 'gm-matchup', label: 'Matchup' },
+  { id: 'gm-pstats', label: 'Box score' },
+  { id: 'pg-tape', label: 'Tape' },
+  { id: 'pg-h2h', label: 'Head to head' },
+  { id: 'pg-key', label: 'Injuries' },
+];
 
 /* ---------------- header ---------------- */
 
@@ -224,7 +238,7 @@ const GameHead = ({ g, watch }: { g: GameDetail; watch?: Service[] | null }) => 
         {club(1)}
       </div>
       {watch ? (
-        <WatchLinks list={watch} icons className="gm-head__watch" />
+        <WatchLinks id="gm-watch" list={watch} icons className="gm-head__watch" />
       ) : (
         <p className="gm-head__meta">
           <span>{round} · {date}</span>
@@ -318,7 +332,7 @@ const Stadium = ({ g, link, pre, watch }: { g: GameDetail; link: Linker; pre?: G
         <div className="gm-sb__mid" role="img" aria-label={done ? `${teamName(g.away)} ${g.awayScore}, ${teamName(g.home)} ${g.homeScore}` : 'Not played yet'}>
           <span className="gm-sb__fin">{done ? `Final${g.ot ? ' · OT' : ''}${w === null ? ' · Tie' : ''}` : g.time ? clock(g.date, g.time) : 'To play'}</span>
           {/* where to watch, under the kickoff time (owner's pick A for desktop) */}
-          {watch && <WatchLinks list={watch} className="gm-sb__watch" />}
+          {watch && <WatchLinks id="gm-watch" list={watch} className="gm-sb__watch" />}
           {done && (
             <div className="gm-sb__score">
               <span className={cn('gm-num', w === 0 && 'is-win', w === 1 && 'is-lose')}><ViewCount value={g.awayScore!} duration={900} /></span>
@@ -904,12 +918,13 @@ const GameView = ({ g }: { g: GameDetail }) => {
       ) : (
         <>
           {phone ? <GameHead g={head} watch={watch} /> : done || ended ? <Stadium g={head} link={link} /> : <PreStadium g={g} link={link} watch={watch} />}
+          <JumpBar label="Jump to a part of the game" items={JUMPS} />
           <OffDefStrip g={g} />
           {ended && <p className="gm-pending">Box score and player stats arrive within about two hours of the final whistle.</p>}
           {done && <GameInfo g={g} />}
         </>
       )}
-      {live && watch && <WatchLinks list={watch} />}
+      {live && watch && <WatchLinks id="gm-watch" list={watch} />}
       {live && statsSection}
 
       {done ? (

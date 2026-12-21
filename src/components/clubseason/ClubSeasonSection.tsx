@@ -12,8 +12,8 @@ export const Band = ({ title, note }: { title: string; note?: ReactNode }) => (
   </header>
 );
 
-export const Section = ({ title, note, children, className }: { title: string; note?: ReactNode; children: ReactNode; className?: string }) => (
-  <Reveal as="section" className={className ? `pg-sec ${className}` : 'pg-sec'}>
+export const Section = ({ title, note, children, className, id }: { title: string; note?: ReactNode; children: ReactNode; className?: string; id?: string }) => (
+  <Reveal as="section" id={id} className={className ? `pg-sec ${className}` : 'pg-sec'}>
     <Band title={title} note={note} />
     {children}
   </Reveal>

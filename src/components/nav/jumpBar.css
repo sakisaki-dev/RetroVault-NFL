@@ -1,0 +1,47 @@
+/* JumpBar: sticky row of section chips (nav/JumpBar.tsx). Page version sticks under the site header. */
+.jb {
+  position: sticky;
+  top: var(--site-header-h, 0px);
+  z-index: 25;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 8px 12px;
+  background: hsl(var(--background) / 0.94);
+  border-bottom: 1px solid hsl(var(--border) / 0.6);
+}
+.jb[hidden] { display: none; }
+.jb::-webkit-scrollbar { display: none; }
+.jb__chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-family: var(--font-pixel, var(--font-display));
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--panel));
+  border: 1px solid hsl(var(--border));
+  transition: background var(--hv-dur, 160ms) var(--ease-out, ease-out), color var(--hv-dur, 160ms) var(--ease-out, ease-out), border-color var(--hv-dur, 160ms) var(--ease-out, ease-out);
+}
+.jb__chip svg { width: 14px; height: 14px; }
+.jb__chip.is-on { background: hsl(var(--gold)); border-color: transparent; color: hsl(var(--night)); }
+@media (hover: hover) { .jb__chip:not(.is-on):hover { color: hsl(var(--foreground)); border-color: hsl(var(--gold) / 0.6); } }
+.jb__chip:focus-visible { outline: 2px solid hsl(var(--gold)); outline-offset: 2px; }
+@media (min-width: 640px) { .jb { padding: 10px 0; justify-content: center; } }
+
+/* inside a club sheet: the club's own colours, like the Franchise chapter rail */
+.jb--club { top: 0; z-index: 20; background: rgb(10 15 30); border-bottom: 1px solid rgb(255 255 255 / 0.08); }
+.jb--club .jb__chip { font-family: var(--font-display); font-size: 13px; background: transparent; color: rgb(255 255 255 / 0.7); border: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cs-lift, #fff) 45%, transparent); }
+.jb--club .jb__chip.is-on { background: var(--cs-fill, hsl(var(--gold))); color: var(--cs-ink, #000); box-shadow: inset 0 0 0 1px var(--cs-acc, transparent); }
+@media (hover: hover) { .jb--club .jb__chip:not(.is-on):hover { color: #fff; } }
+@media (min-width: 640px) { .jb--club { padding: 10px 20px; } }
