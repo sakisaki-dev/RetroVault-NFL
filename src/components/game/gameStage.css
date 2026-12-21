@@ -268,8 +268,8 @@ a.gm-perf__row:hover { filter: brightness(1.08); }
 .gm-head__club small { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
 /* the club's wordmark in white under its logo (owner's pick B); a club whose logo is its wordmark shows it once, larger */
 .gm-head__wmk, .gm-sb__wmk { display: block; width: auto; max-width: 100%; object-fit: contain; filter: brightness(0) invert(1) drop-shadow(0 1px 1px rgb(0 0 0 / .45)); user-select: none; }
-.gm-head__wmk { height: 26px; max-width: min(100%, 108px) !important; margin: 2px 0 1px; }
-.gm-head__wmk.is-solo { height: 44px; margin-top: 10px; }
+.gm-head__wmk { height: 24px; max-width: min(100%, 96px) !important; margin: 2px 0 1px; }
+.gm-head__wmk.is-solo { height: 44px; max-width: min(100%, 112px) !important; margin-top: 10px; }
 .gm-head__mid { display: grid; justify-items: center; gap: 2px; padding: 6px 12px 5px; border-radius: 10px; background: rgb(5 7 15 / .88); border: 1px solid rgb(255 255 255 / .14); box-shadow: inset 0 0 10px rgb(0 0 0 / .7); }
 .gm-head__fin { font-family: var(--font-pixel); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: #ff6b5a; white-space: nowrap; }
 .gm-head__score { display: inline-flex; align-items: baseline; gap: 6px; font-family: var(--font-display); font-weight: 900; font-size: 36px; line-height: 1; font-variant-numeric: tabular-nums; color: hsl(var(--gold)); }
