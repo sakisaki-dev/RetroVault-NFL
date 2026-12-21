@@ -1083,16 +1083,13 @@
 .pr-card[data-scratch] .pr-blank::before {
   display: none;
 }
+/* scratching: the real face sits under the card back, so the holes show the player (owner: "it just shows a gold background i can't see the player") */
 .pr-under {
-  position: absolute;
-  inset: 0;
-  clip-path: var(--hd-clip);
-  opacity: 0;
-  pointer-events: none;
-  background: radial-gradient(closest-side, hsl(48 100% 88%), hsl(40 100% 58%) 60%, hsl(30 90% 40%));
+  display: none;
 }
-.pr-card[data-scratch] .pr-under {
-  opacity: 1;
+.pr-card[data-blank][data-scratch] .pr-front > *,
+.pr-card[data-blank][data-scratch] .pr-ex {
+  visibility: visible;
 }
 .pr-card[data-walk][data-split] > .pr-blank {
   opacity: 0;

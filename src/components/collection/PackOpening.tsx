@@ -871,8 +871,9 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
               </DialogTitle>
               <DialogDescription className="mt-0.5">{description}</DialogDescription>
             </div>
-            {showCounter && (
-              <span className="pk-counter" aria-live="polite">
+            {!preview && (
+              /* always laid out (hidden until the tear), so the header never changes height mid-pull and the card keeps clear of it */
+              <span className="pk-counter" aria-live="polite" aria-hidden={!showCounter} style={showCounter ? undefined : { visibility: 'hidden' }}>
                 <Hammer className="h-4 w-4 text-sky-300" aria-hidden="true" />
                 <span ref={counterRef} className="font-mono tabular-nums">
                   +{tally.toLocaleString()}

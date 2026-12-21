@@ -118,6 +118,8 @@ interface Lay {
   py: number;
   CW: number;
   CH: number;
+  /** the header's bottom edge in the root's box (the card never goes above it) */
+  hb: number;
   /** the stack's anchor (card centre of the top card) */
   cy: number;
   tw: number;
@@ -141,7 +143,7 @@ const rowsOf = (n: number, per: number, w: number, gap: number, W: number, top: 
   }
   return out;
 };
-const layoutFor = (W: number, H: number, n0: number): Lay => {
+const layoutFor = (W: number, H: number, n0: number, hb = 0): Lay => {
   const n = Math.max(1, n0);
   // the tray: one row of up to 6 (two rows beyond that), the tile as wide as the row allows
   const per = n <= 6 ? n : Math.ceil(n / Math.ceil(n / 6));
@@ -152,7 +154,7 @@ const layoutFor = (W: number, H: number, n0: number): Lay => {
   const trayTop = H - HINT_H - 6 - trayH;
   const barTop = trayTop - 26;
   const playBottom = barTop - 6;
-  const playTop = 4;
+  const playTop = Math.max(4, hb + 4);
   const CW = Math.max(120, Math.min(0.7 * W, (playBottom - playTop - 36) / 1.42, 310));
   const CH = CW * 1.42;
   const cy = playTop + (playBottom - playTop - CH - 34) / 2 + CH / 2;
@@ -160,7 +162,7 @@ const layoutFor = (W: number, H: number, n0: number): Lay => {
   // the end layout: the whole pull as big as the screen allows
   const ggap = 10;
   // (under the header's second row: the shards chip)
-  const gridTop = 52;
+  const gridTop = Math.max(52, hb + 6);
   const areaH = H - HINT_H - 12 - gridTop;
   // as many columns as give the biggest tiles
   let cols = 1;
@@ -183,6 +185,7 @@ const layoutFor = (W: number, H: number, n0: number): Lay => {
     py: H - HINT_H - 22 - PH * sc,
     CW,
     CH,
+    hb,
     cy,
     tw,
     trayTop,
@@ -356,11 +359,17 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
       if (!r.width || !r.height) return;
       const W = Math.round(r.width);
       const H = Math.round(r.height);
-      setLay((old) => (old && old.W === W && old.H === H && old.tray.length === Math.max(1, n) ? old : layoutFor(W, H, n)));
+      // the dialog header (title, description, the shards chip, which wraps to a second row on a phone) is
+      // drawn over this box: the card stays below its bottom edge
+      const head = root.closest('.tn-ui')?.querySelector<HTMLElement>('.tn-head') ?? null;
+      const hb = head ? Math.max(0, Math.ceil(head.getBoundingClientRect().bottom - r.top)) : 0;
+      setLay((old) => (old && old.W === W && old.H === H && old.hb === hb && old.tray.length === Math.max(1, n) ? old : layoutFor(W, H, n, hb)));
     };
     set();
     const ro = new ResizeObserver(set);
     ro.observe(root);
+    const headEl = root.closest('.tn-ui')?.querySelector<HTMLElement>('.tn-head');
+    if (headEl) ro.observe(headEl);
     return () => ro.disconnect();
   }, [n]);
   useLayoutEffect(() => {
@@ -791,13 +800,14 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     e.pos = items.map(() => 'stack');
     setLanded(items.map(() => false));
     // the stack starts inside the pack, its top edge just under the tear line (the wrapper's body hides it)
-    const s0 = Math.min((PW * L.sc * 0.8) / L.CW, ((PH - TY - 52) * L.sc) / L.CH);
     const tearY = L.py + TY * L.sc;
+    // (and no taller than the room between the header and the mouth, so a short phone shrinks the rising stack a little, not the card in play)
+    const s0 = Math.min((PW * L.sc * 0.8) / L.CW, ((PH - TY - 52) * L.sc) / L.CH, Math.max(0.5, (tearY - 8 - L.hb - 6) / L.CH));
     // slashed open: the stack starts inside the pack's base (bottom at the wrapper's lower seal), clipped there while it rises
     const baseY = L.py + (PH - 12) * L.sc;
     const startDY = e.cutBase ? baseY - (L.CH * s0) / 2 - L.cy : tearY + 8 + (L.CH * s0) / 2 - L.cy;
     if (e.cutBase && cardsRef.current) cardsRef.current.style.clipPath = `inset(0 0 ${Math.max(0, L.H - (L.py + (PH - 8) * L.sc))}px 0)`;
-    const riseDY = tearY - 8 - (L.CH * s0) / 2 - 16 - L.cy;
+    const riseDY = Math.max(tearY - 8 - (L.CH * s0) / 2 - 16 - L.cy, L.hb + 6 + (L.CH * s0) / 2 - L.cy);
     items.forEach((_, k) => {
       const el = card(k);
       if (!el) return;

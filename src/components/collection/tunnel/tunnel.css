@@ -433,6 +433,13 @@
 .tn-head .pk-counter {
   text-shadow: none;
 }
+/* on a phone the shards chip always sits on its own row under the title, so the header's height never changes between the
+   tear and the draw (the longer description used to push it down mid-pull, onto the card) */
+@media (max-width: 520px) {
+  .tn-head > div {
+    flex: 1 1 100%;
+  }
+}
 .tn-actions.pk-actions {
   /* (the player peek's .pk-actions pad shares the name: undo its grid and panel here) */
   position: relative;
