@@ -27,6 +27,7 @@ import { scrollToTeamRafters } from '@/utils/raftersLink';
 import { reducedMotion } from '@/utils/motion';
 import { usePhone } from '@/hooks/usePhone';
 import ClubPoster, { type PosterStat } from './ClubPoster';
+import ClubFranchiseBand from './ClubFranchiseBand';
 import PixelCup from '@/components/frontoffice/PixelCup';
 import { Reveal, stag } from '@/components/motion/Reveal';
 import './franchiseTab.css';
@@ -216,7 +217,7 @@ const FranchiseTab = ({ club, onPlayer, section }: { club: string; onPlayer: (p:
 
   return (
     <div ref={root} className="ft" data-club-tab="franchise">
-      <ClubPoster club={name} kicker={t ? `${t.city}` : 'Franchise'} star={star} flanks={flanks} stats={stats} chips={chips} onPlayer={onPlayer} />
+      <ClubPoster club={name} kicker={t ? `${t.city}` : 'Franchise'} star={star} flanks={flanks} stats={stats} chips={chips} band={<ClubFranchiseBand club={name} />} onPlayer={onPlayer} />
 
       <nav className="ft-rail" aria-label="Chapters">
         {chapters.map((c) => (

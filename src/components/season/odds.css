@@ -70,13 +70,16 @@
 /* The season's schedule in a fixed scrolling window (ThisWeek.tsx ScheduleWindow): the next game at the top, played weeks above,
    the weeks to come below, a week at a time (Load previous / Load more, the old Coming weeks button). The day header sticks. */
 .tw-win {
-  position: relative; height: min(66dvh, 640px); overflow-y: auto; overscroll-behavior-y: auto; overflow-anchor: none; /* ScheduleWindow keeps the view still itself, the same in every browser */ margin-top: 12px; padding: 0 10px 12px;
-  border: 1px solid hsl(var(--line)); border-radius: 12px; scrollbar-width: thin; outline: none;
-  background: hsl(var(--background));
+  position: relative; height: min(66dvh, 640px); overflow-y: auto; overscroll-behavior-y: auto; overflow-anchor: none; /* ScheduleWindow keeps the view still itself, the same in every browser */ margin-top: 12px; padding: 0 2px 12px;
+  border-radius: 8px; scrollbar-width: thin; outline: none;
+  /* no box of its own: the schedule sits straight on its section's card (owner: "make it blend in with the background") */
+  background: transparent;
+  /* the cut-off edge fades out instead of slicing a row */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
 }
 .tw-win:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }
 .tw-win .tw-day { margin-top: 0; padding-top: 4px; }
-.tw-win .tw-dh { position: sticky; top: 0; z-index: 3; padding-top: 10px; background: hsl(var(--background)); }
+.tw-win .tw-dh { position: sticky; top: 0; z-index: 3; padding-top: 10px; background: hsl(var(--card)); }
 .tw-win .tw-dh span { white-space: nowrap; }
 .tw-win__body { will-change: transform; }
 .tw-load { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 12px; min-height: 46px; border: 2px solid hsl(var(--line)); border-radius: 10px; background: hsl(var(--card)); color: hsl(var(--foreground)); font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 17px; text-transform: uppercase; cursor: pointer; transition: border-color .15s, transform .1s; }

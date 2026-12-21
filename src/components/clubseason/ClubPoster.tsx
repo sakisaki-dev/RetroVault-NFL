@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { Player } from '@/types/player';
 import GameSprite from '@/components/GameSprite';
 import TeamLogo from '@/components/brand/TeamLogo';
@@ -30,6 +30,8 @@ interface Props {
   chips: string[];
   /** The season whose offense / defense ranks fill the poster's bottom (default: `season`) */
   opsYear?: number;
+  /** In place of the season's offense / defense band (the Franchise tab's all-time band) */
+  band?: ReactNode;
   onPlayer: (p: Player) => void;
 }
 
@@ -38,10 +40,10 @@ interface Props {
  * franchise passer, two more leaders either side, the all-time numbers in the corner. Every colour is the club's own
  * (the sheet's --cs-* tones), so each club gets its own poster. Without the private sprites the club logo stands in.
  */
-const ClubPoster = ({ club, kicker, word, season, star, flanks, stats, chips, opsYear, onPlayer }: Props) => {
+const ClubPoster = ({ club, kicker, word, season, star, flanks, stats, chips, opsYear, band, onPlayer }: Props) => {
   const live = useThisSeasonAll()?.season;
   const year = season ?? opsYear ?? live;
-  const ops = !!useClubOffDef(club, year);
+  const ops = !!useClubOffDef(club, year) || !!band;
   const sprites = useGameSprites();
   const fig = (p: Player, cls: string, lead: boolean) => (
     <button
@@ -85,7 +87,7 @@ const ClubPoster = ({ club, kicker, word, season, star, flanks, stats, chips, op
           </div>
         ))}
       </dl>
-      <ClubOffDefBand club={club} year={year} />
+      {band ?? <ClubOffDefBand club={club} year={year} />}
     </section>
     <dl className="fp__stats fp__stats--out">
       {stats.map((s) => (

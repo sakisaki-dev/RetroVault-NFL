@@ -9,6 +9,13 @@ export interface AllTimeRecord {
   playoffs: number;
   /** Seasons counted */
   seasons: number;
+  /** Regular-season points scored and allowed, and games played */
+  pf: number;
+  pa: number;
+  gp: number;
+  /** Seasons above .500, and division titles (first in the division's final table) */
+  winning: number;
+  divTitles: number;
 }
 /** One club's one season, for the dynasty runs */
 export interface ClubSeason {
@@ -52,11 +59,16 @@ export const useAllTimeRecords = (): AllTime | null => {
         (f.playoffs ?? []).forEach((r) => r.games.forEach((g) => (made.add(g.away), made.add(g.home))));
         const hasPlayoffs = made.size > 0;
         f.table.forEach((r) => {
-          const c = byClub.get(r.team) ?? { w: 0, l: 0, t: 0, playoffs: 0, seasons: 0 };
+          const c = byClub.get(r.team) ?? { w: 0, l: 0, t: 0, playoffs: 0, seasons: 0, pf: 0, pa: 0, gp: 0, winning: 0, divTitles: 0 };
           c.w += r.w;
           c.l += r.l;
           c.t += r.t;
           c.seasons += 1;
+          c.pf += r.pf ?? 0;
+          c.pa += r.pa ?? 0;
+          c.gp += r.w + r.l + r.t;
+          if (r.w > r.l) c.winning += 1;
+          if (r.divisionRank === 1) c.divTitles += 1;
           const playoff = hasPlayoffs && made.has(r.abbr);
           if (playoff) c.playoffs += 1;
           byClub.set(r.team, c);
