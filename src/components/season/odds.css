@@ -187,3 +187,54 @@ button.twb-card:hover .twb-bar, button.twb-card:focus-visible .twb-bar { border-
 .twb-mid small { font-family: var(--font-pixel); font-size: 7px; letter-spacing: .06em; color: rgb(255 255 255 / .75); white-space: nowrap; }
 .twb-mid .twb-live { font-size: 8px; }
 .twb-mid .twb-final { font-size: 8px; }
+
+/* the live field: takes the Game of the Week's slot while games are on (owner: "occupy the same space as the game of the week
+   banner"), the other live games as small rows beneath it */
+.lf-wrap { display: grid; gap: 6px; }
+.lf { position: relative; container-type: inline-size; border-radius: 14px; overflow: hidden; border: 1px solid hsl(var(--gold)); box-shadow: 0 0 0 1px hsl(var(--gold) / .4); background: #0b1124; color: #fff; }
+.lf-top { all: unset; box-sizing: border-box; display: grid; gap: 4px; width: 100%; padding: 10px 12px 8px; cursor: pointer; color: #fff;
+  background: linear-gradient(105deg, var(--lf-a) 0 calc(50% - 1px), rgb(0 0 0 / .6) calc(50% - 1px) calc(50% + 1px), var(--lf-h) calc(50% + 1px)); }
+.lf-top::after { content: ''; position: absolute; inset: 0; background: rgb(5 7 15 / .34); pointer-events: none; }
+.lf-top > * { position: relative; z-index: 1; }
+.lf-top:focus-visible { outline: 2px solid hsl(var(--gold)); outline-offset: -2px; }
+.lf-meta { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-pixel); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: hsl(var(--gold)); }
+.lf-lv { display: inline-flex; align-items: center; gap: 5px; color: #ff8080; }
+.lf-lv i, .lf-row small i { width: 6px; height: 6px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 6px #ff4d4d; animation: twb-pulse 1.2s steps(2) infinite; }
+.lf-sc { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
+.lf-c { display: grid; justify-items: center; gap: 1px; min-width: 0; text-align: center; }
+.lf-logo { width: 46px; height: 46px; filter: drop-shadow(0 3px 6px rgb(0 0 0 / .5)); }
+.lf-c b { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 17px; line-height: 1; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgb(0 0 0 / .5); }
+.lf-c small { font-size: 11px; opacity: .85; }
+.lf-poss { width: 10px; height: 7px; border-radius: 50%; background: #7a4a1f; border: 1px solid #fff; flex: none; }
+.lf-n { font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 52px; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 3px 0 rgb(0 0 0 / .4); padding: 0 6px; }
+.lf-n u { text-decoration: none; opacity: .45; padding: 0 4px; }
+.lf-dd { text-align: center; font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 17px; }
+.lf-field { position: relative; height: 66px; margin: 0 0 0; background: #25632a; }
+.lf-ez { position: absolute; top: 0; bottom: 0; width: 8.333%; display: grid; place-items: center; font-family: var(--font-pixel); font-size: 8px; writing-mode: vertical-rl; }
+.lf-ez--a { left: 0; } .lf-ez--h { right: 0; }
+.lf-turf { position: absolute; top: 0; bottom: 0; left: 8.333%; width: 83.334%; background: repeating-linear-gradient(90deg, rgb(255 255 255 / .3) 0 2px, transparent 2px 10%), linear-gradient(#2f7a2c, #25632a); }
+.lf-los, .lf-fd { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; }
+.lf-los { background: #3ba0ff; } .lf-fd { background: #ffd400; }
+.lf-ball { position: absolute; top: calc(50% - 5px); width: 14px; height: 9px; margin-left: -7px; border-radius: 50%; background: #7a4a1f; border: 1px solid #fff; }
+.lf-ball::after { content: ''; position: absolute; top: 0; left: 18px; border: 4px solid transparent; border-left: 6px solid rgb(255 255 255 / .85); }
+.lf-ball.is-l::after { left: auto; right: 18px; border-left-color: transparent; border-right: 6px solid rgb(255 255 255 / .85); }
+.lf-wp { display: flex; align-items: center; gap: 8px; padding: 7px 12px 9px; font-size: 11px; font-weight: 600; color: rgb(255 255 255 / .75); white-space: nowrap; }
+.lf-bar { flex: 1; height: 6px; border-radius: 3px; overflow: hidden; display: flex; }
+.lf-bar i { display: block; height: 100%; }
+@container (min-width: 520px) {
+  .lf-top { padding: 14px 20px 10px; }
+  .lf-logo { width: 72px; height: 72px; }
+  .lf-n { font-size: 76px; }
+  .lf-c b { font-size: 24px; }
+  .lf-dd { font-size: 22px; }
+  .lf-field { height: 96px; }
+  .lf-meta { font-size: 10px; }
+}
+.lf-rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 6px; }
+.lf-row { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 22px 34px 26px 10px 26px 34px 22px minmax(0, 1fr); align-items: center; gap: 4px; width: 100%; padding: 6px 10px; border-radius: 9px; background: hsl(var(--card)); border: 1px solid hsl(var(--line)); font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 15px; }
+.lf-row:hover, .lf-row:focus-visible { border-color: rgb(255 77 77 / .7); }
+.lf-row:focus-visible { outline: 2px solid hsl(var(--gold)); }
+.lf-rl { width: 22px; height: 22px; }
+.lf-row em { font-style: inherit; text-align: right; font-variant-numeric: tabular-nums; }
+.lf-row u { text-decoration: none; opacity: .4; text-align: center; font-size: 12px; }
+.lf-row small { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; font-family: var(--font-pixel); font-style: normal; font-weight: 400; font-size: 8px; letter-spacing: .06em; color: #ff8080; white-space: nowrap; }

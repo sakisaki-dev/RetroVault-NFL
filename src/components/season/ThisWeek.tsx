@@ -1,5 +1,5 @@
 import { CalendarDays } from 'lucide-react';
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import TeamLogo from '@/components/timeline/TeamLogo';
 import { ClubStrip, clubPlate, SpriteStage, type StagePlayer } from '@/components/arcade';
@@ -14,6 +14,7 @@ import { leadQb, playedFor, useSeasonRoster } from '@/utils/clubFaces';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { openGame, regularGameId, useGameIds } from '@/utils/nflGames';
 import { kickoffText } from '@/utils/seasonLive';
+import { situationOf } from '@/components/game/live/liveField';
 import type { PickGame, PlayoffOdds } from '@/utils/playoffOdds';
 import './odds.css';
 import { useNextGames, scoreOf, phaseText, type NextGame } from './NextUp';
@@ -199,6 +200,88 @@ const GotwStadium = ({ g, n, id, season }: { g: PickGame; n?: NextGame; id?: str
   );
 };
 
+/** The game to watch: the Vikings if they are on, else the closest score. */
+const toWatch = (live: NextGame[]): NextGame | undefined => {
+  const gap = (n: NextGame) => Math.abs((n.live?.away.score ?? 0) - (n.live?.home.score ?? 0));
+  return live.find((n) => n.g.away === 'MIN' || n.g.home === 'MIN') ?? [...live].sort((a, b) => gap(a) - gap(b))[0];
+};
+
+/**
+ * While games are on, the Game of the Week's slot becomes a live field (owner: "changing the game of the week banner to be
+ * the field with the other games below"): the score, clock and quarter in both clubs' colours over a pixel field with the
+ * line of scrimmage, the first-down line and the ball when ESPN's situation has them, plus chips to switch games.
+ */
+const LiveField = ({ n, live, on, pick, id }: { n: NextGame; live: NextGame[]; on: string; pick: (id: string) => void; id?: string }) => {
+  const { g } = n;
+  const l = n.live;
+  const away = nickOf(g.away);
+  const home = nickOf(g.home);
+  const pA = clubPlate(away);
+  const pH = clubPlate(home);
+  const sit = l ? situationOf(l) : null;
+  const dd = l?.sit?.dd ? `${l.sit.dd}${l.sit.spot ? ` · ${l.sit.spot.yd === 50 ? '50' : `${l.sit.spot.side} ${l.sit.spot.yd}`}` : ''}` : l?.desc && /half|end/i.test(l.desc) ? l.desc : '';
+  const pa = 1 - g.pHome;
+  const fav = g.pHome >= 0.5 ? g.home : g.away;
+  const poss = (abbr: string) => !!l?.sit?.poss && nickOf(l.sit.poss) === nickOf(abbr);
+  const club = (abbr: string, nick: string, rec: string) => (
+    <span className="lf-c">
+      <TeamLogo team={nick} decorative className="lf-logo" />
+      <b>{nick}{poss(abbr) && <i className="lf-poss" title="Has the ball" aria-label="has the ball" />}</b>
+      <small>{rec}</small>
+    </span>
+  );
+  const vars = { '--lf-a': pA.fill, '--lf-ae': pA.edge, '--lf-h': pH.fill, '--lf-he': pH.edge } as CSSProperties;
+  return (
+    <div className="lf-wrap">
+      <div className="lf" style={vars}>
+        <button type="button" className="lf-top" data-preload={id ? `game:${id}` : undefined} aria-label={`${away} ${l?.away.score ?? 0}, ${home} ${l?.home.score ?? 0}, live. Open the game`} onClick={() => id && openGame(id)}>
+          <span className="lf-meta">
+            <span className="lf-lv"><i aria-hidden />LIVE · {phaseText(l) || 'On'}</span>
+            <span>★ Game to watch</span>
+          </span>
+          <span className="lf-sc">
+            {club(g.away, away, g.awayRec)}
+            <span className="lf-n">{l?.away.score ?? 0}<u>–</u>{l?.home.score ?? 0}</span>
+            {club(g.home, home, g.homeRec)}
+          </span>
+          <span className="lf-dd">{dd || '\u00a0'}</span>
+        </button>
+        <div className="lf-field" aria-hidden>
+          <span className="lf-ez lf-ez--a" style={{ background: pA.fill, color: pA.ink }}>{g.away}</span>
+          <span className="lf-ez lf-ez--h" style={{ background: pH.fill, color: pH.ink }}>{g.home}</span>
+          <span className="lf-turf">
+            {sit && sit.first != null && <i className="lf-fd" style={{ left: `${sit.first}%` }} />}
+            {sit && <i className="lf-los" style={{ left: `${sit.ball}%` }} />}
+            {sit && <i className={cn('lf-ball', sit.dir === -1 && 'is-l')} style={{ left: `${sit.ball}%` }} />}
+          </span>
+        </div>
+        <div className="lf-wp">
+          <span>Pregame {pc(Math.max(g.pHome, pa))} {fav}</span>
+          <span className="lf-bar"><i style={{ width: `${Math.round(pa * 100)}%`, background: pA.fill }} /><i style={{ flex: 1, background: pH.fill }} /></span>
+        </div>
+      </div>
+      {live.length > 1 && (
+        <ul className="lf-rows" aria-label="Other live games">
+          {live.filter((x) => x.g.id !== on).map((x) => (
+            <li key={x.g.id}>
+              <button type="button" className="lf-row" aria-label={`Watch ${x.g.away} at ${x.g.home}`} onClick={() => pick(x.g.id)}>
+                <TeamLogo team={nickOf(x.g.away)} decorative className="lf-rl" />
+                <b>{x.g.away}</b>
+                <em>{x.live?.away.score ?? 0}</em>
+                <u>–</u>
+                <em>{x.live?.home.score ?? 0}</em>
+                <b>{x.g.home}</b>
+                <TeamLogo team={nickOf(x.g.home)} decorative className="lf-rl" />
+                <small><i aria-hidden />{phaseText(x.live) || 'On'}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
 const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
   const stars = useClubStars(odds.season);
   const starters = useStarters(useMemo(() => [...odds.picks.games, ...(odds.picks.played ?? [])].flatMap((g) => [nickOf(g.away), nickOf(g.home)]), [odds.picks.games, odds.picks.played]), odds.season);
@@ -214,6 +297,9 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
     const sorted = [...games].sort((a, b) => pt(a).ms - pt(b).ms || Number(b.gotw) - Number(a.gotw));
     return groupBy(sorted, (g) => pt(g).ymd).map(([date, gs]) => ({ date, day: DAY_LONG[pt(gs[0]).dow], slots: groupBy(gs, (g) => pt(g).time) }));
   }, [games]);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const liveNow = useMemo(() => states.filter((x) => x.phase === 'live' && x.live), [states]);
+  const feat = liveNow.find((x) => x.g.id === chosen) ?? toWatch(liveNow);
   if (!games.length) return null;
   const up = sc.lastWeek?.upset;
   const gotw = games.find((g) => g.gotw);
@@ -221,7 +307,10 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
   return (
     <div className="sx-block tw" id="this-week">
       <SectionTitle kicker={`Week ${week} · ${games.length} games`} glyph={CalendarDays}>This week</SectionTitle>
-      {gotw && <GotwStadium g={gotw} n={stateOf.get(gotw.id)} season={odds.season} id={regularGameId(ids, odds.season, gotw.week, gotw.away, gotw.home) ?? gotw.id} />}
+      {feat && (
+        <LiveField n={feat} live={liveNow} on={feat.g.id} pick={setChosen} id={regularGameId(ids, odds.season, feat.g.week, feat.g.away, feat.g.home) ?? feat.g.id} />
+      )}
+      {!feat && gotw && <GotwStadium g={gotw} n={stateOf.get(gotw.id)} season={odds.season} id={regularGameId(ids, odds.season, gotw.week, gotw.away, gotw.home) ?? gotw.id} />}
       <Reveal className="tw-line">
         <span>
           Last week's favourites <b>{sc.lastWeek ? recText(sc.lastWeek) : '–'}</b>
