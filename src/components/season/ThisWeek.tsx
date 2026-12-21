@@ -31,16 +31,16 @@ const pc = (p: number) => `${Math.round(p * 100)}%`;
 export const recText = (r: { w: number; l: number; t: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
 
 // the stored kickoffs are Eastern; the days and slots shown are Pacific (src/utils/tz.ts)
-const clock = (t: string) => t;
-const dateText = (d: string) => fmtYmd(d, { month: 'short', day: 'numeric' });
-const groupBy = <T,>(xs: T[], key: (x: T) => string) => {
+export const clock = (t: string) => t;
+export const dateText = (d: string) => fmtYmd(d, { month: 'short', day: 'numeric' });
+export const groupBy = <T,>(xs: T[], key: (x: T) => string) => {
   const m = new Map<string, T[]>();
   xs.forEach((x) => m.set(key(x), [...(m.get(key(x)) ?? []), x]));
   return [...m.entries()];
 };
 
 /** One game as a slim banner: each club's half in its own colours with its star's bust, logo, record and win chance. */
-const Banner = ({ g, n, stars, starters, id, i }: { g: PickGame; n?: NextGame; stars: ReturnType<typeof useClubStars>; starters: Map<string, Player[]>; id?: string; i: number }) => {
+export const Banner = ({ g, n, stars, starters, id, i, bare }: { g: PickGame; n?: NextGame; stars: ReturnType<typeof useClubStars>; starters: Map<string, Player[]>; id?: string; i: number; bare?: boolean }) => {
   const sc = n ? scoreOf(n) : undefined;
   const phase = n?.phase ?? 'pre';
   const away = nickOf(g.away);
@@ -74,11 +74,11 @@ const Banner = ({ g, n, stars, starters, id, i }: { g: PickGame; n?: NextGame; s
           <b>{abbr}</b>
           <small>{rec}</small>
         </span>
-        <b className="twb-p">{mine != null ? mine : pc(p)}</b>
+        {!bare || mine != null ? <b className="twb-p">{mine != null ? mine : pc(p)}</b> : null}
       </span>
     );
   };
-  const label = sc ? `${away} ${sc.a}, ${home} ${sc.h}, ${phase === 'live' ? 'live' : 'final'}` : `${away} at ${home}, ${kickoffText(g)}: ${toss ? 'toss-up' : `${fav} ${pc(Math.max(g.pHome, pa))}`}`;
+  const label = sc ? `${away} ${sc.a}, ${home} ${sc.h}, ${phase === 'live' ? 'live' : 'final'}` : `${away} at ${home}, ${kickoffText(g)}${bare ? '' : `: ${toss ? 'toss-up' : `${fav} ${pc(Math.max(g.pHome, pa))}`}`}`;
   const body = (
     <>
       {g.gotw && <span className="twb-flag">Game of the week</span>}
@@ -94,7 +94,7 @@ const Banner = ({ g, n, stars, starters, id, i }: { g: PickGame; n?: NextGame; s
         )}
         {half(g.home, home, g.homeRec, g.pHome, favHome, true)}
       </span>
-      {phase === 'pre' && (
+      {phase === 'pre' && !bare && (
         <span className="twb-meta">
           <span className="twb-fav">{toss ? 'Toss-up' : <>{fav}{g.line != null && edge > 0 ? ` −${edge}` : ''}</>}</span>
           <span>{g.basis === 'line' ? 'posted line' : 'club ratings'}</span>
@@ -114,7 +114,7 @@ const Banner = ({ g, n, stars, starters, id, i }: { g: PickGame; n?: NextGame; s
 };
 
 /** Each club's three best active players (career legacy): the quarterback first, then the next two. */
-const useStarters = (clubs: string[], season: number) => {
+export const useStarters = (clubs: string[], season: number) => {
   const { getAllPlayers, dataVersion } = useLeague();
   const roster = useSeasonRoster(season);
   const key = clubs.join('|');

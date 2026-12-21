@@ -256,3 +256,13 @@ button.twb-card:hover .twb-bar, button.twb-card:focus-visible .twb-bar { border-
 .lf-mid em { font-style: inherit; min-width: 1.4ch; text-align: center; font-variant-numeric: tabular-nums; }
 .lf-mid u { text-decoration: none; opacity: .4; font-size: 12px; }
 .lf-row small { display: inline-flex; justify-self: end; align-items: center; gap: 5px; font-family: var(--font-pixel); font-style: normal; font-weight: 400; font-size: 8px; letter-spacing: .06em; color: #ff8080; white-space: nowrap; }
+
+/* Coming weeks: the schedule past This Week, one more week per "Load more" */
+.tw-mh { margin: 0; font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 22px; text-transform: uppercase; letter-spacing: .01em; }
+.tw-wk { margin-top: 22px; }
+.tw-wkh { margin: 0; font-family: var(--font-pixel); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--primary)); }
+.tw-load { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 18px; min-height: 46px; border: 2px solid hsl(var(--line)); border-radius: 10px; background: hsl(var(--card)); color: hsl(var(--foreground)); font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 17px; text-transform: uppercase; cursor: pointer; transition: border-color .15s, transform .1s; }
+.tw-load small { font-family: var(--font-pixel); font-style: normal; font-size: 8px; letter-spacing: .12em; color: hsl(var(--muted-foreground)); }
+.tw-load:hover { border-color: hsl(var(--primary)); }
+.tw-load:active { transform: translateY(1px); }
+.tw-load:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
