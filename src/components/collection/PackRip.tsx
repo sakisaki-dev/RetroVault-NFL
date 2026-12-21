@@ -988,9 +988,17 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     const el = card(k);
     if (!L || !el) return;
     const target = slotPose(L, k);
+    let a: Animation | null = null;
+    // Lands with transitions off: Safari started the card's .45s transform transition from the stale inline pose (where the
+    // finger let go), so the card jumped back up and slid down again (owner: "swiping away cards causes them to go down then
+    // snap up and go down again"). The inline pose is also set to the slot before the flight, so the base never jumps.
     const land = () => {
+      el.style.transition = 'none';
       el.style.transform = e.stage === 'end' && L ? gridPose(L, k) : target;
       el.removeAttribute('data-fly');
+      a?.cancel();
+      void el.offsetWidth;
+      el.style.transition = '';
       e.flying = Math.max(0, e.flying - 1);
       markLanded(k);
       if (landedAll() || (e.endReq && e.flying === 0)) later(toEnd, calm() ? 0 : 380);
@@ -999,15 +1007,13 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
       land();
       return;
     }
-    const a = track(
+    el.style.transform = target;
+    a = track(
       frames
         ? el.animate(frames, { duration: ms, easing: 'linear', fill: 'forwards' })
         : el.animate([{ transform: tf(from.x, from.y, from.r, from.s) }, { transform: target }], { duration: ms, easing: 'cubic-bezier(.3,.75,.25,1)', fill: 'forwards' }),
     );
-    a.onfinish = () => {
-      land();
-      a.cancel();
-    };
+    a.onfinish = land;
   };
   const flick = (k: number, x: number, y: number, vx0: number, vy0: number, sp0: number) => {
     const e = E.current;
@@ -1059,8 +1065,22 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
       lx *= 240 / ll;
       ly *= 240 / ll;
     }
+    // The throw's leg carries on past the finger, but never far past the slot or far away from it: a swipe down let go below
+    // the tray went on down, came back up past the slot and dropped into it (owner: "go down then snap up and go down
+    // again"). The last leg now comes into the slot from the throw's side instead of always from above.
+    const leg = (v: number, from: number, to: number) => {
+      const gap = Math.abs(to - from);
+      if (!v) return 1;
+      if (Math.sign(v) !== Math.sign(to - from) || gap < 1) return Math.abs(v) > 36 ? 36 / Math.abs(v) : 1;
+      return Math.abs(v) > gap * 0.6 ? (gap * 0.6) / Math.abs(v) : 1;
+    };
+    const k1 = Math.min(leg(lx, x, tx), leg(ly, y, ty));
+    lx *= k1;
+    ly *= k1;
     const P1 = { x: x + lx, y: y + ly };
-    const P2 = { x: tx, y: ty - 70 };
+    const al = Math.hypot(P1.x - tx, P1.y - ty) || 1;
+    const reach = Math.min(70, al * 0.5);
+    const P2 = { x: tx + ((P1.x - tx) / al) * reach, y: ty + ((P1.y - ty) / al) * reach };
     const spin = clamp(vx * 0.07, -0.32, 0.32) * (D / 3) || 6;
     const frames: Keyframe[] = [];
     const N = 40;
