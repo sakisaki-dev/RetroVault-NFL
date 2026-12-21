@@ -5,6 +5,7 @@ import { playerKey } from '@/config/ovr';
 import { FINISHES, LEGACY_VARIANT, PRIZM_PARALLELS, TIERS, VARIANTS, finishRank, isPrizmParallel, isVariant, prizmInfo, tierRank, type Finish, type PrizmCopy, type PrizmParallel, type Tier, type Variant } from '@/config/cardTiers';
 import { parseRoll, parseSnapshot, rollAutograph, type AutographRoll, type AutographSnapshot } from '@/config/autographs';
 import { fmtPT, msUntilPtMidnight, ptDayKey } from '@/utils/tz';
+import { exportPickem, importPickem, type PickemBackup } from '@/utils/pickem';
 
 /** Old cosmetic ids after the 2026-11-27 rework: an unlocked old reward grants its replacement (same unlock id). */
 export const LEGACY_COSMETICS: Record<'binder' | 'back', Record<string, string>> = {
@@ -1796,7 +1797,7 @@ export const useCollection = () => {
 export const BACKUP_KIND = 'retro-vault-collection';
 
 export const collectionBackupText = (): string =>
-  JSON.stringify({ kind: BACKUP_KIND, v: 2, savedAt: new Date().toISOString(), state: readCollection() });
+  JSON.stringify({ kind: BACKUP_KIND, v: 2, savedAt: new Date().toISOString(), state: readCollection(), pickem: exportPickem() });
 
 export interface BackupSummary {
   cards: number;
@@ -1815,20 +1816,26 @@ export const summarizeCollection = (s: CollectionState, savedAt?: string): Backu
 });
 
 /** Parses a backup file's text; null when it isn't a Retro Vault collection. Nothing is written. */
-export const readBackup = (text: string): { state: CollectionState; summary: BackupSummary } | null => {
+export const readBackup = (text: string): { state: CollectionState; summary: BackupSummary; pickem?: PickemBackup } | null => {
   try {
-    const d = JSON.parse(text) as { kind?: unknown; state?: unknown; savedAt?: unknown };
+    const d = JSON.parse(text) as { kind?: unknown; state?: unknown; savedAt?: unknown; pickem?: unknown };
     const inner = d && typeof d === 'object' && d.kind === BACKUP_KIND ? d.state : d;
     const state = parse(JSON.stringify(inner));
     if (!state) return null;
-    return { state, summary: summarizeCollection(state, typeof d.savedAt === 'string' ? d.savedAt : undefined) };
+    // Pick'em rides along in a wrapped backup; an older file has none and still imports
+    const pickem = d.kind === BACKUP_KIND ? (d.pickem as PickemBackup | undefined) : undefined;
+    return { state, summary: summarizeCollection(state, typeof d.savedAt === 'string' ? d.savedAt : undefined), pickem };
   } catch {
     return null;
   }
 };
 
 /** Replaces the binder with a backup read by readBackup. */
-export const restoreCollection = (state: CollectionState) => write(state, { kind: 'other' });
+export const restoreCollection = (state: CollectionState, pickem?: PickemBackup) => {
+  write(state, { kind: 'other' });
+  // a backup without picks leaves this device's picks alone
+  if (pickem) importPickem(pickem);
+};
 
 // ---------- NFL demo helpers (the NFL edition's own "nfl:" binder only) ----------
 

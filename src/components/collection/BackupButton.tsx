@@ -13,6 +13,7 @@ import {
   type CollectionState,
 } from '@/utils/collection';
 import { ptDayKey } from '@/utils/tz';
+import type { PickemBackup } from '@/utils/pickem';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 const line = (s: BackupSummary) =>
@@ -21,7 +22,7 @@ const line = (s: BackupSummary) =>
 /** Saves the binder as a file (share sheet on a phone, a download elsewhere) and restores one. */
 const BackupButton = ({ className }: { className?: string }) => {
   const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState<{ state: CollectionState; summary: BackupSummary } | null>(null);
+  const [pending, setPending] = useState<{ state: CollectionState; summary: BackupSummary; pickem?: PickemBackup } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -64,7 +65,7 @@ const BackupButton = ({ className }: { className?: string }) => {
 
   const restore = () => {
     if (!pending) return;
-    restoreCollection(pending.state);
+    restoreCollection(pending.state, pending.pickem);
     setPending(null);
     setMsg('Restored. Your binder is back.');
   };

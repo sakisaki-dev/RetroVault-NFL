@@ -324,8 +324,8 @@ const Field = ({ g, d, season }: { g: LiveGame; d: LiveDetail | undefined; seaso
   const attackLo = sit ? (sit.dir === 1 ? 80 : 0) : null;
   const marks = [10, 20, 30, 40, 50, 60, 70, 80, 90];
   const dd = s?.dd ? `${s.dd}${spotLabel(g) ? ` · ${spotLabel(g)}` : ''}` : '';
-  const style = { ['--lv-a' as string]: lampOf(g.away.abbr), ['--lv-h' as string]: lampOf(g.home.abbr) } as CSSProperties;
   const z = useFieldZoom(sit ? `${sit.ball}|${key}` : null);
+  const style = { ['--lv-a' as string]: lampOf(g.away.abbr), ['--lv-h' as string]: lampOf(g.home.abbr) } as CSSProperties;
   return (
     <section className="lv-fieldsec" aria-labelledby="lv-fh" style={style}>
       <div className="lv-fieldhead">
@@ -347,11 +347,16 @@ const Field = ({ g, d, season }: { g: LiveGame; d: LiveDetail | undefined; seaso
             <span>RED ZONE</span>
           </div>
         )}
-        {fg && (
-          <div className={cn('lv-fgz', fg.inRange && 'is-in', fg.to === 0 && 'is-l')} style={{ left: fx(Math.min(fg.from, fg.to)), width: `calc((100% - 100% / 6) * ${(Math.abs(fg.to - fg.from) / 100).toFixed(4)})` }} aria-hidden>
-            <span>FG RANGE</span>
-          </div>
-        )}
+        {fg && (() => {
+          // the red zone carries its own tint: the band's fill stops at the 20 so the two never stack (edge line and max marker stay)
+          const lo = sit!.dir === 1 ? fg.from : 20;
+          const hi = sit!.dir === 1 ? 80 : fg.from;
+          return (
+            <>
+              {hi > lo && <div className={cn('lv-fgz', fg.inRange && 'is-in', fg.to === 0 && 'is-l')} style={{ left: fx(lo), width: `calc((100% - 100% / 6) * ${((hi - lo) / 100).toFixed(4)})` }} aria-hidden />}
+            </>
+          );
+        })()}
         {fg && <div className="lv-fgmax" style={{ left: fx(fg.maxAt) }} aria-hidden><b>{fgOf(sit!.poss).max}</b></div>}
         {marks.map((yd) => (
           <div key={yd} className="lv-yl" style={{ left: fx(yd) }}><b>{yd <= 50 ? yd : 100 - yd}</b></div>
@@ -379,6 +384,7 @@ const Field = ({ g, d, season }: { g: LiveGame; d: LiveDetail | undefined; seaso
         {sit && <Men g={g} sit={sit} season={season} />}
         <PlayLayer fxs={fxs} rest={sit ? [sit.ball, 0.5] : null} first={firstRef.current} k={key} />
       </div>
+      {fg?.inRange && <span className="lv-fgtag" aria-hidden>FG RANGE</span>}
       <div className="lv-zoomctl" role="group" aria-label="Zoom the field">
         <button type="button" onClick={z.zoomOut} disabled={!z.zoomed} aria-label="Zoom out">−</button>
         <button type="button" onClick={z.zoomIn} disabled={z.scale >= MAX_ZOOM - 0.01} aria-label="Zoom in">+</button>

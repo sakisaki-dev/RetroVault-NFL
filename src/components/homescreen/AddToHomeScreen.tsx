@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PlusSquare, Share, ShieldCheck, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { INSTALL_EVENT, initPersistence, installGuideDue, markInstallGuideShown, openInstallGuide, requestPersistence, usePersistence } from '@/utils/homeScreen';
+import { INSTALL_EVENT, initPersistence, installGuideDue, markInstallGuideShown, openInstallGuide, requestPersistence, setA2hsShowing, usePersistence } from '@/utils/homeScreen';
 import './homeScreen.css';
 
 /**
@@ -25,6 +25,11 @@ export const AddToHomeScreen = () => {
       window.clearTimeout(t);
     };
   }, []);
+
+  useEffect(() => {
+    setA2hsShowing(open);
+    return () => setA2hsShowing(false);
+  }, [open]);
 
   if (!open) return null;
   return (

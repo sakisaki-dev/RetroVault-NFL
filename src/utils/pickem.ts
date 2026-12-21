@@ -57,6 +57,20 @@ const subscribe = (cb: () => void) => {
     window.removeEventListener('storage', cb);
   };
 };
+/** Backup: the picks and graded results, as stored (restored over this device's own) */
+export interface PickemBackup { p: Store['p']; r: Store['r'] }
+export const exportPickem = (): PickemBackup => {
+  const s = read();
+  return { p: s.p, r: s.r };
+};
+/** Restore: replaces the picks and results with the backup's (shape-checked; nothing else is touched) */
+export const importPickem = (b: unknown) => {
+  if (!b || typeof b !== 'object') return;
+  const j = b as Partial<Store>;
+  const obj = (x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, Record<string, never>>) : {});
+  write({ p: obj(j.p) as unknown as Store['p'], r: obj(j.r) as unknown as Store['r'] });
+};
+
 export const usePickemStore = (): Store => useSyncExternalStore(subscribe, read, () => EMPTY);
 
 export const weekKey = (season: number, week: number) => `${season}-${week}`;
@@ -74,6 +88,41 @@ export const saveResults = (season: number, res: Record<string, Result>) => {
   const have = s.r[String(season)] ?? {};
   if (Object.keys(res).every((id) => have[id] === res[id])) return;
   write({ ...s, r: { ...s.r, [String(season)]: { ...have, ...res } } });
+};
+/**
+ * Grades every stored pick whose game is final anywhere in the loaded data: the season files (with the live layer's finals
+ * folded in) for any week back, plus the current week's played list. Picks already graded are skipped; safe to call often.
+ */
+export const gradePicks = async (odds?: PlayoffOdds | null): Promise<void> => {
+  const s = read();
+  const open: Record<string, Record<string, Side>> = {}; // season -> id -> side
+  for (const [k, picks] of Object.entries(s.p)) {
+    const season = k.split('-')[0];
+    for (const [id, side] of Object.entries(picks ?? {})) {
+      if (s.r[season]?.[id] || (side !== 'a' && side !== 'h')) continue;
+      (open[season] ??= {})[id] = side;
+    }
+  }
+  const grade = (side: Side, a: number, h: number): Result => (a === h ? 't' : (a > h) === (side === 'a') ? 'w' : 'l');
+  for (const [season, picks] of Object.entries(open)) {
+    const out: Record<string, Result> = {};
+    if (odds && String(odds.season) === season) {
+      for (const g of odds.picks.played ?? []) if (picks[g.id]) out[g.id] = grade(picks[g.id], g.as, g.hs);
+    }
+    if (Object.keys(out).length < Object.keys(picks).length) {
+      try {
+        const { loadGameSeason } = await import('@/utils/nflGames');
+        const m = await loadGameSeason(Number(season));
+        for (const id of Object.keys(picks)) {
+          const g = m?.get(id);
+          if (!out[id] && g && g.awayScore !== undefined && g.homeScore !== undefined) out[id] = grade(picks[id], g.awayScore, g.homeScore);
+        }
+      } catch {
+        /* data unavailable: the next run tries again */
+      }
+    }
+    if (Object.keys(out).length) saveResults(Number(season), out);
+  }
 };
 export const tally = (res: Iterable<Result>) => {
   const t = { w: 0, l: 0, t: 0 };

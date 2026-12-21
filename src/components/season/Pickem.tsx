@@ -6,7 +6,7 @@ import { clubPlate } from '@/components/arcade';
 import { findNFLTeam } from '@/utils/nflTeams';
 import type { PlayoffOdds } from '@/utils/playoffOdds';
 import { fmtPT, fmtTimePT } from '@/utils/tz';
-import { setPick, saveResults, tally, usePickemStore, weekKey, type Result, type Side } from '@/utils/pickem';
+import { gradePicks, setPick, saveResults, tally, usePickemStore, weekKey, type Result, type Side } from '@/utils/pickem';
 import { SectionTitle } from './SeasonGames';
 import { recText } from './ThisWeek';
 import { phaseText, scoreOf, useNextGames, type NextGame } from './NextUp';
@@ -43,6 +43,10 @@ const Pickem = ({ odds }: { odds: PlayoffOdds }) => {
   useEffect(() => {
     if (Object.keys(graded).length) saveResults(season, graded);
   }, [graded, season]);
+  // any stored pick (this week or back) whose game has a final anywhere in the loaded data
+  useEffect(() => {
+    void gradePicks(odds);
+  }, [odds, store.p]);
   const seasonRes = { ...(store.r[String(season)] ?? {}), ...graded };
 
   if (!games.length) return null;

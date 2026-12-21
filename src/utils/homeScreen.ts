@@ -119,3 +119,13 @@ export const markInstallGuideShown = () => {
 
 /** Open the guide on demand (the Collection's storage tag). */
 export const openInstallGuide = () => window.dispatchEvent(new Event(INSTALL_EVENT));
+
+/** Whether the Add to Home Screen card is on screen: other toasts wait for it (Pick'em's reminder) so they never overlap. */
+export const A2HS_STATE_EVENT = 'rv:a2hs-state';
+let a2hsOn = false;
+export const a2hsShowing = () => a2hsOn;
+export const setA2hsShowing = (v: boolean) => {
+  if (a2hsOn === v) return;
+  a2hsOn = v;
+  window.dispatchEvent(new Event(A2HS_STATE_EVENT));
+};
