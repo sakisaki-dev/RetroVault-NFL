@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { useLeague } from '@/context/LeagueContext';
 import type { Player } from '@/types/player';
 import { scheduleSeasons, useSchedule, useScheduleSeason } from '@/utils/schedule';
-import { SEASON_WEEKS, awardRaces, leaderBoards, liveSeasonView, recordText, scheduleWeeks, seasonEntries, playedThrough, upcomingLeft, useLiveSchedule, useLiveSeason, useUpcoming, withLiveFinals, withUpcoming, type LiveSeason, type SeasonView } from '@/utils/seasonLive';
+import { SEASON_WEEKS, awardRaces, leaderBoards, liveSeasonView, recordText, scheduleWeeks, seasonEntries, playedThrough, foldTable, nowPhrase, upcomingLeft, useLiveSchedule, useLiveSeason, useUpcoming, withLiveFinals, withUpcoming, type LiveSeason, type SeasonView } from '@/utils/seasonLive';
 import { ClubSplits, SeasonScoreboard } from '@/components/season/SeasonScoreboard';
 import { NotableGames, NumbersStrip, WeeklyChart } from '@/components/season/SeasonByNumbers';
 import { GameLog, GameRecords, LeagueTable, NoScores, SectionTitle } from '@/components/season/SeasonGames';
@@ -219,11 +219,16 @@ const SeasonTab = () => {
   // `fetched` carries ESPN's standings over the bundled table
   const pastSeason = fetched ?? past.find((p) => p.season === shown) ?? undefined;
   const loadingSeason = !isLive && !pastSeason && fetched === undefined;
-  const season: SeasonView | null = isLive
+  const season0: SeasonView | null = isLive
     ? liveView
     : pastSeason
       ? { ...pastSeason, weeks: IS_NFL && upcoming && String(upcoming.season) === pastSeason.season ? withUpcoming(withLiveFinals(scheduleWeeks(pastSeason), liveGames, pastSeason.season), upcoming) : withLiveFinals(scheduleWeeks(pastSeason), liveGames, pastSeason.season) }
       : null;
+  // QA pass 4, SEASON-3: one "now". The Table counts every final the folded weeks hold (ESPN's standings lag the scoreboard)
+  const season: SeasonView | null = season0 && !isLive && !season0.superBowl ? { ...season0, table: foldTable(season0.table, season0.weeks) } : season0;
+  // QA pass 4, SEASON-3: the bundled scoring file may stop short of the live weeks; say what it runs through
+  const lastScored = season?.league?.weeks?.length ? Math.max(...season.league.weeks.map((w) => w.week)) : 0;
+  const scoringKicker = season && !season.superBowl && lastScored ? `League scoring · through week ${lastScored}` : 'League scoring';
   const span = past.length ? `${past[past.length - 1].season}–${past[0].season}` : '';
 
   const live1 = (id: string) => id === liveId;
@@ -238,7 +243,7 @@ const SeasonTab = () => {
         <SectionHeader
           className={IS_NFL ? 'sx-titlerow' : undefined}
           icon={Flag}
-          kicker={IS_NFL && season && !season.superBowl ? (scoredWeeks ? `In progress · after week ${scoredWeeks}` : 'In progress') : isLive ? 'Live from the save' : 'Season'}
+          kicker={IS_NFL && season && !season.superBowl ? (nowPhrase(season.weeks) ? `In progress · ${nowPhrase(season.weeks)}` : 'In progress') : isLive ? 'Live from the save' : 'Season'}
           title={<span id="season-heading">Season {shown ?? ''}</span>}
           right={
             <div className="flex flex-wrap items-center gap-2">
@@ -308,7 +313,7 @@ const SeasonTab = () => {
                   <Later step={1}>
                     {season.league && (
                       <div className="sx-block">
-                        <SectionTitle kicker="League scoring" glyph={BarChart3}>{season.season} by the numbers</SectionTitle>
+                        <SectionTitle kicker={scoringKicker} glyph={BarChart3}>{season.season} by the numbers</SectionTitle>
                         <NumbersStrip season={season} />
                         <WeeklyChart season={season} />
                       </div>
@@ -362,7 +367,7 @@ const SeasonTab = () => {
                 {!isLive && live && shown === seasonLabel(live.season) && <LiveSections.Players s={live} lookup={lookup} final />}
                 {season.league && (
                   <div className="sx-block">
-                    <SectionTitle kicker="League scoring" glyph={BarChart3}>{season.season} by the numbers</SectionTitle>
+                    <SectionTitle kicker={scoringKicker} glyph={BarChart3}>{season.season} by the numbers</SectionTitle>
                     <NumbersStrip season={season} />
                     <WeeklyChart season={season} />
                   </div>

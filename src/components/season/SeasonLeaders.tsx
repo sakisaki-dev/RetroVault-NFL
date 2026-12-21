@@ -1,4 +1,6 @@
 import { Star } from 'lucide-react';
+import { useLiveSlice } from '@/utils/liveLayer';
+import { useThisSeasonAll } from '@/utils/thisSeason';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { cn } from '@/lib/utils';
@@ -126,6 +128,10 @@ export const SeasonLeaders = ({ season, inProgress }: { season: number; inProgre
   const streakFile = useStreaks();
   const [group, setGroup] = useState<(typeof GROUPS)[number]['id']>('pass');
   const wins = useMemo(() => AWARDS.flatMap((a) => (board?.awards[a.id] ?? []).map((w) => ({ ...a, w }))), [board]);
+  // QA pass 4, SEASON-3: the boards run through the bundled week plus any final the live layer folded in; say which
+  const raw = useThisSeasonAll();
+  const liveGames = useLiveSlice('games');
+  const lastWeek = Math.max(raw && raw.season === season ? raw.week : 0, ...liveGames.filter((g) => g.season === season && g.type === 'REG' && g.state === 'post').map((g) => g.week));
   const through = streakFile ? Math.min(season, streakFile.last) : season;
   const streaks = useMemo(() => (streakFile ? streaksForClubSeason(null, through).slice(0, 8) : []), [streakFile, through]);
   if (board === undefined) return <FootballLoader ready={false} minHeight={520} what="the season leaders" label="Leaders" />;
@@ -134,7 +140,7 @@ export const SeasonLeaders = ({ season, inProgress }: { season: number; inProgre
   const lead = wins[0]?.w.team ?? board.leaders.pyds?.[0]?.[3];
   return (
     <div ref={arrive} id="season-leaders" className="sx-block sl">
-      <SectionTitle kicker={inProgress ? 'The season so far' : 'Final standings'} glyph={Star}>
+      <SectionTitle kicker={inProgress ? (lastWeek ? `The season so far · through week ${lastWeek}` : 'The season so far') : 'Final standings'} glyph={Star}>
         {wins.length ? 'Leaders and awards' : 'Leaders'}
       </SectionTitle>
       {wins.length > 0 ? (

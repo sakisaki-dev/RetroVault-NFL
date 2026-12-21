@@ -9,7 +9,7 @@ import { leadQb, playedFor, useSeasonRoster } from '@/utils/clubFaces';
 import { PlayerHit, StarSprite, playoffSeeds } from './NflSeasonExtras';
 import TeamLogo from '@/components/timeline/TeamLogo';
 import { findNFLTeam } from '@/utils/nflTeams';
-import { playedThrough, seasonLead, type SeasonView } from '@/utils/seasonLive';
+import { nowPhrase, seasonLead, type SeasonView } from '@/utils/seasonLive';
 import { signed } from './seasonGamesUi';
 import { LeagueTable, SectionTitle } from './SeasonGames';
 import { useLeague } from '@/context/LeagueContext';
@@ -75,7 +75,6 @@ export const SeasonJumbo = ({ season, live }: { season: SeasonView; live: boolea
   const row = season.table.find((r) => r.team === lead);
   // the last week every game of has a result: the hero's record is "after week N", never a stale "in progress" week
   // (UX audit 1.3: the bundled standings lag the live scores, so each section says what it runs through)
-  const wk = playedThrough(season.weeks);
   return (
     <section aria-label={`${season.season} season`} className="sx-block">
       {lead && (
@@ -84,7 +83,7 @@ export const SeasonJumbo = ({ season, live }: { season: SeasonView; live: boolea
           players={stage}
           size="m"
           arrive
-          kicker={live ? `${season.season} season${wk ? ` · after week ${wk}` : ' · in progress'}` : `${season.season} season${sb ? ` · Super Bowl ${sb.roman}` : ''}`}
+          kicker={live ? `${season.season} season${nowPhrase(season.weeks) ? ` · ${nowPhrase(season.weeks)}` : ' · in progress'}` : `${season.season} season${sb ? ` · Super Bowl ${sb.roman}` : ''}`}
           title={nick(lead)}
           height={240}
           right={row ? <LedBoard label={live ? 'Best record' : 'Final record'} value={row.record} sub={`${signed(row.diff)} pts · power #${Number.isFinite(row.power) ? row.power : '–'}`} dot={3} /> : undefined}
@@ -230,7 +229,6 @@ export const PowerLadder = ({ season }: { season: SeasonView }) => {
   const rows = [...season.table].filter((r) => Number.isFinite(r.power)).sort((a, b) => a.power - b.power);
   const lead = rows[0]?.team;
   const live = !season.superBowl;
-  const wk = playedThrough(season.weeks);
   const { getAllPlayers, dataVersion } = useLeague();
   const { seasonOvr } = useGamePool();
   const roster = useSeasonRoster(live ? Number(season.season) : undefined);
@@ -269,7 +267,7 @@ export const PowerLadder = ({ season }: { season: SeasonView }) => {
         <div className="pw-top">
           <div className="pw-crowd" aria-hidden />
           <h2 className="pw-title">
-            <small>{season.season} season{live ? (wk ? ` · after week ${wk}` : ' · in progress') : ' · final'}</small>
+            <small>{season.season} season{live ? (nowPhrase(season.weeks) ? ` · ${nowPhrase(season.weeks)}` : ' · in progress') : ' · final'}</small>
             <b>Power rankings</b>
           </h2>
           {star && (
