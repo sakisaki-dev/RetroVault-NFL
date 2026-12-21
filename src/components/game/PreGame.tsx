@@ -12,6 +12,7 @@ import { gameHash, loadGameSeason, useGameIds, useSeasonGames, type GameDetail }
 import { meetingsOf } from '@/utils/gameFinder';
 import { pctText, usePlayoffOdds } from '@/utils/playoffOdds';
 import { useThisSeasonAll } from '@/utils/thisSeason';
+import { useSeasonRoster } from '@/utils/clubFaces';
 import { useInjuryList, type InjuryCode } from '@/utils/injuries';
 import { displayName } from '@/utils/displayName';
 import { keyOfPlayer } from '@/utils/playerSearch';
@@ -264,7 +265,20 @@ const PreGame = ({ g }: { g: GameDetail }) => {
   // owner: "it says players to watch for drake maye but he's out": a player listed Out or on IR is not one to watch (nor on
   // the sky's line-up); Key players still lists him as a leader, with the injury report beside it
   const sidelined = useMemo(() => new Set((inj?.entries ?? []).filter((e) => e.code === 'Out' || e.code === 'IR').map((e) => e.key)), [inj]);
-  const fit = (ls: Lead[]) => ls.filter((l) => !sidelined.has(l.key));
+  // owner: "isn't it tommy devito?": the passer to watch is the depth chart's QB1 (the club's starter now), not the season's
+  // passing leader, when the two differ
+  const qb1 = (useSeasonRoster(g.season) as { qb1?: Record<string, string> } | null | undefined)?.qb1;
+  const starterOf = (club: string): Lead | undefined => {
+    const k = qb1?.[club];
+    const p = k ? raw?.p[k] : undefined;
+    const st = p && norm(p.c) === club && !sidelined.has(k!) ? p.s.find((x) => x[0] === 'Pass yds') : undefined;
+    return st ? { label: 'Passing', key: k!, value: st[1], unit: 'yds', rank: st[2], of: st[3] } : undefined;
+  };
+  const fit = (ls: Lead[], club: string) => {
+    const ok = ls.filter((l) => !sidelined.has(l.key));
+    const st = starterOf(club);
+    return st ? [st, ...ok.filter((l) => l.label !== 'Passing' && l.key !== st.key)] : ok;
+  };
   const figOf = (l: Lead): Fig => {
     const [pos, ...rest] = l.key.split(':');
     return { name: rest.join(':'), pos, key: l.key };
@@ -277,10 +291,13 @@ const PreGame = ({ g }: { g: GameDetail }) => {
   const qb = (ls: Lead[]) => ls.find((l) => l.label === 'Passing') ?? ls[0];
   const watch: WatchItem[] = (['a', 'h'] as const).flatMap((k) => {
     const club = k === 'a' ? away : home;
-    const ls = fit(leads[k]);
+    const ls = fit(leads[k], club);
     const off = ls.filter((l) => l.label === 'Rushing' || l.label === 'Receiving').sort((x, y) => y.value - x.value)[0];
     const def = ls.filter((l) => l.label === 'Sacks' || l.label === 'Interceptions')[0];
-    return [qb(ls), off ?? def].filter((l): l is Lead => !!l).filter((l, i, arr) => arr.findIndex((x) => x.key === l.key) === i).map((l) => ({ club, fig: figOf(l), label: l.label, line: `${l.value.toLocaleString()} ${l.unit}${l.rank ? ` · #${l.rank}` : ''}` }));
+    const two = [qb(ls), off ?? def].filter((l): l is Lead => !!l).filter((l, i, arr) => arr.findIndex((x) => x.key === l.key) === i);
+    // two a side: with the passer out, the club's next leader fills his place
+    const more = ls.find((l) => !two.some((x) => x.key === l.key));
+    return (two.length < 2 && more ? [...two, more] : two).map((l) => ({ club, fig: figOf(l), label: l.label, line: `${l.value.toLocaleString()} ${l.unit}${l.rank ? ` · #${l.rank}` : ''}` }));
   });
   const A = tapes[away];
   const H = tapes[home];
@@ -297,7 +314,7 @@ const PreGame = ({ g }: { g: GameDetail }) => {
   return (
     <>
       <div className="cx-duo">
-        <SkyScene away={away} home={home} season={g.season} tag={[when, kick].filter(Boolean).join(' · ')} a={lineUp(fit(leads.a))} h={lineUp(fit(leads.h))} night={night} />
+        <SkyScene away={away} home={home} season={g.season} tag={[when, kick].filter(Boolean).join(' · ')} a={lineUp(fit(leads.a, away))} h={lineUp(fit(leads.h, home))} night={night} />
         <Ticket g={g} />
       </div>
       <div className="cx-duo">
