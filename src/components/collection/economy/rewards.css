@@ -293,3 +293,8 @@ html[data-reduce-motion] .rw-case__doors, html[data-reduce-motion] .rw-case__gli
 .rw-gear { display: grid; place-items: center; width: 36px; height: 36px; margin-left: auto; border-radius: 999px; border: 1px solid hsl(var(--line, 222 30% 22%)); color: hsl(var(--muted-foreground)); background: hsl(0 0% 100% / 0.03); transition: color 0.15s, border-color 0.15s, transform 0.3s; }
 .rw-gear:hover { color: #f6c343; border-color: rgb(246 195 67 / 0.6); }
 .rw-gear.is-on { color: #f6c343; border-color: rgb(246 195 67 / 0.7); transform: rotate(60deg); }
+/* a folded category: the grid's own display:grid would otherwise beat the hidden attribute */
+.rw-cat .rw-grid[hidden] { display: none; }
+.rw-cat__head h3 { flex: 1 1 0; min-width: 0; }
+.rw-cat__count { white-space: nowrap; }
+.rw-cat__chev { flex: none; }

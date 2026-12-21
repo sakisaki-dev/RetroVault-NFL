@@ -445,16 +445,6 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
         </section>
       )}
 
-      <nav className="rw-jump" aria-label="Reward categories">
-        {sections.map((c) => (
-          <button key={c.id} type="button" onClick={() => (fold(c.id, true), requestAnimationFrame(() => document.getElementById(`rw-cat-${c.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })))}>
-            {c.title}
-            <b>
-              {c.got}/{c.items.length}
-            </b>
-          </button>
-        ))}
-      </nav>
 
       <div className="rw-cats">
         {sections.map((c) => (
@@ -462,7 +452,7 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
             <button type="button" className="rw-cat__head" aria-expanded={!shut.has(c.id)} aria-controls={`rw-cat-${c.id}-g`} onClick={() => fold(c.id)}>
               <h3 id={`rw-cat-${c.id}-t`}>{c.title}</h3>
               <span className="rw-cat__count">
-                <b>{c.got}</b> / {c.items.length} unlocked
+                <b>{c.got}</b>/{c.items.length}
               </span>
               <ChevronDown className="rw-cat__chev" aria-hidden="true" />
               {!shut.has(c.id) && <p>{c.line}</p>}
