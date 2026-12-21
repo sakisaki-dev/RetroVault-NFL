@@ -39,6 +39,7 @@ import {
   ChevronLeft,
   Check,
   Vibrate,
+  MousePointerClick,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { setHaptics, tick, useHaptics } from '@/utils/haptics';
@@ -52,6 +53,7 @@ import { openQuickSearch } from '@/utils/quickSearchEvent';
 import { primeKeyboard } from '@/utils/primeKeyboard';
 import { setChrome } from '@/utils/chromeFollow';
 import { useNudge } from '@/utils/pickem';
+import { openTapLog } from '@/utils/tapLog';
 import { DOCK_CHOICES, DOCK_MAX, DOCK_MIN, resetDock, useDockTabs, writeDock, type DockTab } from '@/utils/dockTabs';
 
 /*
@@ -975,7 +977,19 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
                 <span className="block truncate text-[13px] text-muted-foreground">Your dock and performance mode</span>
               </span>
             </button>
-          ) : (
+          ) : null}
+          <button
+            type="button"
+            onClick={() => (setMore(false), window.setTimeout(openTapLog, 250))}
+            className="mt-2 flex min-h-[56px] w-full items-center gap-3 rounded-lg border border-line/70 bg-night/50 px-3 text-left"
+          >
+            <MousePointerClick className="h-6 w-6 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block font-display text-lg font-bold uppercase leading-tight tracking-wide">Tap log</span>
+              <span className="block truncate text-[13px] text-muted-foreground">What you tap, on this device</span>
+            </span>
+          </button>
+          {IS_NFL ? null : (
             <div className="mt-4 space-y-3">
               <PerfRow />
               <HapticsRow />

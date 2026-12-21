@@ -1,4 +1,6 @@
 import { installAppIcon } from "./utils/appIcon";
+import { installTapLog } from './utils/tapLog';
+import TapLogHost from './components/taplog/TapLogHost';
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
@@ -103,10 +105,14 @@ installFreshBuild();
 // ESPN's live numbers (box scores, injuries, standings) over the static data, after first paint (utils/liveLayer.ts)
 startLiveLayer();
 
+// Every tap and page change, kept on this device for the Tap log (utils/tapLog.ts)
+installTapLog();
+
 createRoot(document.getElementById("root")!).render(
   <CrashScreen>
     <App />
     <BootDone />
+    <TapLogHost />
   </CrashScreen>,
 );
 

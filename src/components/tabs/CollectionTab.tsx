@@ -789,6 +789,20 @@ const CollectionTab = () => {
         canSellDupes={hasSpares}
       />
 
+      {/* Exchange (pack shop, bounties, sets, trade-up, milestones) above the card workshop (owner, 2026-12-21) */}
+      {loaded && cards.length > 0 && (
+        <ExchangeM
+          cards={cards}
+          byKey={byKey}
+          tierPool={tierPool}
+          state={state}
+          content={content}
+          freeze={freeze}
+          onOpenPack={setOpening}
+          onOpenCard={openOne}
+        />
+      )}
+
       {loaded && cards.length > 0 && <ShardWorkshopM cards={cards} owned={owned} shards={state.shards} perPack={shardsPerPack} onOpen={openOne} />}
 
       {/* Showcase */}
@@ -820,20 +834,6 @@ const CollectionTab = () => {
         </section>
       )}
 
-
-      {/* Exchange (pack shop, bounties, sets, trade-up, milestones) above the Market (owner, 2026-11-17) */}
-      {loaded && cards.length > 0 && (
-        <ExchangeM
-          cards={cards}
-          byKey={byKey}
-          tierPool={tierPool}
-          state={state}
-          content={content}
-          freeze={freeze}
-          onOpenPack={setOpening}
-          onOpenCard={openOne}
-        />
-      )}
 
       {/* Market */}
       {loaded && cards.length > 0 && (

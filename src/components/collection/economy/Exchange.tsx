@@ -103,10 +103,10 @@ const Exchange = ({ cards, byKey, tierPool, state, content, freeze, onOpenPack, 
 
   const TABS: { key: Tab; label: string; icon: typeof Store; badge?: number }[] = [
     { key: 'shop', label: 'Shop', icon: Store },
+    { key: 'milestones', label: 'Milestones', icon: Award },
     { key: 'sets', label: 'Sets', icon: Layers, badge: setsReady },
     { key: 'trade', label: 'Trade-up', icon: Repeat2 },
     { key: 'bounties', label: 'Bounties', icon: ScrollText, badge: bountiesOpen },
-    { key: 'milestones', label: 'Milestones', icon: Award },
   ];
 
   return (
