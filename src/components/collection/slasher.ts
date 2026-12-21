@@ -25,96 +25,93 @@ export interface Pt {
   y: number;
 }
 interface Mark {
-  x1: number;
-  x2: number;
+  c1: number;
+  c2: number;
   t: number;
 }
+/**
+ * A freehand cut: one y per x column (columns about 5 units wide, y snapped to the same grid so the torn edge reads as
+ * stepped pixel art). Each swipe segment that crosses the box paints the columns it passes over; a later pass simply
+ * replaces the columns it crosses (the most recent pass wins), so the result is always one continuous edge from the left
+ * side to the right. Steep diagonals, curves and zigzags all count.
+ */
 export interface Gash {
   w: number;
   h: number;
-  /** a later slash counts only within this distance of the cut so far */
-  tol: number;
-  pts: Pt[];
-  spans: [number, number][];
-  line: { a: number; b: number } | null;
+  /** column width (= the snap grid) */
+  G: number;
+  n: number;
+  y: Float32Array;
+  seen: Uint8Array;
+  count: number;
   marks: Mark[];
 }
-export const newGash = (w: number, h: number, tol: number): Gash => ({ w, h, tol, pts: [], spans: [], line: null, marks: [] });
-export const gashY = (g: Gash, x: number) => (g.line ? g.line.a + g.line.b * x : g.h / 2);
-export const gashCover = (g: Gash) => g.spans.reduce((s, iv) => s + iv[1] - iv[0], 0) / g.w;
-const fit = (g: Gash) => {
-  const n = g.pts.length;
-  let sx = 0;
-  let sy = 0;
-  let sxx = 0;
-  let sxy = 0;
-  for (const p of g.pts) {
-    sx += p.x;
-    sy += p.y;
-    sxx += p.x * p.x;
-    sxy += p.x * p.y;
+export const newGash = (w: number, h: number): Gash => {
+  const n = Math.max(8, Math.round(w / 5));
+  return { w, h, G: w / n, n, y: new Float32Array(n), seen: new Uint8Array(n), count: 0, marks: [] };
+};
+export const gashCover = (g: Gash) => g.count / g.n;
+const yAt = (g: Gash, i: number): number => {
+  if (g.seen[i]) return g.y[i];
+  // an unpainted column takes its nearest painted neighbour's height (the very edges)
+  for (let d = 1; d < g.n; d++) {
+    if (i - d >= 0 && g.seen[i - d]) return g.y[i - d];
+    if (i + d < g.n && g.seen[i + d]) return g.y[i + d];
   }
-  const d = n * sxx - sx * sx;
-  let b = d > 1e-6 ? (n * sxy - sx * sy) / d : 0;
-  b = Math.max(-0.45, Math.min(0.45, b));
-  g.line = { a: (sy - b * sx) / n, b };
+  return g.h / 2;
 };
-const addSpan = (g: Gash, x1: number, x2: number) => {
-  const s = [...g.spans, [Math.min(x1, x2), Math.max(x1, x2)] as [number, number]].sort((a, b) => a[0] - b[0]);
-  const m: [number, number][] = [];
-  for (const iv of s) {
-    if (m.length && iv[0] <= m[m.length - 1][1] + g.w * 0.036) m[m.length - 1][1] = Math.max(m[m.length - 1][1], iv[1]);
-    else m.push([iv[0], iv[1]]);
-  }
-  g.spans = m;
-};
-export type SlashResult = { t: 'none' } | { t: 'nick'; x: number; y: number } | { t: 'hit'; p0: Pt; p1: Pt; dir: number; complete: boolean };
-/** One move a -> b in the gash's local coordinates (a move that never crosses the box, or strays off the cut, adds nothing) */
-export const gashSlash = (g: Gash, a: Pt, b: Pt, t: number): SlashResult => {
-  const dx = b.x - a.x;
-  if (Math.abs(dx) < 0.5) return { t: 'none' };
-  const tl = (0 - a.x) / dx;
-  const tr = (g.w - a.x) / dx;
-  const t0 = Math.max(0, Math.min(tl, tr));
-  const t1 = Math.min(1, Math.max(tl, tr));
-  if (t0 >= t1) return { t: 'none' };
-  const P = (u: number): Pt => ({ x: a.x + dx * u, y: a.y + (b.y - a.y) * u });
-  const p0 = P(t0);
-  const p1 = P(t1);
-  if (Math.max(p0.y, p1.y) < g.h * 0.012 || Math.min(p0.y, p1.y) > g.h * 0.9) return { t: 'none' };
-  if (g.line && (Math.abs(p0.y - gashY(g, p0.x)) > g.tol || Math.abs(p1.y - gashY(g, p1.x)) > g.tol)) return { t: 'nick', x: b.x, y: b.y };
-  const n = Math.max(2, Math.ceil(Math.abs(p1.x - p0.x) / (g.w * 0.055)));
-  for (let i = 0; i <= n; i++) g.pts.push(P(t0 + ((t1 - t0) * i) / n));
-  fit(g);
-  addSpan(g, p0.x, p1.x);
-  g.marks.push({ x1: Math.min(p0.x, p1.x), x2: Math.max(p0.x, p1.x), t });
-  const edge = g.w * 0.014;
-  const complete = g.spans.length === 1 && g.spans[0][0] <= edge && g.spans[0][1] >= g.w - edge;
-  return { t: 'hit', p0, p1, dir: Math.sign(dx) || 1, complete };
-};
-const clipPoly = (poly: Pt[], A: Pt, B: Pt, s: number): Pt[] => {
-  const side = (p: Pt) => s * ((B.x - A.x) * (p.y - A.y) - (B.y - A.y) * (p.x - A.x));
+/** The stepped edge over columns c1..c2: flat across each column, a vertical step between neighbours */
+export const gashPath = (g: Gash, c1 = 0, c2 = g.n - 1): Pt[] => {
   const out: Pt[] = [];
-  for (let i = 0; i < poly.length; i++) {
-    const P = poly[i];
-    const Q = poly[(i + 1) % poly.length];
-    const sp = side(P);
-    const sq = side(Q);
-    if (sp >= 0) out.push(P);
-    if (sp >= 0 !== sq >= 0) {
-      const u = sp / (sp - sq);
-      out.push({ x: P.x + (Q.x - P.x) * u, y: P.y + (Q.y - P.y) * u });
-    }
+  for (let i = Math.max(0, c1); i <= Math.min(g.n - 1, c2); i++) {
+    const y = yAt(g, i);
+    out.push({ x: i * g.G, y }, { x: (i + 1) * g.G, y });
   }
   return out;
 };
-/** The two sides of a finished cut: the polygon above the line and the one below it */
-export const gashSplit = (g: Gash): { A: Pt; B: Pt; top: Pt[]; bot: Pt[] } => {
-  const A = { x: 0, y: gashY(g, 0) };
-  const B = { x: g.w, y: gashY(g, g.w) };
-  const rect = [{ x: 0, y: 0 }, { x: g.w, y: 0 }, { x: g.w, y: g.h }, { x: 0, y: g.h }];
-  const sTop = (B.x - A.x) * (-g.h * 0.15 - A.y) - (B.y - A.y) * (g.w / 2 - A.x) > 0 ? 1 : -1;
-  return { A, B, top: clipPoly(rect, A, B, sTop), bot: clipPoly(rect, A, B, -sTop) };
+export type SlashResult = { t: 'none' } | { t: 'hit'; p0: Pt; p1: Pt; dir: number; complete: boolean };
+/** One move a -> b in the gash's local coordinates. A segment is clipped to the box, so a flick that starts and ends outside still crosses fully. */
+export const gashSlash = (g: Gash, a: Pt, b: Pt, t: number): SlashResult => {
+  const dx = b.x - a.x;
+  if (Math.abs(dx) < 1e-6) return { t: 'none' };
+  const ua = (0 - a.x) / dx;
+  const ub = (g.w - a.x) / dx;
+  const t0 = Math.max(0, Math.min(ua, ub));
+  const t1 = Math.min(1, Math.max(ua, ub));
+  if (t0 >= t1) return { t: 'none' };
+  const x0 = a.x + dx * t0;
+  const x1 = a.x + dx * t1;
+  const y0 = a.y + (b.y - a.y) * t0;
+  const y1 = a.y + (b.y - a.y) * t1;
+  const lo = Math.max(0, Math.min(g.n - 1, Math.floor(Math.min(x0, x1) / g.G)));
+  const hi = Math.max(0, Math.min(g.n - 1, Math.floor(Math.max(x0, x1) / g.G)));
+  let c1 = -1;
+  let c2 = -1;
+  for (let i = lo; i <= hi; i++) {
+    const xc = Math.min(Math.max((i + 0.5) * g.G, Math.min(x0, x1)), Math.max(x0, x1));
+    const u = x1 === x0 ? 0 : (xc - x0) / (x1 - x0);
+    const y = y0 + (y1 - y0) * u;
+    if (y < 0 || y > g.h * 0.9) continue;
+    g.y[i] = Math.round(y / g.G) * g.G;
+    if (!g.seen[i]) {
+      g.seen[i] = 1;
+      g.count++;
+    }
+    if (c1 < 0) c1 = i;
+    c2 = i;
+  }
+  if (c1 < 0) return { t: 'none' };
+  g.marks.push({ c1: Math.min(c1, c2), c2: Math.max(c1, c2), t });
+  let complete = true;
+  for (let i = 1; i < g.n - 1; i++) if (!g.seen[i]) complete = false;
+  return { t: 'hit', p0: { x: (c1 + 0.5) * g.G, y: g.y[c1] }, p1: { x: (c2 + 0.5) * g.G, y: g.y[c2] }, dir: Math.sign(dx) || 1, complete };
+};
+/** The two sides of a finished cut: the polygon above the stepped edge and the one below it */
+export const gashSplit = (g: Gash): { path: Pt[]; top: Pt[]; bot: Pt[] } => {
+  const path = gashPath(g);
+  const top = [{ x: 0, y: 0 }, { x: g.w, y: 0 }, ...path.slice().reverse()];
+  const bot = [...path, { x: g.w, y: g.h }, { x: 0, y: g.h }];
+  return { path, top, bot };
 };
 /** The flying top piece (transform keyframes in the piece's own units) and the settling bottom: shared by the pack and the card */
 export const flightFrames = (dir: number, c: Pt, unit: number, ms = 1100) => {
@@ -169,7 +166,7 @@ export interface Blade {
   hit: (x: number, y: number, dir: number, n: number) => void;
   nick: (cx: number, cy: number) => void;
   /** the finished cut: the edge burns / cools / sparkles; `dy` is how far the bottom piece has dipped (px) at time t (s) */
-  cut: (A: Pt, B: Pt, dir: number, dy: (t: number) => number) => void;
+  cut: (path: Pt[], dir: number, dy: (t: number) => number) => void;
   clear: () => void;
   destroy: () => void;
 }
@@ -187,7 +184,7 @@ export const createBlade = (canvas: HTMLCanvasElement, kind: SlashKind, simple: 
   let gx = 0;
   let gy = 0;
   let gk = 1;
-  let cutFx: { A: Pt; B: Pt; t: number; dy: (t: number) => number } | null = null;
+  let cutFx: { path: Pt[]; t: number; dy: (t: number) => number } | null = null;
   let flash = 0;
   let stopUntil = 0;
   let down = false;
@@ -340,46 +337,40 @@ export const createBlade = (canvas: HTMLCanvasElement, kind: SlashKind, simple: 
     }
     ctx.restore();
   };
-  const edgeStroke = (x1: number, y1: number, x2: number, y2: number, a: number, now: number) => {
-    if (!ctx) return;
+  const edgeStroke = (pts: Pt[], a: number, now: number) => {
+    if (!ctx || pts.length < 2) return;
     const [r, g, b] = EDGE[kind];
+    const line = (w: number, style: string, comp?: GlobalCompositeOperation) => {
+      ctx.globalCompositeOperation = comp ?? 'source-over';
+      ctx.strokeStyle = style;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    };
     ctx.save();
     ctx.lineCap = 'butt';
-    ctx.strokeStyle = `rgba(20,10,0,${(Math.min(1, a + 0.4) * 0.75).toFixed(2)})`;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    if (!simple) {
-      ctx.globalCompositeOperation = 'lighter';
-      if (kind === 'fire' || kind === 'laser') {
-        const f = kind === 'fire' ? 0.75 + Math.sin(now / 60) * 0.25 : 1;
-        ctx.strokeStyle = kind === 'fire' ? `rgba(255,60,0,${(a * 0.35 * f).toFixed(2)})` : `rgba(255,60,20,${(a * 0.35).toFixed(2)})`;
-        ctx.lineWidth = 12;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-      }
+    ctx.lineJoin = 'miter';
+    line(3, `rgba(20,10,0,${(Math.min(1, a + 0.4) * 0.75).toFixed(2)})`);
+    if (!simple && (kind === 'fire' || kind === 'laser')) {
+      const f = kind === 'fire' ? 0.75 + Math.sin(now / 60) * 0.25 : 1;
+      line(12, kind === 'fire' ? `rgba(255,60,0,${(a * 0.35 * f).toFixed(2)})` : `rgba(255,60,20,${(a * 0.35).toFixed(2)})`, 'lighter');
     }
-    ctx.strokeStyle = `rgba(${r},${g},${b},${a.toFixed(2)})`;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
+    line(2.5, `rgba(${r},${g},${b},${a.toFixed(2)})`, simple ? undefined : 'lighter');
     ctx.restore();
   };
+  const toCanvas = (pts: Pt[], dy = 0): Pt[] => pts.map((q) => ({ x: gx + q.x * gk, y: gy + q.y * gk + dy }));
   const drawGash = (now: number) => {
-    if (!gash || !gash.line || cutFx) return;
+    if (!gash || !gash.marks.length || cutFx) return;
     for (const m of gash.marks) {
       const age = (now - m.t) / 1000;
       const a = Math.max(0.25, 1 - age / 1.2);
-      edgeStroke(gx + m.x1 * gk, gy + gashY(gash, m.x1) * gk, gx + m.x2 * gk, gy + gashY(gash, m.x2) * gk, a, now);
+      const pts = toCanvas(gashPath(gash, m.c1, m.c2));
+      edgeStroke(pts, a, now);
       if (kind === 'fire' && age < 1.2 && Math.random() < 0.25) {
-        const x = rnd(m.x1, m.x2);
-        add('flame', gx + x * gk, gy + gashY(gash, x) * gk, rnd(-10, 10), rnd(-70, -30), rnd(0.25, 0.45), rnd(3, 6));
+        const q = pts[(Math.random() * pts.length) | 0];
+        add('flame', q.x, q.y, rnd(-10, 10), rnd(-70, -30), rnd(0.25, 0.45), rnd(3, 6));
       }
     }
   };
@@ -388,20 +379,11 @@ export const createBlade = (canvas: HTMLCanvasElement, kind: SlashKind, simple: 
     const age = (now - cutFx.t) / 1000;
     const a = Math.max(0, 1 - age / CUT_LIFE[kind]);
     if (a <= 0) return;
-    const dy = cutFx.dy(age);
-    const x1 = gx + cutFx.A.x * gk;
-    const y1 = gy + cutFx.A.y * gk + dy;
-    const x2 = gx + cutFx.B.x * gk;
-    const y2 = gy + cutFx.B.y * gk + dy;
-    edgeStroke(x1, y1, x2, y2, a, now);
-    if (kind === 'fire' && Math.random() < 0.5 * a) {
-      const u = Math.random();
-      add('flame', x1 + (x2 - x1) * u, y1 + (y2 - y1) * u, rnd(-10, 10), rnd(-80, -30), rnd(0.3, 0.55), rnd(3, 7));
-    }
-    if (kind === 'laser' && Math.random() < 0.18 * a) {
-      const u = Math.random();
-      add('smoke', x1 + (x2 - x1) * u, y1 + (y2 - y1) * u, rnd(-10, 10), rnd(-50, -20), rnd(0.9, 1.4), rnd(6, 10), 'rgba(160,160,170,');
-    }
+    const pts = toCanvas(cutFx.path, cutFx.dy(age));
+    edgeStroke(pts, a, now);
+    const q = pts[(Math.random() * pts.length) | 0];
+    if (kind === 'fire' && Math.random() < 0.5 * a) add('flame', q.x, q.y, rnd(-10, 10), rnd(-80, -30), rnd(0.3, 0.55), rnd(3, 7));
+    if (kind === 'laser' && Math.random() < 0.18 * a) add('smoke', q.x, q.y, rnd(-10, 10), rnd(-50, -20), rnd(0.9, 1.4), rnd(6, 10), 'rgba(160,160,170,');
   };
   const drawParts = (dt: number) => {
     if (!ctx) return;
@@ -547,13 +529,13 @@ export const createBlade = (canvas: HTMLCanvasElement, kind: SlashKind, simple: 
       for (let i = 0; i < 3; i++) add('spark', cx, cy, rnd(-140, 140), rnd(-160, -40), 0.25, 2, '#fff');
       kick();
     },
-    cut: (A, B, dir, dy) => {
+    cut: (path, dir, dy) => {
       const now = performance.now();
-      cutFx = { A, B, t: now, dy };
+      cutFx = { path, t: now, dy };
       stopUntil = now + 75;
       for (let i = 0; i <= 24; i++) {
-        const u = i / 24;
-        hitFx(gx + (A.x + (B.x - A.x) * u) * gk, gy + (A.y + (B.y - A.y) * u) * gk, dir, 1);
+        const q = path[Math.round(((path.length - 1) * i) / 24)];
+        hitFx(gx + q.x * gk, gy + q.y * gk, dir, 1);
       }
       if (kind === 'bolt' && !simple) flash = 1;
       kick();

@@ -476,7 +476,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     const g = packGeom();
     if (!sl || !g) return;
     sl.target(null, g.ox, g.oy, g.k);
-    sl.cut({ x: 0, y: TY }, { x: PW, y: TY }, 1, () => 0);
+    sl.cut([{ x: 0, y: TY }, { x: PW, y: TY }], 1, () => 0);
   }
   /** shake the whole rig for a beat (the cut's blow) */
   const shakeRig = () => {
@@ -505,7 +505,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     P.current.onDrag?.(false);
     const pw = pwRef.current;
     const rig = rigRef.current;
-    const { A, B, top, bot } = gashSplit(g);
+    const { path, top, bot } = gashSplit(g);
     const parts = rig ? Array.from(rig.querySelectorAll<HTMLElement>('.is-body, .is-ss')) : [];
     if (pw && parts.length) {
       const poly = (pts: Pt[]) => `polygon(${pts.map((q) => `${q.x.toFixed(1)}px ${q.y.toFixed(1)}px`).join(',')})`;
@@ -537,7 +537,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     const geo = packGeom();
     if (sl && geo) {
       sl.target(g, geo.ox, geo.oy, geo.k);
-      sl.cut(A, B, dir, (age) => botDy(Math.max(0, age - 0.075)) * geo.k);
+      sl.cut(path, dir, (age) => botDy(Math.max(0, age - 0.075)) * geo.k);
     }
     shakeRig();
     e.cutBase = true;
@@ -654,7 +654,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => sl.resize()) : null;
     ro?.observe(cv);
     const t = E.current.tear;
-    const gash = newGash(PW, PH, 34);
+    const gash = newGash(PW, PH);
     let pct = -1;
     let st: { id: number; pu: number | null; pv: number; len: number; lastX: number; lastY: number } | null = null;
     const pt = (ev: PointerEvent) => {
@@ -669,8 +669,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
       st.lastY = ev.clientY;
       if (st.pu != null) {
         const res = gashSlash(gash, { x: st.pu, y: st.pv }, { x: u, y: v }, performance.now());
-        if (res.t === 'nick') sl.nick(ev.clientX - c.left, ev.clientY - c.top);
-        else if (res.t === 'hit') {
+        if (res.t === 'hit') {
           if (!armed.current) {
             armed.current = true;
             P.current.onArm?.();
@@ -1149,7 +1148,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     const sl = slRef.current;
     if (!el || !cv || !sl) return;
     const r = el.getBoundingClientRect();
-    const g = (cardGash.current[k] ??= newGash(r.width, r.height, r.width * 0.155));
+    const g = (cardGash.current[k] ??= newGash(r.width, r.height));
     revRef.current = { k, mode, r, g, prev: null, done: false };
     const c = cv.getBoundingClientRect();
     sl.resize();
@@ -1220,11 +1219,11 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     const cv = slashCv.current;
     if (!el || !v) return;
     el.setAttribute('data-split', '');
-    const { A, B, top, bot } = gashSplit(g);
+    const { path, top, bot } = gashSplit(g);
     if (sl && cv) {
       const c = cv.getBoundingClientRect();
       sl.target(g, v.r.left - c.left, v.r.top - c.top, 1);
-      sl.cut(A, B, dir, (age) => botDy(Math.max(0, age - 0.075)));
+      sl.cut(path, dir, (age) => botDy(Math.max(0, age - 0.075)));
     }
     if (calm()) return;
     const blank = blankOf(k);
@@ -1258,8 +1257,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     if (v.mode === 'slash') {
       if (v.prev) {
         const res = gashSlash(v.g, v.prev, cur, performance.now());
-        if (res.t === 'nick') sl.nick(ev.clientX - c.left, ev.clientY - c.top);
-        else if (res.t === 'hit') {
+        if (res.t === 'hit') {
           sl.hit((res.p0.x + res.p1.x) / 2, (res.p0.y + res.p1.y) / 2, res.dir, 5);
           if (res.complete) {
             v.done = true;
