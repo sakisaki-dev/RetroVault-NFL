@@ -1,4 +1,4 @@
-import { reducedMotion } from '@/utils/motion';
+import { reducedMotion, rubberBand, elasticBack } from '@/utils/motion';
 
 /*
  * One shared mechanism for "swipe between pills" and "slide when a pill changes" (owner: "the swipe works but the
@@ -237,7 +237,7 @@ export const attachSwipe = (root: Document | HTMLElement, o: DragOptions) => {
 
   const place = (dx: number, dir: Dir) => {
     const has = !!ctx?.has(dir);
-    off = has ? dx * 0.88 : Math.sign(dx) * Math.min(W * 0.22, Math.abs(dx) * 0.3);
+    off = has ? dx * 0.88 : rubberBand(dx); // first / last option: stretches with resistance
     const fade = 1 - 0.3 * Math.min(1, Math.abs(off) / (W * 0.6));
     const reduce = reducedMotion();
     els.forEach((el) => {
@@ -364,8 +364,11 @@ export const attachSwipe = (root: Document | HTMLElement, o: DragOptions) => {
     }
     const still = reducedMotion();
     if (!commit) {
+      // Released at the first / last option (a stretch): the elastic spring; otherwise the usual glide home
+      const eb = elasticBack();
+      const edge = !c.has(dir);
       nodes.forEach((el) => {
-        const a = el.animate([{ transform: still ? 'none' : curTf, opacity: curOp }, { transform: 'none', opacity: 1 }], { duration: IN_MS, easing: EASE });
+        const a = el.animate([{ transform: still ? 'none' : curTf, opacity: curOp }, { transform: 'none', opacity: 1 }], edge ? { duration: eb.ms, easing: eb.curve } : { duration: IN_MS, easing: EASE });
         a.onfinish = a.oncancel = () => { el.style.willChange = ''; };
       });
       return;

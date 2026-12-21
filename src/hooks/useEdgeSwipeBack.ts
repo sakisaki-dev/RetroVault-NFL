@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { tick } from '@/utils/haptics';
 import { canGoBackInApp } from '@/components/stats/hub/hashRoute';
 import { overlayOnTop } from '@/utils/overlayHistory';
-import { reducedMotion } from '@/utils/motion';
+import { reducedMotion, rubberBand, elasticBack } from '@/utils/motion';
 
 /*
  * iOS-style edge swipe: a drag that starts within EDGE px of the left screen edge goes Back, the page following the
@@ -96,7 +96,8 @@ export const useEdgeSwipeBack = () => {
       if (e.timeStamp > lt) vx = 0.7 * ((t.clientX - lx) / (e.timeStamp - lt)) + 0.3 * vx;
       lx = t.clientX;
       lt = e.timeStamp;
-      if (!still) style(Math.max(0, dx), 0);
+      // back past the start the page stretches with resistance (rubber band) rather than stopping
+      if (!still) style(dx >= 0 ? dx : rubberBand(dx), 0);
     };
     const onEnd = (e: TouchEvent) => {
       if (state !== 'drag') {
@@ -107,8 +108,10 @@ export const useEdgeSwipeBack = () => {
       const dx = lx - sx;
       const commit = dx > width * 0.33 || (vx > FLICK && dx > 24) || (still && dx > 80);
       if (!commit) {
-        style(0, 260);
-        window.setTimeout(clear, 280);
+        const eb = elasticBack();
+        const stretched = dx < 0;
+        style(0, stretched ? eb.ms : 260, stretched ? eb.curve : undefined);
+        window.setTimeout(clear, (stretched ? eb.ms : 260) + 20);
         state = 'leaving';
         return;
       }

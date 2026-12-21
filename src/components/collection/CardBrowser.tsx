@@ -23,7 +23,7 @@ import CardBack from './CardBack';
 import { useFlipFaces } from './useFlipFaces';
 import { FINISH_ICON, FINISH_TEXT } from './rarityIcons';
 import type { CardInfo } from './useCardPool';
-import { dur, ease } from '@/utils/motion';
+import { dur, ease, rubberBand, elasticBack } from '@/utils/motion';
 import { displayName } from '@/utils/displayName';
 import { CAREER_LABEL } from '@/config/ovr';
 import { reducedMotion } from '@/utils/motion';
@@ -402,8 +402,11 @@ const CardBrowser = ({ open, list, owned, display, total, covered = false, focus
     let dragY = 0;
 
     const setY = (y: number, animate: boolean) => {
+      // Released from a stretch (above the start): the shared elastic spring home
+      const eb = elasticBack();
+      const stretched = animate && y === 0 && dragY < 0;
       dragY = y;
-      stage.style.transition = animate ? `translate ${dur.xslow}ms ${ease.spring}` : 'none';
+      stage.style.transition = animate ? (stretched ? `translate ${eb.ms}ms ${eb.curve}` : `translate ${dur.xslow}ms ${ease.spring}`) : 'none';
       stage.style.translate = y ? `0 ${y}px` : '';
       const bg = bgRef.current;
       if (bg) {
@@ -458,7 +461,7 @@ const CardBrowser = ({ open, list, owned, display, total, covered = false, focus
         place();
         settleCenter();
       } else if (modeRef.current !== 'still') {
-        setY(axis === 'down' ? Math.max(0, dy) : Math.min(0, dy) * 0.45, false);
+        setY(axis === 'down' && dy >= 0 ? dy : rubberBand(dy), false);
       }
     };
     const end = (e: PointerEvent, cancelled: boolean) => {
