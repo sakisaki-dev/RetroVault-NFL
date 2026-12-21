@@ -36,6 +36,7 @@ import { leadsOf } from './concept/leads';
 import { useThisSeasonAll } from '@/utils/thisSeason';
 import { MoveList, Ticket, type MoveRow } from './concept/Concept';
 import { useWatch, WatchLinks, type Service } from './WatchOn';
+import ClubWordmark, { logoIsWordmark } from '@/components/brand/ClubWordmark';
 import OffDefStrip from './OffDefStrip';
 import './game.css';
 import './gameStage.css';
@@ -194,8 +195,8 @@ const GameHead = ({ g, watch }: { g: GameDetail; watch?: Service[] | null }) => 
     const abbr = side === 0 ? g.away : g.home;
     return (
       <button type="button" className="gm-head__club" style={{ color: side === 0 ? pA.ink : pH.ink }} onClick={() => openTeamPage(teamName(abbr))} aria-label={`${teamName(abbr)} team page`}>
-        <TeamLogo team={abbr} decorative className="gm-head__logo" />
-        <b>{teamName(abbr)}</b>
+        {!logoIsWordmark(abbr) && <TeamLogo team={abbr} decorative className="gm-head__logo" />}
+        <ClubWordmark team={abbr} className={cn('gm-head__wmk', logoIsWordmark(abbr) && 'is-solo')} fallback={<b>{teamName(abbr)}</b>} />
         <small>{side === 0 ? 'Away' : 'Home'}</small>
       </button>
     );
@@ -300,8 +301,8 @@ const Stadium = ({ g, link, pre, watch }: { g: GameDetail; link: Linker; pre?: G
     const abbr = side === 0 ? g.away : g.home;
     return (
       <button type="button" className={cn('gm-sb__club mo-pop', side === 1 && 'is-home')} onClick={() => openTeamPage(teamName(abbr))} aria-label={`${teamName(abbr)} team page`}>
-        <TeamLogo team={abbr} decorative className="gm-sb__logo" />
-        <span className="gm-sb__name">{teamName(abbr)}</span>
+        {!logoIsWordmark(abbr) && <TeamLogo team={abbr} decorative className="gm-sb__logo" />}
+        <ClubWordmark team={abbr} className={cn('gm-sb__wmk', logoIsWordmark(abbr) && 'is-solo')} fallback={<span className="gm-sb__name">{teamName(abbr)}</span>} />
         <span className="gm-sb__role">{side === 0 ? 'Away' : 'Home'}</span>
       </button>
     );

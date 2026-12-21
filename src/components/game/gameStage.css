@@ -26,6 +26,7 @@
 .gm-sb__club { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-width: 0; background: none; border: 0; color: hsl(var(--chalk)); cursor: pointer; }
 .gm-sb__logo { width: 3rem; height: 3rem; filter: drop-shadow(0 0 10px rgb(255 255 255 / 0.25)); }
 .gm-sb__name { font-family: 'Barlow Condensed', inherit; font-weight: 800; font-size: 1.8rem; line-height: 1.1; padding: 0.04em 0.08em; text-transform: uppercase; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-sb__wmk { height: 2.4rem; max-width: min(100%, 11.5rem) !important; margin: 0.2rem 0 0.1rem; } .gm-sb__wmk.is-solo { height: 3.4rem; margin-top: 0.6rem; }
 .gm-sb__role { font-family: var(--font-pixel); font-size: 8px; letter-spacing: 0.18em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
 .gm-sb__club:hover .gm-sb__name { color: hsl(var(--gold)); }
 .gm-sb__mid { text-align: center; }
@@ -265,6 +266,10 @@ a.gm-perf__row:hover { filter: brightness(1.08); }
 .gm-head__logo { width: 44px; height: 44px; }
 .gm-head__club b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: 16px; line-height: 1.1; text-transform: uppercase; }
 .gm-head__club small { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+/* the club's wordmark in white under its logo (owner's pick B); a club whose logo is its wordmark shows it once, larger */
+.gm-head__wmk, .gm-sb__wmk { display: block; width: auto; max-width: 100%; object-fit: contain; filter: brightness(0) invert(1) drop-shadow(0 1px 1px rgb(0 0 0 / .45)); user-select: none; }
+.gm-head__wmk { height: 26px; max-width: min(100%, 108px) !important; margin: 2px 0 1px; }
+.gm-head__wmk.is-solo { height: 44px; margin-top: 10px; }
 .gm-head__mid { display: grid; justify-items: center; gap: 2px; padding: 6px 12px 5px; border-radius: 10px; background: rgb(5 7 15 / .88); border: 1px solid rgb(255 255 255 / .14); box-shadow: inset 0 0 10px rgb(0 0 0 / .7); }
 .gm-head__fin { font-family: var(--font-pixel); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: #ff6b5a; white-space: nowrap; }
 .gm-head__score { display: inline-flex; align-items: baseline; gap: 6px; font-family: var(--font-display); font-weight: 900; font-size: 36px; line-height: 1; font-variant-numeric: tabular-nums; color: hsl(var(--gold)); }
