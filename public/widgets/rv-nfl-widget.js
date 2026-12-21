@@ -142,6 +142,21 @@ function untilText(ms) {
 
 // ---------- files, cache, requests ----------
 const fm = FileManager.local();
+// Run log (owner: the Home Screen widget shows black): each step of a run, appended to rv-nfl-widget-log.txt in
+// Scriptable's iCloud folder so it can be read from the Mac. Last 200 lines kept; never throws.
+const RV_T0 = Date.now();
+function rvlog(msg) {
+  if (typeof RV_FAMILY !== 'undefined') return; // not in the test harness
+  try {
+    const ic = FileManager.iCloud();
+    const p = ic.joinPath(ic.documentsDirectory(), 'rv-nfl-widget-log.txt');
+    let old = '';
+    try { if (ic.fileExists(p)) old = ic.readString(p) || ''; } catch (e) { /* not downloaded yet: start fresh */ }
+    const line = `${new Date().toISOString()} +${Date.now() - RV_T0}ms [${config.runsInWidget ? 'widget' : 'app'} ${config.widgetFamily || '-'}] ${msg}`;
+    ic.writeString(p, (old.split('\n').filter(Boolean).slice(-199).concat(line)).join('\n') + '\n');
+  } catch (e) { /* logging must never break the widget */ }
+}
+rvlog('start');
 const cacheDir = fm.joinPath(fm.cacheDirectory(), 'rv-nfl');
 if (!fm.fileExists(cacheDir)) fm.createDirectory(cacheDir, true);
 const safe = (s) => s.replace(/[^a-z0-9.]+/gi, '_').slice(-120);
@@ -438,6 +453,7 @@ function newWidget(w, h, dc, url) {
   const wd = new ListWidget();
   wd.setPadding(0, 0, 0, 0);
   const img = dc.getImage();
+  rvlog(`image ${w}x${h}pt -> ${Math.round(img.size.width)}x${Math.round(img.size.height)}px scale ${SCALE}`);
   wd.backgroundImage = img;
   if (url) wd.url = url;
   if (config.runsInWidget) { try { fm.writeImage(cachePath('last-' + FAMILY + '.png'), img); } catch (e) { /* best effort */ } } // the fallback if a later run is cut short
@@ -3738,7 +3754,9 @@ const vaultOn = () => !!FORCE.vault || (!FORCE.mode && !FORCE.screen && !FORCE.s
 async function vaultBuild() {
   REQ_TIMEOUT = 4;
   const data = await getJson({ path: FEED }, 'widget.json', 30 * MIN);
+  rvlog('vault: feed ' + (data ? 'ok' : 'missing'));
   const plan = await vaultPlan(data);
+  rvlog('vault: plan ' + (plan ? 'ok' : 'none'));
   REQ_TIMEOUT = 10;
   if (!plan) return null;
   const lock = String(FAMILY).startsWith('accessory');
@@ -3892,11 +3910,15 @@ function withDeadline(promise, ms) {
 }
 let widget;
 try {
+  rvlog(`build (screen ${(() => { try { const z = Device.screenSize(); return Math.round(z.width) + 'x' + Math.round(z.height); } catch (e) { return '?'; } })()} scale ${SCALE})`);
   widget = config.runsInWidget ? await withDeadline(build(), 18000) : await build();
+  rvlog('built');
 } catch (e) {
   if (typeof RV_FAMILY !== 'undefined') throw e; // the test harness wants the failure
+  rvlog('FAILED: ' + (e && (e.stack || e.message) || e));
   widget = fallbackWidget(e && e.message);
 }
 if (config.runsInWidget || typeof RV_FAMILY !== 'undefined') Script.setWidget(widget);
 else await widget.presentLarge();
+rvlog('set, done');
 Script.complete();
