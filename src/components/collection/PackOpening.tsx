@@ -13,7 +13,7 @@ import CardBackArt from './CardBackArt';
 import Walkout from './Walkout';
 import { type DeckItem } from './PackDeck';
 import PackRip, { type RipHandle } from './PackRip';
-import { bestLast, needsWalkout, skipStep, walkoutBeats, type WkBeat } from './walkoutBeats';
+import { arrivesBlank, bestLast, needsWalkout, skipStep, walkoutBeats, type WkBeat } from './walkoutBeats';
 import type { CardInfo } from './useCardPool';
 import AutographCanvas from './autograph/AutographCanvas';
 import { autographValue, fmtMult, identity, parallelOf, serialStr } from '@/config/autographs';
@@ -709,7 +709,7 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
     () =>
       pack.map((c, i) => {
         const info = describe(c);
-        return { key: info.key, info, walkout: needsWalkout(c), tier: c.tier, finish: c.finish, variant: c.variant, kit: c.kit, prizm: parOf(c), front: { autograph: c.auto, marks: c.mark ? [c.mark] : undefined } };
+        return { key: info.key, info, walkout: arrivesBlank(c), show: needsWalkout(c), tier: c.tier, finish: c.finish, variant: c.variant, kit: c.kit, prizm: parOf(c), front: { autograph: c.auto, marks: c.mark ? [c.mark] : undefined } };
       }),
     // describe is stable per pool
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -9,6 +9,7 @@ import { reducedMotion, useStagger } from '@/utils/motion';
 import PlayerDetailCard from '@/components/PlayerDetailCard';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { StorageTag } from '@/components/homescreen/AddToHomeScreen';
+import { setRevealDemo, setSlashDemo } from '@/components/collection/packRewards';
 import BackupButton from '@/components/collection/BackupButton';
 import CollectibleCard from '@/components/collection/CollectibleCard';
 import CardDetail, { type CardDetailTarget } from '@/components/collection/CardDetail';
@@ -30,7 +31,7 @@ import { idleSlot, whenQuiet } from '@/utils/quiet';
 import Exchange from '@/components/collection/economy/Exchange';
 import OpenAll from '@/components/collection/OpenAll';
 import SellDuplicates from '@/components/collection/economy/SellDuplicates';
-import { activeCosmetic, activeSleeve, slabKey } from '@/utils/economy';
+import { activeCosmetic, activeSleeve, setUnlockAllDemo, setWalkoutsDemo, slabKey } from '@/utils/economy';
 import LaunchLineup from '@/components/collection/economy/LaunchLineup';
 import TrophyCase from '@/components/collection/economy/TrophyCase';
 import { completedClubs, jerseyOf, useSets, useTopCards } from '@/components/collection/economy/useRewards';
@@ -112,6 +113,9 @@ const DESIGNS_HASH = /[?&]view=designs\b/;
 const MARKET_HASH = /[?&]view=market\b/;
 const ART_HASH = /[?&]view=art\b/;
 const GIFT_HASH = /[?&]gift=([\w-]+)/;
+const SLASH_HASH = /[?&]slash=([\w-]+)/;
+const WALKOUTS_HASH = /[?&]walkout=([\w-]+)/;
+const REVEAL_HASH = /[?&]reveal=([\w-]+)/;
 /** "Demo: add packs" is for the owner's previews, not visitors (README 1.4): the dev server, or open the site once with ?demo (remembered on the device). */
 const demoTools = (): boolean => {
   if (import.meta.env.DEV) return true;
@@ -123,7 +127,11 @@ const demoTools = (): boolean => {
   }
 };
 
-const cleanHash = () => window.history.replaceState(window.history.state, '', '#collection');
+// (the demo-only switches stay in the link, so a reload keeps them: unlockall, slash, reveal, walkout)
+const cleanHash = () => {
+  const keep = window.location.hash.replace(/^#collection\??/, '').split('&').filter((q) => /^(unlockall|slash=|reveal=|walkout=)/.test(q));
+  window.history.replaceState(window.history.state, '', keep.length ? `#collection?${keep.join('&')}` : '#collection');
+};
 
 /** Odds, earning and crafting rules, behind the ⓘ. */
 const RulesPopover = () => (
@@ -352,6 +360,8 @@ const CollectionOverlays = ({ detailSlot, playerSlot, owned, state, shardsPerPac
  */
 
 const CollectionTab = () => {
+  // demo only: `&unlockall` counts every reward as unlocked (memory only); set before the first render so the switches are live
+  if (/[?&]unlockall\b/.test(window.location.hash)) setUnlockAllDemo(true);
   const { cards, byKey, tierPool, loaded, describe: describePlayer } = useCardPool();
   const { state, cards: owned, fresh } = useCollection();
   const skinCls = usePackSkinClass();
@@ -385,6 +395,14 @@ const CollectionTab = () => {
     const check = () => {
       const hash = window.location.hash;
       if (!hash.startsWith('#collection')) return;
+      // demo only: try a slasher / reveal style without unlocking it (kept in memory, never saved)
+      const slashV = hash.match(SLASH_HASH)?.[1];
+      const revealV = hash.match(REVEAL_HASH)?.[1];
+      if (slashV) setSlashDemo(slashV);
+      if (revealV) setRevealDemo(revealV);
+      const wk = hash.match(WALKOUTS_HASH)?.[1];
+      if (wk) setWalkoutsDemo(wk === 'off' ? false : undefined);
+      if (/[?&]unlockall\b/.test(hash)) setUnlockAllDemo(true);
       const gift = hash.match(GIFT_HASH)?.[1];
       if (gift) {
         const r = redeemGift(gift);

@@ -9,6 +9,7 @@ import CardBackArt from './CardBackArt';
 import { Flipper, type DeckItem } from './PackDeck';
 import { packRewards, type WrapperSkin } from './packRewards';
 import { getTeamColors, liftForDarkBg } from '@/utils/teamColors';
+import { botDy, createBlade, flightFrames, gashSlash, gashSplit, gashCover, newGash, type Blade, type Gash, type Pt as GPt } from './slasher';
 import { BODY_CLIP, PackFoil, PH, PW, SHELL_CLIP, STRIP_CLIP, TY } from './PackWrap';
 import './packRip.css';
 
@@ -79,6 +80,25 @@ const OFFS: [number, number, number][] = [
 const DIMS = [0, 0.32, 0.5, 0.62, 0.7];
 const HOLD_MS = 1150;
 const TAP_PX = 8;
+interface RevealState {
+  k: number;
+  mode: 'slash' | 'scratch';
+  r: DOMRect;
+  g: Gash;
+  prev: Pt | null;
+  done: boolean;
+}
+/** A walkout card's scratch-off: a grid of cells, each rubbed clear by the blade; the card back is clipped with the holes */
+interface Scratch {
+  cols: number;
+  rows: number;
+  /** cell size in the card's layout px */
+  cw: number;
+  chh: number;
+  hit: Uint8Array;
+  n: number;
+  raf: number;
+}
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const tf = (x: number, y: number, r: number, s: number) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(4)})`;
@@ -198,6 +218,9 @@ const CardFace = memo(({ item, total, live, walkout, mark }: { item: DeckItem; t
         />
       </div>
       {walkout && (
+        <div className="pr-under" aria-hidden="true" />
+      )}
+      {walkout && (
         <div className="pr-blank" aria-hidden="true">
           <CardBackArt mark={mark} />
         </div>
@@ -237,6 +260,8 @@ interface Engine {
   endReq: boolean;
   endSent: boolean;
   walkK: number;
+  /** the pack was slashed open: the cards start in the pack's base, clipped there */
+  cutBase: boolean;
   insp: boolean;
   drag: { id: number; x0: number; y0: number; dx: number; dy: number; k: number; moved: boolean; t0: number; pts: { t: number; x: number; y: number }[]; hold: boolean; raf: number } | null;
   hold: { k: number; t0: number; raf: number; ticks: number } | null;
@@ -255,9 +280,15 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
   const pwRef = useRef<HTMLDivElement>(null);
   const zoneRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
-  const chalkRef = useRef<HTMLDivElement>(null);
-  const dustRef = useRef<HTMLDivElement>(null);
   const [rw] = useState(packRewards);
+  const slashRef = useRef<HTMLDivElement>(null);
+  const slashCv = useRef<HTMLCanvasElement>(null);
+  const slRef = useRef<Blade | null>(null);
+  const revRef = useRef<RevealState | null>(null);
+  const scratches = useRef<Record<number, Scratch>>({});
+  const cardGash = useRef<Record<number, Gash>>({});
+  const revealMode = rw.reveal;
+  const slashOn = rw.tear != null && rw.tear !== undefined;
   const chevRef = useRef<HTMLDivElement>(null);
   const perfRef = useRef<HTMLDivElement>(null);
   const cardsRef = useRef<HTMLDivElement>(null);
@@ -271,7 +302,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
   const [landed, setLanded] = useState<boolean[]>([]);
   const [insp, setInsp] = useState<{ k: number; from: 'tile' | 'left' | 'right' } | null>(null);
   const [torn, setTorn] = useState(false);
-  const [hint, setHintS] = useState({ t: 'Drag across the top to tear', hot: false });
+  const [hint, setHintS] = useState({ t: rw.tear ? 'Slash across the pack' : 'Drag across the top to tear', hot: false });
   const E = useRef<Engine>({
     stage: 'sealed',
     top: 0,
@@ -281,6 +312,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     endReq: false,
     endSent: false,
     walkK: -1,
+    cutBase: false,
     insp: false,
     drag: null,
     hold: null,
@@ -368,7 +400,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
         el.style.transform = stackPose(k);
         el.style.zIndex = String(50 - d);
         el.style.setProperty('--dim', String(DIMS[Math.min(Math.max(d, 0), 4)]));
-        if (it.walkout) {
+        if (it.walkout && it.show !== false) {
           if (d >= 0 && d <= 2) el.dataset.tease = d === 2 ? '1' : '2';
           else delete el.dataset.tease;
         }
@@ -408,17 +440,6 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
       tip.style.transform = `translate(${p}px,${TY}px)`;
       tip.style.opacity = t.drag ? '1' : '0';
     }
-    const ch = chalkRef.current;
-    if (ch) {
-      // the chalk line follows the pointer: scaled out from the left, a small hand wobble in height
-      ch.style.opacity = '1';
-      ch.style.transform = `translateY(${(Math.sin(p * 0.19) * 0.9).toFixed(2)}px) scaleX(${(p / PW).toFixed(4)})`;
-      const du = dustRef.current;
-      if (du) {
-        du.style.transform = `translate(${p}px,${TY}px)`;
-        du.style.opacity = t.drag && !calm() ? '1' : '0';
-      }
-    }
     // a light tap every so often along the tear
     const stepAt = Math.floor(p / 26);
     if (t.drag && stepAt > t.tickAt) {
@@ -440,44 +461,91 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     if (chevRef.current) chevRef.current.style.display = 'none';
     setHint('');
   };
-  /** The chalk line flashes thick and white, the dust bursts, then both fade */
-  function chalkFinish() {
-    const ch = chalkRef.current;
-    if (!ch) return;
-    const du = dustRef.current;
-    if (du) du.style.opacity = '0';
-    ch.style.transform = 'scaleX(1)';
-    ch.animate(
-      [
-        { opacity: 1, transform: 'scaleX(1) scaleY(1)', filter: 'none', offset: 0 },
-        { opacity: 1, transform: 'scaleX(1) scaleY(2.2)', offset: 0.2 },
-        { opacity: 1, transform: 'scaleX(1) scaleY(1.6)', offset: 0.55 },
-        { opacity: 0, transform: 'scaleX(1) scaleY(1.2)', offset: 1 },
-      ],
-      { duration: calm() ? 1 : 1000, easing: 'ease-out', fill: 'forwards' },
-    );
-    if (calm()) return;
-    const host = ch.parentElement;
-    if (!host) return;
-    const box: HTMLElement[] = [];
-    for (let i = 0; i < 16; i++) {
-      const d = document.createElement('i');
-      d.className = 'pr-chunk';
-      const x = (PW * (i + Math.random() * 0.8)) / 16;
-      d.style.cssText = `left:${x}px;top:${TY}px;width:${3 + Math.random() * 4}px;height:${3 + Math.random() * 4}px`;
-      host.appendChild(d);
-      box.push(d);
-      const a = (Math.random() - 0.5) * 2.4 - Math.PI / 2;
-      const v = 14 + Math.random() * 34;
-      d.animate(
-        [
-          { transform: 'translate(0,0) scale(1)', opacity: 0.95 },
-          { transform: `translate(${Math.cos(a) * v}px,${Math.sin(a) * v + 8}px) scale(1.8)`, opacity: 0 },
-        ],
-        { duration: 600 + Math.random() * 400, easing: 'cubic-bezier(.1,.7,.3,1)' },
-      ).onfinish = () => d.remove();
-    }
+  /** where the pack sits on the slasher canvas: origin px and px per pack unit */
+  const packGeom = () => {
+    const pw = pwRef.current;
+    const cv = slashCv.current;
+    if (!pw || !cv) return null;
+    const r = pw.getBoundingClientRect();
+    const c = cv.getBoundingClientRect();
+    return { ox: r.left - c.left, oy: r.top - c.top, k: r.width / PW, r };
+  };
+  /** a plain tear (tap or Enter) in slasher mode: the blade's edge runs along the seal */
+  function plainBladeFx() {
+    const sl = slRef.current;
+    const g = packGeom();
+    if (!sl || !g) return;
+    sl.target(null, g.ox, g.oy, g.k);
+    sl.cut({ x: 0, y: TY }, { x: PW, y: TY }, 1, () => 0);
   }
+  /** shake the whole rig for a beat (the cut's blow) */
+  const shakeRig = () => {
+    const rig = rigRef.current;
+    if (!rig || calm()) return;
+    const f: Keyframe[] = [];
+    for (let i = 0; i < 9; i++) {
+      const a = (1 - i / 9) * 6;
+      f.push({ transform: `translate(${((Math.random() - 0.5) * 2 * a).toFixed(1)}px,${((Math.random() - 0.5) * 2 * a).toFixed(1)}px)` });
+    }
+    f.push({ transform: 'translate(0,0)' });
+    rig.animate(f, { duration: 320, delay: 75, easing: 'linear' });
+  };
+  /** The swipes have run edge to edge: the real wrapper is cut along the fitted line, the top flies off, the rest settles */
+  function finishCut(g: Gash, dir: number) {
+    const e = E.current;
+    const t = e.tear;
+    if (t.done) return;
+    t.done = true;
+    t.drag = false;
+    if (zoneRef.current) zoneRef.current.style.display = 'none';
+    if (tipRef.current) tipRef.current.style.display = 'none';
+    if (perfRef.current) perfRef.current.style.display = 'none';
+    if (chevRef.current) chevRef.current.style.display = 'none';
+    setHint('');
+    P.current.onDrag?.(false);
+    const pw = pwRef.current;
+    const rig = rigRef.current;
+    const { A, B, top, bot } = gashSplit(g);
+    const parts = rig ? Array.from(rig.querySelectorAll<HTMLElement>('.is-body, .is-ss')) : [];
+    if (pw && parts.length) {
+      const poly = (pts: Pt[]) => `polygon(${pts.map((q) => `${q.x.toFixed(1)}px ${q.y.toFixed(1)}px`).join(',')})`;
+      const mk = (pts: Pt[], half: string) => {
+        const w = document.createElement('div');
+        w.className = 'pr-cutp';
+        w.dataset.half = half;
+        w.style.clipPath = poly(pts);
+        parts.forEach((q) => w.appendChild(q.cloneNode(true)));
+        pw.appendChild(w);
+        return w;
+      };
+      const wTop = mk(top, 'top');
+      const wBot = mk(bot, 'bot');
+      parts.forEach((q) => (q.style.display = 'none'));
+      // the peel's copy of the strip sits on top of both; left showing, the top looked like it stayed on the pack (owner)
+      rig?.querySelectorAll<HTMLElement>('.is-peel').forEach((q) => (q.style.display = 'none'));
+      if (calm()) {
+        wTop.style.display = 'none';
+      } else {
+        const c = top.reduce((m, q) => ({ x: m.x + q.x / top.length, y: m.y + q.y / top.length }), { x: 0, y: 0 });
+        const f = flightFrames(dir, c, 1);
+        wTop.style.transformOrigin = `${c.x}px ${c.y}px`;
+        wTop.animate(f.top, { duration: 1100, delay: 75, easing: 'linear', fill: 'both' }).onfinish = () => (wTop.style.display = 'none');
+        wBot.animate(f.bot, { duration: 1100, delay: 75, easing: 'linear', fill: 'both' });
+      }
+    }
+    const sl = slRef.current;
+    const geo = packGeom();
+    if (sl && geo) {
+      sl.target(g, geo.ox, geo.oy, geo.k);
+      sl.cut(A, B, dir, (age) => botDy(Math.max(0, age - 0.075)) * geo.k);
+    }
+    shakeRig();
+    e.cutBase = true;
+    P.current.onFlash?.(3);
+    P.current.onTear();
+    setTorn(true);
+  }
+
   function finishTear() {
     const e = E.current;
     const t = e.tear;
@@ -486,7 +554,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     t.drag = false;
     if (zoneRef.current) zoneRef.current.style.display = 'none';
     if (tipRef.current) tipRef.current.style.display = 'none';
-    chalkFinish();
+    plainBladeFx();
     P.current.onDrag?.(false);
     const rig = rigRef.current;
     const ssEl = rig?.querySelector<HTMLElement>('.is-ss');
@@ -554,6 +622,11 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
       ev.stopPropagation();
       autoTear();
     };
+    if (slashOn) {
+      // the free-roam slasher layer takes the pointer; the seal keeps only the keyboard
+      zone.addEventListener('keydown', onKey);
+      return () => zone.removeEventListener('keydown', onKey);
+    }
     zone.addEventListener('pointerdown', onDown);
     zone.addEventListener('pointermove', onMove);
     zone.addEventListener('pointerup', onUp);
@@ -565,6 +638,117 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
       zone.removeEventListener('pointerup', onUp);
       zone.removeEventListener('pointercancel', onUp);
       zone.removeEventListener('keydown', onKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!lay]);
+
+  // the slasher: one canvas over the dialog draws the blade. Slash anywhere across the pack: every move over it adds to the
+  // cut; once the swipes run edge to edge the pack is cut along the fitted line.
+  useEffect(() => {
+    const layer = slashRef.current;
+    const cv = slashCv.current;
+    if (!layer || !cv) return;
+    const sl = createBlade(cv, rw.tear ?? 'blade', calm());
+    slRef.current = sl;
+    sl.resize();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => sl.resize()) : null;
+    ro?.observe(cv);
+    const t = E.current.tear;
+    const gash = newGash(PW, PH, 34);
+    let pct = -1;
+    let st: { id: number; pu: number | null; pv: number; len: number; lastX: number; lastY: number } | null = null;
+    const pt = (ev: PointerEvent) => {
+      const geo = packGeom();
+      if (!st || !geo) return;
+      const c = cv.getBoundingClientRect();
+      const u = (ev.clientX - geo.r.left) / geo.k;
+      const v = (ev.clientY - geo.r.top) / geo.k;
+      sl.move(ev.clientX - c.left, ev.clientY - c.top);
+      st.len += Math.hypot(ev.clientX - st.lastX, ev.clientY - st.lastY);
+      st.lastX = ev.clientX;
+      st.lastY = ev.clientY;
+      if (st.pu != null) {
+        const res = gashSlash(gash, { x: st.pu, y: st.pv }, { x: u, y: v }, performance.now());
+        if (res.t === 'nick') sl.nick(ev.clientX - c.left, ev.clientY - c.top);
+        else if (res.t === 'hit') {
+          if (!armed.current) {
+            armed.current = true;
+            P.current.onArm?.();
+            if (perfRef.current) perfRef.current.style.display = 'none';
+            if (chevRef.current) chevRef.current.style.display = 'none';
+          }
+          sl.hit((res.p0.x + res.p1.x) / 2, (res.p0.y + res.p1.y) / 2, res.dir, 5);
+          tick();
+          if (res.complete) {
+            finishCut(gash, res.dir);
+            st = null;
+            return;
+          }
+          const p = Math.round(gashCover(gash) * 100);
+          if (p !== pct) {
+            pct = p;
+            setHint(`${p}% cut · keep slashing`);
+          }
+        }
+      }
+      st.pu = u;
+      st.pv = v;
+    };
+    const down = (ev: PointerEvent) => {
+      if (t.done || E.current.stage !== 'sealed') return;
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      layer.setPointerCapture?.(ev.pointerId);
+      // the pack holds still while it is slashed
+      if (pwRef.current) pwRef.current.style.animation = 'none';
+      sl.resize();
+      const geo = packGeom();
+      if (!geo) return;
+      const c = cv.getBoundingClientRect();
+      sl.target(gash, geo.ox, geo.oy, geo.k);
+      sl.down(ev.clientX - c.left, ev.clientY - c.top);
+      st = { id: ev.pointerId, pu: null, pv: 0, len: 0, lastX: ev.clientX, lastY: ev.clientY };
+      pt(ev);
+    };
+    const move = (ev: PointerEvent) => {
+      if (!st || ev.pointerId !== st.id || t.done) return;
+      const evs = ev.getCoalescedEvents?.();
+      if (evs && evs.length > 1) for (const e2 of evs) pt(e2);
+      else pt(ev);
+    };
+    const up = (ev: PointerEvent, cancelled: boolean) => {
+      if (!st || ev.pointerId !== st.id) return;
+      const s0 = st;
+      st = null;
+      sl.up();
+      if (t.done || cancelled) return;
+      if (s0.len < TAP_PX) {
+        // a tap on the pack tears it open (as Enter does)
+        const geo = packGeom();
+        if (geo && ev.clientX >= geo.r.left && ev.clientX <= geo.r.right && ev.clientY >= geo.r.top && ev.clientY <= geo.r.bottom) {
+          if (!armed.current) {
+            armed.current = true;
+            P.current.onArm?.();
+          }
+          autoTear();
+        }
+      }
+    };
+    const upH = (ev: PointerEvent) => up(ev, false);
+    const cancelH = (ev: PointerEvent) => up(ev, true);
+    if (slashOn) {
+      layer.addEventListener('pointerdown', down);
+      layer.addEventListener('pointermove', move);
+      layer.addEventListener('pointerup', upH);
+      layer.addEventListener('pointercancel', cancelH);
+    }
+    return () => {
+      layer.removeEventListener('pointerdown', down);
+      layer.removeEventListener('pointermove', move);
+      layer.removeEventListener('pointerup', upH);
+      layer.removeEventListener('pointercancel', cancelH);
+      ro?.disconnect();
+      sl.destroy();
+      slRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!lay]);
@@ -610,7 +794,10 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     // the stack starts inside the pack, its top edge just under the tear line (the wrapper's body hides it)
     const s0 = Math.min((PW * L.sc * 0.8) / L.CW, ((PH - TY - 52) * L.sc) / L.CH);
     const tearY = L.py + TY * L.sc;
-    const startDY = tearY + 8 + (L.CH * s0) / 2 - L.cy;
+    // slashed open: the stack starts inside the pack's base (bottom at the wrapper's lower seal), clipped there while it rises
+    const baseY = L.py + (PH - 12) * L.sc;
+    const startDY = e.cutBase ? baseY - (L.CH * s0) / 2 - L.cy : tearY + 8 + (L.CH * s0) / 2 - L.cy;
+    if (e.cutBase && cardsRef.current) cardsRef.current.style.clipPath = `inset(0 0 ${Math.max(0, L.H - (L.py + (PH - 8) * L.sc))}px 0)`;
     const riseDY = tearY - 8 - (L.CH * s0) / 2 - 16 - L.cy;
     items.forEach((_, k) => {
       const el = card(k);
@@ -638,9 +825,10 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
       rise.cancel();
       // the cards are clear of the mouth: now safe to put them in front, and the empty pack drops away
       cardsRef.current?.setAttribute('data-front', '');
+      if (cardsRef.current) cardsRef.current.style.clipPath = '';
       const pw = pwRef.current;
       pw?.classList.add('is-gone');
-      const body = rigRef.current?.querySelector<HTMLElement>('.is-body');
+      const body = rigRef.current?.querySelector<HTMLElement>('.pr-cutp[data-half="bot"]') ?? rigRef.current?.querySelector<HTMLElement>('.is-body');
       const done = () => {
         if (rigBox.current) rigBox.current.style.display = 'none';
       };
@@ -662,7 +850,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
         el.style.transform = stackPose(k);
         const d = k - e.top;
         el.style.setProperty('--dim', String(DIMS[Math.min(Math.max(d, 0), 4)]));
-        if (it.walkout) {
+        if (it.walkout && it.show !== false) {
           if (d <= 2) el.dataset.tease = d === 2 ? '1' : '2';
         }
       });
@@ -695,7 +883,14 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
       setHint('');
       return;
     }
-    if (items[k]?.walkout) setHint('Press and hold to reveal', true);
+    if (items[k]?.walkout && revealMode === 'off' && items[k]?.show !== false) {
+      // Reveal off: no blank card to work at, the walkout starts by itself
+      setHint('');
+      later(() => {
+        const e2 = E.current;
+        if (e2.stage === 'play' && e2.top === k && e2.walkK === -1 && !e2.drag && !e2.endReq && !P.current.walking && !P.current.revealed[k]) completeHold(k);
+      }, calm() ? 150 : 650);
+    } else if (items[k]?.walkout) setHint(revealMode === 'slash' ? 'Slash the card to reveal' : revealMode === 'scratch' ? 'Scratch the card to reveal' : 'Press and hold to reveal', true);
     else setHint(`Flick the card away${n - k > 1 ? ` · ${n - k - 1} to go` : ''}`);
   };
 
@@ -919,6 +1114,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     later(() => {
       if (E.current.walkK === k && !P.current.revealed[k] && !P.current.walking) {
         E.current.walkK = -1;
+        resetReveal(k);
         const el = card(k);
         if (el) {
           el.style.transition = '';
@@ -927,6 +1123,188 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
         playHint();
       }
     }, 1500);
+  };
+  // ---------- Reveal styles for the walkout's face-down card: slash it open, or scratch it away (hold is above) ----------
+  const blankOf = (k: number) => card(k)?.querySelector<HTMLElement>(':scope > .pr-blank') ?? null;
+  const resetReveal = (k: number) => {
+    const el = card(k);
+    const sc = scratches.current[k];
+    if (sc) cancelAnimationFrame(sc.raf);
+    delete scratches.current[k];
+    delete cardGash.current[k];
+    const shape = blankOf(k)?.querySelector<HTMLElement>('.pk-back__shape');
+    if (shape) shape.style.clipPath = '';
+    const b = blankOf(k);
+    if (b) {
+      b.style.opacity = '';
+      b.style.transition = '';
+    }
+    el?.removeAttribute('data-split');
+    el?.removeAttribute('data-scratch');
+    el?.querySelectorAll('.pr-split').forEach((n) => n.remove());
+  };
+  const startReveal = (k: number, ev: PointerEvent, mode: 'slash' | 'scratch') => {
+    const el = card(k);
+    const cv = slashCv.current;
+    const sl = slRef.current;
+    if (!el || !cv || !sl) return;
+    const r = el.getBoundingClientRect();
+    const g = (cardGash.current[k] ??= newGash(r.width, r.height, r.width * 0.155));
+    revRef.current = { k, mode, r, g, prev: null, done: false };
+    const c = cv.getBoundingClientRect();
+    sl.resize();
+    sl.target(mode === 'slash' ? g : null, r.left - c.left, r.top - c.top, 1);
+    sl.down(ev.clientX - c.left, ev.clientY - c.top);
+    if (mode === 'scratch' && !scratches.current[k]) {
+      const cols = 16;
+      const cwid = el.offsetWidth || 260;
+      const chei = el.offsetHeight || 369;
+      const size = cwid / cols;
+      const rows = Math.ceil(chei / size);
+      scratches.current[k] = { cols, rows, cw: size, chh: size, hit: new Uint8Array(cols * rows), n: 0, raf: 0 };
+      el.setAttribute('data-scratch', '');
+    }
+    moveReveal(ev);
+  };
+  /** the card back's holes: one rect per run of scratched cells, clipped out of the back (path, evenodd): no images, no per-frame encoding */
+  const applyScratch = (k: number) => {
+    const sc = scratches.current[k];
+    const el = card(k);
+    const shape = blankOf(k)?.querySelector<HTMLElement>('.pk-back__shape');
+    if (!sc || !el || !shape) return;
+    sc.raf = 0;
+    const W = sc.cols * sc.cw;
+    const H = sc.rows * sc.chh;
+    let d = `M0 0H${W.toFixed(1)}V${H.toFixed(1)}H0Z`;
+    for (let y = 0; y < sc.rows; y++) {
+      let x = 0;
+      while (x < sc.cols) {
+        if (!sc.hit[y * sc.cols + x]) {
+          x++;
+          continue;
+        }
+        let x2 = x;
+        while (x2 < sc.cols && sc.hit[y * sc.cols + x2]) x2++;
+        d += `M${(x * sc.cw).toFixed(1)} ${(y * sc.chh).toFixed(1)}h${((x2 - x) * sc.cw).toFixed(1)}v${sc.chh.toFixed(1)}h-${((x2 - x) * sc.cw).toFixed(1)}Z`;
+        x = x2;
+      }
+    }
+    shape.style.clipPath = `path(evenodd, "${d}")`;
+    const v = revRef.current;
+    if (v && !v.done && sc.n / (sc.cols * sc.rows) >= 0.55) finishReveal();
+  };
+  const finishReveal = () => {
+    const v = revRef.current;
+    if (!v || v.done) return;
+    v.done = true;
+    const cv = slashCv.current;
+    const sl = slRef.current;
+    const c = cv?.getBoundingClientRect();
+    if (v.mode === 'scratch') {
+      const b = blankOf(v.k);
+      if (b) {
+        b.style.transition = calm() ? 'none' : 'opacity .25s';
+        b.style.opacity = '0';
+      }
+      if (sl && c) {
+        sl.target(null, v.r.left - c.left, v.r.top - c.top, 1);
+        for (let i = 0; i < 6; i++) sl.hit(v.r.width * (0.1 + 0.16 * i), v.r.height * (0.3 + 0.4 * Math.random()), 1, 5);
+      }
+    }
+    completeHold(v.k);
+  };
+  const splitCard = (k: number, g: Gash, dir: number) => {
+    const el = card(k);
+    const v = revRef.current;
+    const sl = slRef.current;
+    const cv = slashCv.current;
+    if (!el || !v) return;
+    el.setAttribute('data-split', '');
+    const { A, B, top, bot } = gashSplit(g);
+    if (sl && cv) {
+      const c = cv.getBoundingClientRect();
+      sl.target(g, v.r.left - c.left, v.r.top - c.top, 1);
+      sl.cut(A, B, dir, (age) => botDy(Math.max(0, age - 0.075)));
+    }
+    if (calm()) return;
+    const blank = blankOf(k);
+    if (!blank) return;
+    const r = v.r;
+    const cen = top.reduce((m, q) => ({ x: m.x + q.x / top.length, y: m.y + q.y / top.length }), { x: 0, y: 0 });
+    const f = flightFrames(dir, cen, r.width / 220);
+    const mk = (poly: GPt[], half: 'top' | 'bot') => {
+      const w = document.createElement('div');
+      w.className = 'pr-split';
+      w.style.clipPath = `polygon(${poly.map((q) => `${((q.x / r.width) * 100).toFixed(2)}% ${((q.y / r.height) * 100).toFixed(2)}%`).join(',')})`;
+      w.appendChild(blank.cloneNode(true));
+      el.appendChild(w);
+      if (half === 'top') w.style.transformOrigin = `${cen.x}px ${cen.y}px`;
+      const a = w.animate(half === 'top' ? f.top : f.bot, { duration: 1100, delay: 75, easing: 'linear', fill: 'both' });
+      a.onfinish = () => w.remove();
+      if (half === 'bot') w.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { duration: 1100, delay: 75, fill: 'both' });
+    };
+    mk(top, 'top');
+    mk(bot, 'bot');
+  };
+  const moveReveal = (ev: PointerEvent) => {
+    const v = revRef.current;
+    const sl = slRef.current;
+    const cv = slashCv.current;
+    if (!v || v.done || !sl || !cv) return;
+    const c = cv.getBoundingClientRect();
+    sl.move(ev.clientX - c.left, ev.clientY - c.top);
+    const cur = { x: ev.clientX - v.r.left, y: ev.clientY - v.r.top };
+    const r = v.r;
+    if (v.mode === 'slash') {
+      if (v.prev) {
+        const res = gashSlash(v.g, v.prev, cur, performance.now());
+        if (res.t === 'nick') sl.nick(ev.clientX - c.left, ev.clientY - c.top);
+        else if (res.t === 'hit') {
+          sl.hit((res.p0.x + res.p1.x) / 2, (res.p0.y + res.p1.y) / 2, res.dir, 5);
+          if (res.complete) {
+            v.done = true;
+            splitCard(v.k, v.g, res.dir);
+            completeHold(v.k);
+          }
+        }
+      }
+      v.prev = cur;
+    } else {
+      const sc = scratches.current[v.k];
+      const el = card(v.k);
+      if (sc && el && cur.x >= -10 && cur.y >= -10 && cur.x <= r.width + 10 && cur.y <= r.height + 10) {
+        const s = sc.cols * sc.cw / r.width;
+        const prev = v.prev ?? cur;
+        const dist = Math.hypot(cur.x - prev.x, cur.y - prev.y);
+        const steps = Math.max(1, Math.ceil(dist / 6));
+        let fresh = 0;
+        for (let i = 1; i <= steps; i++) {
+          const x = (prev.x + ((cur.x - prev.x) * i) / steps) * s;
+          const y = (prev.y + ((cur.y - prev.y) * i) / steps) * s;
+          const R = 1.6;
+          for (let cy = Math.floor((y - R * sc.chh) / sc.chh); cy <= Math.floor((y + R * sc.chh) / sc.chh); cy++) {
+            for (let cx = Math.floor((x - R * sc.cw) / sc.cw); cx <= Math.floor((x + R * sc.cw) / sc.cw); cx++) {
+              if (cx < 0 || cy < 0 || cx >= sc.cols || cy >= sc.rows || sc.hit[cy * sc.cols + cx]) continue;
+              const dx = (cx + 0.5) * sc.cw - x;
+              const dy = (cy + 0.5) * sc.chh - y;
+              if (dx * dx + dy * dy > (R * sc.cw) * (R * sc.cw)) continue;
+              sc.hit[cy * sc.cols + cx] = 1;
+              sc.n++;
+              fresh++;
+            }
+          }
+        }
+        if (fresh) {
+          sl.hit(cur.x, cur.y, 1, 1);
+          if (!sc.raf) sc.raf = requestAnimationFrame(() => applyScratch(v.k));
+        }
+      }
+      v.prev = cur;
+    }
+  };
+  const endReveal = () => {
+    slRef.current?.up();
+    revRef.current = null;
   };
   /** The walkout has played: the blank front gives way to the card, it holds for a beat, then settles into the tray */
   const landWalk = (k: number) => {
@@ -1090,8 +1468,8 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
 
   // ---------- Pointer: flick the top card, hold the walkout card ----------
   // (the listeners below are added once: they call the engine through this ref so they always see the latest render)
-  const F = useRef({ flick, startHold, stopHold, stackPose });
-  F.current = { flick, startHold, stopHold, stackPose };
+  const F = useRef({ flick, startHold, stopHold, stackPose, startReveal, moveReveal, endReveal });
+  F.current = { flick, startHold, stopHold, stackPose, startReveal, moveReveal, endReveal };
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -1117,12 +1495,19 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
         /* gone */
       }
       const el = card(k);
-      if (it.walkout) F.current.startHold(k);
+      if (it.walkout) {
+        if (revealMode === 'slash' || revealMode === 'scratch') F.current.startReveal(k, ev, revealMode);
+        else F.current.startHold(k);
+      }
       else if (el) el.setAttribute('data-drag', '');
     };
     const move = (ev: PointerEvent) => {
       const d = E.current.drag;
-      if (!d || ev.pointerId !== d.id || d.hold) return;
+      if (d && ev.pointerId === d.id && d.hold) {
+        if (revRef.current) F.current.moveReveal(ev);
+        return;
+      }
+      if (!d || ev.pointerId !== d.id) return;
       d.dx = ev.clientX - d.x0;
       d.dy = ev.clientY - d.y0;
       d.pts.push({ t: now(), x: d.dx, y: d.dy });
@@ -1144,6 +1529,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
       if (d.hold) {
         // let go early: the card eases back (a finished hold already ended itself)
         if (e.hold) F.current.stopHold(false);
+        else if (revRef.current) F.current.endReveal();
         return;
       }
       const el = card(d.k);
@@ -1256,7 +1642,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
   const pts = inGrid ? lay?.grid : lay?.tray;
   const tileW = lay ? (inGrid ? lay.gw : lay.tw) : 0;
   return (
-    <div ref={rootRef} className={cn('pr', `pr--${stage}`)} style={cardVars} data-no-swipe="" data-stage={stage} aria-label="Pack opening">
+    <div ref={rootRef} className={cn('pr', `pr--${stage}`, slashOn && 'pr--slashtear')} style={cardVars} data-no-swipe="" data-stage={stage} data-blade={rw.tear} data-reveal={revealMode} aria-label="Pack opening">
 
       {lay && n > 0 && (
         <div ref={cardsRef} className="pr-cards">
@@ -1294,16 +1680,6 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
                 <i>&rsaquo;&rsaquo;&rsaquo;</i>
               </div>
               <div ref={tipRef} className="pr-tip" aria-hidden="true" />
-              {rw.tear === 'chalk' && (
-                <>
-                  <div ref={chalkRef} className="pr-chalk" aria-hidden="true" />
-                  <div ref={dustRef} className="pr-dustg" aria-hidden="true">
-                    {[0, 1, 2, 3, 4].map((i) => (
-                      <i key={i} style={{ '--dx': `${(i - 2) * 5 + (i % 2) * 3}px`, '--dd': `${i * 0.13}s` } as CSSProperties} />
-                    ))}
-                  </div>
-                </>
-              )}
               <div ref={zoneRef} className="pr-zone" role="button" tabIndex={0} aria-label="Tear open the pack: drag along the top seal, or press Enter" />
             </div>
           </div>
@@ -1330,6 +1706,11 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
 
       {lay && <div ref={barRef} className="pr-bar" style={{ top: lay.barTop }} aria-hidden="true"><i /></div>}
       <span ref={flashRef} className="pr-flash" aria-hidden="true" />
+      {lay && (slashOn || revealMode === 'slash' || revealMode === 'scratch') && (
+        <div ref={slashRef} className="pr-slash" aria-hidden="true">
+          <canvas ref={slashCv} />
+        </div>
+      )}
 
       <div className="pr-ui">
         {stage === 'end' && summary}

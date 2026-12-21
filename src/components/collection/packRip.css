@@ -853,56 +853,6 @@
 .pr-sk-ice.pr-d-exchange .pr-film { background: linear-gradient(160deg, #061815, #0f3a34 45%, #061815 65%, #144a40); }
 .pr-sk-ice.pr-d-exchange .pr-film::before { background: var(--k1), var(--k2), var(--k3), var(--k5), var(--k7); }
 
-/* ---------- Chalk slash tear (milestone reward) ---------- */
-.pr-chalk {
-  position: absolute;
-  left: 0;
-  top: 55px;
-  width: 220px;
-  height: 8px;
-  z-index: 9;
-  pointer-events: none;
-  opacity: 0;
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  background:
-    radial-gradient(circle at 30% 40%, transparent 0.6px, #fff 0.9px) 0 0 / 7px 5px,
-    #fff;
-  clip-path: polygon(0.0% 2.08px,2.5% 2.36px,5.0% 3.30px,7.5% 2.11px,10.0% 2.22px,12.5% 2.43px,15.0% 1.38px,17.5% 2.23px,20.0% 2.54px,22.5% 2.96px,25.0% 1.14px,27.5% 1.69px,30.0% 1.14px,32.5% 3.01px,35.0% 2.70px,37.5% 1.01px,40.0% 3.45px,42.5% 3.41px,45.0% 2.60px,47.5% 2.50px,50.0% 1.31px,52.5% 0.94px,55.0% 2.27px,57.5% 1.05px,60.0% 1.39px,62.5% 1.53px,65.0% 0.98px,67.5% 2.11px,70.0% 2.05px,72.5% 3.09px,75.0% 2.25px,77.5% 2.56px,80.0% 2.20px,82.5% 2.62px,85.0% 2.09px,87.5% 1.62px,90.0% 3.49px,92.5% 3.49px,95.0% 3.08px,97.5% 2.74px,100.0% 1.72px,100.0% 5.15px,97.5% 5.29px,95.0% 4.77px,92.5% 6.44px,90.0% 5.56px,87.5% 6.63px,85.0% 5.53px,82.5% 6.90px,80.0% 6.63px,77.5% 4.60px,75.0% 5.10px,72.5% 6.78px,70.0% 5.73px,67.5% 6.95px,65.0% 5.55px,62.5% 4.78px,60.0% 6.11px,57.5% 6.47px,55.0% 5.25px,52.5% 4.81px,50.0% 5.40px,47.5% 6.91px,45.0% 6.42px,42.5% 4.88px,40.0% 5.19px,37.5% 4.84px,35.0% 4.74px,32.5% 6.51px,30.0% 5.03px,27.5% 5.94px,25.0% 5.67px,22.5% 5.06px,20.0% 6.36px,17.5% 4.91px,15.0% 6.14px,12.5% 4.88px,10.0% 5.61px,7.5% 5.11px,5.0% 5.25px,2.5% 6.93px,0.0% 6.53px);
-}
-.pr-dustg {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
-  z-index: 10;
-  pointer-events: none;
-  opacity: 0;
-}
-.pr-dustg i {
-  position: absolute;
-  left: -2px;
-  top: -2px;
-  width: 4px;
-  height: 4px;
-  background: #fff;
-  opacity: 0;
-  animation: pr-chalk-dust 0.65s ease-out infinite;
-  animation-delay: var(--dd);
-}
-@keyframes pr-chalk-dust {
-  0% { transform: translate(0, 0) scale(1); opacity: 0.9; }
-  100% { transform: translate(var(--dx), -18px) scale(2.2); opacity: 0; }
-}
-.pr-chunk {
-  position: absolute;
-  z-index: 10;
-  pointer-events: none;
-  background: #fff;
-  margin: -2px 0 0 -2px;
-}
-
 /* ---------- Pull confetti (milestone reward) ---------- */
 .pr-conf {
   position: absolute;
@@ -1088,3 +1038,63 @@
 .pr-sk-wax .pr-seal { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.14) 0 1px, rgba(255, 255, 255, 0.18) 1px 3px), linear-gradient(180deg, var(--s1), var(--s2)); }
 
 .pr-sk-wax.pr-d-perfect .pr-vig { background: var(--gL, none) 0 0 / 80px 80px, radial-gradient(80% 70% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.5)); opacity: 0.8; }
+/* ---------- Free-roam slasher (tear reward) and the walkout reveal styles (slash / scratch) ----------
+   One canvas over the dialog draws the blade; it takes the pointer only while the pack is sealed. */
+.pr-slash {
+  position: absolute;
+  inset: -74px 0 -68px;
+  z-index: 30;
+  pointer-events: none;
+  touch-action: none;
+}
+.pr-slash canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pr--sealed.pr--slashtear .pr-slash {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.pr--slashtear .pr-tip {
+  display: none;
+}
+/* the slashed pack: two clipped copies of the real wrapper (body + seal strip), moved by the compositor */
+.pr-cutp {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  will-change: transform;
+}
+.pr--slashtear .pr-chev {
+  display: none;
+}
+/* walkout card: slashed open (the halves fly apart) or scratched (the gold shows through the card back) */
+.pr-split {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  will-change: transform;
+}
+.pr-card[data-scratch] .pr-blank::before {
+  display: none;
+}
+.pr-under {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--hd-clip);
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(closest-side, hsl(48 100% 88%), hsl(40 100% 58%) 60%, hsl(30 90% 40%));
+}
+.pr-card[data-scratch] .pr-under {
+  opacity: 1;
+}
+.pr-card[data-walk][data-split] > .pr-blank {
+  opacity: 0;
+  transition: none;
+}

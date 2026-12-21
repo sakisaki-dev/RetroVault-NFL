@@ -85,6 +85,8 @@ export interface DeckItem {
   prizm?: PrizmCopy;
   /** The card walks out (a chase pull): its spin ends on its back and the walkout plays before it shows */
   walkout?: boolean;
+  /** The walkout show plays for it (the Walkouts setting); false = the blank card just flips to its face when revealed */
+  show?: boolean;
   /** The rest of the face (autograph, marks) */
   front?: Partial<ComponentProps<typeof CollectibleCard>>;
 }

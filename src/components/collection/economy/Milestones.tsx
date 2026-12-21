@@ -7,8 +7,10 @@ import { NFL_TEAMS } from '@/utils/nflTeams';
 import { displayName } from '@/utils/displayName';
 import { PixelSelect } from '@/components/arcade';
 import { IS_NFL } from '@/config/edition';
-import { MILESTONES, activeCosmetic, confettiOn, launchOn, pyroOn, setConfetti, setCosmetic, setLaunch, setPyro, setSlab, slabKey, type CosmeticKind, type Milestone } from '@/utils/economy';
+import { MILESTONES, activeCosmetic, setWalkoutsDemo, activeReveal, activeTear, rewardUnlocked, setWalkouts, unlockAllOn, walkoutsOn, confettiOn, launchOn, pyroOn, setConfetti, setCosmetic, setLaunch, setPyro, setSlab, slabKey, type CosmeticKind, type Milestone } from '@/utils/economy';
 import type { CollectionSet } from '@/utils/economy';
+import { SLASH_INFO, SLASH_KINDS, type SlashKind } from '@/components/collection/slasher';
+import { dropLinkDemo } from '@/components/collection/packRewards';
 import CardBackArt from '../CardBackArt';
 import CollectibleCard from '../CollectibleCard';
 import { displayWithKit } from '../kits';
@@ -42,7 +44,8 @@ interface Category {
 const CATEGORIES: Category[] = [
   { id: 'backs', title: 'Card backs', line: 'The back of every card.', kinds: ['back'] },
   { id: 'wrappers', title: 'Pack wrappers', line: 'How your packs look.', kinds: ['wrapper'] },
-  { id: 'tear', title: 'Pack tear', line: 'How a pack rips open.', kinds: ['tear'] },
+  { id: 'tear', title: 'Slashers', line: 'What slashes a pack open.', kinds: ['tear'] },
+  { id: 'reveal', title: 'Walkout reveal', line: 'How a walkout card opens.', kinds: ['reveal'] },
   { id: 'pulls', title: 'Pull effects', line: 'Shown when a big card comes out.', kinds: ['confetti', 'pyro'] },
   { id: 'sleeves', title: 'Card sleeves', line: 'What your binder cards wear.', kinds: ['sleeve'] },
   { id: 'binders', title: 'Binders', line: 'Covers for your binder.', kinds: ['binder'] },
@@ -164,12 +167,12 @@ const SleevePreview = ({ kind }: { kind: string }) => (
   </div>
 );
 
-const TearPreview = () => (
-  <div className="rw-tear" aria-hidden="true">
+const TearPreview = ({ kind }: { kind?: string }) => (
+  <div className="rw-tear" aria-hidden="true" style={{ ['--sw' as string]: (SLASH_INFO[kind as SlashKind] ?? SLASH_INFO.blade).swatch } as CSSProperties}>
     <div className="rw-tear__pack">
       <b>RV</b>
     </div>
-    <i className="rw-tear__chalk" />
+    <i className="rw-tear__chalk" style={{ background: 'var(--sw)' }} />
     <i className="rw-tear__dust" />
   </div>
 );
@@ -230,7 +233,9 @@ const Preview = ({ m, props }: { m: Tile; props: { state: CollectionState; top: 
     case 'sleeve':
       return <SleevePreview kind={m.key} />;
     case 'tear':
-      return <TearPreview />;
+      return <TearPreview kind={m.key} />;
+    case 'reveal':
+      return <TearPreview kind="blade" />;
     case 'confetti':
       return <ConfettiPreview on={props.confetti} />;
     case 'launch':
@@ -253,7 +258,8 @@ const Preview = ({ m, props }: { m: Tile; props: { state: CollectionState; top: 
  * later drops). A value track, every reward as a live preview with its state and switch, and the club pennant wall.
  */
 const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
-  const unlocked = new Set(state.unlocks ?? []);
+  const unlocked = new Set(unlockAllOn() ? MILESTONES.map((m) => m.id) : (state.unlocks ?? []));
+  const walkouts = walkoutsOn(state);
   const next = MILESTONES.find((m) => !unlocked.has(m.id));
   const active = {
     binder: activeCosmetic(state, 'binder'),
@@ -262,6 +268,7 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
     tear: activeCosmetic(state, 'tear'),
     sleeve: activeCosmetic(state, 'sleeve'),
     icon: activeCosmetic(state, 'icon'),
+    reveal: activeCosmetic(state, 'reveal'),
   };
   const confetti = confettiOn(state);
   const launch = launchOn(state);
@@ -313,7 +320,7 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
         </button>
       );
     }
-    if (m.kind === 'binder' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon') {
+    if (m.kind === 'binder' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon' || m.kind === 'reveal') {
       const on = active[m.kind] === m.key;
       return (
         <div className="flex w-full flex-col gap-2">
@@ -385,6 +392,49 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
       </div>
       <Track value={value} />
 
+      <section aria-labelledby="rw-set-title" className="mb-4 rounded-lg border border-line bg-card/40 p-3">
+        <p className="ec-kicker">Settings · not rewards</p>
+        <h3 id="rw-set-title" className="font-display text-lg font-extrabold uppercase">
+          Slasher
+        </h3>
+        <p className="rw-card__note">What slashes a pack open (and scratches a walkout card). Plain tear is the default.</p>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Slasher">
+          {([['', 'Plain tear', true], ...SLASH_KINDS.map((k) => [k, SLASH_INFO[k].name, rewardUnlocked(state, 'tear', k)] as const)] as const).map(([id, label, ok]) => {
+            const cur = activeTear(state) ?? '';
+            return (
+              <button key={id || 'plain'} type="button" disabled={!ok} aria-pressed={cur === id} className={cn('ec-btn ec-btn--sm', cur === id ? 'ec-btn--gold' : 'ec-btn--ghost')} onClick={() => (dropLinkDemo('slash'), setCosmetic('tear', id || null))}>
+                {label}
+                {!ok && <Lock className="ml-1 inline h-3 w-3" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+        <h3 className="mt-3 font-display text-lg font-extrabold uppercase">
+          Walkouts
+        </h3>
+        <p className="rw-card__note">The show for big pulls: tunnel, pyro, tease. Off, and they skip it. For scrolling through.</p>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Walkouts">
+          {([[true, 'On'], [false, 'Off']] as const).map(([v, label]) => (
+            <button key={label} type="button" aria-pressed={walkouts === v} className={cn('ec-btn ec-btn--sm', walkouts === v ? 'ec-btn--gold' : 'ec-btn--ghost')} onClick={() => (dropLinkDemo('walkout'), setWalkoutsDemo(undefined), setWalkouts(v))}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <h3 className="mt-3 font-display text-lg font-extrabold uppercase">Reveal</h3>
+        <p className="rw-card__note">How a big card first arrives: a blank card back to work at. Off: no blank card (the walkout plays by itself, or it just flips in).</p>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Walkout reveal">
+          {([['off', 'Off', true], ['hold', 'Hold', true], ['slash', 'Slash', rewardUnlocked(state, 'reveal', 'slash')], ['scratch', 'Scratch', rewardUnlocked(state, 'reveal', 'scratch')]] as const).map(([id, label, ok]) => {
+            const cur = activeReveal(state) ?? 'hold';
+            return (
+              <button key={id} type="button" disabled={!ok} aria-pressed={cur === id} className={cn('ec-btn ec-btn--sm', cur === id ? 'ec-btn--gold' : 'ec-btn--ghost')} onClick={() => (dropLinkDemo('reveal'), setCosmetic('reveal', id === 'hold' ? null : id))}>
+                {label}
+                {!ok && <Lock className="ml-1 inline h-3 w-3" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       <nav className="rw-jump" aria-label="Reward categories">
         {sections.map((c) => (
           <button key={c.id} type="button" onClick={() => document.getElementById(`rw-cat-${c.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
@@ -430,7 +480,7 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
               )}
               {c.items.map((m) => {
                 const open = unlocked.has(m.id);
-                const on = ((m.kind === 'binder' || m.kind === 'back' || m.kind === 'wrapper' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon') && active[m.kind] === m.key) || (m.kind === 'confetti' && open && confetti) || (m.kind === 'launch' && open && launch) || (m.kind === 'pyro' && open && pyro) || (m.kind === 'slab' && !!slab) || (m.kind === 'case' && open);
+                const on = ((m.kind === 'binder' || m.kind === 'back' || m.kind === 'wrapper' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon' || m.kind === 'reveal') && active[m.kind] === m.key) || (m.kind === 'confetti' && open && confetti) || (m.kind === 'launch' && open && launch) || (m.kind === 'pyro' && open && pyro) || (m.kind === 'slab' && !!slab) || (m.kind === 'case' && open);
                 const share = value == null ? 0 : Math.min(1, value / m.at);
                 return (
                   <li key={`${m.kind}-${m.id}`} className={cn('rw-card', open && 'is-open', on && 'is-on')}>

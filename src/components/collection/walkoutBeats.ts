@@ -1,3 +1,6 @@
+import { readCollection } from '@/utils/collection';
+import { packRewards } from './packRewards';
+import { walkoutsOn } from '@/utils/economy';
 import { finishRank, tierRank, variantRank, type PackCard, type Tier } from '@/utils/collection';
 import { kitUniform } from './art/sprite/uniforms';
 
@@ -78,7 +81,13 @@ export const isThrowback = (c: Pick<PackCard, 'player' | 'kit' | 'variant' | 'fi
 /** A Gold /10 or Black 1/1 Prizm parallel: it walks out, with the PRIZM beat (Red, Blue and Green only get the stamp). */
 export const isPrizmChase = (c: Pick<PackCard, 'variant' | 'prizm'>) => c.variant === 'number' && (c.prizm?.c === 'gold' || c.prizm?.c === 'black');
 export const isChase = (c: PackCard) => c.tier === 'legendary' || c.finish === 'holo';
-export const needsWalkout = (c: PackCard, reduced = false) => isChase(c) || isAuto(c) || isThrowback(c) || isPrizmChase(c) || (!reduced && isDecoy(c));
+/** A "big" card: the kind that would get a walkout (chase, autograph, throwback, Prizm chase, decoy). The test itself never changes. */
+export const isBig = (c: PackCard, reduced = false) => isChase(c) || isAuto(c) || isThrowback(c) || isPrizmChase(c) || (!reduced && isDecoy(c));
+/** The walkout show (tunnel, pyro, tease) plays for a big card: the Walkouts setting (on by default) */
+export const needsWalkout = (c: PackCard, reduced = false) => walkoutsOn(readCollection()) && isBig(c, reduced);
+/** A big card first arrives as the blank card back, to hold / slash / scratch: the Reveal setting, independent of Walkouts.
+ *  Reveal off + Walkouts on: the blank waits a beat and the walkout starts by itself. Both off: it flips in like any card. */
+export const arrivesBlank = (c: PackCard) => isBig(c) && (walkoutsOn(readCollection()) || packRewards().reveal !== 'off');
 
 const buildFor = (tier: Tier) => BUILD[tier === 'legendary' ? 'legendary' : 'epic'];
 

@@ -527,12 +527,12 @@ export const turnInBounty = (seed: number, bounty: Bounty, item: PricedRef): num
 // ---------- Portfolio milestones and cosmetics ----------
 
 /** Binder covers and card backs are "cosmetics" you switch on; the slab, pyro and trophy case are their own reward kinds. */
-export type CosmeticKind = 'binder' | 'back' | 'wrapper' | 'tear' | 'sleeve' | 'icon';
+export type CosmeticKind = 'binder' | 'back' | 'wrapper' | 'tear' | 'sleeve' | 'icon' | 'reveal';
 /** 'tear' (pack tear effect), 'confetti' (pull confetti switch), 'sleeve' (binder card sleeves), 'launch' (line-up launch
  *  screen switch) and 'icon' (Home Screen icon colourway) are the 2026-12 phone rewards. A 'wrapper' skin is not its own
  *  milestone for field / led / wax / ice: it comes with the card back of the same key. Night aerial and Bulb marquee are
  *  wrapper-only milestones (kind 'wrapper'). */
-export type RewardKind = 'binder' | 'back' | 'slab' | 'pyro' | 'case' | 'tear' | 'confetti' | 'sleeve' | 'launch' | 'icon' | 'wrapper';
+export type RewardKind = 'binder' | 'back' | 'slab' | 'pyro' | 'case' | 'tear' | 'confetti' | 'sleeve' | 'launch' | 'icon' | 'wrapper' | 'reveal';
 export interface Milestone {
   /** Unlock id, stored in `unlocks`. The five original ids (m-250k, m-1m, m-3m, m-10m, m-30m) keep their threshold, so
    *  what was unlocked stays unlocked, now granting the replacement reward. */
@@ -556,19 +556,25 @@ export const MILESTONES: Milestone[] = [
   { id: 'm-night', at: 250_000, kind: 'binder', key: 'night', label: 'Night game', blurb: 'Floodlights over the stands and the field.' },
   { id: 'm-1m', at: 250_000, kind: 'back', key: 'field', label: 'Field holo', blurb: 'A top-down field with a holo sheen.' },
   { id: 'm-slab', at: 500_000, kind: 'slab', key: 'slab', label: 'Graded slab', blurb: 'One favourite card in a graded case.' },
-  { id: 'm-chalk', at: 750_000, kind: 'tear', key: 'chalk', label: 'Chalk slash', blurb: 'Packs tear open with a chalk-line slash.' },
+  { id: 'm-chalk', at: 750_000, kind: 'tear', key: 'blade', label: 'Blade', blurb: 'Slash the pack open: a white-hot edge and steel sparks.' },
   { id: 'm-led', at: 1_000_000, kind: 'back', key: 'led', label: 'Jumbotron', blurb: 'An LED board spelling RV.' },
   { id: 'm-3m', at: 1_000_000, kind: 'binder', key: 'ball', label: 'Game ball', blurb: 'Pebbled leather, laces and stitching.' },
+  { id: 'm-fire', at: 1_250_000, kind: 'tear', key: 'fire', label: 'Fire', blurb: 'A flame trail; the cut burns and smoulders.' },
   { id: 'm-confetti', at: 1_500_000, kind: 'confetti', key: 'confetti', label: 'Pull confetti', blurb: 'Confetti when a pack pulls a big card.' },
   { id: 'm-pyro', at: 2_000_000, kind: 'pyro', key: 'pyro', label: 'Pyro walkout', blurb: 'Flame cannons for Legendary walkouts.' },
+  { id: 'm-slash', at: 2_500_000, kind: 'reveal', key: 'slash', label: 'Slash reveal', blurb: 'Slash a walkout card open instead of holding it.' },
   { id: 'm-toploader', at: 3_000_000, kind: 'sleeve', key: 'toploader', label: 'Top-loader', blurb: 'Thick rigid clear case with a thumb notch.' },
   { id: 'm-wrap-night', at: 3_000_000, kind: 'wrapper', key: 'night', label: 'Night aerial', blurb: 'A stadium from above under the lights.' },
+  { id: 'm-bolt', at: 3_500_000, kind: 'tear', key: 'bolt', label: 'Lightning', blurb: 'A forked bolt, a white flash, crackle.' },
   { id: 'm-10m', at: 4_000_000, kind: 'back', key: 'wax', label: 'Wax pack', blurb: 'A 70s cardboard back.' },
   { id: 'm-book', at: 4_000_000, kind: 'binder', key: 'playbook', label: 'Playbook', blurb: 'A play in chalk on a framed board.' },
+  { id: 'm-scratch', at: 5_000_000, kind: 'reveal', key: 'scratch', label: 'Scratch reveal', blurb: 'Scratch a walkout card away with your blade.' },
   { id: 'm-launch', at: 6_000_000, kind: 'launch', key: 'launch', label: 'Launch line-up', blurb: 'The app opens on your top five cards.' },
   { id: 'm-wrap-marquee', at: 6_000_000, kind: 'wrapper', key: 'marquee', label: 'Bulb marquee', blurb: 'A theatre marquee ringed with chasing bulbs.' },
+  { id: 'm-laser', at: 7_000_000, kind: 'tear', key: 'laser', label: 'Laser cut', blurb: 'A red beam and a molten edge that cools.' },
   { id: 'm-case', at: 8_000_000, kind: 'case', key: 'case', label: 'Trophy case', blurb: 'Your best cards and trophies, in glass.' },
   { id: 'm-piping', at: 8_000_000, kind: 'sleeve', key: 'piping', label: 'Club piping', blurb: 'Gold and club-colour edging on every card.' },
+  { id: 'm-gold', at: 10_000_000, kind: 'tear', key: 'gold', label: 'Gold rush', blurb: 'A gold blade, coins and confetti on the cut.' },
   { id: 'm-30m', at: 12_000_000, kind: 'binder', key: 'locker', label: 'Locker room', blurb: 'Stalls hung with your top three jerseys.' },
   { id: 'm-ice', at: 12_000_000, kind: 'back', key: 'ice', label: 'Black ice', blurb: 'Dark glass with light in the cracks.' },
   { id: 'm-icon-gold', at: 16_000_000, kind: 'icon', key: 'gold', label: 'Gold icon', blurb: 'A gold Home Screen icon.' },
@@ -594,14 +600,21 @@ const writeCosmetics = (s: CollectionState, cosmetics: Cosmetics) => {
   commitCollection(next);
 };
 
-export const rewardUnlocked = (s: CollectionState, kind: RewardKind, key?: string): boolean =>
-  (kind === 'wrapper' && rewardUnlocked(s, 'back', key)) || // each card back also unlocks its pack wrapper
-  MILESTONES.some((m) => m.kind === kind && (key == null || m.key === key) && !!s.unlocks?.includes(m.id));
+/** Demo only (`&unlockall` in the collection link): every reward counts as unlocked; in memory, never saved */
+let unlockAllDemo = false;
+export const setUnlockAllDemo = (v: boolean) => {
+  unlockAllDemo = v;
+};
+export const unlockAllOn = () => unlockAllDemo;
+export const rewardUnlocked = (s: CollectionState, kind: RewardKind | 'wrapper', key?: string): boolean =>
+  unlockAllDemo ? true : kind === 'wrapper'
+    ? rewardUnlocked(s, 'back', key) // each card back also unlocks its pack wrapper
+    : MILESTONES.some((m) => m.kind === kind && (key == null || m.key === key) && !!s.unlocks?.includes(m.id));
 
 /** Switches a binder cover or card back on (an unlocked one) or, with null, back to the classic look. */
 export const setCosmetic = (kind: CosmeticKind, id: string | null): boolean => {
   const s = readCollection();
-  if (id && !rewardUnlocked(s, kind, id)) return false;
+  if (id && !(kind === 'reveal' && id === 'off') && !rewardUnlocked(s, kind, id)) return false;
   writeCosmetics(s, { ...s.cosmetics, [kind]: id ?? undefined });
   return true;
 };
@@ -610,7 +623,6 @@ export const setCosmetic = (kind: CosmeticKind, id: string | null): boolean => {
 export type WrapperSkin = 'playbook' | 'night' | 'fancam' | 'marquee' | 'wax' | 'ice';
 /** Saved wrapper ids from before the Playbook / Fan cam skins: the old Field holo and Jumbotron wrappers are now these */
 const LEGACY_WRAPPER: Record<string, WrapperSkin> = { field: 'playbook', led: 'fancam' };
-export type TearEffect = 'chalk';
 export type SleeveKind = 'penny' | 'toploader' | 'piping';
 export type IconColourway = 'gold' | 'ice';
 /** Pack wrapper skin picked (a card back's own wrapper or a wrapper milestone): 'playbook' | 'night' | 'fancam' | 'marquee' | 'wax' | 'ice' */
@@ -618,7 +630,25 @@ export const activeWrapper = (s: CollectionState): WrapperSkin | undefined => {
   const k = activeCosmetic(s, 'wrapper');
   return k ? LEGACY_WRAPPER[k] ?? (k as WrapperSkin) : undefined;
 };
-/** Pack tear effect picked: 'chalk' */
+export type TearEffect = 'blade' | 'fire' | 'bolt' | 'laser' | 'gold';
+/** How the walkout's face-down card is revealed: hold (the default), slash it open, or scratch it away */
+export type RevealStyle = 'off' | 'slash' | 'scratch';
+/** Reveal (a setting while Walkouts is on): hold is the default (nothing stored); 'off' is free (the walkout plays and the card
+ *  turns itself over, no blank card to work at); slash / scratch are milestone unlocks. */
+export const activeReveal = (s: CollectionState): RevealStyle | undefined => (s.cosmetics?.reveal === 'off' ? 'off' : (activeCosmetic(s, 'reveal') as RevealStyle | undefined));
+/** Walkouts on / off: a setting for everyone (not a reward), on by default. Off = walkout cards get no walkout at all
+ *  (no hold / slash / scratch, no pyro, no extra wait): they flip in like every other card. */
+let walkoutsDemo: boolean | undefined;
+/** Demo only (`&walkouts=off` in the collection link): in memory, never saved */
+export const setWalkoutsDemo = (v: boolean | undefined) => {
+  walkoutsDemo = v;
+};
+export const walkoutsOn = (s: CollectionState): boolean => walkoutsDemo ?? s.cosmetics?.walkouts !== 'off';
+export const setWalkouts = (on: boolean) => {
+  const s = readCollection();
+  writeCosmetics(s, { ...s.cosmetics, walkouts: on ? undefined : 'off' });
+};
+/** Pack slasher picked: 'blade' | 'fire' | 'bolt' | 'laser' | 'gold' (see collection/slasher.ts). A saved 'chalk' reads as 'blade'. */
 export const activeTear = (s: CollectionState): TearEffect | undefined => activeCosmetic(s, 'tear') as TearEffect | undefined;
 /** Binder card sleeve picked: 'penny' | 'toploader' | 'piping' */
 export const activeSleeve = (s: CollectionState): SleeveKind | undefined => activeCosmetic(s, 'sleeve') as SleeveKind | undefined;
@@ -627,7 +657,8 @@ export const activeIcon = (s: CollectionState): IconColourway | undefined => act
 
 /** The cover or back switched on for a kind, if it is still unlocked. */
 export const activeCosmetic = (s: CollectionState, kind: CosmeticKind): string | undefined => {
-  const id = s.cosmetics?.[kind];
+  let id = s.cosmetics?.[kind];
+  if (kind === 'tear' && (id === 'chalk' || id === 'neon' || id === 'turf')) id = 'blade'; // the earlier slasher ids
   return id && rewardUnlocked(s, kind, id) ? id : undefined;
 };
 
