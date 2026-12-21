@@ -57,7 +57,7 @@ import SharePosterFrame from '@/components/share/SharePosterFrame';
 import { shareFileName } from '@/utils/shareImage';
 import { displayOf, readCollection } from '@/utils/collection';
 import { displayName } from '@/utils/displayName';
-import { reducedMotion } from '@/utils/motion';
+import { reducedMotion, rubberBand, elasticBack } from '@/utils/motion';
 import { flipDelta, ghostOf } from '@/utils/hero';
 
 export interface CardDetailTarget {
@@ -478,7 +478,7 @@ const CardDetail = ({ target, entry, shards, shardsPerPack = 0, display, total, 
         // Resist past the ends of the list
         const { prev: p, next: n } = navRef.current;
         const edge = (dx > 0 && !p) || (dx < 0 && !n);
-        const x = edge ? dx * 0.3 : dx;
+        const x = edge ? rubberBand(dx) : dx;
         c.style.transition = 'none';
         c.style.translate = `${x}px 0`;
         c.style.rotate = `${x / 40}deg`;
@@ -503,7 +503,12 @@ const CardDetail = ({ target, entry, shards, shardsPerPack = 0, display, total, 
         }
         goRef.current(toInfo, dir, motionOk() ? dx : 0);
       } else if (c) {
-        c.style.transition = 'translate 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), rotate 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)';
+        // From a stretch at the list's end: the shared elastic release (reduced motion: plain ease)
+        const eb = elasticBack();
+        const edge = (dx > 0 && !p) || (dx < 0 && !n);
+        c.style.transition = edge
+          ? `translate ${eb.ms}ms ${eb.curve}, rotate ${eb.ms}ms ${eb.curve}`
+          : 'translate 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), rotate 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)';
         c.style.translate = '';
         c.style.rotate = '';
       }

@@ -68,6 +68,16 @@ export const ease = {
   },
 };
 
+/**
+ * Rubber band: a drag past an edge (a sheet pulled the wrong way, the first or last pane) follows the finger with
+ * growing resistance, approaching `dim` px but never reaching it. Keeps the sign of `d`.
+ */
+export const RUBBER_DIM = 120;
+export const rubberBand = (d: number, dim = RUBBER_DIM): number => (1 - 1 / ((Math.abs(d) * 0.55) / dim + 1)) * dim * Math.sign(d);
+/** The release from a stretch: springs back with a little overshoot (reduced motion: a plain ease, no overshoot) */
+export const elasticBack = (): { ms: number; curve: string } =>
+  reducedMotion() ? { ms: 280, curve: 'ease' } : { ms: 560, curve: 'cubic-bezier(0.34, 1.3, 0.5, 1)' };
+
 /** Per-item delay for staggered lists, and how many items get one (the rest arrive with the last) */
 export const STAGGER_MS = 35;
 export const STAGGER_CAP = 12;

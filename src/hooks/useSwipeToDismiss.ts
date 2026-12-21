@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type Ref } from 'react';
 import { tick } from '@/utils/haptics';
-import { dur, ease, isMobileMotion } from '@/utils/motion';
+import { dur, ease, isMobileMotion, rubberBand, elasticBack } from '@/utils/motion';
 import { reducedMotion } from '@/utils/motion';
 
 /*
@@ -96,6 +96,10 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
     let axis: 'y' | 'x' = 'y';
     let canY = false;
     let canX = false;
+    // Nothing between the finger and the element scrolls vertically: an upward drag has nowhere to go, so it stretches
+    let stretchY = false;
+    // Where the element sits now (px along its axis): a release from a negative spot (a stretch) springs back elastically
+    let pos = 0;
     // Released past the line: the element is on its way out. A caller that turns the hook off as it closes (enabled
     // follows `open`) must not snap it back home in this effect's cleanup: the exit continues from where it is.
     let leaving = false;
@@ -103,15 +107,17 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
     const bd = () => opts.current.backdrop?.() ?? null;
     // animate: false follows the finger; 'back' glides home; [ms, curve] slides out over that many ms on a curve whose
     // opening slope matches the finger's speed (see slideOut). The backdrop fades on the same clock.
-    const set = (d: number, animate: false | 'back' | [number, string]) => {
-      const [ms, curve] = animate === false ? [0, ''] : animate === 'back' ? [dur.slow, ease.spring] : animate;
+    // 'elastic' is the release from a stretch past the start (rubber band): it springs home with a little overshoot
+    const set = (d: number, animate: false | 'back' | 'elastic' | [number, string]) => {
+      const eb = elasticBack();
+      const [ms, curve] = animate === false ? [0, ''] : animate === 'back' ? [dur.slow, ease.spring] : animate === 'elastic' ? [eb.ms, eb.curve] : animate;
       el.style.transition = animate === false ? 'none' : `translate ${ms}ms ${curve}`;
       el.style.translate = d ? (axis === 'x' ? `${d}px 0` : `0 ${d}px`) : '';
       const b = bd();
       if (b) {
         const size = axis === 'x' ? width : height;
         b.style.transition = animate === false ? 'none' : `opacity ${ms}ms ${curve}`;
-        b.style.opacity = d ? String(Math.max(animate === false ? 0.15 : 0, 1 - d / (size * 0.9))) : '';
+        b.style.opacity = d ? String(Math.min(1, Math.max(animate === false ? 0.15 : 0, 1 - d / (size * 0.9)))) : '';
       }
       const rv = opts.current.reveal?.();
       if (rv) {
@@ -200,7 +206,20 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
           if (n === el) break;
         }
       }
+      stretchY = false;
+      if (down && !onHandle) {
+        stretchY = true;
+        for (let n: HTMLElement | null = target; n; n = n.parentElement) {
+          const oy = getComputedStyle(n).overflowY;
+          if (n.scrollHeight > n.clientHeight + 1 && (oy === 'auto' || oy === 'scroll' || oy === 'overlay')) {
+            stretchY = false;
+            break;
+          }
+          if (n === el) break;
+        }
+      }
       if (!canY && !canX) return;
+      pos = 0;
       startX = lastX = t.clientX;
       startY = lastY = t.clientY;
       lastT = e.timeStamp;
@@ -230,7 +249,7 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
           }
           axis = 'x';
         } else {
-          if (!canY || (dy <= 0 && !handle)) {
+          if (!canY || (dy <= 0 && !handle && !stretchY)) {
             state = 'off';
             return;
           }
@@ -250,10 +269,10 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
       lastX = t.clientX;
       lastT = now;
       if (still) return;
-      // Right: follows the finger 1:1, a little resistance back past the start
-      if (axis === 'x') set(dx >= 0 ? dx : -12 * (1 - 1 / (1 + -dx / 60)), false);
-      // Down: follows the finger 1:1. Up (handle only): rubber-banded, at most about 24 px
-      else set(dy >= 0 ? dy : -24 * (1 - 1 / (1 + -dy / 60)), false);
+      // Right: follows the finger 1:1; back past the start it stretches with resistance (rubber band), not a hard stop
+      if (axis === 'x') set((pos = dx >= 0 ? dx : rubberBand(dx)), false);
+      // Down: follows the finger 1:1. Up (the handle, or a sheet with nothing to scroll): rubber-banded
+      else set((pos = dy >= 0 ? dy : rubberBand(dy)), false);
     };
 
     const onEnd = () => {
@@ -272,8 +291,8 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
       if (!close) {
         if (still) reset();
         else {
-          set(0, 'back');
-          demote = window.setTimeout(() => state === 'idle' && promote(false), dur.slow + 60);
+          set(0, pos < 0 ? 'elastic' : 'back');
+          demote = window.setTimeout(() => state === 'idle' && promote(false), Math.max(dur.slow, 560) + 60);
         }
         return;
       }
