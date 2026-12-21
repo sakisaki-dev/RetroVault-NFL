@@ -63,9 +63,31 @@ const CoverScene = ({ skin, jerseys }: { skin?: string | null; jerseys?: JerseyL
         </>
       )}
       {skin === 'ring' && (
+        // the blazer front, drawn once at the cover's height and centred; the wool fills the rest, so a wide binder keeps its shape
+        <svg className="jk" viewBox="0 0 168 212" preserveAspectRatio="xMidYMid meet">
+          <path d="M60 0 L108 0 L84 92 Z" fill="#f2f2f2" />
+          <path d="M79 4 L89 4 L87 14 L94 74 L84 90 L74 74 L81 14 Z" fill="#111a30" />
+          <path d="M60 0 L84 92 L70 140 L34 0 Z" fill="#d9ab44" />
+          <path d="M108 0 L84 92 L98 140 L134 0 Z" fill="#cf9f38" />
+          <path d="M60 0 L84 92 M108 0 L84 92 M84 92 L84 212" stroke="rgb(0 0 0 / 0.28)" strokeWidth="1.2" fill="none" />
+          <path d="M28 120 H62 V150 L45 162 L28 150 Z" fill="#0c1427" stroke="#f6c343" strokeWidth="2" />
+          <text x="45" y="143" textAnchor="middle" fill="#f6c343" fontStyle="italic" fontWeight="800" fontSize="17" fontFamily="Barlow Condensed, sans-serif">RV</text>
+          <circle cx="96" cy="150" r="4.6" fill="url(#jkb)" />
+          <circle cx="96" cy="176" r="4.6" fill="url(#jkb)" />
+          <defs>
+            <radialGradient id="jkb" cx="35%" cy="35%">
+              <stop offset="0" stopColor="#fff6d6" />
+              <stop offset="1" stopColor="#b88a2a" />
+            </radialGradient>
+          </defs>
+        </svg>
+      )}
+      {skin === 'ring' && <i className="sheen" />}
+      {skin === 'marble' && (
         <>
-          <i className="rg" />
-          <i className="gem" />
+          <i className="vein" />
+          <i className="inlay" />
+          <i className="crest">RV</i>
         </>
       )}
     </span>

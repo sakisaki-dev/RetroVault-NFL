@@ -578,7 +578,9 @@ export const MILESTONES: Milestone[] = [
   { id: 'm-30m', at: 12_000_000, kind: 'binder', key: 'locker', label: 'Locker room', blurb: 'Stalls hung with your top three jerseys.' },
   { id: 'm-ice', at: 12_000_000, kind: 'back', key: 'ice', label: 'Black ice', blurb: 'Dark glass with light in the cracks.' },
   { id: 'm-icon-gold', at: 16_000_000, kind: 'icon', key: 'gold', label: 'Gold icon', blurb: 'A gold Home Screen icon.' },
-  { id: 'm-ring', at: 25_000_000, kind: 'binder', key: 'ring', label: 'Championship ring', blurb: 'Gold and a blue stone on velvet.' },
+  { id: 'm-marble', at: 18_000_000, kind: 'binder', key: 'marble', label: 'Marble', blurb: 'Polished white stone, grey veins, a gold inlay.' },
+  // the key stays 'ring' so a saved pick carries over (owner swapped the Championship ring for the Gold jacket)
+  { id: 'm-ring', at: 25_000_000, kind: 'binder', key: 'ring', label: 'Gold jacket', blurb: 'The Hall of Fame blazer: gold wool, lapels, a crest.' },
   { id: 'm-icon-ice', at: 25_000_000, kind: 'icon', key: 'ice', label: 'Black ice icon', blurb: 'A black-ice Home Screen icon.' },
 ];
 

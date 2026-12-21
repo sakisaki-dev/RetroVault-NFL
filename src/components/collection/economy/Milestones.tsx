@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
-import { Lock } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Lock, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { CollectionState } from '@/utils/collection';
 import { fmtCoins } from '@/utils/cardMarket';
@@ -260,6 +260,7 @@ const Preview = ({ m, props }: { m: Tile; props: { state: CollectionState; top: 
 const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
   const unlocked = new Set(unlockAllOn() ? MILESTONES.map((m) => m.id) : (state.unlocks ?? []));
   const walkouts = walkoutsOn(state);
+  const [setOpen, setSetOpen] = useState(false);
   const next = MILESTONES.find((m) => !unlocked.has(m.id));
   const active = {
     binder: activeCosmetic(state, 'binder'),
@@ -389,51 +390,39 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
             {fmtCoins(Math.max(0, next.at - value))} to {short(next.at)}: {next.label}
           </p>
         )}
+        {/* pack settings (walkouts, reveal) fold away behind the gear (owner: "should be minimizable into a ... icon") */}
+        <button type="button" className={cn('rw-gear', setOpen && 'is-on')} aria-expanded={setOpen} aria-controls="rw-settings" aria-label="Pack settings" onClick={() => setSetOpen((o) => !o)}>
+          <Settings className="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
       <Track value={value} />
 
-      <section aria-labelledby="rw-set-title" className="mb-4 rounded-lg border border-line bg-card/40 p-3">
-        <p className="ec-kicker">Settings · not rewards</p>
-        <h3 id="rw-set-title" className="font-display text-lg font-extrabold uppercase">
-          Slasher
-        </h3>
-        <p className="rw-card__note">What slashes a pack open (and scratches a walkout card). Plain tear is the default.</p>
-        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Slasher">
-          {([['', 'Plain tear', true], ...SLASH_KINDS.map((k) => [k, SLASH_INFO[k].name, rewardUnlocked(state, 'tear', k)] as const)] as const).map(([id, label, ok]) => {
-            const cur = activeTear(state) ?? '';
-            return (
-              <button key={id || 'plain'} type="button" disabled={!ok} aria-pressed={cur === id} className={cn('ec-btn ec-btn--sm', cur === id ? 'ec-btn--gold' : 'ec-btn--ghost')} onClick={() => (dropLinkDemo('slash'), setCosmetic('tear', id || null))}>
+      {setOpen && (
+        <section id="rw-settings" aria-label="Pack settings" className="rounded-lg border border-line bg-card/40 p-3">
+          <h3 className="font-display text-lg font-extrabold uppercase">Walkouts</h3>
+          <p className="rw-card__note">The show for big pulls. Off skips it.</p>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Walkouts">
+            {([[true, 'On'], [false, 'Off']] as const).map(([v, label]) => (
+              <button key={label} type="button" aria-pressed={walkouts === v} className={cn('ec-btn ec-btn--sm', walkouts === v ? 'ec-btn--gold' : 'ec-btn--ghost')} onClick={() => (dropLinkDemo('walkout'), setWalkoutsDemo(undefined), setWalkouts(v))}>
                 {label}
-                {!ok && <Lock className="ml-1 inline h-3 w-3" aria-hidden="true" />}
               </button>
-            );
-          })}
-        </div>
-        <h3 className="mt-3 font-display text-lg font-extrabold uppercase">
-          Walkouts
-        </h3>
-        <p className="rw-card__note">The show for big pulls: tunnel, pyro, tease. Off, and they skip it. For scrolling through.</p>
-        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Walkouts">
-          {([[true, 'On'], [false, 'Off']] as const).map(([v, label]) => (
-            <button key={label} type="button" aria-pressed={walkouts === v} className={cn('ec-btn ec-btn--sm', walkouts === v ? 'ec-btn--gold' : 'ec-btn--ghost')} onClick={() => (dropLinkDemo('walkout'), setWalkoutsDemo(undefined), setWalkouts(v))}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <h3 className="mt-3 font-display text-lg font-extrabold uppercase">Reveal</h3>
-        <p className="rw-card__note">How a big card first arrives: a blank card back to work at. Off: no blank card (the walkout plays by itself, or it just flips in).</p>
-        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Walkout reveal">
-          {([['off', 'Off', true], ['hold', 'Hold', true], ['slash', 'Slash', rewardUnlocked(state, 'reveal', 'slash')], ['scratch', 'Scratch', rewardUnlocked(state, 'reveal', 'scratch')]] as const).map(([id, label, ok]) => {
-            const cur = activeReveal(state) ?? 'hold';
-            return (
-              <button key={id} type="button" disabled={!ok} aria-pressed={cur === id} className={cn('ec-btn ec-btn--sm', cur === id ? 'ec-btn--gold' : 'ec-btn--ghost')} onClick={() => (dropLinkDemo('reveal'), setCosmetic('reveal', id === 'hold' ? null : id))}>
-                {label}
-                {!ok && <Lock className="ml-1 inline h-3 w-3" aria-hidden="true" />}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+            ))}
+          </div>
+          <h3 className="mt-3 font-display text-lg font-extrabold uppercase">Reveal</h3>
+          <p className="rw-card__note">How a big card arrives. Off: it just flips in.</p>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Walkout reveal">
+            {([['off', 'Off', true], ['hold', 'Hold', true], ['slash', 'Slash', rewardUnlocked(state, 'reveal', 'slash')], ['scratch', 'Scratch', rewardUnlocked(state, 'reveal', 'scratch')]] as const).map(([id, label, ok]) => {
+              const cur = activeReveal(state) ?? 'hold';
+              return (
+                <button key={id} type="button" disabled={!ok} aria-pressed={cur === id} className={cn('ec-btn ec-btn--sm', cur === id ? 'ec-btn--gold' : 'ec-btn--ghost')} onClick={() => (dropLinkDemo('reveal'), setCosmetic('reveal', id === 'hold' ? null : id))}>
+                  {label}
+                  {!ok && <Lock className="ml-1 inline h-3 w-3" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <nav className="rw-jump" aria-label="Reward categories">
         {sections.map((c) => (
