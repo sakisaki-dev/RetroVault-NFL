@@ -68,7 +68,7 @@
 .tw-line b { color: hsl(var(--foreground)); font-family: var(--font-display); font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; margin-left: 2px; }
 .tw-day { display: grid; gap: 8px; margin-top: 14px; }
 /* The season's schedule in a fixed scrolling window (ThisWeek.tsx ScheduleWindow): the next game at the top, played weeks above,
-   the weeks to come below. The day header sticks. */
+   the weeks to come below, a week at a time (Load previous / Load more, the old Coming weeks button). The day header sticks. */
 .tw-win {
   position: relative; height: min(66dvh, 640px); overflow-y: auto; overscroll-behavior-y: auto; overflow-anchor: none; /* ScheduleWindow keeps the view still itself, the same in every browser */ margin-top: 12px; padding: 0 10px 12px;
   border: 1px solid hsl(var(--line)); border-radius: 12px; scrollbar-width: thin; outline: none;
@@ -78,6 +78,12 @@
 .tw-win .tw-day { margin-top: 0; padding-top: 4px; }
 .tw-win .tw-dh { position: sticky; top: 0; z-index: 3; padding-top: 10px; background: hsl(var(--background)); }
 .tw-win .tw-dh span { white-space: nowrap; }
+.tw-win__body { will-change: transform; }
+.tw-load { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 12px; min-height: 46px; border: 2px solid hsl(var(--line)); border-radius: 10px; background: hsl(var(--card)); color: hsl(var(--foreground)); font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 17px; text-transform: uppercase; cursor: pointer; transition: border-color .15s, transform .1s; }
+.tw-load small { font-family: var(--font-pixel); font-style: normal; font-size: 8px; letter-spacing: .12em; color: hsl(var(--muted-foreground)); }
+.tw-load:hover { border-color: hsl(var(--primary)); }
+.tw-load:active { transform: translateY(1px); }
+.tw-load:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
 .tw-dh { display: flex; align-items: baseline; gap: 8px; margin: 0; padding-bottom: 5px; border-bottom: 1px solid hsl(var(--line)); font: 600 13px/1.2 var(--font-sans, inherit); color: hsl(var(--muted-foreground)); }
 .tw-dh b { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 19px; color: hsl(var(--foreground)); text-transform: uppercase; letter-spacing: .01em; }
 .tw-dh span { margin-left: auto; font-family: var(--font-pixel); font-size: 8px; letter-spacing: .12em; text-transform: uppercase; }
@@ -108,13 +114,12 @@ button.twb-card:hover .twb-bar, button.twb-card:focus-visible .twb-bar { border-
 .twb-wm { position: absolute; width: 96px; height: 96px; top: -24px; right: 24%; opacity: .16; pointer-events: none; }
 .twb-half.is-home .twb-wm { right: auto; left: 24%; }
 .twb-half.is-home { flex-direction: row-reverse; padding: 0 0 0 9px; text-align: right; }
-.twb-half:not(.is-fav) .twb-p { opacity: .72; }
-.twb-half:not(.is-fav) { filter: saturate(.75) brightness(.92); }
+/* both clubs in full colour: the win chances already say who is favoured (owner: "don't like the muting the odds are already visible") */
 .twb-fig { flex: none; align-self: end; height: 52px; display: flex; align-items: flex-end; overflow: hidden; }
 .twb-fig:empty { width: 4px; }
 .twb-f { width: 46px; height: 52px; display: grid; place-items: end center; overflow: hidden; }
 .twb-f .game-sprite { margin-bottom: -14px; }
-.twb-f--2, .twb-f--3 { display: none; margin-inline: -6px; filter: brightness(.88); }
+.twb-f--2, .twb-f--3 { display: none; margin-inline: -6px; }
 .twb-fig .game-sprite { margin-bottom: -10px; }
 /* wider halves take a second and third player */
 @container (min-width: 260px) { .twb-f--2 { display: grid; } }

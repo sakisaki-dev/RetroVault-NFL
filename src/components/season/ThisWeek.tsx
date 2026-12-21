@@ -17,6 +17,7 @@ import { kickoffText } from '@/utils/seasonLive';
 import { situationOf } from '@/components/game/live/liveField';
 import { fgGeometry, useFgRanges } from '@/components/game/live/fgRange';
 import type { PickGame, PlayoffOdds } from '@/utils/playoffOdds';
+import { elasticBack, reducedMotion, rubberBand } from '@/utils/motion';
 import './odds.css';
 import { scoreOf, phaseText, tagOf, useNow, usePhased, type NextGame } from './NextUp';
 import { DAY_LONG, DAY_SHORT, TZ_LABEL, fmtYmd, kickPT } from '@/utils/tz';
@@ -362,117 +363,151 @@ type Wk = { key: string; label: string; days: Day[]; n: number };
 const weekLabel = (type: string, week: number) => (type === 'REG' ? `Week ${week}` : ROUND_NAME[type] ?? type);
 
 /** Where the reader left the window, for Back from a game (owner: "should survive going back"); kept while the next game is the same. */
-let kept: { anchor: string; top: number; open: number[] } | null = null;
-// placeholder heights for a week not built yet (a day header, and a banner row; two banners a row from 640 px)
-const DAY_H = 52;
-const perGame = () => (window.matchMedia('(min-width: 640px)').matches ? 44 : 84);
+let kept: { anchor: string; lo: number; hi: number; top: number } | null = null;
 
 /**
  * The season's schedule in a fixed scrolling window (owner: "the next game is at the top and we can scroll up to see the previous
- * ones and scroll down to see the ones past the week"): it opens with the next game at its top, played weeks above with their
- * scores, the weeks to come below. Weeks are built as they scroll near, and one built above the view keeps the view still.
+ * ones and scroll down to see the ones past the week"). It holds this week and the next; "Load previous" above and "Load more"
+ * below add a week at a time (owner: "give me the option to load previous ... so that we don't have to load everything"), and a
+ * week added above never moves the one in view ("the big week stays stationary"). Pulled past its top it stretches and springs
+ * back ("on scroll up rubber band").
  */
 const ScheduleWindow = ({ weeks, anchorId, priced, stars, starters }: { weeks: Wk[]; anchorId: string; priced: Set<string>; stars: ReturnType<typeof useClubStars>; starters: Map<string, Player[]> }) => {
   const box = useRef<HTMLDivElement | null>(null);
+  const body = useRef<HTMLDivElement | null>(null);
   const [keep] = useState(() => (kept && kept.anchor === anchorId ? kept : null));
   const anchorWk = Math.max(0, weeks.findIndex((w) => w.days.some((d) => d.slots.some((s) => s.games.some((n) => n.g.id === anchorId)))));
-  const [open, setOpen] = useState<Set<number>>(() => new Set(keep?.open ?? [anchorWk - 1, anchorWk, anchorWk + 1].filter((i) => i >= 0 && i < weeks.length)));
-  const openRef = useRef(open);
-  openRef.current = open;
-  const built = useRef<Set<number> | null>(null);
-  const estAt = useRef(new Map<number, number>());
-  const [per] = useState(perGame);
-  const est = (w: Wk) => w.days.length * DAY_H + w.n * per;
+  const [lo, setLo] = useState(() => keep?.lo ?? anchorWk);
+  const [hi, setHi] = useState(() => keep?.hi ?? Math.min(weeks.length - 1, anchorWk + 1));
+  // the height above the view before "Load previous", so the weeks in view stay put once it lands
+  const grew = useRef<number | null>(null);
+  const first = useRef(true);
 
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    if (!built.current) {
+    if (first.current) {
       // first paint: where the reader left it, else the next game at the top (its day header too when it opens the day)
-      built.current = new Set(open);
-      if (keep) {
-        el.scrollTop = keep.top;
-        return;
-      }
+      first.current = false;
+      if (keep) return void (el.scrollTop = keep.top);
       const at = el.querySelector<HTMLElement>('[data-anchor]');
       if (!at) return;
       const head = at.dataset.anchor === 'slot' ? at.closest('.tw-day')?.querySelector<HTMLElement>('.tw-dh')?.offsetHeight ?? 0 : 0;
-      el.scrollTop = Math.max(0, at.offsetTop - head - 6);
+      // exactly at its top: any less and the day before's pinned header peeks in above it
+      el.scrollTop = Math.max(0, at.offsetTop - head);
       return;
     }
-    // a week built above the view: shift by what it grew, so the games in view stay put (Safari has no scroll anchoring)
-    open.forEach((i) => {
-      if (built.current!.has(i)) return;
-      built.current!.add(i);
-      const node = el.querySelector<HTMLElement>(`[data-wk="${i}"]`);
-      const was = estAt.current.get(i);
-      if (!node || was === undefined) return;
-      if (node.offsetTop < el.scrollTop) el.scrollTop += node.offsetHeight - was;
-    });
-  }, [open, keep]);
+    if (grew.current !== null) {
+      el.scrollTop += el.scrollHeight - grew.current;
+      grew.current = null;
+    }
+  }, [lo, hi, keep]);
 
-  useEffect(() => {
-    const el = box.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(
-      (es) => {
-        const add = es.filter((e) => e.isIntersecting).map((e) => Number((e.target as HTMLElement).dataset.wk));
-        if (add.length) setOpen((s) => (add.every((i) => s.has(i)) ? s : new Set([...s, ...add])));
-      },
-      { root: el, rootMargin: '700px 0px' },
-    );
-    el.querySelectorAll('[data-wk][data-closed]').forEach((n) => io.observe(n));
-    return () => io.disconnect();
-  }, [open]);
-
+  // saved on every scroll, never on unmount: by then the window has left the page and reads 0
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    // saved on every scroll, never on unmount: by then the window has left the page and reads 0
-    const save = () => el.isConnected && (kept = { anchor: anchorId, top: el.scrollTop, open: [...openRef.current] });
+    const save = () => el.isConnected && (kept = { anchor: anchorId, lo, hi, top: el.scrollTop });
     save();
     el.addEventListener('scroll', save, { passive: true });
     return () => el.removeEventListener('scroll', save);
-  }, [anchorId, open]);
+  }, [anchorId, lo, hi]);
 
+  // the rubber band: a finger pulling down at the top stretches the list (motion.ts rubberBand) and lets it spring back
+  useEffect(() => {
+    const el = box.current;
+    const inner = body.current;
+    if (!el || !inner || reducedMotion()) return;
+    let y0: number | null = null;
+    let pull = 0;
+    const start = (e: TouchEvent) => {
+      y0 = el.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null;
+      pull = 0;
+    };
+    const move = (e: TouchEvent) => {
+      if (y0 === null) return;
+      const dy = e.touches[0].clientY - y0;
+      if (dy <= 0 || el.scrollTop > 0) {
+        if (pull) inner.style.transform = '';
+        pull = 0;
+        if (dy < 0) y0 = null;
+        return;
+      }
+      e.preventDefault();
+      pull = rubberBand(dy, 110);
+      inner.style.transition = 'none';
+      inner.style.transform = `translateY(${pull}px)`;
+    };
+    const end = () => {
+      if (y0 === null) return;
+      y0 = null;
+      if (!pull) return;
+      const { ms, curve } = elasticBack();
+      inner.style.transition = `transform ${ms}ms ${curve}`;
+      inner.style.transform = '';
+      pull = 0;
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => {
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+    };
+  }, []);
+
+  const loadPrev = () => {
+    if (box.current) grew.current = box.current.scrollHeight;
+    setLo((x) => Math.max(0, x - 1));
+  };
   return (
     <div ref={box} className="tw-win" tabIndex={0} aria-label="Season schedule">
-      {weeks.map((w, i) => {
-        if (!open.has(i)) {
-          const h = est(w);
-          estAt.current.set(i, h);
-          return <section key={w.key} data-wk={i} data-closed="" className="tw-wk" style={{ height: h }} aria-label={w.label} />;
-        }
-        let n = 0;
-        return (
-          <section key={w.key} data-wk={i} className="tw-wk" aria-label={w.label}>
-            {w.days.map((d) => {
-              const firstSlot = d.slots.findIndex((s) => s.games.some((x) => x.g.id === anchorId));
-              return (
-                <section key={d.ymd} className="tw-day" data-anchor={firstSlot === 0 ? 'day' : undefined} aria-label={`${d.day}, ${dateText(d.ymd)}`}>
-                  <h4 className="tw-dh">
-                    <b>{d.day}</b> {dateText(d.ymd)}
-                    <span>{w.label} · {d.n} game{d.n > 1 ? 's' : ''}</span>
-                  </h4>
-                  {d.slots.map((s, k) => (
-                    <div key={s.t} className="tw-slot" data-anchor={k > 0 && k === firstSlot ? 'slot' : undefined}>
-                      <span className="tw-tm">
-                        {clock(s.t)}
-                        <small>{TZ_LABEL}</small>
-                      </span>
-                      <ul ref={listIn} className="tw-games">
-                        {s.games.map((x) => (
-                          <Banner key={x.g.id} g={x.g} n={x} bare={!priced.has(x.g.id)} stars={stars} starters={starters} id={x.g.id} i={n++} />
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </section>
-              );
-            })}
-          </section>
-        );
-      })}
+      <div ref={body} className="tw-win__body">
+        {lo > 0 && (
+          <button type="button" className="tw-load" onClick={loadPrev}>
+            Load previous<small>{weeks[lo - 1].label}</small>
+          </button>
+        )}
+        {weeks.slice(lo, hi + 1).map((w) => {
+          let n = 0;
+          return (
+            <section key={w.key} className="tw-wk" aria-label={w.label}>
+              {w.days.map((d) => {
+                const firstSlot = d.slots.findIndex((s) => s.games.some((x) => x.g.id === anchorId));
+                return (
+                  <section key={d.ymd} className="tw-day" data-anchor={firstSlot === 0 ? 'day' : undefined} aria-label={`${d.day}, ${dateText(d.ymd)}`}>
+                    <h4 className="tw-dh">
+                      <b>{d.day}</b> {dateText(d.ymd)}
+                      <span>{w.label} · {d.n} game{d.n > 1 ? 's' : ''}</span>
+                    </h4>
+                    {d.slots.map((s, k) => (
+                      <div key={s.t} className="tw-slot" data-anchor={k > 0 && k === firstSlot ? 'slot' : undefined}>
+                        <span className="tw-tm">
+                          {clock(s.t)}
+                          <small>{TZ_LABEL}</small>
+                        </span>
+                        <ul ref={listIn} className="tw-games">
+                          {s.games.map((x) => (
+                            <Banner key={x.g.id} g={x.g} n={x} bare={!priced.has(x.g.id)} stars={stars} starters={starters} id={x.g.id} i={n++} />
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </section>
+                );
+              })}
+            </section>
+          );
+        })}
+        {hi < weeks.length - 1 && (
+          <button type="button" className="tw-load" onClick={() => setHi((x) => Math.min(weeks.length - 1, x + 1))}>
+            Load more<small>{weeks[hi + 1].label}</small>
+          </button>
+        )}
+      </div>
     </div>
   );
 };
