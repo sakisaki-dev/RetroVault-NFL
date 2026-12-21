@@ -159,7 +159,7 @@ function rvlog(msg) {
     ic.writeString(p, (old.split('\n').filter(Boolean).slice(-199).concat(line)).join('\n') + '\n');
   } catch (e) { /* logging must never break the widget */ }
 }
-rvlog('start');
+rvlog('start v2');
 const cacheDir = fm.joinPath(fm.cacheDirectory(), 'rv-nfl');
 if (!fm.fileExists(cacheDir)) fm.createDirectory(cacheDir, true);
 const safe = (s) => s.replace(/[^a-z0-9.]+/gi, '_').slice(-120);
@@ -3500,8 +3500,10 @@ const vCounts = (rows) => {
 
 async function vaultPlan(data) {
   const club = data ? data.club.abbr : 'MIN';
-  const nflB = await loadBoard(15e3), nbaB = await loadNbaBoard(15e3, NOWMS); // one at a time, like the schedules
-  const nflSched = await favSchedule('nfl', tm(club)[3]), nbaSched = await favSchedule('nba', 'min'); // one at a time: the NBA schedule alone is ~1 MB of JSON
+  const nflB = await loadBoard(15e3); rvlog('plan: nfl board ' + arr(nflB).length);
+  const nbaB = await loadNbaBoard(15e3, NOWMS); rvlog('plan: nba board ' + arr(nbaB).length); // one at a time, like the schedules
+  const nflSched = await favSchedule('nfl', tm(club)[3]); rvlog('plan: nfl sched ' + nflSched.length);
+  const nbaSched = await favSchedule('nba', 'min'); rvlog('plan: nba sched ' + nbaSched.length); // one at a time: the NBA schedule alone is ~1 MB of JSON
   const nflAll = arr(nflB).map(vgFromNfl), nbaAll = arr(nbaB).map(vgFromNba);
   vFillTeams(nflSched, nflAll); vFillTeams(nbaSched, nbaAll);
   const slate = pickSlate(nflAll, nbaAll, NOWMS, club);
@@ -3513,7 +3515,9 @@ async function vaultPlan(data) {
   const nextUp = nflAll.filter((g) => g.state === 'pre' && g.kick > NOWMS && !vToday(g)).sort((a, b) => a.kick - b.kick).slice(0, 4);
   const pool = new Map();
   [].concat(favs.map((f) => f.g), slate.nfl, nbaToday, nextUp).forEach((g) => pool.set(g.lg + g.id, g));
+  rvlog('plan: odds for ' + pool.size);
   for (const g of pool.values()) g.hp = await gameOdds(g); // one at a time: the widget's memory limit is ~30 MB
+  rvlog('plan: odds done');
   let heroF = favs.find((f) => f.today) || favs.slice().sort((a, b) => a.g.kick - b.g.kick)[0] || null;
   let hero = heroF ? { g: heroF.g, label: vHeroLabel(heroF, heroF.g), fav: true } : null;
   if (!hero) {
