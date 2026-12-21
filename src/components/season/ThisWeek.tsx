@@ -74,11 +74,11 @@ export const Banner = ({ g, n, stars, starters, id, i, bare }: { g: PickGame; n?
           <b>{abbr}</b>
           <small>{rec}</small>
         </span>
-        {!bare || mine != null ? <b className="twb-p">{mine != null ? mine : pc(p)}</b> : null}
+        <b className="twb-p">{mine != null ? mine : pc(p)}</b>
       </span>
     );
   };
-  const label = sc ? `${away} ${sc.a}, ${home} ${sc.h}, ${phase === 'live' ? 'live' : 'final'}` : `${away} at ${home}, ${kickoffText(g)}${bare ? '' : `: ${toss ? 'toss-up' : `${fav} ${pc(Math.max(g.pHome, pa))}`}`}`;
+  const label = sc ? `${away} ${sc.a}, ${home} ${sc.h}, ${phase === 'live' ? 'live' : 'final'}` : `${away} at ${home}, ${kickoffText(g)}: ${toss ? 'toss-up' : `${fav} ${pc(Math.max(g.pHome, pa))}`}${bare ? ' projected' : ''}`;
   const body = (
     <>
       {g.gotw && <span className="twb-flag">Game of the week</span>}
@@ -94,10 +94,10 @@ export const Banner = ({ g, n, stars, starters, id, i, bare }: { g: PickGame; n?
         )}
         {half(g.home, home, g.homeRec, g.pHome, favHome, true)}
       </span>
-      {phase === 'pre' && !bare && (
+      {phase === 'pre' && (
         <span className="twb-meta">
           <span className="twb-fav">{toss ? 'Toss-up' : <>{fav}{g.line != null && edge > 0 ? ` −${edge}` : ''}</>}</span>
-          <span>{g.basis === 'line' ? 'posted line' : 'club ratings'}</span>
+          <span>{bare ? 'proj' : g.basis === 'line' ? 'posted line' : 'club ratings'}</span>
         </span>
       )}
     </>

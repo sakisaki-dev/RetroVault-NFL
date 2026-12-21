@@ -10,10 +10,24 @@ import { findNFLTeam } from '@/utils/nflTeams';
 import './odds.css';
 
 /** A game that has no line yet: the same banner row, without win chances or records. */
-const bareGame = (g: { week: number; away: string; home: string; day: string; date: string; time: string }, season: number): PickGame => ({
-  id: `${season}_${g.week}_${g.away}_${g.home}`, week: g.week, away: g.away, home: g.home, day: g.day, date: g.date, time: g.time,
-  line: null, pHome: 0.5, basis: 'rating', awayRec: '', homeRec: '', ratings: [0, 0], gotw: false,
-});
+// standard normal CDF (Abramowitz-Stegun 7.1.26 erf)
+const phi = (x: number) => {
+  const z = Math.abs(x) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * z);
+  const erf = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+  return x >= 0 ? 0.5 * (1 + erf) : 0.5 * (1 - erf);
+};
+/** A game with no line yet: the site's rating model (playoff_odds.json method), club records as they stand now. */
+const bareGame = (g: { week: number; away: string; home: string; day: string; date: string; time: string }, odds: PlayoffOdds): PickGame => {
+  const a = odds.clubs[g.away];
+  const h = odds.clubs[g.home];
+  const rec = (c?: { w: number; l: number; t: number }) => (c ? `${c.w}-${c.l}${c.t ? `-${c.t}` : ''}` : '');
+  return {
+    id: `${odds.season}_${g.week}_${g.away}_${g.home}`, week: g.week, away: g.away, home: g.home, day: g.day, date: g.date, time: g.time,
+    line: null, pHome: a && h ? phi((h.rating - a.rating + odds.method.hfa) / odds.method.sigma) : 0.5, basis: 'rating',
+    awayRec: rec(a), homeRec: rec(h), ratings: [a?.rating ?? 0, h?.rating ?? 0], gotw: false,
+  };
+};
 
 /** One coming week, built only when it is asked for: the day headers and banner rows of This Week. */
 const WeekBlock = ({ week, games, season }: { week: number; games: PickGame[]; season: number }) => {
@@ -58,8 +72,8 @@ const UpcomingWeeks = ({ odds }: { odds: PlayoffOdds }) => {
   const weeks = useMemo(() => {
     if (!up || up.season !== odds.season) return [];
     const by = groupBy(up.games.filter((g) => g.week > odds.picks.week), (g) => String(g.week));
-    return by.map(([w, gs]) => ({ week: Number(w), games: gs.map((g) => bareGame(g, up.season)) })).sort((a, b) => a.week - b.week);
-  }, [up, odds.season, odds.picks.week]);
+    return by.map(([w, gs]) => ({ week: Number(w), games: gs.map((g) => bareGame(g, odds)) })).sort((a, b) => a.week - b.week);
+  }, [up, odds]);
   if (!weeks.length) return null;
   return (
     <div className="sx-block tw tw-more" id="coming-weeks">
