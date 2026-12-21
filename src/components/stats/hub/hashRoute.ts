@@ -431,7 +431,7 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     // QA pass 4, GAME-1: landing on the spot is not the end. Parts above it keep settling (lazy chunks, reveals; a club
     // page's last section lands about 3.7 s in on a cold start and shrinks it by 125 px), and the browser then moved the
     // page by their difference (a club page came back 375 px short though the jump had landed). So the spot is held for
-    // 5 s, until the reader scrolls or touches, or a key is pressed.
+    // 5 s, until the reader scrolls, touches or clicks (a click may scroll in code, or grab the scrollbar), or a key is pressed.
     let done = false;
     const stop = () => {
       if (done) return;
@@ -439,7 +439,7 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
       ro?.disconnect();
       window.clearTimeout(timer);
       window.removeEventListener('scroll', hold);
-      ['wheel', 'touchstart', 'keydown'].forEach((t) => window.removeEventListener(t, stop));
+      ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((t) => window.removeEventListener(t, stop));
     };
     const hold = () => {
       if (Math.abs(window.scrollY - want.y) >= 2) jump(want.y);
@@ -448,7 +448,7 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     ro?.observe(document.body);
     const timer = window.setTimeout(stop, 5000);
     window.addEventListener('scroll', hold, { passive: true });
-    ['wheel', 'touchstart', 'keydown'].forEach((t) => window.addEventListener(t, stop, { passive: true }));
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((t) => window.addEventListener(t, stop, { passive: true }));
     return stop;
   }, [routeHash]);
 
