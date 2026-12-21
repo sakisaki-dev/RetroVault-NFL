@@ -43,7 +43,7 @@
   align-items: center;
   gap: 6px;
   padding-right: 22px;
-  font-family: 'Barlow Condensed', var(--font-display);
+  font-family: var(--font-display), var(--font-display);
   font-size: 21px;
   font-style: italic;
   font-weight: 800;

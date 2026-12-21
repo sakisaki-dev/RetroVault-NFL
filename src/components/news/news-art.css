@@ -152,7 +152,7 @@
 .nz-prev__text { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
 .nz-prev__kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--ss-sky, #5cc8ff); }
 .nz-prev__title {
-  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
   font-size: 18px;
   font-weight: 800;
   line-height: 1.05;
@@ -191,7 +191,7 @@
 .nz-box__cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 12px; background: var(--ss-panel, #131a2e); cursor: help; }
 .nz-box__value {
   margin: 0;
-  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
   font-size: 28px;
   font-weight: 800;
   line-height: 1;

@@ -7,3 +7,19 @@
 .wo-pill:hover, .wo-pill:focus-visible { transform: translateY(-1px); border-color: var(--wo); outline: none; }
 .wo-pill img { width: 20px; height: 20px; border-radius: 5px; background: #fff; padding: 1px; }
 .wo-mono { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font-style: normal; font-size: 11px; font-weight: 800; color: #fff; }
+
+/* Logo-only buttons (the phone header's watch bar): a full touch target, the service named by its label */
+.wo-ico { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
+.wo-ico img, .wo-ico .wo-mono { width: 22px; height: 22px; }
+
+/* Phone: the watch bar along the game header's foot (owner's pick C) */
+.gm-head__watch { position: relative; justify-content: space-between; margin: 10px 0 0; padding: 5px 5px 5px 10px; border-radius: 10px; background: rgb(5 7 15 / .72); }
+.gm-head__watch .wo-k { color: hsl(var(--gold)); }
+.gm-head__watch .wo-row { padding: 0; }
+.gm-head__watch .wo-pill { background: rgb(12 4 9 / .78); border-color: rgb(255 255 255 / .16); }
+
+/* Desktop: a row of named pills under the kickoff time in the scoreboard (owner's pick A) */
+.gm-sb__watch { justify-content: center; margin: 8px 0 0; }
+.gm-sb__watch .wo-k { display: none; }
+.gm-sb__watch .wo-row { flex-wrap: wrap; justify-content: center; max-width: 26rem; overflow: visible; }
+.gm-sb__watch .wo-pill { height: 30px; padding: 0 10px 0 5px; font-size: 13px; }

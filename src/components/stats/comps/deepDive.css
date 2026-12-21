@@ -142,7 +142,7 @@
 .dd-fold__b:focus-visible { outline: 2px solid hsl(var(--gold)); outline-offset: 2px; }
 .dd-fold__i { width: 1.25rem; height: 1.25rem; flex: none; color: hsl(var(--gold)); }
 .dd-fold__t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
-.dd-fold__h { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 1.25rem; line-height: 1.2; letter-spacing: 0.03em; text-transform: uppercase; }
+.dd-fold__h { font-family: var(--font-display), sans-serif; font-weight: 700; font-size: 1.25rem; line-height: 1.2; letter-spacing: 0.03em; text-transform: uppercase; }
 .dd-fold__s { font-size: 0.75rem; line-height: 1.3; color: hsl(var(--muted-foreground)); }
 .dd-fold__tag { font-family: var(--font-pixel); font-size: 8px; text-transform: uppercase; color: hsl(var(--gold)); flex: none; }
 .dd-fold__c { width: 1.1rem; height: 1.1rem; flex: none; color: hsl(var(--gold)); transition: transform 0.2s var(--ease-out); }

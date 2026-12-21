@@ -11,7 +11,7 @@ import './watchOn.css';
  * every network, and Sunday Ticket the out-of-market Sunday afternoon games on CBS and FOX. Logos are each service's own
  * site icon. Nothing is stored.
  */
-interface Service {
+export interface Service {
   name: string;
   url: string;
   domain: string;
@@ -93,12 +93,12 @@ const Logo = ({ s }: { s: Service }) => {
   return <img src={`https://www.google.com/s2/favicons?domain=${s.domain}&sz=64`} alt="" width={20} height={20} loading="lazy" onError={() => setBad(true)} />;
 };
 
-const WatchOn = ({ g }: { g: GameDetail }) => {
+/** The services for a game still to come (within a fortnight) or on now; null until known or outside that window */
+export const useWatch = (g: GameDetail): Service[] | null => {
   const [list, setList] = useState<Service[] | null>(null);
   useEffect(() => {
     const kick = etInstant(g.date, g.time || '13:00');
     const now = Date.now();
-    // only for a game still to come (within a fortnight) or on now
     if (now - kick > 5 * 3600_000 || kick - now > 14 * 86400_000) return;
     let alive = true;
     const hour = Number((g.time || '13:00').split(':')[0]);
@@ -109,22 +109,26 @@ const WatchOn = ({ g }: { g: GameDetail }) => {
     });
     return () => { alive = false; };
   }, [g.date, g.time, g.away, g.home]);
-  if (!list?.length) return null;
-  return (
-    <nav className="wo" aria-label="Where to watch">
-      <span className="wo-k">Watch</span>
-      <ul className="wo-row">
-        {list.map((s) => (
-          <li key={s.name}>
-            <a href={s.url} target="_blank" rel="noopener noreferrer" className="wo-pill" style={{ ['--wo' as string]: s.tone }} aria-label={`Watch on ${s.name}`}>
-              <Logo s={s} />
-              <span>{s.name}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
+  return list?.length ? list : null;
 };
 
-export default WatchOn;
+/**
+ * The watch links, drawn inside the game's header (owner, 2026-12-21: "put the watch buttons in the big black header";
+ * picked C for the phone, a watch bar along the header's foot with logo buttons, and A for desktop, a row of named
+ * pills under the kickoff time in the scoreboard). `icons` drops the names; each link still says its service.
+ */
+export const WatchLinks = ({ list, icons, className }: { list: Service[]; icons?: boolean; className?: string }) => (
+  <nav className={className ? `wo ${className}` : 'wo'} aria-label="Where to watch">
+    <span className="wo-k">Watch</span>
+    <ul className="wo-row">
+      {list.map((s) => (
+        <li key={s.name}>
+          <a href={s.url} target="_blank" rel="noopener noreferrer" className={icons ? 'wo-pill wo-ico' : 'wo-pill'} style={{ ['--wo' as string]: s.tone }} aria-label={`Watch on ${s.name}`} title={icons ? s.name : undefined}>
+            <Logo s={s} />
+            {!icons && <span>{s.name}</span>}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+);

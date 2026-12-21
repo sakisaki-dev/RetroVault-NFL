@@ -124,6 +124,11 @@ button.twb-card:hover .twb-bar, button.twb-card:focus-visible .twb-bar { border-
 /* wider halves take a second and third player */
 @container (min-width: 260px) { .twb-f--2 { display: grid; } }
 @container (min-width: 360px) { .twb-f--3 { display: grid; } }
+/* the marquee face (NFL edition) runs wide: the club and its chance keep their room and the figure gives way */
+:root.nfl-ed .twb-id, :root.nfl-ed .twb-p { flex: none; }
+:root.nfl-ed .twb-fig { flex-shrink: 1; min-width: 0; }
+:root.nfl-ed .twb-id b { font-size: 14px; }
+:root.nfl-ed .twb-p { font-size: 16px; }
 .twb-logo { flex: none; width: 22px; height: 22px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .45)); }
 .twb-id { display: grid; min-width: 0; line-height: 1.05; margin-right: 6px; }
 .twb-half.is-home .twb-id { margin-right: 0; margin-left: 6px; }

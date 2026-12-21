@@ -2040,7 +2040,7 @@ body[data-scroll-locked] .pts-hint {
   pointer-events: none;
 }
 
-/* Barlow Condensed Bold (upright, latin) is served from the bundle, the same file nflFont.css uses for "RV Label", so it
+/* Barlow Condensed Bold (upright, latin) is served from the bundle, the same file nflFont.css once used for its labels, so it
    is not fetched a second time from Google Fonts (index.html no longer asks for it). Other weights and the italics stay
    on the Google sheet. */
 @font-face {

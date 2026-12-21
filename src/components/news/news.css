@@ -91,7 +91,7 @@ button.wc-item:focus-visible {
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
   font-size: 18px;
   font-weight: 800;
   text-transform: uppercase;
@@ -189,7 +189,7 @@ button.wc-item:focus-visible {
   align-items: center;
   gap: 6px;
   margin: 0 0 8px;
-  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
   font-size: 18px;
   font-weight: 800;
   text-transform: uppercase;
@@ -233,7 +233,7 @@ button.wc-item:focus-visible {
 .wc-spot__top { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .wc-spot__team { font-size: 12px; color: var(--wc-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wc-spot__name {
-  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
   font-size: 24px;
   font-weight: 800;
   line-height: 1.05;

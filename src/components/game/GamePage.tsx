@@ -35,7 +35,7 @@ import { PixelCup } from '../frontoffice/PixelCup';
 import { leadsOf } from './concept/leads';
 import { useThisSeasonAll } from '@/utils/thisSeason';
 import { MoveList, Ticket, type MoveRow } from './concept/Concept';
-import WatchOn from './WatchOn';
+import { useWatch, WatchLinks, type Service } from './WatchOn';
 import OffDefStrip from './OffDefStrip';
 import './game.css';
 import './gameStage.css';
@@ -180,7 +180,7 @@ const GameInfo = ({ g }: { g: GameDetail }) => {
 };
 
 /** Phones: one slim header, both clubs in their colours on a slanted seam, the score once (UX audit 5.3 A) */
-const GameHead = ({ g }: { g: GameDetail }) => {
+const GameHead = ({ g, watch }: { g: GameDetail; watch?: Service[] | null }) => {
   const done = played(g);
   const w = winnerOf(g);
   const pA = clubPlate(g.away);
@@ -201,11 +201,13 @@ const GameHead = ({ g }: { g: GameDetail }) => {
     );
   };
   return (
-    <header className="gm-head" style={vars}>
+    <header className={cn('gm-head', watch && 'has-watch')} style={vars}>
       <span className="gm-head__wm" aria-hidden>
         <TeamLogo team={g.away} decorative className="gm-head__wm-a" />
         <TeamLogo team={g.home} decorative className="gm-head__wm-h" />
       </span>
+      {/* with watch links the week, date and venue ride along the top and the links take the foot (owner's pick C) */}
+      {watch && <p className="gm-head__top">{round} · {date}{g.stadium ? ` · ${g.stadium}` : ''}</p>}
       <div className="gm-head__row">
         {club(0)}
         <div className="gm-head__mid" role="img" aria-label={done ? `${teamName(g.away)} ${g.awayScore}, ${teamName(g.home)} ${g.homeScore}` : 'Not played yet'}>
@@ -220,10 +222,14 @@ const GameHead = ({ g }: { g: GameDetail }) => {
         </div>
         {club(1)}
       </div>
-      <p className="gm-head__meta">
-        <span>{round} · {date}</span>
-        {g.stadium && <span><MapPin className="h-3 w-3" aria-hidden /> {g.stadium}</span>}
-      </p>
+      {watch ? (
+        <WatchLinks list={watch} icons className="gm-head__watch" />
+      ) : (
+        <p className="gm-head__meta">
+          <span>{round} · {date}</span>
+          {g.stadium && <span><MapPin className="h-3 w-3" aria-hidden /> {g.stadium}</span>}
+        </p>
+      )}
     </header>
   );
 };
@@ -267,7 +273,7 @@ const atsChip = (g: GameDetail): string | null => {
 /** An anchor's props that open the player's card (the key is POS:Name). */
 const cardLink = (key: string) => ({ href: '#', onClick: (e: { preventDefault(): void }) => { e.preventDefault(); openPlayerCard(key); } });
 
-const Stadium = ({ g, link, pre }: { g: GameDetail; link: Linker; pre?: GamePlayer[][] }) => {
+const Stadium = ({ g, link, pre, watch }: { g: GameDetail; link: Linker; pre?: GamePlayer[][]; watch?: Service[] | null }) => {
   const done = played(g);
   const w = winnerOf(g);
   const night = isNight(g);
@@ -310,6 +316,8 @@ const Stadium = ({ g, link, pre }: { g: GameDetail; link: Linker; pre?: GamePlay
         {club(0)}
         <div className="gm-sb__mid" role="img" aria-label={done ? `${teamName(g.away)} ${g.awayScore}, ${teamName(g.home)} ${g.homeScore}` : 'Not played yet'}>
           <span className="gm-sb__fin">{done ? `Final${g.ot ? ' · OT' : ''}${w === null ? ' · Tie' : ''}` : g.time ? clock(g.date, g.time) : 'To play'}</span>
+          {/* where to watch, under the kickoff time (owner's pick A for desktop) */}
+          {watch && <WatchLinks list={watch} className="gm-sb__watch" />}
           {done && (
             <div className="gm-sb__score">
               <span className={cn('gm-num', w === 0 && 'is-win', w === 1 && 'is-lose')}><ViewCount value={g.awayScore!} duration={900} /></span>
@@ -346,7 +354,7 @@ const Stadium = ({ g, link, pre }: { g: GameDetail; link: Linker; pre?: GamePlay
 };
 
 /** Before kickoff the header's turf holds each club's season leaders (QB, best rusher or receiver, best defender) */
-const PreStadium = ({ g, link }: { g: GameDetail; link: Linker }) => {
+const PreStadium = ({ g, link, watch }: { g: GameDetail; link: Linker; watch?: Service[] | null }) => {
   const raw = useThisSeasonAll();
   const pre = useMemo(() => {
     if (!raw) return undefined;
@@ -359,7 +367,7 @@ const PreStadium = ({ g, link }: { g: GameDetail; link: Linker }) => {
         .map((l): GamePlayer => { const [pos, ...rest] = l.key.split(':'); return { name: rest.join(':'), gsis: '', pos, side, s: {} }; });
     });
   }, [raw, g.away, g.home]);
-  return <Stadium g={g} link={link} pre={pre} />;
+  return <Stadium g={g} link={link} pre={pre} watch={watch} />;
 };
 
 /* ---- stars of the game: top three on a podium ---- */
@@ -799,6 +807,9 @@ const GameView = ({ g }: { g: GameDetail }) => {
   const done = played(g);
   // in progress right now (ESPN's feed): the live view stands in for the stadium header, the pre-game sections stay below it
   const { live, ended } = useLiveForGame(g, done);
+  // where to watch: for a game to come or on now, inside the header (live, under the live view)
+  const watchAll = useWatch(g);
+  const watch = !done && !ended ? watchAll : null;
   // over on ESPN, not yet in the data: the header shows the final score until the refresh brings the box score
   // Player stats: the box score's lines; live, the live view's own summary poll (the live layer's copy until it lands)
   const prov = useLiveSlice('games');
@@ -891,13 +902,13 @@ const GameView = ({ g }: { g: GameDetail }) => {
         </>
       ) : (
         <>
-          {phone ? <GameHead g={head} /> : done || ended ? <Stadium g={head} link={link} /> : <PreStadium g={g} link={link} />}
+          {phone ? <GameHead g={head} watch={watch} /> : done || ended ? <Stadium g={head} link={link} /> : <PreStadium g={g} link={link} watch={watch} />}
           <OffDefStrip g={g} />
           {ended && <p className="gm-pending">Box score and player stats arrive within about two hours of the final whistle.</p>}
           {done && <GameInfo g={g} />}
         </>
       )}
-      {!done && !ended && <WatchOn g={g} />}
+      {live && watch && <WatchLinks list={watch} />}
       {live && statsSection}
 
       {done ? (
