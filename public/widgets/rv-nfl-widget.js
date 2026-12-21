@@ -159,7 +159,7 @@ function rvlog(msg) {
     ic.writeString(p, (old.split('\n').filter(Boolean).slice(-199).concat(line)).join('\n') + '\n');
   } catch (e) { /* logging must never break the widget */ }
 }
-rvlog('start v3');
+rvlog('start v4');
 const cacheDir = fm.joinPath(fm.cacheDirectory(), 'rv-nfl');
 if (!fm.fileExists(cacheDir)) fm.createDirectory(cacheDir, true);
 const safe = (s) => s.replace(/[^a-z0-9.]+/gi, '_').slice(-120);
@@ -3400,15 +3400,20 @@ function vFillTeams(sched, boards) {
   }));
 }
 // ESPN's team schedule is huge (logos), so only the next few games are kept, for 6 hours
+// The NBA side uses the team page instead (~21 KB, its nextEvent): the 1 MB NBA schedule could not even be downloaded
+// inside a Home Screen widget without iOS killing it, and only the next game is used (favGame).
 async function favSchedule(lg, slug) {
-  const p = cachePath('vault-sched-' + lg + '-' + slug);
+  const p = cachePath((lg === 'nba' ? 'vault-next-' : 'vault-sched-') + lg + '-' + slug);
   if (fm.fileExists(p) && ageOf(p) < 6 * HOUR) { try { return JSON.parse(fm.readString(p)); } catch (e) { /* refetch */ } }
   try {
-    const r = new Request((lg === 'nfl' ? ESPN : ESPN_NBA) + 'teams/' + slug + '/schedule');
+    const r = new Request((lg === 'nfl' ? ESPN : ESPN_NBA) + 'teams/' + slug + (lg === 'nba' ? '' : '/schedule'));
     r.timeoutInterval = 8;
     let text = await r.loadString();
     const team = jsonSlice(text, 'team') || {}, list = [];
-    jsonEach(text, 'events', (e) => { const g = vgFromSched(e, lg, team); if (g && g.state !== 'post') list.push(g); return list.length < 6; });
+    if (lg === 'nba') {
+      const top = Object.assign({}, team, { recordSummary: ((arr((team.record || {}).items)[0]) || {}).summary || '' });
+      arr(team.nextEvent).forEach((e) => { const g = vgFromSched(e, lg, top); if (g && g.state !== 'post') list.push(g); });
+    } else jsonEach(text, 'events', (e) => { const g = vgFromSched(e, lg, team); if (g && g.state !== 'post') list.push(g); return list.length < 6; });
     text = null;
     try { fm.writeString(p, JSON.stringify(list)); } catch (e) { /* best effort */ }
     return list;
