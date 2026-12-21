@@ -1,115 +1,60 @@
 import type { Player, Position } from '@/types/player';
-import { compFeatures, hasSimilarityData, similarityBaseline, type CompFeature, type SimilarityMode } from '@/config/advanced';
-import { percentileOf } from '@/config/skillGrades';
+import { similarityScorer, type SimFeature, type SimGroup, type SimStat, type SimilarityMode } from '@/config/advanced';
 import { classicalMds } from './embed';
 
 /**
- * Comp Finder model for one position. Mirrors the similarity code in config/advanced.ts (which keeps its scorer
- * private): the same features, the same baseline (≥ SIM_MIN_GAMES games) for means and SDs, the same pool and
- * the same level / style formulas, so map distances agree with the published similarity scores.
+ * Comp Finder model for one position: a view of the shared similarity scorer (config/advanced.ts similarityScorer), so
+ * map distances, the radar and the comp lists all come from the same inputs, weights and formulas.
  */
 
-/** An axis needs at least this many baseline values (and some spread) to be drawn; otherwise it is greyed "n/a". */
-export const MIN_AXIS_VALUES = 5;
-/** A radar needs at least this many axes; below that (OL: blocks/G only) the finder shows a message instead. */
+/** A radar needs at least this many drawable axes (play-style groups). */
 export const MIN_RADAR_AXES = 3;
-
-interface FeatureStat {
-  mean: number;
-  sd: number;
-  weight: number;
-  /** +1 higher is better, −1 lower is better. */
-  sign: number;
-  /** Sorted baseline values (for percentiles). */
-  sorted: number[];
-  /** Enough baseline values with spread to draw this axis. */
-  ok: boolean;
-}
 
 export interface PositionModel {
   position: Position;
-  features: CompFeature[];
-  stats: FeatureStat[];
+  /** Every input the score compares (box rates, then the advanced stats once loaded). */
+  features: SimFeature[];
+  stats: SimStat[];
   /** Every comparable league player at the position (games > 0, enough usable features), as the similarity pool. */
   pool: Player[];
-  /** Raw z-scores (unoriented, NaN where missing), in `features` order. */
+  /** z-scores of his (sample-shrunk) inputs, NaN where missing, in `features` order. */
   z: (p: Player) => number[];
-  /** 0–100 percentile per feature against the baseline, oriented so higher = better; null when missing or the axis is n/a. */
+  /** 0–100 percentile per input, oriented so higher = better; null when missing or n/a. */
   pct: (p: Player) => (number | null)[];
-  /** Percentile (oriented) of the baseline mean on each axis: the "position average" overlay. */
-  avgPct: () => (number | null)[];
-  /** Number of drawable axes. */
+  /** The radar's play-style groups, their 0–100 values per player and the position average. */
+  groups: SimGroup[];
+  groupOk: boolean[];
+  groupPct: (p: Player) => (number | null)[];
+  avgGroupPct: () => (number | null)[];
+  /** Number of drawable radar axes. */
   axes: number;
+  level: (za: number[], zb: number[]) => number;
+  styleR: (za: number[], zb: number[]) => number;
 }
 
 export const buildPositionModel = (players: Player[], position: Position): PositionModel => {
-  const features = compFeatures(position);
-  const baseline = similarityBaseline(players, position);
-  const pool = players.filter((p) => p.position === position && !p.isRealLegend && p.games > 0 && hasSimilarityData(p));
-  const stats: FeatureStat[] = features.map((f) => {
-    const vals = baseline.map(f.get).filter(Number.isFinite);
-    const mean = vals.reduce((s, x) => s + x, 0) / (vals.length || 1);
-    const sd = Math.sqrt(vals.reduce((s, x) => s + (x - mean) ** 2, 0) / (vals.length || 1));
-    return { mean, sd, weight: f.weight, sign: f.lowerIsBetter ? -1 : 1, sorted: [...vals].sort((a, b) => a - b), ok: vals.length >= MIN_AXIS_VALUES && sd > 0 };
-  });
-  const zCache = new Map<Player, number[]>();
-  const z = (p: Player) => {
-    let out = zCache.get(p);
-    if (!out) {
-      out = features.map((f, i) => {
-        const x = f.get(p);
-        return stats[i].sd > 0 && Number.isFinite(x) ? (x - stats[i].mean) / stats[i].sd : NaN;
-      });
-      zCache.set(p, out);
-    }
-    return out;
+  const sc = similarityScorer(players, position);
+  return {
+    position,
+    features: sc.features,
+    stats: sc.stats,
+    pool: sc.pool,
+    z: sc.z,
+    pct: sc.pct,
+    groups: sc.groups,
+    groupOk: sc.groupOk,
+    groupPct: sc.groupPct,
+    avgGroupPct: sc.avgGroupPct,
+    axes: sc.groupOk.filter(Boolean).length,
+    level: sc.level,
+    styleR: sc.styleR,
   };
-  const pct = (p: Player) =>
-    features.map((f, i) => {
-      const x = f.get(p);
-      if (!stats[i].ok || !Number.isFinite(x)) return null;
-      const raw = percentileOf(stats[i].sorted, x);
-      return stats[i].sign < 0 ? 100 - raw : raw;
-    });
-  const avgPct = () => stats.map((s) => (s.ok ? (s.sign < 0 ? 100 - percentileOf(s.sorted, s.mean) : percentileOf(s.sorted, s.mean)) : null));
-  return { position, features, stats, pool, z, pct, avgPct, axes: stats.filter((s) => s.ok).length };
 };
-
-const minFeatures = (m: PositionModel) => Math.min(3, m.features.length);
 
 /** Level score (100·exp(−D/2W)) and the style cosine r of league-centred oriented percentiles (NaN when not computable). */
 export const pairScores = (m: PositionModel, za: number[], zb: number[]) => {
-  const idx = za.map((_, i) => i).filter((i) => Number.isFinite(za[i]) && Number.isFinite(zb[i]));
-  let level = NaN;
-  if (idx.length >= minFeatures(m)) {
-    let d2 = 0;
-    let w = 0;
-    idx.forEach((i) => {
-      d2 += m.stats[i].weight * (za[i] - zb[i]) ** 2;
-      w += m.stats[i].weight;
-    });
-    level = 100 * Math.exp(-d2 / (2 * w));
-  }
-  let r = NaN;
-  if (idx.length >= 4) {
-    // Same as config/advanced.ts: weighted cosine of league-centred oriented percentiles
-    const centred = (i: number, zi: number) => {
-      const st = m.stats[i];
-      const raw = percentileOf(st.sorted, st.mean + zi * st.sd);
-      return (st.sign < 0 ? 100 - raw : raw) - 50;
-    };
-    let dot = 0;
-    let va = 0;
-    let vb = 0;
-    idx.forEach((i) => {
-      const a = centred(i, za[i]);
-      const b = centred(i, zb[i]);
-      dot += m.stats[i].weight * a * b;
-      va += m.stats[i].weight * a ** 2;
-      vb += m.stats[i].weight * b ** 2;
-    });
-    if (va > 1e-12 && vb > 1e-12) r = dot / Math.sqrt(va * vb);
-  }
+  const level = m.level(za, zb);
+  const r = m.styleR(za, zb);
   return { level, style: Number.isFinite(r) ? 100 * Math.max(0, r) : NaN, r };
 };
 

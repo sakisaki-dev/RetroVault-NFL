@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { IS_NFL } from '@/config/edition';
 import { dataResponse } from '@/utils/dataStore';
+import { setSimilarityAdvanced, similarityDataVersion } from '@/config/advanced';
 
 /**
  * NFL edition: the advanced-stat factors (public/data/nfl/advanced.json, scripts/nfl/advanced.py), one file loaded once.
@@ -125,3 +126,13 @@ export const advLeaders = (f: AdvFile, scope: string, metric: string, pos: strin
 /** His graded (non-style) advanced percentiles in a scope ("2026" or "c"), for the skill grade (skillGrades.ts foldAdvanced). */
 export const advancedPcts = (f: AdvFile | null, key: string, scope: string): number[] =>
   Object.entries(f?.p[key]?.[scope] ?? {}).flatMap(([id, v]) => (f!.metrics[id]?.dir === 'style' ? [] : [v[1]]));
+
+/**
+ * Loads a position's advanced stats into the similarity engine (config/advanced.ts setSimilarityAdvanced) and returns
+ * its data version: put it in the deps of anything built from comps, maps or the radar so they rebuild once it lands.
+ */
+export const useSimilarityData = (pos?: string, enabled = true): number => {
+  const file = useAdvanced(pos, enabled);
+  setSimilarityAdvanced(file);
+  return similarityDataVersion();
+};
