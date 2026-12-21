@@ -343,7 +343,8 @@ const useSlate = (odds: PlayoffOdds, games: GameDetail[] | null | undefined) =>
         : {
             id: d.id, week: d.week, away: d.away, home: d.home, day: etDay(d.date), date: d.date, time: d.time ?? '', line: null,
             pHome: !done && a && h ? phi((h.rating - a.rating + odds.method.hfa) / odds.method.sigma) : 0.5, basis: 'rating', ...recs,
-            ratings: [a?.rating ?? 0, h?.rating ?? 0], gotw: false,
+            // a final carries no win chance (Pick'em hides it when both ratings are 0)
+            ratings: done ? [0, 0] : [a?.rating ?? 0, h?.rating ?? 0], gotw: false,
           };
       if (pick) priced.add(d.id);
       typeOf.set(d.id, d.type);
@@ -512,15 +513,30 @@ const ScheduleWindow = ({ weeks, anchorId, priced, stars, starters }: { weeks: W
   );
 };
 
-const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
-  const stars = useClubStars(odds.season);
-  const ids = useGameIds(true);
+/**
+ * The season's games with their phase now, and the current week: the week of the next game without a result (the last
+ * game once the season is over). This week's window and Pick'em both read it, so they name the same week.
+ */
+export const useSeasonSlate = (odds: PlayoffOdds) => {
   const seasonGames = useSeasonGames(odds.season);
   const { base, priced, typeOf } = useSlate(odds, seasonGames);
   const now = useNow(30_000);
   // ESPN is asked only while a game without a result is near its kickoff or past it
   const { games: states } = usePhased(base, now, base.some((b) => !b.fin && b.kick - now < SOON));
-  const clubs = useMemo(() => [...new Set(base.flatMap((b) => [nickOf(b.g.away), nickOf(b.g.home)]))].sort(), [base]);
+  const anchor = states.find((x) => x.phase !== 'final') ?? states[states.length - 1];
+  const current = useMemo(
+    () => (anchor ? states.filter((x) => x.g.week === anchor.g.week && typeOf.get(x.g.id) === typeOf.get(anchor.g.id)) : []),
+    [states, anchor, typeOf],
+  );
+  return { seasonGames, states, priced, typeOf, anchor, current };
+};
+
+const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
+  const stars = useClubStars(odds.season);
+  const ids = useGameIds(true);
+  const { seasonGames, states, priced, typeOf, anchor } = useSeasonSlate(odds);
+  const clubKey = useMemo(() => [...new Set(states.flatMap((b) => [nickOf(b.g.away), nickOf(b.g.home)]))].sort().join('|'), [states]);
+  const clubs = useMemo(() => (clubKey ? clubKey.split('|') : []), [clubKey]);
   const starters = useStarters(clubs, odds.season);
   const weeks = useMemo(() => {
     const out: Wk[] = [];
@@ -544,8 +560,6 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
   const liveNow = useMemo(() => states.filter((x) => x.phase === 'live' && x.live), [states]);
   const feat = liveNow.find((x) => x.g.id === chosen) ?? toWatch(liveNow);
   if (seasonGames === null) return null;
-  // the next game: the first without a result (the last game once the season is over)
-  const anchor = states.find((x) => x.phase !== 'final') ?? states[states.length - 1];
   const anchorWeek = anchor ? weeks.find((w) => w.key === `${typeOf.get(anchor.g.id) ?? 'REG'}-${anchor.g.week}`) : undefined;
   // the Game of the Week, while its week is the one on now
   const gotw = odds.picks.games.find((g) => g.gotw);

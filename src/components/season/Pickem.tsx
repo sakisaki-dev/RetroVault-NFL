@@ -8,8 +8,8 @@ import type { PlayoffOdds } from '@/utils/playoffOdds';
 import { fmtPT, fmtTimePT } from '@/utils/tz';
 import { gradePicks, setPick, saveResults, tally, usePickemStore, weekKey, type Result, type Side } from '@/utils/pickem';
 import { SectionTitle } from './SeasonGames';
-import { recText } from './ThisWeek';
-import { phaseText, scoreOf, useNextGames, type NextGame } from './NextUp';
+import { recText, useSeasonSlate } from './ThisWeek';
+import { phaseText, scoreOf, type NextGame } from './NextUp';
 import './pickem.css';
 
 /**
@@ -23,9 +23,23 @@ const tl = (t: { w: number; l: number; t: number }) => (t.w + t.l + t.t ? `${t.w
 
 const Pickem = ({ odds }: { odds: PlayoffOdds }) => {
   const { season } = odds;
-  const { week, scorecard: sc } = odds.picks;
   const store = usePickemStore();
-  const { games } = useNextGames(odds, true, 30_000);
+  // the current week, as This week's window has it (owner: "fix the pick'em to show the current week"): it read the odds
+  // file's week, which had stopped at week 12
+  const { seasonGames, current: games, anchor } = useSeasonSlate(odds);
+  const week = anchor?.g.week ?? odds.picks.week;
+  // the favourites' season record from every final with a line (home favoured when the spread is positive)
+  const sc = useMemo(() => {
+    const r = { w: 0, l: 0, t: 0 };
+    (seasonGames ?? []).forEach((g) => {
+      if (g.season !== season || g.type !== 'REG' || g.awayScore === undefined || g.homeScore === undefined || !g.spread) return;
+      const fav = g.spread > 0 ? g.homeScore - g.awayScore : g.awayScore - g.homeScore;
+      if (fav > 0) r.w++;
+      else if (fav < 0) r.l++;
+      else r.t++;
+    });
+    return { season: r };
+  }, [seasonGames, season]);
   const mine = store.p[weekKey(season, week)] ?? {};
   const made = games.filter((n) => mine[n.g.id]).length;
 
