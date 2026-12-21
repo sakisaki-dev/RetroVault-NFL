@@ -27,14 +27,14 @@ The dock has **Season**, **Fantasy**, **Stats**, **Arcade** and **News**; **More
 
 | Tab | What it does |
 |---|---|
-| **Season** | The season as it is played: standings, scores and games, league leaders, the playoff race with odds and a club wall |
+| **Season** | The season as it is played: standings, scores and games, league leaders, the playoff race with odds and a club wall. This Week has Pick'em and Coming weeks (with Load more and projected win chances); live fields show field goal range; game pages and club banners show offense and defense ranks |
 | **Fantasy** | Trade analyzer, lineup help, start/sit and head-to-head for fantasy leagues, built on the same player data |
 | **Stats** | **Players** (record book, leaderboards, analytics), **Teams** (a sheet per club), **Graphs** (scatter and comparison charts), **Head-to-Head** (two players side by side) and **Deep Dive** (one player's career graphs, comps and ratings) |
 | **Arcade** | Ten games on the same data: Can you go 18-0?, Blind Rank, Keep 3 / Cut 3, Guess the Legend, Higher or Lower, League Grid, Who's the Imposter?, Six Degrees of the NFL, Over/Under, Build-a-Legend |
 | **News** | Live NFL headlines and video from ESPN, read inside the site |
 | **College** | Draft boards, a page per school and a draft war room |
 | **Team Lab** | Build a lineup and get a scouting report |
-| **Collection** | Card packs, a binder, shard workshop, card market and exchange, kept in the browser |
+| **Collection** | Card packs (slash or scratch to open, a skin per pack type), a binder with unlockable skins (Marble, Gold jacket), collapsible Milestones, shard workshop, card market and exchange, kept in the browser |
 
 Also: quick search for players and clubs and a player card on every name. The Hall of Fame is shown as a plain fact on a player's card (the real Pro Football
 Hall of Fame inductees).
@@ -123,6 +123,10 @@ style, a Shortcut name runs it, a URL opens it.
 **Refresh.** Every 5 minutes while the club plays, every 10 while other games are live, at kickoff before a game, and
 once in the morning on weekdays (iOS treats these as hints). Data comes from the `widget-data` branch (raw GitHub,
 then Pages, then cache); live scores come straight from ESPN. More in [`widget/README.md`](widget/README.md).
+
+**If the widget is black.** Run the script once inside Scriptable, then long-press the widget → Edit Widget → pick the
+script again. If a refresh fails, the widget keeps showing its last good picture. Each run writes a short log to
+`rv-nfl-widget-log.txt` in Scriptable's iCloud folder (Files → iCloud Drive → Scriptable).
 
 ## Run it locally
 
