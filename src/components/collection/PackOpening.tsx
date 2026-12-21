@@ -129,7 +129,7 @@ export const PackArt = ({ type, small = false }: { type: PackType; small?: boole
       {type === 'perfect' ? (
         <>
           <Trophy className={small ? 'h-5 w-5' : 'h-8 w-8'} />
-          <span className="pk-pack__title pk-pack__title--big">18–0</span>
+          <span className="pk-pack__title">Dynasty</span>
         </>
       ) : type === 'exchange' ? (
         <>
@@ -784,7 +784,7 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
       // the tier shows only once the card turns
       return { top: 'Walkout', bottom: '• • •' };
     }
-    if (phase === 'sealed') return dragging ? { top: 'Retro Vault', bottom: 'Tear it!' } : { top: 'Retro Vault', bottom: t === 'perfect' ? '18–0' : `${packTitle(t)} pack` };
+    if (phase === 'sealed') return dragging ? { top: 'Retro Vault', bottom: 'Tear it!' } : { top: 'Retro Vault', bottom: `${packTitle(t)} pack` };
     if (phase === 'tearing') return { top: 'Here we go', bottom: '• • •' };
     if (phase === 'reveal') {
       const n = flippedUp.length;
@@ -1025,7 +1025,7 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
                             aria-hidden={shown}
                             aria-label={`Flip card ${i + 1} of ${pack.length}${next ? ' (next)' : ''}`}
                           >
-                            <CardBackArt mark={t === 'perfect' ? '18–0' : 'RV'} />
+                            <CardBackArt />
                           </button>
                         </div>
                       </div>

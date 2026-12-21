@@ -97,7 +97,7 @@ const DialogFallback = () => <PixelLoader variant="overlay" label="Loading" />;
 
 
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
-const PACK_SHORT: Record<EarnablePack, string> = { standard: 'Std', premium: 'Prem', elite: 'Elite', perfect: '18–0', holo: 'Holo' };
+const PACK_SHORT: Record<EarnablePack, string> = { standard: 'Std', premium: 'Prem', elite: 'Elite', perfect: 'Dynasty', holo: 'Holo' };
 const fmtOdds = (x: number) => {
   const v = x * 100;
   if (v === 0) return '–';

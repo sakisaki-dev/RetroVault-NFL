@@ -327,7 +327,7 @@
     radial-gradient(circle at 50% 42%, #2c261b 0, #0a0a0c 72%);
 }
 .pr-d-perfect .pr-ico { color: #f2c25a; }
-.pr-d-perfect .pr-pt b { font-size: 66px; letter-spacing: 0.04em; text-shadow: 0 0 14px rgba(242, 194, 90, 0.55); }
+.pr-d-perfect .pr-pt b { text-shadow: 0 0 14px rgba(242, 194, 90, 0.55); }
 .pr-d-perfect .pr-kick { color: #f2c25a; top: 64px; font-size: 10px; }
 .pr-d-perfect .pr-seal {
   background:

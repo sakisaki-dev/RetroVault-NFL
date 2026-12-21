@@ -95,7 +95,7 @@ const SIGN: Record<PackType, string> = {
   premium: 'Premium',
   elite: 'Elite',
   holo: 'Holo Showcase',
-  perfect: '18–0',
+  perfect: 'Dynasty',
   exchange: 'Legends',
 };
 

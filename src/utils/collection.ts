@@ -204,7 +204,7 @@ export const PACKS: Record<PackType, PackSpec> = {
     guarantee: '5 cards. At least one Epic-or-better player (the last card is upgraded if needed).',
   },
   perfect: {
-    label: 'Perfect Season Pack',
+    label: 'Dynasty Pack',
     size: 5,
     // The two regular slots use Elite odds; the three chase slots follow PERFECT_CHASE_*
     tiers: { common: 52, rare: 30, epic: 15, legendary: 3 },
@@ -334,7 +334,7 @@ export const EARNING_RULES: { game: string; rules: string }[] = [
   { game: 'League Grid', rules: 'Finish with 6–8 of 9: Standard. All 9: Premium.' },
   { game: 'Blind Rank', rules: 'Perfect round (10 points): Premium.' },
   { game: 'Keep 3 / Cut 3', rules: 'Keep all three right: Standard.' },
-  { game: 'Can you go 18–0?', rules: 'Winning season: Standard. Win a playoff game: Premium. 18–0: one Perfect Season pack.' },
+  { game: 'Can you go 18–0?', rules: 'Winning season: Standard. Win a playoff game: Premium. 18–0: one Dynasty pack.' },
   { game: 'Imposter', rules: 'Every 3 in a row: Standard.' },
   { game: 'Six Degrees', rules: 'Par or better: Standard. Eagle or better: Premium.' },
   { game: 'Over / Under', rules: 'Slip settles in profit: Standard. Parlay hits: Premium.' },

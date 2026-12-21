@@ -54,7 +54,7 @@ const Shop = ({ coins, meanValue, onOpenPack }: ShopProps) => {
       </ul>
       <p className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
         Bought packs go on your shelf
-        <InfoTip>Perfect Season packs are earned by going 18–0, never sold. Earn coins by selling cards to the market, set bonuses and bounties.</InfoTip>
+        <InfoTip>Dynasty packs are earned by going 18–0, never sold. Earn coins by selling cards to the market, set bonuses and bounties.</InfoTip>
       </p>
     </div>
   );

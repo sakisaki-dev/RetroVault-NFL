@@ -59,7 +59,7 @@ const LOOK: Record<PackType, Look> = {
   standard: { title: ['Standard'], kicker: 'Retro Vault', icon: <PixelBall className={ICON} /> },
   premium: { title: ['Premium'], kicker: 'Retro Vault', icon: <Shield className={ICON} strokeWidth={2.4} aria-hidden="true" /> },
   elite: { title: ['Elite'], kicker: 'Retro Vault', icon: <Crown className={ICON} strokeWidth={2.4} aria-hidden="true" /> },
-  perfect: { title: ['18–0'], kicker: 'Perfect Season', icon: <Trophy className={ICON} strokeWidth={2.2} aria-hidden="true" /> },
+  perfect: { title: ['Dynasty'], kicker: 'Retro Vault', icon: <Trophy className={ICON} strokeWidth={2.2} aria-hidden="true" /> },
   holo: { title: ['Holo', 'Showcase'], kicker: 'Retro Vault', icon: <Sparkles className={ICON} strokeWidth={2.2} aria-hidden="true" /> },
   exchange: { title: ['Legends', 'Exchange'], kicker: 'Retro Vault', icon: <Repeat className={ICON} strokeWidth={2.4} aria-hidden="true" /> },
 };

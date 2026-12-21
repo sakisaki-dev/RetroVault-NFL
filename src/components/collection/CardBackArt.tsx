@@ -11,7 +11,7 @@ const SHIELD = '0,36.2 18,17.9 51,12.8 81,2.6 219,2.6 249,12.8 282,17.9 300,36.2
  * white chrome with an etched diamond texture and a rainbow sweep, RETRO VAULT top and bottom, a navy diamond holding a
  * holographic RV. The rim is an SVG stroke of the shield clipped to itself, so it runs the same width all the way round
  * (a clip-path cuts an inset box-shadow at the angled corners). Identical for every card: nothing hints at a rarity
- * before the flip; only the pack type may change the mark (Perfect Season: "18–0"). A portfolio milestone unlocks a
+ * before the flip; only the pack type may change the mark. A portfolio milestone unlocks a
  * finish for every back (economy.ts MILESTONES, kind 'back'): Field holo, Jumbotron, Wax pack or Black ice, when switched
  * on. Every finish is still the same for every card. `finish` forces one (the Milestones previews).
  */

@@ -1275,7 +1275,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
               >
                 <span className="pr-glow" aria-hidden="true" />
                 <span className="pr-sh" aria-hidden="true" />
-                <CardFace item={item} total={total} live={k === top && stage === 'play'} walkout={!!item.walkout} mark={type === 'perfect' ? '18–0' : 'RV'} />
+                <CardFace item={item} total={total} live={k === top && stage === 'play'} walkout={!!item.walkout} mark="RV" />
                 <span className="pr-dim" aria-hidden="true" />
                 <div className="pr-ex">{!landed[k] && k <= top && stage !== 'rise' && extras?.(k)}</div>
               </div>

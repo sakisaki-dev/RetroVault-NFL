@@ -193,7 +193,7 @@ interface PackDeckProps {
   /** Cards that landed without a turn (after their walkout): no flip when they show */
   still: boolean[];
   total: number;
-  /** The mark on the chrome back ("18–0" for a Perfect Season pack) */
+  /** The mark on the chrome back */
   mark?: string;
   /** Ask the pack to turn card k face up (it may start that card's walkout instead) */
   onReveal: (k: number) => void;

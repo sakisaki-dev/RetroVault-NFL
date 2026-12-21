@@ -590,7 +590,7 @@ const PerfectSeason = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map
             steps={[
               <>Each round, draft one of three sealed prospects from his scouting report. You have {SHOT_CLOCK_SECS} seconds or the clock picks.</>,
               <>Choose a franchise and watch the season play out: 14 games, then four playoff rounds.</>,
-              <>Only after the final whistle do you learn who you drafted. Go 18-0 for a Perfect Season pack.</>,
+              <>Only after the final whistle do you learn who you drafted. Go 18-0 for a Dynasty pack.</>,
             ]}
             closeLabel="Got it, start the clock"
             onOpenChange={setHowtoOpen}
