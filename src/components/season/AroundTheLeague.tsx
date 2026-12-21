@@ -8,6 +8,7 @@ import { SectionTitle } from './SeasonGames';
 import { IS_NFL } from '@/config/edition';
 import { openGame, regularGameId, useGameIds } from '@/utils/nflGames';
 import { StarStrip, type SeasonStars } from './NflSeasonExtras';
+import { useLiveTiles, type LiveTile } from './liveTiles';
 import { listIn } from '@/components/motion/Reveal';
 
 /**
@@ -16,8 +17,9 @@ import { listIn } from '@/components/motion/Reveal';
  * stadium's weather. From schedule.json's games (past) or the save's league games (live). Rules only.
  */
 
-const GameBar = ({ g, week, coach, stars, gameId }: { g: RoundGame; week: number; coach: boolean; stars: SeasonStars | null; gameId?: string }) => {
+const GameBar = ({ g, week, coach, stars, gameId, lv }: { g: RoundGame; week: number; coach: boolean; stars: SeasonStars | null; gameId?: string; lv?: LiveTile }) => {
   const played = g.awayScore !== undefined && g.homeScore !== undefined;
+  const on = !played && !!lv; // in progress on ESPN (QA pass 4, SEASON-4)
   const tie = played && g.awayScore === g.homeScore;
   // the closing line (NFL): the favourite and the points; an upset is a win by the underdog of 3 or more points
   const fav = g.line ? (g.line > 0 ? g.home : g.away) : null;
@@ -27,9 +29,10 @@ const GameBar = ({ g, week, coach, stars, gameId }: { g: RoundGame; week: number
     <li className={cn('sx-game', coach && 'is-coach')}>
       <ScoreTile
         gameId={gameId}
-        away={{ club: g.away, score: g.awayScore }}
-        home={{ club: g.home, score: g.homeScore }}
-        footer={played ? `WEEK ${week} · FINAL${tie ? ' · TIE' : ''}` : `WEEK ${week} · TO PLAY${g.kickoff ? ` · ${g.kickoff}` : ''}`}
+        away={{ club: g.away, score: on ? lv!.away : g.awayScore }}
+        home={{ club: g.home, score: on ? lv!.home : g.homeScore }}
+        status={on ? 'live' : undefined}
+        footer={on ? `WEEK ${week} · LIVE${lv!.text ? ` · ${lv!.text}` : ''}` : played ? `WEEK ${week} · FINAL${tie ? ' · TIE' : ''}` : `WEEK ${week} · TO PLAY${g.kickoff ? ` · ${g.kickoff}` : ''}`}
         onClick={gameId ? () => openGame(gameId) : undefined}
       />
       <div className="sx-game__meta">
@@ -50,6 +53,7 @@ const GameBar = ({ g, week, coach, stars, gameId }: { g: RoundGame; week: number
 const AroundTheLeague = ({ season, stars = null }: { season: SeasonView; stars?: SeasonStars | null }) => {
   const weeks = season.weeks ?? [];
   const ids = useGameIds(IS_NFL);
+  const liveTiles = useLiveTiles();
   const lastPlayed = [...weeks].reverse().find((w) => w.games.some((g) => g.awayScore !== undefined))?.week;
   const [pick, setPick] = useState<number | null>(null);
   const week = weeks.find((w) => w.week === pick) ?? weeks.find((w) => w.week === lastPlayed) ?? weeks[weeks.length - 1];
@@ -66,9 +70,10 @@ const AroundTheLeague = ({ season, stars = null }: { season: SeasonView; stars?:
         />
       }>Around the league</SectionTitle>
       <ul ref={listIn} className="sx-games">
-        {week.games.map((g) => (
-          <GameBar key={`${g.away}-${g.home}`} gameId={regularGameId(ids, season.season, week.week, g.away, g.home) ?? `${season.season}_${String(week.week).padStart(2, '0')}_${g.away}_${g.home}`} stars={stars} g={g} week={week.week} coach={[g.away, g.home].some((t) => t === season.coachTeam || t === season.coachAbbr)} />
-        ))}
+        {week.games.map((g) => {
+          const gameId = regularGameId(ids, season.season, week.week, g.away, g.home) ?? `${season.season}_${String(week.week).padStart(2, '0')}_${g.away}_${g.home}`;
+          return <GameBar key={`${g.away}-${g.home}`} gameId={gameId} lv={liveTiles.get(gameId)} stars={stars} g={g} week={week.week} coach={[g.away, g.home].some((t) => t === season.coachTeam || t === season.coachAbbr)} />;
+        })}
       </ul>
     </div>
   );

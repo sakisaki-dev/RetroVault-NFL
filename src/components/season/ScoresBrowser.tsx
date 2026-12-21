@@ -10,6 +10,7 @@ import { BOARD_BG, RESULT_STYLE, color, type Result } from './seasonGamesUi';
 import { ClubBadge, SectionHeader } from '@/components/arcade';
 import { ScoreTile } from '@/components/arcade';
 import { Reveal, stag } from '@/components/motion/Reveal';
+import { useLiveTiles, type LiveTile } from './liveTiles';
 import './sx.css';
 
 /**
@@ -31,20 +32,21 @@ export const played = (g: GameDetail) => g.awayScore !== undefined && g.homeScor
 const keyOfGame = (g: GameDetail) => (g.type === 'REG' ? String(g.week) : g.type);
 export const gameOrder = (a: GameDetail, b: GameDetail) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? ''));
 
-const GameTile = ({ g, i = 0 }: { g: GameDetail; i?: number }) => {
+const GameTile = ({ g, i = 0, lv }: { g: GameDetail; i?: number; lv?: LiveTile }) => {
   const done = played(g);
+  const on = !done && !!lv; // in progress on ESPN (QA pass 4, SEASON-4)
   const k = kickoffOf(g);
   const slot = k.tag && ['TNF', 'SNF', 'MNF'].includes(k.tag) ? k.tag : undefined;
   return (
     <li className="min-w-0 mo-fade" style={stag(i, 45)}>
       <ScoreTile
         gameId={g.id}
-        away={{ club: g.away, score: g.awayScore }}
-        home={{ club: g.home, score: g.homeScore }}
-        status={done ? (g.ot ? 'ot' : 'final') : 'scheduled'}
+        away={{ club: g.away, score: on ? lv!.away : g.awayScore }}
+        home={{ club: g.home, score: on ? lv!.home : g.homeScore }}
+        status={on ? 'live' : done ? (g.ot ? 'ot' : 'final') : 'scheduled'}
+        footer={on ? `LIVE${lv!.text ? ` · ${lv!.text}` : ''}` : undefined}
         slot={slot}
         kickoff={`${k.tag && k.tag !== 'Night' ? '' : `${k.day} `}${k.date}${k.time ? ` · ${k.time}` : ''}`.toUpperCase()}
-        footer={done ? undefined : undefined}
         onClick={() => { memo.back = true; openGame(g.id); }}
         className={cn(g.type !== 'REG' && 'sx-playoff-tile')}
       />
@@ -102,13 +104,18 @@ const chip = (on: boolean, off?: boolean) =>
 
 // `year`: the season the page is showing; the browser opens on it and follows it when the stepper moves
 const ScoresBrowser = ({ year }: { year?: number }) => {
-  const [season, setSeason] = useState(year && year >= FIRST && year <= LAST ? year : memo.season);
+  // QA pass 4, SEASON-5: coming back from a game restores the season, week and club it was opened from; the page always
+  // passes `year`, which used to win over the saved state
+  const restore = useRef(memo.back);
+  const [season, setSeason] = useState(restore.current ? memo.season : year && year >= FIRST && year <= LAST ? year : memo.season);
   useEffect(() => {
+    if (restore.current) { restore.current = false; return; }
     if (year && year >= FIRST && year <= LAST) setSeason(year);
   }, [year]);
   const [pick, setPick] = useState<string | null>(season === memo.season ? memo.pick : null); // week chip, null = the latest played
   const [club, setClub] = useState<string | null>(memo.club);
   const games = useSeasonGames(season);
+  const live = useLiveTiles();
 
   // undefined while loading (a skeleton), null only once the file has failed
   const sorted = useMemo(() => (games ? [...games].sort(gameOrder) : games), [games]);
@@ -187,7 +194,7 @@ const ScoresBrowser = ({ year }: { year?: number }) => {
       ) : club ? (
         <Reveal as="ul" key={`${season}-${club}`} className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">{shown.map((g, i) => <ResultTile key={g.id} g={g} abbr={club} remember i={i} />)}</Reveal>
       ) : (
-        <Reveal as="ul" key={`${season}-${week}`} className="sx-scorelist">{shown.map((g, i) => <GameTile key={g.id} g={g} i={i} />)}</Reveal>
+        <Reveal as="ul" key={`${season}-${week}`} className="sx-scorelist">{shown.map((g, i) => <GameTile key={g.id} g={g} i={i} lv={live.get(g.id)} />)}</Reveal>
       )}
     </section>
   );

@@ -701,6 +701,53 @@ export const upcomingLeft = (up: UpcomingFile | null, games: ProvGame[]): Upcomi
 /** The last week with every game final: the one "now" the hero, the kickers and the odds panel all name. */
 export const playedThrough = (weeks: WeekRows | undefined): number => weeks?.filter((x) => x.games.length > 0 && x.games.every((g) => g.awayScore !== undefined)).length ?? 0;
 
+/** The page's one "now" in words: "after week 14", or "week 15 under way" once a later week has a final (QA pass 4, SEASON-3:
+ *  Scores showed week-15 finals while the hero said week 14). Every kicker and the Table's records read the same weeks. */
+export const nowPhrase = (weeks: WeekRows | undefined): string => {
+  const wk = playedThrough(weeks);
+  const open = weeks?.find((x) => x.week > wk && x.games.some((g) => g.awayScore !== undefined));
+  return open ? `week ${open.week} under way` : wk ? `after week ${wk}` : '';
+};
+/** The table with every final the weeks hold counted: ESPN's standings (or the bundle) can lag a final the scoreboard already has,
+ *  so a club with more finals than games on its row gets its record, points and splits recounted from them. */
+export const foldTable = (table: TableRow[], weeks: WeekRows | undefined): TableRow[] => {
+  if (!weeks) return table;
+  const by = new Map<string, { w: number; l: number; t: number; pf: number; pa: number; res: string; home: [number, number]; away: [number, number] }>();
+  const get = (c: string) => by.get(c) ?? (by.set(c, { w: 0, l: 0, t: 0, pf: 0, pa: 0, res: '', home: [0, 0], away: [0, 0] }), by.get(c)!);
+  weeks.forEach((wk) =>
+    wk.games.forEach((g) => {
+      if (g.awayScore === undefined || g.homeScore === undefined) return;
+      ([['away', g.awayScore, g.homeScore], ['home', g.homeScore, g.awayScore]] as const).forEach(([side, f, a]) => {
+        const r = get(side === 'away' ? g.away : g.home);
+        r.pf += f; r.pa += a;
+        const k = f > a ? 'W' : f < a ? 'L' : 'T';
+        r.res += k;
+        if (k === 'W') r.w++; else if (k === 'L') r.l++; else r.t++;
+        if (k !== 'T') r[side][k === 'W' ? 0 : 1]++;
+      });
+    }),
+  );
+  let any = false;
+  const out = table.map((r): TableRow => {
+    const c = by.get(r.abbr);
+    if (!c || c.w + c.l + c.t <= r.w + r.l + r.t) return r;
+    any = true;
+    const gp = c.w + c.l + c.t;
+    const run = /(.)\1*$/.exec(c.res)![0];
+    return {
+      ...r, w: c.w, l: c.l, t: c.t, record: `${c.w}-${c.l}${c.t ? `-${c.t}` : ''}`, pct: Math.round(((c.w + c.t / 2) / gp) * 1000) / 1000,
+      pf: c.pf, pa: c.pa, diff: c.pf - c.pa, ppg: Math.round((c.pf / gp) * 10) / 10, papg: Math.round((c.pa / gp) * 10) / 10,
+      streak: `${run[0]}${run.length}`, home: `${c.home[0]}-${c.home[1]}`, away: `${c.away[0]}-${c.away[1]}`, live: true,
+    };
+  });
+  if (!any) return table;
+  const byDiv = new Map<string, TableRow[]>();
+  out.forEach((r) => r.division && byDiv.set(r.division, [...(byDiv.get(r.division) ?? []), r]));
+  const rank = new Map<string, number>();
+  byDiv.forEach((rows) => [...rows].sort((a, b) => b.pct - a.pct || (a.divisionRank ?? 9) - (b.divisionRank ?? 9)).forEach((r, i) => rank.set(r.abbr, i + 1)));
+  return out.map((r) => (rank.has(r.abbr) ? { ...r, divisionRank: rank.get(r.abbr)! } : r));
+};
+
 /** The club a season is about: its champion, else the best record (point difference breaks ties). Every header on the
  *  Season page uses this, so the logos match the jumbotron. */
 export const seasonLead = (season: Pick<SeasonView, 'superBowl' | 'table'> | null | undefined): string | undefined =>
