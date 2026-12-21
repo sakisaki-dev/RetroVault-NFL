@@ -130,7 +130,10 @@ button.twb-card:hover .twb-bar, button.twb-card:focus-visible .twb-bar { border-
 @container (min-width: 360px) { .twb-f--3 { display: grid; } }
 /* the club and its chance keep their room and the figure gives way (a narrow phone ran "NE" into "33%") */
 .twb-id, .twb-p { flex: none; }
-.twb-fig { flex-shrink: 1; min-width: 0; }
+.twb-fig { flex-shrink: 1; min-width: 46px; }
+/* a narrow half (phones) drops the small logo rather than squeezing the lead sprite: the sprite kept being cut to half a
+   face by the logo beside it (owner: "only half their face for some"); the club still shows in the watermark and colours */
+@container (max-width: 185px) { .twb-logo { display: none; } }
 .twb-logo { flex: none; width: 22px; height: 22px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .45)); }
 .twb-id { display: grid; min-width: 0; line-height: 1.05; margin-right: 6px; }
 .twb-half.is-home .twb-id { margin-right: 0; margin-left: 6px; }
