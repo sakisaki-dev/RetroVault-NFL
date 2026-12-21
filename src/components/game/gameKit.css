@@ -5,6 +5,8 @@
 
 /* name strips (ClubStrip) inside the hero and rows: never clipped to an ellipsis for a surname */
 .gm-strip { font-size: 0.95rem; }
+.gm-plain { font-weight: 700; color: inherit; overflow-wrap: anywhere; }
+.gm-mu__name.gm-plain { color: #fff; text-align: center; line-height: 1.05; display: inline-block; }
 .gm-mu__name { max-width: 100%; justify-content: center; font-size: 0.8rem; padding: 1px 6px 1px 10px; }
 /* a dark backing so the yard numbers painted in the turf never cross a name (UX audit SEASON-16) */
 .gm-mu__name { background-color: rgb(6 10 22 / 0.78); border-radius: 4px; }

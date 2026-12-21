@@ -45,7 +45,8 @@ import { displayName, surnameOf } from '@/utils/displayName';
 import { stripKeySuffix } from '@/utils/nameSuffix';
 import { GameSkeleton } from './GameSkeleton';
 import { Reveal, ViewCount, stag, useArrive, useAutoReveal, useReveal } from '@/components/motion/Reveal';
-import { fmtYmd, kickPT } from '@/utils/tz';
+import { fmtPT, fmtYmd, kickPT } from '@/utils/tz';
+import { useLiveLayer } from '@/utils/liveLayer';
 import { twoWayOf } from '@/utils/playerExtras';
 
 const loadMore = () => import('./MoreGames');
@@ -834,6 +835,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
   const [deep, setDeep] = useState<'box' | 'rosters' | 'adv' | 'snaps' | 'coaches' | null>(null);
   const { navigate } = useHubRoute();
   const phone = usePhone();
+  const { asOf, games: layerGames } = useLiveLayer();
   // opened from Season (or another page): "Season" leads back there (UX audit 4.2 A)
   const from = gameOrigin(g.id);
   const fromLabel = from === 'season' ? 'Season' : from === 'fantasy' ? 'Fantasy' : from === 'news' ? 'News' : from === 'games' ? 'Arcade' : null;
@@ -876,6 +878,8 @@ const GameView = ({ g }: { g: GameDetail }) => {
         {/* from the Season page the first chip already goes there: one button, not two that look alike (UX audit GAME-8) */}
         {from !== 'season' && <a href={`#season?y=${g.season}`} className="gm-back">{g.season} season</a>}
         {!(phone && !live) && <span className="gm-kicker">{kickerOf(g)}</span>}
+        {/* QA pass 4, GAME-2: the score is the copy this browser kept (ESPN unreachable) */}
+        {asOf > 0 && layerGames.some((x) => x.gameId === g.id) && <span className="gm-kicker">Scores as of {fmtPT(asOf, { month: 'short', day: 'numeric' })}</span>}
       </nav>
 
       {sb && <SuperBowlBanner g={g} />}

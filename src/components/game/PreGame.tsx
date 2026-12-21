@@ -164,7 +164,7 @@ const ClubPlayers = ({ club, raw, hurt }: { club: string; raw: ReturnType<typeof
           {leads.map((l, i) => (
             <li key={l.label} className="pg-lead mo-rise" style={stag(i)}>
               <span className="pg-leads__k">{l.label}</span>
-              <PlayerRow k={l.key} club={club} right={<span className="pg-leads__v"><b><CountUp value={l.value} format={(n) => n.toLocaleString()} /></b> {l.unit}{l.rank ? <small>#{l.rank}</small> : null}</span>} />
+              <PlayerRow k={l.key} club={club} right={<span className="pg-leads__v"><b><CountUp value={l.value} decimals={Number.isInteger(l.value) ? 0 : 1} format={(n) => n.toLocaleString(undefined, { maximumFractionDigits: 1 })} /></b> {l.unit}{l.rank ? <small>#{l.rank}</small> : null}</span>} />
             </li>
           ))}
         </Reveal>

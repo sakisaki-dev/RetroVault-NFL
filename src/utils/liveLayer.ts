@@ -81,9 +81,11 @@ export interface LiveLayer {
   qbBase: Record<string, [number, number]> | null;
   /** clubs whose next game in thisseason.json is already final on ESPN: their real next game (nflverse spelling, as the file) */
   next: Record<string, { opp: string; home: boolean; week: number; date: string; time: string }> | null;
+  /** when the games below were last read from ESPN, only set while they come from this browser's saved copy (ESPN unreachable) */
+  asOf: number;
   updated: number;
 }
-const EMPTY: LiveLayer = { season: 0, games: [], injuries: null, standings: null, qbBase: null, next: null, updated: 0 };
+const EMPTY: LiveLayer = { season: 0, games: [], injuries: null, standings: null, qbBase: null, next: null, asOf: 0, updated: 0 };
 let layer: LiveLayer = EMPTY;
 const listeners = new Set<() => void>();
 
@@ -395,6 +397,29 @@ const saveFinals = (keep: Set<string>) => {
     /* over quota or unavailable: the next load fetches again */
   }
 };
+const ASOF = 'rv-live-asof-v1';
+/** QA pass 4, GAME-2: ESPN unreachable on a cold start (offline, blocked, down): the finals this browser kept from its last good
+ * read stand in, so a week 12-15 game stays final (the static file has no score for it) instead of showing as upcoming */
+const fromSaved = async () => {
+  if (layer.games.length) return;
+  restoreFinals();
+  const saved = [...finals.values()].filter((g) => g.state === 'post');
+  if (!saved.length) return;
+  const season = saved[0].season;
+  const { loadStaticGameSeason } = await import('@/utils/nflGames');
+  const statics = await loadStaticGameSeason(season);
+  // a game the static data has caught up with since is not needed (and must never count twice)
+  const games = saved.filter((g) => g.season === season && statics?.get(g.gameId)?.awayScore === undefined);
+  if (!games.length) return;
+  let asOf = 0;
+  try {
+    asOf = Number(localStorage.getItem(ASOF)) || 0;
+  } catch {
+    /* unavailable: no date shown */
+  }
+  games.sort((a, b) => a.gameId.localeCompare(b.gameId));
+  publish({ season, games, asOf });
+};
 const boardsDone = new Map<string, Row[]>();
 let busy: Promise<void> | null = null;
 let lastRun = 0;
@@ -530,7 +555,12 @@ const run = async () => {
       });
   }
   await side;
-  publish({ season, games, qbBase: Object.keys(qbBase).length ? qbBase : null, next: Object.keys(next).length ? next : null });
+  try {
+    localStorage.setItem(ASOF, String(Date.now()));
+  } catch {
+    /* unavailable: the saved finals just carry no date */
+  }
+  publish({ season, asOf: 0, games, qbBase: Object.keys(qbBase).length ? qbBase : null, next: Object.keys(next).length ? next : null });
 };
 
 const schedule = () => {
@@ -543,7 +573,7 @@ const schedule = () => {
 export const refresh = (): Promise<void> => {
   if (!IS_NFL || typeof window === 'undefined') return Promise.resolve();
   busy ??= run()
-    .catch(() => undefined)
+    .catch(() => fromSaved().catch(() => undefined))
     .finally(() => {
       settleNow();
       busy = null;

@@ -35,6 +35,9 @@ const f1 = (x: number, d = 1) => (Number.isInteger(x) && d === 1 ? String(x) : x
 export const NameStrip = ({ p, g, link, children, className, beside }: { p: GamePlayer; g: GameDetail; link: Linker; children?: ReactNode; className?: string; beside?: boolean }) => {
   const href = link(p);
   const body = children ?? displayName(p.name);
+  // QA pass 4, GAME-3: a name with no card is plain bold text, not a strip (a strip is the site's "tap me" look).
+  // The turf labels keep their own class for the dark backing and size.
+  if (!href) return <span className={cn('gm-plain', className?.includes('gm-mu__name') && 'gm-mu__name')}>{body}</span>;
   return (
     <ClubStrip
       club={clubOf(g, p.side)}

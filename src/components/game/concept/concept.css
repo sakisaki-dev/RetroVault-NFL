@@ -185,9 +185,10 @@
 .cx-watch__w { display: flex; align-items: flex-end; gap: 4px; background: linear-gradient(160deg, color-mix(in srgb, var(--sc) 30%, #101733), #101733 70%); border: 1px solid #2a3566; border-radius: 12px; padding: 6px 8px 0 0; overflow: hidden; min-width: 0; box-shadow: inset 4px 0 0 var(--sc), 0 4px 0 #0a0f1c; }
 .cx-watch__spr { flex: none; width: 56px; height: 64px; position: relative; margin-bottom: -4px; }
 .cx-watch__spr > * { position: absolute; left: -4px; bottom: 0; }
-.cx-watch__tx { display: grid; gap: 4px; padding-bottom: 9px; min-width: 0; justify-items: start; }
+.cx-watch__tx { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-bottom: 9px; min-width: 0; justify-items: start; }
 .cx-watch__nm { max-width: 100%; }
-.cx-watch__nm .ax-strip__txt { font-style: italic; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-watch__nm .ax-strip__txt { font-style: italic; font-weight: 800; overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.05; overflow-wrap: anywhere; }
+.cx-watch__nm { border-radius: 14px; }
 .cx-watch__ln { font: italic 900 17px/1 var(--font-display); color: #fff; text-transform: uppercase; }
 @media (min-width: 640px) { .cx-watch__spr { width: 64px; } }
 
