@@ -15,7 +15,7 @@ import { FullTable, PlayoffBracket, PowerLadder, SeasonJumbo } from '@/component
 import SeasonClubWall from '@/components/season/SeasonClubWall';
 import { HighlightReel, useSeasonStars } from '@/components/season/NflSeasonExtras';
 import PlayoffRace from '@/components/season/PlayoffRace';
-import ThisWeek from '@/components/season/ThisWeek';
+import ThisWeek, { useCurrentOdds } from '@/components/season/ThisWeek';
 import Pickem from '@/components/season/Pickem';
 import { NextUpLamp, NextUpStrip } from '@/components/season/NextUp';
 import { useOddsState, type PlayoffOdds } from '@/utils/playoffOdds';
@@ -166,7 +166,7 @@ const SeasonTab = () => {
   // the week's games stay listed all week, finished ones as finals (owner: "it removes games as soon as they're done …
   // put them back", "keep the games in order don't remove them just progress through the week"); the sections read
   // each game's state (live, final) themselves
-  const odds = rawOdds;
+  const odds = useCurrentOdds(rawOdds);
   // the coming week's games show only on the live season, the one the odds file is about
   const nextUpOn = IS_NFL && !!odds && odds.status === 'live' && !!wanted && String(odds.season) === wanted.replace(/\D/g, '');
   // the view (#season?v=standings): a link into a section (the tab's section menu, Next up, a division chip) switches it

@@ -401,7 +401,8 @@ export const replay = (lab: LabFile, l: FLineup, logs: Map<string, GameLog | nul
       if (k.startsWith('DST:')) {
         const row = (lab.dst[k.slice(4)] ?? []).find((x) => x[0] === w);
         if (row) slots[id] = dstPoints(row);
-        else bye.push(id);
+        // the bundle's defence rows end before the live weeks: past its last row nothing is known, which is not a bye
+        else if (w <= Math.max(0, ...(lab.dst[k.slice(4)] ?? []).map((x) => x[0]))) bye.push(id);
       } else {
         const v = rows.get(k)?.get(w);
         if (v == null) bye.push(id);

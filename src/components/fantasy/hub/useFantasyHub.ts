@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { findNFLTeam, NFL_TEAMS } from '@/utils/nflTeams';
 import { useFantasyRaw } from '@/utils/fantasy';
 import { loadGameLog, type GameLog } from '@/utils/gameLogs';
-import { useLiveLayer } from '@/utils/liveLayer';
+import { useLiveLayer, useLiveSlice } from '@/utils/liveLayer';
+import { gamesLeft, useCurrentWeek } from '@/utils/nflWeek';
 import { overlayLog } from '@/utils/liveOverlay';
 import {
   FANTASY_IDS, F_SLOTS, SCORING, boardOf, buildBest, buildSched, candidates, canDraft, canFill, costOf, cpuPick, emptyF, fFilled, isBye,
@@ -74,11 +75,12 @@ export const useFantasyHub = (nl: NflLabReady, prefs: Prefs, needOpponents = tru
   // One "this week" for every Fantasy page: the schedule knows each club's real bye, so a club that already played
   // (a Thursday or Thanksgiving game) is not read as a bye, and a partly played week is not the slate (UX audit 1.2)
   const raw = useFantasyRaw();
+  const liveGames = useLiveSlice('games'); // the bundled schedule still lists games ESPN has finished
   const sched = useMemo(() => {
     if (!data || !raw) return nl.sched;
     const byes = new Map(Object.entries(raw.n).filter(([, v]) => v.bye != null).map(([c, v]) => [c, v.bye as number]));
-    return buildSched(data.games, NFL_TEAMS.map((t) => t.abbreviation), byes);
-  }, [data, raw, nl.sched]);
+    return buildSched(lab ? gamesLeft(data.games, lab.season, liveGames) : data.games, NFL_TEAMS.map((t) => t.abbreviation), byes);
+  }, [data, raw, nl.sched, lab, liveGames]);
   const saved = useSavedLabs();
   const [fl, setFl] = useState<FLineup>(() => ({ ...emptyF(), ...readLineup() }));
   const [benchN, setBenchNRaw] = useState(readBenchN);
@@ -119,13 +121,16 @@ export const useFantasyHub = (nl: NflLabReady, prefs: Prefs, needOpponents = tru
   const capMode = prefs.fmode === 'cap';
   const logs = useLogs([...Object.values(fl)]);
   const week = sched?.next ?? 0;
+  const nowWeek = useCurrentWeek();
   // the last week most clubs have a result for
   const played = useMemo(() => {
     if (!lab) return 0;
     const per = new Map<number, number>();
     Object.values(lab.dst).forEach((rows) => rows.forEach((r) => per.set(r[0], (per.get(r[0]) ?? 0) + 1)));
-    return Math.max(0, ...[...per.entries()].filter(([, n]) => n >= 16).map(([w]) => w));
-  }, [lab]);
+    const bundled = Math.max(0, ...[...per.entries()].filter(([, n]) => n >= 16).map(([w]) => w));
+    // the bundle's club defence rows stop short of the live weeks; every week before the current one is over (ESPN's finals)
+    return Math.max(bundled, nowWeek ? nowWeek - 1 : 0);
+  }, [lab, nowWeek]);
 
   /** why he projects nothing this week: his club's bye or an Out / IR report (null = he plays) */
   const unavailable = (key: string, w: number): 'BYE' | 'OUT' | null => {

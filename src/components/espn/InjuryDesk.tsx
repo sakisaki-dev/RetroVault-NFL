@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { HeartPulse, Star } from 'lucide-react';
 import type { Player } from '@/types/player';
+import { useCurrentWeek } from '@/utils/nflWeek';
 import { useInjuryList, type InjuryCode } from '@/utils/injuries';
 import { keyOfPlayer } from '@/utils/playerSearch';
 import { displayName } from '@/utils/displayName';
@@ -56,6 +57,7 @@ const InjuryRow = ({ r, star }: { r: Row; star?: boolean }) => {
 
 export const InjuryDesk = ({ players, team, onTeam }: { players: Player[]; team: string; onTeam: (t: string) => void }) => {
   const list = useInjuryList();
+  const nowWeek = useCurrentWeek(); // the report file's own week can be weeks old; ESPN's list is today's
   const [all, setAll] = useState(false);
   const [only, setOnly] = useState<InjuryCode | 'all'>('all');
   const [zone, setZone] = useState('all');
@@ -100,7 +102,7 @@ export const InjuryDesk = ({ players, team, onTeam }: { players: Player[]; team:
         <header className="en-inj__head">
           <HeartPulse className="h-5 w-5" aria-hidden />
           <div>
-            <p className="en-rub__kicker">Injury report · week {list.week}</p>
+            <p className="en-rub__kicker">Injury report · week {nowWeek ?? list.week}</p>
             <h3 className="en-rub__title">{team !== 'all' ? team : 'Club by club'}</h3>
           </div>
           <b className="en-inj__total" aria-label={`${base.length} players on the report`}>{base.length}</b>

@@ -80,7 +80,13 @@ const PlayoffRace = ({ odds, through, table }: { odds: PlayoffOdds; through?: nu
   const leadStar = lead ? stars.get(nickOf(lead[0])) : undefined;
   const scen = odds.scenarios.filter((s) => odds.clubs[s.club]?.conf === conf);
   const shownScen = allScen ? scen : scen.slice(0, 6);
-  const kicker = final ? `${odds.season} final playoff picture` : `${odds.season} · after week ${Math.max(through ?? 0, odds.week - 1)} of ${odds.weeksTotal}${through && through > odds.week - 1 ? ` · odds as of week ${odds.week - 1}` : ''}`;
+  // the chances are modelled on the games the odds file holds (weeks 1 to odds.week - 1); the standings can be further on
+  const modelled = odds.week - 1;
+  const kicker = final
+    ? `${odds.season} final playoff picture`
+    : through && through > modelled
+      ? `${odds.season} · after week ${through} of ${odds.weeksTotal} · odds from week ${modelled}`
+      : `${odds.season} · after week ${Math.max(through ?? 0, modelled)} of ${odds.weeksTotal}`;
 
   return (
     <div ref={arrive} className="sx-block po" id="playoff-race">

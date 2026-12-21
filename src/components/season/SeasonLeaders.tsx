@@ -110,7 +110,8 @@ const Board = ({ stat, rows, season, i }: { stat: string; rows: LeaderRow[]; sea
             </PlayerHit>
             <InkPill k={k} />
             <span className="sl-row__val" title={`${g} games`}>
-              <CountUp value={v} id={`${stat}-${r}`} />
+              {/* now: every board counts as the pane opens; a figure waiting for its scroll-in sat at its 0 start for a full-page capture or a reader ('0 0' beside the real 32) */}
+              <CountUp value={v} id={`${stat}-${r}`} now />
             </span>
             <span className="sl-row__bar" style={cv(clubOf(club))} aria-hidden>
               <i className="mo-grow" style={{ width: `${Math.max(6, (Math.abs(v) / top) * 100)}%`, ['--i' as string]: r + 2 }} />

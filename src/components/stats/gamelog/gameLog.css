@@ -115,6 +115,9 @@
 .gl-rowh > .gl-logo { margin-right: 0.4rem; vertical-align: middle; }
 .gl-rowh small { display: block; font-weight: 400; font-size: 10px; color: hsl(var(--muted-foreground)); margin-left: 0.2rem; }
 .gl-log .gl-rowh > span { flex-direction: row; } .gl-log .gl-rowh small { display: inline; }
+/* the logo is an img with max-width: 100%, which a table sizes as 0 wide; the pinned column was then cut to the text's width and the
+   logo spilled under the Result badge on a phone. A fixed-size logo keeps its room in the column. */
+.gl-log .gl-rowh .gl-logo { max-width: none; }
 .gl-post { background: hsl(var(--gold) / 0.07); }
 .gl-keycell { display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; }
 .gl-minibar { width: 54px; height: 6px; border-radius: 3px; background: hsl(var(--night)); overflow: hidden; display: inline-block; }

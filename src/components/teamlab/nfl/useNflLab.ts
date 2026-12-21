@@ -4,6 +4,8 @@ import { useGamePool } from '@/utils/useOfficialOvr';
 import { useInjuryList, type InjuryCode } from '@/utils/injuries';
 import { loadNflLabData, useNflLabData, type DepthFile } from '@/utils/nflLabData';
 import { createNflCtx, createNflCtxSteps, runSliced, warmBenchSliced, withStarters, type NLineup, type NflCtx } from '@/utils/nflLab';
+import { useLiveSlice } from '@/utils/liveLayer';
+import { gamesLeft, useCurrentWeek } from '@/utils/nflWeek';
 import { buildSched, type FLineup, type Scoring, type ScoringId } from '@/utils/nflFantasy';
 import { NFL_TEAMS } from '@/utils/nflTeams';
 import type { Player } from '@/types/player';
@@ -63,8 +65,14 @@ export const useNflLab = () => {
   const ctx = useMemo(() => (base && data?.depth ? sharedStarters(base, data.depth) : base), [base, data]);
   const list = useInjuryList();
   const injured = useMemo(() => new Map<string, InjuryCode>((list?.entries ?? []).map((e) => [e.key, e.code])), [list]);
-  const sched = useMemo(() => (data ? buildSched(data.games, NFL_TEAMS.map((t) => t.abbreviation)) : null), [data]);
-  return { ctx, data, injured, injuryWeek: list?.week ?? 0, sched };
+  // the bundled schedule still lists games ESPN has finished: only the games left make the slate
+  const liveGames = useLiveSlice('games');
+  const sched = useMemo(
+    () => (data ? buildSched(data.lab ? gamesLeft(data.games, data.lab.season, liveGames) : data.games, NFL_TEAMS.map((t) => t.abbreviation)) : null),
+    [data, liveGames],
+  );
+  const nowWeek = useCurrentWeek();
+  return { ctx, data, injured, injuryWeek: nowWeek ?? list?.week ?? 0, sched };
 };
 
 export type NflLab = ReturnType<typeof useNflLab>;

@@ -16,7 +16,7 @@ import { ROUND_NAME, openGame, regularGameId, useGameIds, useSeasonGames, type G
 import { kickoffText } from '@/utils/seasonLive';
 import { situationOf } from '@/components/game/live/liveField';
 import { fgGeometry, useFgRanges } from '@/components/game/live/fgRange';
-import type { PickGame, PlayoffOdds } from '@/utils/playoffOdds';
+import type { PickGame, PlayedGame, PlayoffOdds } from '@/utils/playoffOdds';
 import { elasticBack, reducedMotion, rubberBand } from '@/utils/motion';
 import './odds.css';
 import { scoreOf, phaseText, tagOf, useNow, usePhased, type NextGame } from './NextUp';
@@ -316,11 +316,11 @@ const etDay = (date: string) => DAY_SHORT[new Date(`${date}T12:00:00Z`).getUTCDa
  * The whole season in kickoff order (the season's game file with ESPN's finals folded in), each game with both clubs' records
  * going into it: the posted line where the odds file has one, else the rating model; finals carry their score.
  */
-const useSlate = (odds: PlayoffOdds, games: GameDetail[] | null | undefined) =>
+const useSlate = (odds: PlayoffOdds | null, games: GameDetail[] | null | undefined) =>
   useMemo(() => {
     const priced = new Set<string>();
     const typeOf = new Map<string, string>();
-    if (!games) return { base: [] as Omit<NextGame, 'phase' | 'live'>[], priced, typeOf };
+    if (!games || !odds) return { base: [] as Omit<NextGame, 'phase' | 'live'>[], priced, typeOf };
     const oddsKey = new Map(Object.keys(odds.clubs).map((k) => [nickOf(k), k]));
     const club = (a: string) => odds.clubs[oddsKey.get(nickOf(a)) ?? a];
     const picks = new Map(odds.picks.games.map((p) => [`${p.week}-${nickOf(p.away)}-${nickOf(p.home)}`, p]));
@@ -560,6 +560,31 @@ export const useSeasonSlate = (odds: PlayoffOdds) => {
     [states, anchor, typeOf],
   );
   return { seasonGames, states, priced, typeOf, anchor, current };
+};
+
+/**
+ * The odds file is a snapshot (its picks can name a week long past). The coming week is read from the season's games with
+ * ESPN's finals folded in, the same week This week and Pick'em name: its unplayed games are the picks, its finished ones
+ * the played games. Win chances come from the club ratings (no posted line past the snapshot); clinch scenarios and the
+ * Game of the Week belong to the snapshot's own week and drop out.
+ */
+export const useCurrentOdds = (odds: PlayoffOdds | null): PlayoffOdds | null => {
+  const games = useSeasonGames(odds?.season);
+  const { base, typeOf } = useSlate(odds, games);
+  return useMemo(() => {
+    if (!odds || odds.status !== 'live') return odds;
+    const open = base.find((b) => !b.fin && typeOf.get(b.g.id) === 'REG');
+    if (!open || open.g.week <= odds.picks.week) return odds;
+    const rows = base.filter((b) => b.g.week === open.g.week && typeOf.get(b.g.id) === 'REG');
+    const played: PlayedGame[] = rows
+      .filter((b) => b.fin)
+      .map((b) => ({ id: b.g.id, week: b.g.week, away: b.g.away, home: b.g.home, day: b.g.day, date: b.g.date, time: b.g.time, as: b.fin!.a, hs: b.fin!.h, awayRec: b.g.awayRec, homeRec: b.g.homeRec }));
+    return {
+      ...odds,
+      scenarios: [],
+      picks: { ...odds.picks, week: open.g.week, games: rows.filter((b) => !b.fin).map((b) => b.g), played, gameOfTheWeek: null },
+    };
+  }, [odds, base, typeOf]);
 };
 
 const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
