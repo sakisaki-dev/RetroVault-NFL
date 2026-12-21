@@ -3597,10 +3597,9 @@ function vMid(g) { // [big, caption]
 }
 function vHero(dc, g, label, w, h, big, stamp) {
   vSplit(dc, g.away, g.home, w, h);
-  pix(dc, '★ ' + label, 12, 9, 1.2, HEX.gold);
-  if (g.state === 'in') vLive(dc, w - 12, 9, 1.2);
+  // no label line over the game (owner: "remove the topmost line"): a live game shows by its red dot and clock under the score
   const tiny = h < 56; // the slim band over a compact grid
-  const cy = 15 + (h - 15) / 2 + 1, ls = tiny ? 24 : big ? 34 : 28, [m, cap] = vMid(g);
+  const cy = h / 2 + 1, ls = tiny ? 24 : big ? 34 : 28, [m, cap] = vMid(g);
   const sz = tiny ? 14 : big ? 18 : 16;
   vLogo(dc, g.away.logo, 12, cy - ls / 2, ls);
   vLogo(dc, g.home.logo, w - 12 - ls, cy - ls / 2, ls);
@@ -3708,8 +3707,7 @@ async function vaultGrid(plan, dc, w, h, big, stamp) {
   for (const g of pins) { vBanner(dc, g, x0, y, x1 - x0, pinRowH - gap, true); y += pinRowH; }
   const cw = (x1 - x0 - cgap) / 2;
   shown.forEach((g, i) => vBanner(dc, g, x0 + (i % 2) * (cw + cgap), y + Math.floor(i / 2) * cellH, cw, cellH - gap, false));
-  pix(dc, 'RETRO VAULT', x0, h - 14, 1, V_FOOT);
-  pixRight(dc, (dropped > 0 ? `+${dropped} MORE · ` : '') + stamp, x1, h - 14, 1, V_FOOT);
+  pixCenter(dc, stamp, w / 2, h - 14, 1, V_FOOT);
   return { shown: shown.length + 1 + pins.length, total: flat.length + 1 + pins.length };
 }
 let VGRID = '';
@@ -3717,14 +3715,13 @@ async function vaultWidget(plan) {
   const { w, h } = widgetSize(FAMILY), big = FAMILY === 'large', small = FAMILY === 'small';
   const dc = newCtx(w, h);
   R(dc, 0, 0, w, h, new Color('#0b1020'));
-  const stamp = ptClock(NOWMS), g0 = plan.hero.g;
+  // the footer: when it was drawn, date and time ("MON DEC 21 · 5:12 PM"), centred (owner: "date and time no need for retrovault")
+  const stamp = `${ptFmt(NOWMS, { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '')} · ${ptClock(NOWMS)}`.toUpperCase(), g0 = plan.hero.g;
   const x0 = 12, x1 = w - 12, footH = 14, bottom = h - 9 - 5;
   if (small) {
     await vLogos([g0]);
     const bh = 118;
     vSplit(dc, g0.away, g0.home, w, bh);
-    pix(dc, '★ ' + plan.hero.label.split(' · ')[0], 10, 9, 1.1, HEX.gold);
-    if (g0.state === 'in') vLive(dc, w - 10, 9, 1.1);
     const [m] = vMid(g0), cy = 52, ls = 38;
     vLogo(dc, g0.away.logo, 10, cy - ls / 2, ls); vLogo(dc, g0.home.logo, w - 10 - ls, cy - ls / 2, ls);
     const ms = g0.state === 'pre' ? 14 : 26;
@@ -3734,8 +3731,7 @@ async function vaultWidget(plan) {
     if (g0.state === 'pre') pixCenter(dc, (g0.tv || '').toUpperCase(), w / 2, cy + 18, 1, '#e8ebf5');
     else pixCenter(dc, vStatus(g0), w / 2, cy + 18, 1, '#e8ebf5');
     T(dc, g0.hp == null ? '—' : `${vOddsText(g0)} to win`, 10, bh + 9, w - 20, 13, { font: semiF(13), color: C.gold, align: 'center' });
-    pix(dc, 'RETRO VAULT', 10, h - 14, 1, V_FOOT);
-    pixRight(dc, stamp, w - 10, h - 14, 1, V_FOOT);
+    pixCenter(dc, stamp, w / 2, h - 14, 1, V_FOOT);
     return newWidget(w, h, dc, tap(SITE));
   }
   // list items
@@ -3767,8 +3763,7 @@ async function vaultWidget(plan) {
     vRow(dc, it.g, x0, x1, y, rowH, it.star);
     y += rowH; first = false;
   }
-  pix(dc, 'RETRO VAULT', x0, h - 14, 1, V_FOOT);
-  pixRight(dc, (dropped > 0 ? `+${dropped} MORE · ` : '') + stamp, x1, h - 14, 1, V_FOOT);
+  pixCenter(dc, stamp, w / 2, h - 14, 1, V_FOOT);
   return newWidget(w, h, dc, tap(SITE));
 }
 
