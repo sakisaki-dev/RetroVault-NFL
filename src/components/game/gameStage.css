@@ -297,3 +297,17 @@ a.gm-perf__row:hover { filter: brightness(1.08); }
 .gb td.is-empty { color: hsl(var(--muted-foreground) / .4); }
 .gb__more { all: unset; cursor: pointer; display: block; margin: .3rem auto 0; padding: 0 .9rem; min-height: 36px; line-height: 36px; font-size: 12px; font-weight: 700; color: hsl(var(--gold)); }
 .gb__more:focus-visible { outline: 2px solid hsl(var(--gold)); border-radius: 8px; }
+
+/* Offense / defense ranks right under the banner: a two-row head-to-head, away left, home right */
+.gm-od { margin-top: -1rem; display: grid; gap: 6px; }
+.gm-od__row { display: grid; grid-template-columns: 1fr 3.25rem 1fr; gap: 6px; align-items: stretch; }
+.gm-od__k { display: grid; place-items: center; font-family: var(--font-pixel); font-size: 9px; letter-spacing: .14em; color: hsl(var(--gold)); }
+.gm-od__c { display: flex; align-items: baseline; justify-content: center; gap: .4rem; min-height: 44px; align-content: center; align-items: center; padding: 0 .6rem; border-radius: 10px; border: 1px solid hsl(var(--line) / .6); background: hsl(var(--panel) / .55); font-family: var(--font-display, inherit); font-style: italic; font-weight: 700; text-transform: uppercase; color: hsl(var(--muted-foreground)); position: relative; overflow: hidden; }
+.gm-od__c[data-side="0"] { border-left: 4px solid var(--oa); }
+.gm-od__c[data-side="1"] { border-right: 4px solid var(--oh); }
+.gm-od__c b { font-size: 1.35rem; line-height: 1; letter-spacing: .02em; color: hsl(var(--foreground)); }
+.gm-od__c i { opacity: .5; font-style: normal; }
+.gm-od__c em { font-size: 1.05rem; font-style: italic; }
+.gm-od__c[data-lead="true"] { color: hsl(var(--foreground)); border-color: hsl(var(--gold) / .7); background: linear-gradient(90deg, color-mix(in srgb, var(--oa) 38%, transparent), hsl(var(--panel) / .6)); box-shadow: 0 0 0 1px hsl(var(--gold) / .25) inset; }
+.gm-od__c[data-side="1"][data-lead="true"] { background: linear-gradient(270deg, color-mix(in srgb, var(--oh) 38%, transparent), hsl(var(--panel) / .6)); }
+.gm-od__c[data-lead="true"] b { color: hsl(var(--gold)); }

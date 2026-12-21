@@ -36,6 +36,7 @@ import { leadsOf } from './concept/leads';
 import { useThisSeasonAll } from '@/utils/thisSeason';
 import { MoveList, Ticket, type MoveRow } from './concept/Concept';
 import WatchOn from './WatchOn';
+import OffDefStrip from './OffDefStrip';
 import './game.css';
 import './gameStage.css';
 import './gameKit.css';
@@ -879,10 +880,14 @@ const GameView = ({ g }: { g: GameDetail }) => {
 
       {sb && <SuperBowlBanner g={g} />}
       {live ? (
+<>
         <Suspense fallback={<PixelLoader size="sm" label="Kickoff" what="the live game" minHeight="21rem" />}><LiveGameView g={g} live={live} kicker={g.type === 'REG' ? `Week ${g.week}` : roundLabel(g).replace(/^\d{4} /, '')} /></Suspense>
+        <OffDefStrip g={g} />
+        </>
       ) : (
         <>
           {phone ? <GameHead g={head} /> : done || ended ? <Stadium g={head} link={link} /> : <PreStadium g={g} link={link} />}
+          <OffDefStrip g={g} />
           {ended && <p className="gm-pending">Box score and player stats arrive within about two hours of the final whistle.</p>}
           {done && <GameInfo g={g} />}
         </>
