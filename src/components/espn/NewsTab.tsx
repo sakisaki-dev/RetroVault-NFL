@@ -177,19 +177,27 @@ const NewsTab = () => {
     () => items.filter((i) => (section === 'all' ? true : section === 'video' ? i.type === 'Media' : kindOf(i) === section)),
     [items, section],
   );
-  const shown = useMemo(() => (team === 'all' ? inSection : inSection.filter((i) => i.teams.includes(team))), [inSection, team]);
+  const scoped = useMemo(() => (team === 'all' ? inSection : inSection.filter((i) => i.teams.includes(team))), [inSection, team]);
+  // a Trending player picked: only the stories and clips that mention him (owner: a tap showed his card, not his stories)
+  const [who, setWho] = useState<string | null>(null);
+  const shown = useMemo(
+    () => (who ? scoped.filter((it) => (cast.get(it.id) ?? []).some((p) => keyOfPlayer(p) === who)) : scoped),
+    [scoped, who, cast],
+  );
 
   // the most-mentioned card players in the scoped feed (stories and clips alike): the trending strip
   const trending = useMemo(() => {
     const c = new Map<string, { p: Player; n: number }>();
-    shown.forEach((it) => (cast.get(it.id) ?? []).slice(0, 3).forEach((p) => {
+    scoped.forEach((it) => (cast.get(it.id) ?? []).slice(0, 3).forEach((p) => {
       const k = keyOfPlayer(p);
       const e = c.get(k);
       if (e) e.n += 1;
       else c.set(k, { p, n: 1 });
     }));
     return [...c.values()].filter((e) => e.n >= 2).sort((a, b) => b.n - a.n || b.p.careerLegacy - a.p.careerLegacy).slice(0, 8);
-  }, [shown, cast]);
+  }, [scoped, cast]);
+  // the pick clears when a section or club change drops him from the strip
+  useEffect(() => { if (who && !trending.some((e) => keyOfPlayer(e.p) === who)) setWho(null); }, [who, trending]);
   const teamCount = useMemo(() => {
     const c = new Map<string, number>();
     inSection.forEach((i) => i.teams.forEach((t) => c.set(t, (c.get(t) ?? 0) + 1)));
@@ -231,12 +239,12 @@ const NewsTab = () => {
 
   // a section change slides the way the bar moves; a team-filter change starts over (a plain rise), never reusing it
   const sectionDir = useSlideDir(SECTIONS.findIndex((s) => s.value === section));
-  const dirRef = useRef({ key: `${section}-${team}`, section, dir: 0 as -1 | 0 | 1 });
-  if (dirRef.current.key !== `${section}-${team}`) dirRef.current = { key: `${section}-${team}`, section, dir: dirRef.current.section !== section ? sectionDir : 0 };
+  const dirRef = useRef({ key: `${section}-${team}-${who ?? ""}`, section, dir: 0 as -1 | 0 | 1 });
+  if (dirRef.current.key !== `${section}-${team}-${who ?? ""}`) dirRef.current = { key: `${section}-${team}-${who ?? ""}`, section, dir: dirRef.current.section !== section ? sectionDir : 0 };
   const filterDir = dirRef.current.dir;
-  const fadeWire = useSwapFade<HTMLElement>(`${section}-${team}`);
+  const fadeWire = useSwapFade<HTMLElement>(`${section}-${team}-${who ?? ""}`);
   const fadeFilters = useSwapFade<HTMLDivElement>(section);
-  const fadeCount = useSwapFade<HTMLSpanElement>(`${section}-${team}`);
+  const fadeCount = useSwapFade<HTMLSpanElement>(`${section}-${team}-${who ?? ""}`);
   const leadReveal = useReveal<HTMLElement>();
   const leadCast = lead ? cast.get(lead.id) ?? [] : [];
   const leadNames = leadCast.map(keyOfPlayer);
@@ -301,7 +309,7 @@ const NewsTab = () => {
       )}
       
       {!!items.length && (
-        <div className={cn('ss-front', top.length === 0 && 'ss-front--solo')} data-view-dir={filterDir || undefined} key={`${section}-${team}`}>
+        <div className={cn('ss-front', top.length === 0 && 'ss-front--solo')} data-view-dir={filterDir || undefined} key={`${section}-${team}-${who ?? ""}`}>
           {lead && (
             <article ref={leadReveal} className="ss-lead mo-auto en-lead" style={{ ...teamVars(leadClub), '--i': 0 } as CSSProperties}>
               <button type="button" className="ss-cover" onClick={() => read(lead)} aria-label={`Read: ${lead.headline}`} />
@@ -400,7 +408,7 @@ const NewsTab = () => {
                 const club = bannerTeamOf(p);
                 return (
                   <li key={keyOfPlayer(p)} className="mo-pop" style={{ ...teamVars(club), '--i': i, '--ink': getTeamTextColor(club) ?? 'var(--tc)' } as CSSProperties}>
-                    <button type="button" className="en-trend__btn" {...peekProps(p)} onClick={() => openDeepDive(p)} aria-label={`${displayName(p.name)}, in ${n} stories. Open his card`}>
+                    <button type="button" className="en-trend__btn" {...peekProps(p)} aria-pressed={who === keyOfPlayer(p)} onClick={() => setWho((w) => (w === keyOfPlayer(p) ? null : keyOfPlayer(p)))} aria-label={`${displayName(p.name)}, in ${n} stories. Show only his stories`}>
                       <span className="en-trend__sprite" aria-hidden>
                         <TeamLogo team={club} size={26} decorative backed className="en-trend__logo" />
                         <GameSprite player={p} team={club} kind="bust" size="m" />
