@@ -47,7 +47,7 @@
 }
 .ss-mast__title {
   margin: 2px 0 0;
-  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   font-size: clamp(26px, 6.5vw, 38px);
   font-weight: 800;
   line-height: 1;
@@ -70,7 +70,7 @@
   border-radius: 999px;
   background: var(--ss-panel);
   color: var(--ss-muted);
-  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -113,7 +113,7 @@
   gap: 5px;
   align-self: flex-start;
   color: var(--ss-k, var(--ss-chalk));
-  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -190,7 +190,7 @@
 }
 .ss-badge b {
   flex-shrink: 0;
-  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   font-size: 16px;
   font-weight: 800;
   line-height: 1;
@@ -216,7 +216,7 @@
 .ss-callout { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: var(--ss-panel); min-width: 0; }
 .ss-callout__value {
   margin: 0;
-  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   font-size: 24px;
   font-weight: 800;
   line-height: 1;
@@ -318,7 +318,7 @@
 }
 .ss-lead__big { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .ss-lead__big b {
-  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   font-size: clamp(56px, 16vw, 104px);
   font-weight: 800;
   line-height: 0.85;
@@ -336,7 +336,7 @@
 .ss-lead__text { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 16px 16px; border-top: 3px solid var(--tc2); }
 .ss-lead__title {
   margin: 0;
-  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   font-size: clamp(26px, 7.4vw, 42px);
   font-weight: 800;
   line-height: 0.98;
@@ -382,7 +382,7 @@
 .ss-item__time { font-size: 11px; color: var(--ss-muted); }
 .ss-item__title {
   margin: 0;
-  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   font-size: 20px;
   font-weight: 800;
   line-height: 1.05;
@@ -425,7 +425,7 @@
 .ss-hit__n {
   flex-shrink: 0;
   min-width: 18px;
-  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   font-size: 15px;
   font-weight: 800;
   line-height: 1.2;
@@ -450,7 +450,7 @@
 }
 .ss-reader__title {
   margin: 0;
-  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   font-size: clamp(30px, 7.6vw, 46px);
   font-weight: 800;
   line-height: 0.96;
@@ -464,7 +464,7 @@
 .ss-reader__body p:first-child::first-letter {
   float: left;
   margin: 4px 8px 0 0;
-  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   font-size: 52px;
   font-weight: 800;
   line-height: 0.8;
@@ -539,7 +539,7 @@
   border-radius: 3px;
   background: var(--wc-gold, #ffc83d);
   color: #0b1122;
-  font-family: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;

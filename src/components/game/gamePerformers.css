@@ -5,7 +5,7 @@
 
 .gm-pf__band { position: relative; display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.9rem; background: var(--ax-c1); color: var(--ax-ink); border-bottom: 3px solid var(--ax-c2); }
 .gm-pf__logo { flex: none; width: 2.5rem; height: 2.5rem; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35)); }
-.gm-pf__name { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.05; font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; text-transform: uppercase; letter-spacing: 0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-pf__name { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.05; font-family: 'Barlow Condensed', inherit; font-weight: 800; font-size: 1.35rem; text-transform: uppercase; letter-spacing: 0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gm-pf__name small { font-family: Inter, inherit; font-weight: 600; font-size: 10px; letter-spacing: 0.12em; opacity: 0.75; }
 .gm-pf__res { flex: none; display: inline-flex; align-items: baseline; gap: 0.35rem; padding: 0.2rem 0.7rem; border-radius: 999px; background: rgb(0 0 0 / 0.32); color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; letter-spacing: 0.02em; }
 .gm-pf__res b { font-size: 1.05rem; color: hsl(var(--muted-foreground)); }

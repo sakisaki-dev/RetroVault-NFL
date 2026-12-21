@@ -77,7 +77,7 @@ button.cc-chip:focus-visible { outline: 3px solid var(--x-gold, #ffc83d); outlin
 }
 .sf__btn:focus-visible { outline: 3px solid var(--x-gold, #ffc83d); outline-offset: 3px; border-radius: 4px; }
 .sf__value {
-  font-family: var(--font-display, var(--font-display), 'Arial Narrow', Arial, sans-serif);
+  font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif);
   font-size: 22px;
   font-weight: 800;
   line-height: 1;
@@ -266,7 +266,7 @@ button.cc-chip:focus-visible { outline: 3px solid var(--x-gold, #ffc83d); outlin
 }
 .ht-mast__title {
   margin: 0;
-  font-family: var(--font-display, var(--font-display), 'Arial Narrow', Arial, sans-serif);
+  font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif);
   font-size: clamp(24px, 5.6vw, 32px);
   font-weight: 800;
   line-height: 1;
@@ -313,7 +313,7 @@ button.cc-chip:focus-visible { outline: 3px solid var(--x-gold, #ffc83d); outlin
 .ht-item[data-heat='3'] { --heat: var(--x-flag); }
 .ht-item__kicker { display: flex; align-items: center; gap: 8px; margin: 0; }
 .ht-item__n {
-  font-family: var(--font-display, var(--font-display), 'Arial Narrow', Arial, sans-serif);
+  font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif);
   font-size: 17px;
   font-weight: 800;
   line-height: 1;
@@ -325,7 +325,7 @@ button.cc-chip:focus-visible { outline: 3px solid var(--x-gold, #ffc83d); outlin
 .ht-item__title {
   margin: 0;
   transition: color var(--hv-dur) var(--ease-out);
-  font-family: var(--font-display, var(--font-display), 'Arial Narrow', Arial, sans-serif);
+  font-family: var(--font-display, 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif);
   font-size: 17px;
   font-weight: 800;
   line-height: 1.08;

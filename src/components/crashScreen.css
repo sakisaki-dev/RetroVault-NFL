@@ -12,7 +12,7 @@
   --cr-turf-1: #2f6a22;
   --cr-turf-2: #2a5f1e;
   --cr-pixel: 'Silkscreen', 'Courier New', monospace;
-  --cr-display: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  --cr-display: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   --cr-body: 'Inter', system-ui, -apple-system, sans-serif;
   --cr-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   position: relative;

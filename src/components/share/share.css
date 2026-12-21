@@ -14,7 +14,7 @@
   border: 1px solid hsl(var(--line));
   background: hsl(var(--night) / 0.6);
   color: hsl(var(--chalk));
-  font-family: var(--font-display), system-ui, sans-serif;
+  font-family: 'Barlow Condensed', system-ui, sans-serif;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -168,7 +168,7 @@
   text-align: center;
 }
 .shr-cap__name {
-  font-family: var(--font-display), system-ui, sans-serif;
+  font-family: 'Barlow Condensed', system-ui, sans-serif;
   font-size: 26px;
   font-weight: 800;
   font-style: italic;
@@ -204,7 +204,7 @@
   color: hsl(var(--muted-foreground));
 }
 .shr-tile dd {
-  font-family: var(--font-display), system-ui, sans-serif;
+  font-family: 'Barlow Condensed', system-ui, sans-serif;
   font-size: 26px;
   font-weight: 800;
   line-height: 1;
@@ -232,7 +232,7 @@
   color: hsl(var(--chalk));
 }
 .shr-nick {
-  font-family: var(--font-display), system-ui, sans-serif;
+  font-family: 'Barlow Condensed', system-ui, sans-serif;
   font-size: 18px;
   font-style: italic;
   font-weight: 700;
@@ -246,7 +246,7 @@
   gap: 10px;
 }
 .shr-graph__name {
-  font-family: var(--font-display), system-ui, sans-serif;
+  font-family: 'Barlow Condensed', system-ui, sans-serif;
   font-size: 28px;
   font-weight: 800;
   font-style: italic;
@@ -284,6 +284,6 @@
   border: 2px solid #f5b301;
 }
 .shr-rw__bar b {
-  font-family: var(--font-display), system-ui, sans-serif;
+  font-family: 'Barlow Condensed', system-ui, sans-serif;
   font-size: 16px;
 }

@@ -232,10 +232,10 @@
 
 /* share picture */
 .wrd-poster { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 1.2rem 1rem 2.6rem; color: #f1f4ff; background: radial-gradient(90% 60% at 50% 60%, #22306099, transparent); }
-.wrd-poster .wrd-sign { --f-pixel: 'Silkscreen', monospace; --f-display: var(--font-display), sans-serif; }
-.wrd-poster-verdict { font-family: var(--font-display), sans-serif; font-style: italic; font-weight: 800; font-size: 2rem; text-transform: uppercase; color: #ffc83d; }
+.wrd-poster .wrd-sign { --f-pixel: 'Silkscreen', monospace; --f-display: 'Barlow Condensed', sans-serif; }
+.wrd-poster-verdict { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 2rem; text-transform: uppercase; color: #ffc83d; }
 .wrd-poster-fig { display: flex; height: 10rem; align-items: flex-end; }
-.wrd-poster-val { font-family: var(--font-display), sans-serif; font-style: italic; font-weight: 800; font-size: 3rem; line-height: 1; color: #ffc83d; }
+.wrd-poster-val { font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; font-size: 3rem; line-height: 1; color: #ffc83d; }
 .wrd-poster-line { font-size: 13px; color: #93a1c9; }
 
 @keyframes wrd-pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }

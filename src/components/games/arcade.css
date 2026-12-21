@@ -16,7 +16,7 @@
   --sky: #5cc8ff;
   --orange: #ff8a3d;
   --f-pixel: var(--font-pixel);
-  --f-display: var(--font-display), 'Arial Narrow', Arial, sans-serif;
+  --f-display: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   --f-body: 'Barlow', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   color-scheme: dark;
