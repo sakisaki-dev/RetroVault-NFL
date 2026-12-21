@@ -9,7 +9,7 @@ import { exportPickem, importPickem, type PickemBackup } from '@/utils/pickem';
 
 /** Old cosmetic ids after the 2026-11-27 rework: an unlocked old reward grants its replacement (same unlock id). */
 export const LEGACY_COSMETICS: Record<'binder' | 'back', Record<string, string>> = {
-  binder: { 'gold-leaf': 'ball', marble: 'locker' },
+  binder: { 'gold-leaf': 'ball' }, // 'marble' is a real cover again (the pixel Marble, 18M)
   back: { gold: 'field', black: 'wax' },
 };
 
