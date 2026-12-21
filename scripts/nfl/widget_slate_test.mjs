@@ -14,11 +14,16 @@ const src = readFileSync(join(ROOT, 'public/widgets/rv-nfl-widget.js'), 'utf8');
 const block = /\/\/ <slate-logic>([\s\S]*?)\/\/ <\/slate-logic>/.exec(src)[1];
 const NBA = JSON.parse(readFileSync(join(ROOT, 'scripts/nfl/widget_fixtures/scoreboard_nba.json'), 'utf8'));
 const urls = [];
-const getJson = async (u) => { urls.push(u); return NBA; };
+// the widget's getEvents, through its cache round trip (the cached list is JSON, so revive must restore Dates)
+const getEvents = async (u, key, maxAge, norm, revive) => {
+  urls.push(u);
+  const l = JSON.parse(JSON.stringify(NBA.events.map(norm).filter(Boolean)));
+  return revive ? l.map(revive) : l;
+};
 const arr = (x) => (Array.isArray(x) ? x : []);
 const eNum = (x) => { const n = parseFloat(x); return isNaN(n) ? null : n; };
-const { normNbaGame, loadNbaBoard, pickSlate, ptYmd } = new Function('getJson', 'arr', 'eNum',
-  block + '\nreturn { normNbaGame, loadNbaBoard, pickSlate, ptYmd };')(getJson, arr, eNum);
+const { normNbaGame, loadNbaBoard, pickSlate, ptYmd } = new Function('getEvents', 'arr', 'eNum',
+  block + '\nreturn { normNbaGame, loadNbaBoard, pickSlate, ptYmd };')(getEvents, arr, eNum);
 
 const oblock = /\/\/ <odds-logic>([\s\S]*?)\/\/ <\/odds-logic>/.exec(src)[1];
 const { mlProb, oddsFromSummary, oddsFromBoard } = new Function('arr', oblock + '\nreturn { mlProb, oddsFromSummary, oddsFromBoard };')(arr);

@@ -159,7 +159,7 @@ function rvlog(msg) {
     ic.writeString(p, (old.split('\n').filter(Boolean).slice(-199).concat(line)).join('\n') + '\n');
   } catch (e) { /* logging must never break the widget */ }
 }
-rvlog('start v2');
+rvlog('start v3');
 const cacheDir = fm.joinPath(fm.cacheDirectory(), 'rv-nfl');
 if (!fm.fileExists(cacheDir)) fm.createDirectory(cacheDir, true);
 const safe = (s) => s.replace(/[^a-z0-9.]+/gi, '_').slice(-120);
@@ -495,8 +495,27 @@ function normGame(e) {
 }
 const involves = (g, abbr) => g && (g.home.abbr === abbr || g.away.abbr === abbr);
 async function loadBoard(maxAge) {
-  const d = await getJson(ESPN + 'scoreboard', 'espn-scoreboard', maxAge);
-  return d ? arr(d.events).map(normGame).filter(Boolean) : null;
+  return getEvents(ESPN + 'scoreboard', 'espn-scoreboard-games', maxAge, normGame);
+}
+// A scoreboard's games, each event parsed alone and cut down by norm; only the cut-down list is cached. Parsing a whole
+// ~250 KB scoreboard at once is what got Home Screen runs killed (the widget's ~30 MB limit). null when ESPN and the cache both fail.
+async function getEvents(url, key, maxAge, norm, revive) {
+  const p = cachePath(key);
+  const cached = () => { try { const l = JSON.parse(fm.readString(p)); return revive ? l.map(revive) : l; } catch (e) { return null; } };
+  if (maxAge && fm.fileExists(p) && ageOf(p) < maxAge) { const l = cached(); if (l) return l; }
+  try {
+    const r = new Request(url);
+    r.timeoutInterval = REQ_TIMEOUT;
+    let text = await r.loadString();
+    if (!(r.response && r.response.statusCode >= 400) && !/^\s*</.test(text) && text.indexOf('"events"') >= 0) {
+      const list = [];
+      jsonEach(text, 'events', (e) => { const g = norm(e); if (g) list.push(g); });
+      text = null;
+      try { fm.writeString(p, JSON.stringify(list)); } catch (e) { /* best effort */ }
+      return list;
+    }
+  } catch (e) { /* offline: the cached copy */ }
+  return fm.fileExists(p) ? cached() : null;
 }
 async function loadSummary(id, maxAge) {
   return id ? getJson(ESPN + 'summary?event=' + id, 'espn-summary-' + id, maxAge) : null;
@@ -540,8 +559,7 @@ function normNbaGame(e) {
 // Today's NBA games (Pacific date), from ESPN's public scoreboard; null when ESPN and the cache both fail
 async function loadNbaBoard(maxAge, ms) {
   const ymd = ptYmd(ms == null ? Date.now() : ms);
-  const d = await getJson(ESPN_NBA + 'scoreboard?dates=' + ymd, 'espn-nba-' + ymd, maxAge);
-  return d ? arr(d.events).map(normNbaGame).filter(Boolean) : null;
+  return getEvents(ESPN_NBA + 'scoreboard?dates=' + ymd, 'espn-nba-games-' + ymd, maxAge, normNbaGame, (g) => Object.assign(g, { kickoff: new Date(g.kickoff) }));
 }
 // Games of either league, one shape for the sort: NFL's normGame has .kick (ms) and home/away.score; NBA's has .kickoff
 const slKick = (g) => (g.kick != null ? g.kick : +g.kickoff);
