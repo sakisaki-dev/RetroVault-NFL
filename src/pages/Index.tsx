@@ -9,6 +9,7 @@ import TabBoundary from '@/components/TabBoundary';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
 import BottomNav from '@/components/BottomNav';
+import PickemWatcher from '@/components/season/PickemWatcher';
 import { gameOrigin } from '@/utils/nflGames';
 import AddToHomeScreen from '@/components/homescreen/AddToHomeScreen';
 import TabFallback from '@/components/TabFallback';
@@ -294,6 +295,7 @@ const IndexContent = () => {
 
         <BottomNav activeTab={navTab} detour={navTab !== target.tab} onTabChange={goTab} onRoute={navigate} />
         <AddToHomeScreen />
+        {IS_NFL && <PickemWatcher />}
         {!IS_NFL && <CeremonyHost />}
         {!IS_NFL && <TributeHost />}
         {IS_NFL && <ClubSeasonHost />}

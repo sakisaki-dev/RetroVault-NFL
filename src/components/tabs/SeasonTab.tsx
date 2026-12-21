@@ -16,6 +16,7 @@ import SeasonClubWall from '@/components/season/SeasonClubWall';
 import { HighlightReel, useSeasonStars } from '@/components/season/NflSeasonExtras';
 import PlayoffRace from '@/components/season/PlayoffRace';
 import ThisWeek from '@/components/season/ThisWeek';
+import Pickem from '@/components/season/Pickem';
 import { NextUpLamp, NextUpStrip } from '@/components/season/NextUp';
 import { useOddsState, type PlayoffOdds } from '@/utils/playoffOdds';
 import { useLiveSettled, useLiveSlice } from '@/utils/liveLayer';
@@ -265,6 +266,11 @@ const SeasonTab = () => {
               {pane === 'scores' && (
                 <>
                   {thisWeekOn ? <ThisWeek odds={odds!} /> : <SeasonJumbo season={season} live={isLive || !season.superBowl} />}
+                  {thisWeekOn && (
+                    <Later step={1}>
+                      <Pickem odds={odds!} />
+                    </Later>
+                  )}
                   {/* Under This Week's schedule nothing else: the reel, the scores browser and Around the league went (owner: "everything underneath the schedule ... I have never used and I think is redundant"). */}
                   {rest && !thisWeekOn && (
                     <>

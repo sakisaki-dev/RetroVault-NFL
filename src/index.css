@@ -2068,3 +2068,11 @@ body[data-scroll-locked] .pts-hint {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* Pick'em reminder: a dot on the Season tab while unpicked games kick off within a day, and the toast that says so */
+.bnav__dot, .nav-dot { position: absolute; width: 9px; height: 9px; border-radius: 999px; background: hsl(var(--gold)); box-shadow: 0 0 0 2px hsl(var(--background)); pointer-events: none; }
+.bnav__dot { top: 12px; left: calc(50% + 10px); z-index: 2; }
+.nav-dot { top: 8px; right: 2px; }
+.pe-toast { display: flex; align-items: stretch; width: min(360px, calc(100vw - 32px)); border-radius: 12px; overflow: hidden; background: hsl(var(--card)); border: 1px solid hsl(var(--line)); box-shadow: inset 4px 0 0 hsl(var(--gold)), 0 8px 24px rgb(0 0 0 / .45); color: hsl(var(--foreground)); font-size: 14px; font-weight: 600; }
+.pe-toast__go { flex: 1; min-width: 0; text-align: left; padding: 12px 8px 12px 18px; font: inherit; color: inherit; text-decoration: none; }
+.pe-toast__x { flex: none; width: 42px; display: grid; place-items: center; color: hsl(var(--muted-foreground)); }

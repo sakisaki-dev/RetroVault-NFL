@@ -45,6 +45,7 @@ export const SEASON_PANE_EVENT = 'rv:season-pane';
 const PANE_OF: Record<string, SeasonPane> = {
   scores: 'scores',
   'this-week': 'scores',
+  pickem: 'scores',
   'season-standings': 'standings',
   'season-table': 'standings',
   'season-leaders': 'leaders',

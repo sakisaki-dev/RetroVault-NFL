@@ -23,6 +23,7 @@ interface HeaderProps {
 
 import { buildHash, isKnownTab } from '@/components/stats/hub/hashRoute';
 import { IS_NFL, NFL_HIDDEN_TABS, NFL_ONLY_TABS } from '@/config/edition';
+import { useNudge } from '@/utils/pickem';
 import { useWarmNflLab } from '@/components/teamlab/nfl/useWarmNflLab';
 import { setChrome } from '@/utils/chromeFollow';
 
@@ -68,6 +69,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
   // the sprite index (core, then shards on demand) starts with the app, not with the first sprite that mounts
   useEffect(() => loadGameSprites(), []);
   const season = useLeagueContent().content?.season;
+  const pickDot = !!useNudge();
   const tabRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const headerRef = useRef<HTMLElement | null>(null);
   const headerH = useRef(0);
@@ -206,6 +208,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
                 )}
               >
                 {tab.label}
+                {IS_NFL && tab.value === 'season' && pickDot && <i className="nav-dot" aria-label="Unpicked games soon" />}
               </a>
             </li>
           );

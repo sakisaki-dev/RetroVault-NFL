@@ -27,7 +27,7 @@ import { DAY_LONG, TZ_LABEL, fmtYmd, kickPT } from '@/utils/tz';
  */
 const nickOf = (abbr: string) => findNFLTeam(abbr)?.name ?? abbr;
 const pc = (p: number) => `${Math.round(p * 100)}%`;
-const recText = (r: { w: number; l: number; t: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
+export const recText = (r: { w: number; l: number; t: number }) => `${r.w}–${r.l}${r.t ? `–${r.t}` : ''}`;
 
 // the stored kickoffs are Eastern; the days and slots shown are Pacific (src/utils/tz.ts)
 const clock = (t: string) => t;

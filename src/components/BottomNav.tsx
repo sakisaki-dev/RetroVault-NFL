@@ -50,6 +50,7 @@ import { reducedMotion } from '@/utils/motion';
 import { openQuickSearch } from '@/utils/quickSearchEvent';
 import { primeKeyboard } from '@/utils/primeKeyboard';
 import { setChrome } from '@/utils/chromeFollow';
+import { useNudge } from '@/utils/pickem';
 import { DOCK_CHOICES, DOCK_MAX, DOCK_MIN, resetDock, useDockTabs, writeDock, type DockTab } from '@/utils/dockTabs';
 
 /*
@@ -411,6 +412,7 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
   const [menuShown, menuClosing] = useLinger(menu, 140);
   const [settings, setSettings] = useState(false);
   const dock = useDockTabs();
+  const pickDot = !!useNudge();
   const MAIN: readonly Tab[] = useMemo(() => (IS_NFL ? dock.map((v) => NFL_PAGES[v]) : STATIC_MAIN), [dock]);
   const MORE: readonly (Tab & { blurb: string })[] = useMemo(
     () => (IS_NFL ? NFL_CHOICES.filter((v) => !dock.includes(v)).map((v) => NFL_PAGES[v]) : STATIC_MORE),
@@ -760,6 +762,7 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
                     <Icon className="h-[22px] w-[22px]" />
                   </span>
                   <span className="bnav__label">{'short' in rest ? rest.short : label}</span>
+                  {IS_NFL && value === 'season' && pickDot && <i className="bnav__dot" aria-label="Unpicked games soon" />}
                 </button>
               </li>
             );
