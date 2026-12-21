@@ -280,3 +280,43 @@ button.twb-card:hover .twb-bar, button.twb-card:focus-visible .twb-bar { border-
 .lf-row small { display: inline-flex; justify-self: end; align-items: center; gap: 5px; font-family: var(--font-pixel); font-style: normal; font-weight: 400; font-size: 8px; letter-spacing: .06em; color: #ff8080; white-space: nowrap; }
 
 /* Coming weeks: the schedule past This Week, one more week per "Load more" */
+
+/* ---------- Playoff race: Seeds view (PlayoffRace.tsx SeedsView) ---------- */
+.po-conf { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.ps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ps-col { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.ps-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.ps-list > li { position: relative; display: grid; }
+.ps-row { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: 36px; padding: 0 8px 0 5px; border-radius: 9px; border: 1px solid var(--ax-c2); background: var(--ax-c1); color: var(--ax-ink); cursor: pointer; text-align: left; transition: transform .1s, filter .15s; }
+.ps-row:hover { filter: brightness(1.08); }
+.ps-row:active { transform: translateY(1px); }
+.ps-row:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+.ps-n { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: rgb(5 7 15 / .55); color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 13px; }
+.ps-logo { flex: none; width: 20px; height: 20px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .45)); }
+.ps-abbr { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 17px; letter-spacing: .01em; text-transform: uppercase; }
+.ps-rec { margin-left: auto; font-family: var(--font-display); font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: .95; }
+.ps-row.is-bye { box-shadow: 0 0 0 2px hsl(var(--gold)); border-color: hsl(var(--gold)); }
+.ps-row.is-bye .ps-n { background: hsl(var(--gold)); color: #111627; }
+.ps-list > li.is-out { margin-top: 12px; }
+.ps-list > li.is-out .ps-row { opacity: .5; filter: saturate(.6); }
+.ps-cut { position: absolute; left: 0; right: 0; top: -9px; border-top: 2px dashed hsl(var(--muted-foreground) / .6); pointer-events: none; }
+@media (max-width: 380px) { .ps-abbr { font-size: 15px; } .ps-rec { font-size: 13px; } .ps-logo { width: 18px; height: 18px; } }
+
+/* ---------- This week: finals row (ThisWeek.tsx FinalsRow) ---------- */
+.tf { margin-top: 12px; }
+.tf-row { list-style: none; margin: 0 -2px; padding: 2px 2px 6px; display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
+.tf-row::-webkit-scrollbar { display: none; }
+.tf-row > li { flex: none; scroll-snap-align: start; }
+.tf-card { display: grid; gap: 3px; width: 128px; padding: 6px 9px 7px; border-radius: 10px; border: 1px solid hsl(var(--line)); border-top: 3px solid var(--ax-c1); background: hsl(var(--card)); color: hsl(var(--foreground)); cursor: pointer; text-align: left; transition: border-color .15s, transform .1s; }
+.tf-card:hover { border-color: hsl(var(--primary)); border-top-color: var(--ax-c1); }
+.tf-card:active { transform: translateY(1px); }
+.tf-card:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+.tf-card small { font-family: var(--font-pixel); font-size: 7px; letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--muted-foreground)); white-space: nowrap; }
+.tf-side { display: flex; align-items: center; gap: 6px; opacity: .5; }
+.tf-side.is-win { opacity: 1; }
+.tf-logo { flex: none; width: 20px; height: 20px; }
+.tf-side b { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 16px; text-transform: uppercase; }
+.tf-side i { margin-left: auto; font-style: normal; font-family: var(--font-display); font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
+.tf-side.is-win i { color: hsl(var(--gold)); }
+@media (hover: hover) { .tf-row { scrollbar-width: thin; } .tf-row::-webkit-scrollbar { display: block; height: 6px; } }
+.tf + .tw-win { margin-top: 2px; }

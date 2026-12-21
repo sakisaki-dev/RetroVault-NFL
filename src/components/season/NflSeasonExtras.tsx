@@ -348,6 +348,14 @@ export const Podiums = ({ season, stars, lookup, inProgress }: { season: SeasonV
 
 /* ---------------- Seeds and clinch tags ---------------- */
 
+/** One conference's clubs in seed order: division winners first, then the rest, each by win percentage, then point differential. */
+export const seedOrder = (rows: readonly { abbr: string; division?: string; pct: number; diff: number }[]): string[] => {
+  const better = (x: (typeof rows)[number], y: (typeof rows)[number]) => y.pct - x.pct || y.diff - x.diff || x.abbr.localeCompare(y.abbr);
+  const winners = new Set<string>();
+  new Set(rows.map((r) => r.division)).forEach((d) => winners.add([...rows].filter((r) => r.division === d).sort(better)[0].abbr));
+  return [...rows.filter((r) => winners.has(r.abbr)).sort(better), ...rows.filter((r) => !winners.has(r.abbr)).sort(better)].map((r) => r.abbr);
+};
+
 /**
  * Playoff seeds from the real playoff field (2002 on, when the divisions settled): within a conference the division
  * winners come first, then the wild cards, each ordered by win percentage and then point differential (a simplified
@@ -360,17 +368,9 @@ export const playoffSeeds = (season: SeasonView): Map<string, number> => {
   if (!rounds.length || Number(season.season) < 2002) return seeds;
   const made = new Set(rounds.flatMap((r) => r.games.flatMap((g) => [g.away, g.home])));
   const rowOf = new Map(season.table.map((r) => [r.abbr, r]));
-  const better = (a: string, b: string) => {
-    const x = rowOf.get(a)!;
-    const y = rowOf.get(b)!;
-    return y.pct - x.pct || y.diff - x.diff || a.localeCompare(b);
-  };
   for (const conf of ['AFC', 'NFC']) {
-    const field = [...made].filter((a) => rowOf.get(a)?.conference === conf);
-    const winners = new Set<string>();
-    new Set(field.map((a) => rowOf.get(a)!.division)).forEach((d) => winners.add(field.filter((a) => rowOf.get(a)!.division === d).sort(better)[0]));
-    const ordered = [...field.filter((a) => winners.has(a)).sort(better), ...field.filter((a) => !winners.has(a)).sort(better)];
-    ordered.forEach((a, i) => seeds.set(a, i + 1));
+    const field = [...made].filter((a) => rowOf.get(a)?.conference === conf).map((a) => rowOf.get(a)!);
+    seedOrder(field).forEach((a, i) => seeds.set(a, i + 1));
   }
   return seeds;
 };

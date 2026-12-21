@@ -2,7 +2,7 @@ import { CalendarDays } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import TeamLogo from '@/components/timeline/TeamLogo';
-import { ClubStrip, clubPlate, SpriteStage, type StagePlayer } from '@/components/arcade';
+import { ClubStrip, clubPlate, clubVars, SpriteStage, type StagePlayer } from '@/components/arcade';
 import { useLeague } from '@/context/LeagueContext';
 import { isInLeague } from '@/components/InLeague';
 import type { Player } from '@/types/player';
@@ -545,6 +545,54 @@ const ScheduleWindow = ({ weeks, anchorId, priced, stars, starters }: { weeks: W
 };
 
 /**
+ * This week's finals as a swipeable row above the schedule (the window opens past them, so Thursday's and Sunday's results
+ * would sit out of sight): newest first, each a compact card, both clubs' logos and scores with the winner bright, that opens
+ * the game page like its banner below. Hidden when the week has no finals.
+ */
+const FinalsRow = ({ finals }: { finals: NextGame[] }) => {
+  if (!finals.length) return null;
+  return (
+    <div className="tf" role="region" aria-label="This week's finals">
+      <ul className="tf-row">
+        {finals.map((n) => {
+          const sc = scoreOf(n);
+          if (!sc) return null;
+          const k = kickPT(n.g.date, n.g.time);
+          const ot = !!n.live && n.live.period > 4;
+          const sides = [
+            { abbr: n.g.away, nick: nickOf(n.g.away), pts: sc.a, win: sc.a > sc.h },
+            { abbr: n.g.home, nick: nickOf(n.g.home), pts: sc.h, win: sc.h > sc.a },
+          ];
+          const tie = sc.a === sc.h;
+          const win = sides.find((x) => x.win);
+          return (
+            <li key={n.g.id}>
+              <button
+                type="button"
+                className="tf-card"
+                style={clubVars(win?.nick) as CSSProperties}
+                data-preload={`game:${n.g.id}`}
+                aria-label={`${sides[0].nick} ${sc.a}, ${sides[1].nick} ${sc.h}, final. Open the game`}
+                onClick={() => openGame(n.g.id)}
+              >
+                <small>{DAY_SHORT[k.dow]} · Final{ot ? ' · OT' : ''}</small>
+                {sides.map((x) => (
+                  <span key={x.abbr} className={cn('tf-side', (x.win || tie) && 'is-win')}>
+                    <TeamLogo team={x.nick} decorative className="tf-logo" />
+                    <b>{x.abbr}</b>
+                    <i>{x.pts}</i>
+                  </span>
+                ))}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
+/**
  * The season's games with their phase now, and the current week: the week of the next game without a result (the last
  * game once the season is over). This week's window and Pick'em both read it, so they name the same week.
  */
@@ -615,6 +663,10 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
   const [chosen, setChosen] = useState<string | null>(null);
   const liveNow = useMemo(() => states.filter((x) => x.phase === 'live' && x.live), [states]);
   const feat = liveNow.find((x) => x.g.id === chosen) ?? toWatch(liveNow);
+  const finalsNow = useMemo(
+    () => (anchor ? states.filter((x) => x.phase === 'final' && scoreOf(x) && x.g.week === anchor.g.week && typeOf.get(x.g.id) === typeOf.get(anchor.g.id)).sort((a, b) => b.kick - a.kick) : []),
+    [states, anchor, typeOf],
+  );
   if (seasonGames === null) return null;
   const anchorWeek = anchor ? weeks.find((w) => w.key === `${typeOf.get(anchor.g.id) ?? 'REG'}-${anchor.g.week}`) : undefined;
   // the Game of the Week, while its week is the one on now
@@ -626,6 +678,7 @@ const ThisWeek = ({ odds }: { odds: PlayoffOdds }) => {
       <SectionTitle kicker={anchorWeek ? `${anchorWeek.label} · ${anchorWeek.n} games` : 'Schedule'} glyph={CalendarDays}>This week</SectionTitle>
       {feat && <LiveField n={feat} live={liveNow} on={feat.g.id} pick={setChosen} id={feat.g.id} />}
       {!feat && gotwOn && <GotwStadium g={gotwOn} n={stateOf(gotwOn)} season={odds.season} id={stateOf(gotwOn)?.g.id ?? regularGameId(ids, odds.season, gotwOn.week, gotwOn.away, gotwOn.home) ?? gotwOn.id} />}
+      <FinalsRow finals={finalsNow} />
       {anchor ? (
         <ScheduleWindow key={anchor.g.id} weeks={weeks} anchorId={anchor.g.id} priced={priced} stars={stars} starters={starters} />
       ) : (
