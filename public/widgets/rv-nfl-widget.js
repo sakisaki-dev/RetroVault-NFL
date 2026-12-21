@@ -104,13 +104,16 @@ const WIDGET_SIZES = {
   '430x932': [170, 364, 382], '428x926': [170, 364, 382], '414x896': [169, 360, 379], '414x736': [159, 348, 357],
   '393x852': [158, 338, 354], '390x844': [158, 338, 354], '375x812': [155, 329, 345], '375x667': [148, 321, 324],
   '320x568': [141, 292, 311],
+  // iPhone 16 Pro and 16 Pro Max: Apple lists no sizes. A picture larger than the real widget is refused by iOS (the
+  // widget goes black); a smaller one is stretched to fit, so these err small.
+  '402x874': [158, 338, 354], '440x956': [170, 364, 382],
 };
 function widgetSize(family) {
   let row;
   try {
     const s = Device.screenSize();
     const w = Math.round(Math.min(s.width, s.height)), h = Math.round(Math.max(s.width, s.height));
-    row = WIDGET_SIZES[`${w}x${h}`] || (Device.isPad() ? [158, 338, 354] : [Math.round(w * 0.405), Math.round(w * 0.867), Math.round(w * 0.908)]);
+    row = WIDGET_SIZES[`${w}x${h}`] || (Device.isPad() ? [158, 338, 354] : [Math.floor(w * 0.39), Math.floor(w * 0.84), Math.floor(w * 0.88)]);
   } catch (e) { row = [158, 338, 354]; }
   const [sm, wide, tall] = row;
   return family === 'small' ? { w: sm, h: sm } : family === 'medium' ? { w: wide, h: sm } : { w: wide, h: tall };
