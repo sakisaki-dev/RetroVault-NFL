@@ -99,3 +99,26 @@ export const goSeasonSection = (id: string, smooth = true) => {
   };
   window.requestAnimationFrame(tick);
 };
+
+/**
+ * A search answer ("passing leaders", "playoff picture"): the Season page on one view, optionally scrolled to a section
+ * and with one stat group showing on the Leaders board. The hash carries the view; the group rides in a module variable
+ * the board reads on mount, plus an event for a board that is already showing.
+ */
+export const SEASON_LEADER_GROUP_EVENT = 'rv:season-leader-group';
+let pendingLeaderGroup: string | null = null;
+export const takeLeaderGroup = () => {
+  const g = pendingLeaderGroup;
+  pendingLeaderGroup = null;
+  return g;
+};
+export const openSeasonPane = (pane: SeasonPane, opts: { section?: string; group?: string } = {}) => {
+  if (opts.group) {
+    pendingLeaderGroup = opts.group;
+    window.dispatchEvent(new CustomEvent(SEASON_LEADER_GROUP_EVENT, { detail: opts.group }));
+  }
+  const hash = pane === 'scores' ? '#season' : `#season?v=${pane}`;
+  if (window.location.hash !== hash) window.location.hash = hash;
+  window.dispatchEvent(new CustomEvent(SEASON_PANE_EVENT, { detail: pane }));
+  if (opts.section) goSeasonSection(opts.section, true);
+};

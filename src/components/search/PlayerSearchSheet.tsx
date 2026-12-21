@@ -4,7 +4,7 @@ import { markInfo } from '@/utils/collegeData';
 import { displayName, firstAndLast } from '@/utils/displayName';
 import { ovrLabelOf } from '@/utils/useOfficialOvr';
 import { Fragment, memo, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent as RTouchEvent } from 'react';
-import { CalendarClock, Clock, Flame, CornerDownLeft, Radio, Search, Shield, Star, X, GraduationCap } from 'lucide-react';
+import { CalendarClock, Clock, Flame, CornerDownLeft, CornerDownRight, Radio, Search, Shield, Star, X, GraduationCap } from 'lucide-react';
 import type { Player, Position } from '@/types/player';
 import { cn } from '@/lib/utils';
 import { isHallOfFamer } from '@/config/stats';
@@ -25,6 +25,8 @@ import GameSprite from '@/components/GameSprite';
 import InLeague, { isInLeague } from '@/components/InLeague';
 import { RookieBadge } from '@/components/rookie/Rookie';
 import TeamLogo from '@/components/brand/TeamLogo';
+import { alsoTry, makeIntentCtx, parseIntents, type Intent } from '@/utils/searchIntent';
+import { AlsoTry, INTENT_ICON, intentVars, isSplit } from './SearchIntentBits';
 import './searchSheet.css';
 import { posLabel } from '@/utils/playerExtras';
 import { reducedMotion } from '@/utils/motion';
@@ -129,6 +131,8 @@ export interface PlayerSearchSheetProps {
   onPickCollege?: (slug: string) => void;
   /** NFL: two clubs typed list their latest meetings; picking one calls this */
   onPickGame?: (m: Meeting) => void;
+  /** Search that answers: a typed question ("mahomes vs allen") gets a "Jump to" row; picking it calls `run` */
+  intents?: { season?: string; run: (i: Intent) => void };
   /** A line of extra figures on the right of each row (the Fantasy slot picker's projection and salary) */
   extra?: (p: Player) => ReactNode;
   /** Hide the position chips (the pool is already one slot's players) */
@@ -269,6 +273,9 @@ interface ListProps {
   /** NFL: a college picked from the Colleges group (opens its school page) */
   onPickCollege?: (slug: string) => void;
   onPickGame?: (m: Meeting) => void;
+  intents?: PlayerSearchSheetProps['intents'];
+  /** An "Also try" chip fills the field with its phrase */
+  fill: (q: string) => void;
   extra?: (p: Player) => ReactNode;
   defence?: PlayerSearchSheetProps['defence'];
   /** Reports the Enter target (the first row) */
@@ -331,7 +338,7 @@ export const usePlaces = (
 };
 
 /** Results for the deferred query: re-renders only when the deferred query, filter or pool change */
-const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, suggestions, selectedKey, onPick, onPickTeam, onPickCollege, onPickGame, extra, defence, firstRef, cap }: ListProps) => {
+const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, suggestions, selectedKey, onPick, onPickTeam, onPickCollege, onPickGame, intents, fill, extra, defence, firstRef, cap }: ListProps) => {
   const extras = usePlayerExtras();
   const skills = useSkillRatings(true, true);
   const { numberFor } = useJerseyNumbers();
@@ -383,6 +390,39 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
     ];
     return scored.sort((a, b) => b.s - a.s).map((x) => x.id);
   }, [query, clubs, schools, meetings.length, gameQuery, groups.length, topScore]);
+  // Search that answers: "Jump to" rows lead, "Also try" chips close the list (one player or one club typed)
+  const ictx = useMemo(() => (intents ? makeIntentCtx(index, intents.season) : null), [intents?.season, !!intents, index]); // eslint-disable-line react-hooks/exhaustive-deps
+  const jumps = useMemo(() => (ictx && pos === 'ALL' ? parseIntents(query, ictx) : []), [ictx, pos, query]);
+  const also = useMemo(() => (ictx && pos === 'ALL' ? alsoTry(query, ictx) : []), [ictx, pos, query]);
+  const jumpList = jumps.length > 0 && (
+    <section aria-label="Jump to">
+      <h3 className="ss-head">
+        <span className="lamp">
+          <CornerDownRight className="h-3 w-3" aria-hidden="true" />
+          Jump to
+        </span>
+      </h3>
+      <ul className="ss-list">
+        {jumps.map((j) => {
+          const Icon = INTENT_ICON[j.kind];
+          return (
+            <li key={j.id} data-k={`j:${j.id}`}>
+              <button type="button" className="ss-team ss-jump" style={intentVars(j.clubs, 'ss')} data-split={isSplit(j) ? '' : undefined} onClick={() => intents?.run(j)}>
+                <span className="ss-jump__icon" aria-hidden="true">
+                  <Icon />
+                </span>
+                <span className="ss-team__text">
+                  <span className="ss-team__name">{j.label}</span>
+                  <span className="ss-team__sub">{j.sub}</span>
+                </span>
+                <span className="ss-team__go">Go</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
   const firstPlayer = query.trim() ? groups[0]?.players[0] ?? null : null;
   useLayoutEffect(() => {
     firstRef.current = firstPlayer;
@@ -483,7 +523,7 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
       </ul>
     );
   }
-  if (!groups.length && !clubList && !schoolList && !gameList)
+  if (!groups.length && !clubList && !schoolList && !gameList && !jumpList)
     return (
       <p className="ss-empty">
         {query.trim() ? (
@@ -498,6 +538,7 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
     );
   return (
     <>
+      {jumpList}
       {order.map((id) => {
         if (id === 'teams') return <Fragment key={id}>{clubList}</Fragment>;
         if (id === 'schools') return <Fragment key={id}>{schoolList}</Fragment>;
@@ -536,6 +577,7 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
       ))}
         </Fragment>;
       })}
+      {also.length > 0 && <AlsoTry phrases={also} onPick={fill} />}
     </>
   );
 });
@@ -567,6 +609,7 @@ const Sheet = ({
   onPickTeam,
   onPickCollege,
   onPickGame,
+  intents,
   extra,
   hidePositions,
   dock,
@@ -632,6 +675,11 @@ const Sheet = ({
     return () => window.clearTimeout(t);
   }, [query, settledQuery]);
   const deferredQuery = useDeferredValue(settledQuery);
+  const fill = (q: string) => {
+    setQuery(q);
+    setSettledQuery(q);
+    inputRef.current?.focus({ preventScroll: true });
+  };
   const deferredPos = useDeferredValue(pos);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -916,6 +964,11 @@ const Sheet = ({
                 if (t) defence.onPick(t);
                 return;
               }
+              // A typed question ("mahomes vs allen") answers first
+              if (intents && pos === 'ALL') {
+                const j = parseIntents(query, makeIntentCtx(buildSearchIndex(players, { ovr: ovrMap }), intents.season))[0];
+                if (j) return void intents.run(j);
+              }
               const p = stale ? searchPlayers(buildSearchIndex(players, { ovr: ovrMap }), query, 1, pos === 'ALL' ? undefined : (x) => x.position === pos)[0]?.p : firstRef.current;
               if (p) pick(p);
             }}
@@ -986,6 +1039,8 @@ const Sheet = ({
             onPickTeam={onPickTeam}
             onPickCollege={onPickCollege}
             onPickGame={onPickGame}
+            intents={intents}
+            fill={fill}
             extra={extra}
             defence={defence}
             firstRef={firstRef}

@@ -46,7 +46,7 @@ interface Props {
   /** The tab to show when the sheet opens */
   tab?: ClubTab;
   /** Scroll to a part of the Franchise tab */
-  section?: 'rafters';
+  section?: 'rafters' | 'schedule' | 'roster' | 'stats';
   /** Changes with every open request, so asking for the same club again resets the tab */
   nonce?: number;
   open: boolean;
@@ -222,6 +222,23 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
     // a new tab starts at its top
     scroller.current?.scrollTo({ top: 0 });
   }, [tab]);
+  // A search answer ("chiefs schedule") lands on its part of This season once the season has drawn
+  const landed = useRef('');
+  useEffect(() => {
+    if (!open || tab !== 'season' || data === undefined || !section || section === 'rafters') return;
+    const mark = `${nonce}:${section}`;
+    if (landed.current === mark) return;
+    const t = window.setTimeout(() => {
+      const host = scroller.current;
+      const target = document.getElementById(`cs-${section}`);
+      if (!host || !target) return;
+      landed.current = mark;
+      const bar = host.querySelector<HTMLElement>('.jb');
+      const cover = bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 10 : 70;
+      host.scrollTo({ top: Math.max(0, host.scrollTop + target.getBoundingClientRect().top - host.getBoundingClientRect().top - cover), behavior: 'auto' });
+    }, 420);
+    return () => window.clearTimeout(t);
+  }, [open, tab, data, section, nonce]);
 
   const openGameFromSheet = (id: string) => {
     onClose();
@@ -260,7 +277,7 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
               <div key={tab} className={tabDir ? 'cs-swap rv-view-in' : 'cs-swap'} data-view-dir={tabDir || undefined}>
               {tab === 'franchise' ? (
                 <Suspense fallback={<PixelLoader what={`the ${team.name} franchise`} minHeight={FULL} />}>
-                  <div className="cs-fadein" ref={autoReveal}><FranchiseTab club={team.name} onPlayer={openPlayer} section={section} /></div>
+                  <div className="cs-fadein" ref={autoReveal}><FranchiseTab club={team.name} onPlayer={openPlayer} section={section === 'rafters' ? section : undefined} /></div>
                 </Suspense>
               ) : (
                 <>

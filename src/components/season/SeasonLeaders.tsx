@@ -1,7 +1,8 @@
 import { Star } from 'lucide-react';
 import { useLiveSlice } from '@/utils/liveLayer';
 import { useThisSeasonAll } from '@/utils/thisSeason';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { SEASON_LEADER_GROUP_EVENT, takeLeaderGroup } from '@/utils/seasonLink';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { cn } from '@/lib/utils';
 import { displayName } from '@/utils/displayName';
@@ -126,7 +127,19 @@ export const SeasonLeaders = ({ season, inProgress }: { season: number; inProgre
   const arrive = useArrive<HTMLDivElement>();
   const board = useSeasonBoard(season);
   const streakFile = useStreaks();
-  const [group, setGroup] = useState<(typeof GROUPS)[number]['id']>('pass');
+  const [group, setGroup] = useState<(typeof GROUPS)[number]['id']>(() => (takeLeaderGroup() as (typeof GROUPS)[number]['id'] | null) ?? 'pass');
+  // a search answer ("rushing leaders") picks the group while the board is showing
+  useEffect(() => {
+    const on = (e: Event) => {
+      const g = (e as CustomEvent<string>).detail;
+      if (GROUPS.some((x) => x.id === g)) {
+        takeLeaderGroup();
+        setGroup(g as (typeof GROUPS)[number]['id']);
+      }
+    };
+    window.addEventListener(SEASON_LEADER_GROUP_EVENT, on);
+    return () => window.removeEventListener(SEASON_LEADER_GROUP_EVENT, on);
+  }, []);
   const wins = useMemo(() => AWARDS.flatMap((a) => (board?.awards[a.id] ?? []).map((w) => ({ ...a, w }))), [board]);
   // QA pass 4, SEASON-3: the boards run through the bundled week plus any final the live layer folded in; say which
   const raw = useThisSeasonAll();

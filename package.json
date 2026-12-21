@@ -15,6 +15,7 @@
     "market": "esbuild scripts/market_snapshot.ts --bundle --platform=node --alias:@=./src --outfile=node_modules/.tmp/market.cjs --log-level=error && node node_modules/.tmp/market.cjs",
     "test:surname": "esbuild scripts/test_surname.ts --bundle --platform=node --alias:@=./src --outfile=node_modules/.tmp/surname.cjs --log-level=error && node node_modules/.tmp/surname.cjs",
     "test:clubpair": "esbuild scripts/test_club_pair.ts --bundle --platform=node --alias:@=./src --outfile=node_modules/.tmp/clubpair.cjs --log-level=error && node node_modules/.tmp/clubpair.cjs",
+    "test:intent": "esbuild scripts/test_search_intent.ts --bundle --platform=node --alias:@=./src --define:import.meta.env='{\"BASE_URL\":\"/\",\"VITE_EDITION\":\"nfl\",\"DEV\":false}' --outfile=node_modules/.tmp/intent.cjs --log-level=error && node node_modules/.tmp/intent.cjs",
     "test:keyframes": "node checks/keyframe_names.mjs",
     "test:tz": "node checks/tz_pacific.mjs",
     "test:fakits": "esbuild scripts/test_free_agent_kits.ts --bundle --platform=node --alias:@=./src --define:import.meta.env='{\"BASE_URL\":\"/\",\"VITE_EDITION\":\"nfl\",\"DEV\":false}' --outfile=node_modules/.tmp/fakits.cjs --log-level=error && node node_modules/.tmp/fakits.cjs",

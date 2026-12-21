@@ -1,7 +1,7 @@
 import { displayName, firstAndLast } from '@/utils/displayName';
 import { Fragment, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { CalendarClock, Clock, Flame, Radar, Radio, Search, Shield, Sparkles, Star, GraduationCap, X } from 'lucide-react';
+import { CalendarClock, Clock, CornerDownRight, Flame, Radar, Radio, Search, Shield, Sparkles, Star, GraduationCap, X } from 'lucide-react';
 import InLeague from '@/components/InLeague';
 import { RookieBadge } from '@/components/rookie/Rookie';
 import type { Player, Position } from '@/types/player';
@@ -35,11 +35,14 @@ import { parseHash } from './stats/hub/hashRoute';
 import { isPhone, usePhone } from '@/hooks/usePhone';
 import { useSearchSuggestions } from '@/utils/searchSuggest';
 import { buildSearchIndex, pooledIndex, pooledPlayers, pushRecent, readRecent, searchPlayersScored, type SearchIndex } from '@/utils/playerSearch';
-import { IS_NFL } from '@/config/edition';
+import { IS_NFL, seasonLabel } from '@/config/edition';
 import { PEEK_ACTION_EVENT, peekProps } from '@/components/peek/peekProps';
 import PlayerSearchSheet, { usePlaces, type SheetGroup } from './search/PlayerSearchSheet';
 import './quickSearch.css';
 import { bannerTeamOf } from '@/utils/playerExtras';
+import { alsoTry, makeIntentCtx, parseIntents, type Intent } from '@/utils/searchIntent';
+import { runIntent } from '@/utils/searchIntentRun';
+import { AlsoTry, INTENT_ICON, intentVars, isSplit } from './search/SearchIntentBits';
 import { QUICK_SEARCH_EVENT, openQuickSearch } from '@/utils/quickSearchEvent';
 import { posLabel } from '@/utils/playerExtras';
 
@@ -206,7 +209,8 @@ const QuickSearchPhone = () => {
   const currentClub = useCurrentClub();
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Player | null>(null);
-  const { league, legends, ovrMap } = useGamePool();
+  const { league, legends, ovrMap, seasonOvr } = useGamePool();
+  const intents = useMemo(() => ({ season: seasonOvr ? String(seasonLabel(seasonOvr.season)) : undefined, run: (i: Intent) => { setOpen(false); runIntent(i); } }), [seasonOvr]);
   useOpenTriggers(setOpen);
   // Once the page is quiet the sheet is rendered once, hidden, so the first tap does not pay for a cold mount
   const warm = useWarmWindow();
@@ -241,6 +245,7 @@ const QuickSearchPhone = () => {
         }}
         title={open && onDeepDive() ? 'Deep Dive' : undefined}
         suggestions={suggestions}
+        intents={intents}
         footer={`${league.length.toLocaleString('en-US')} players${legends.length > 0 ? ` · ${legends.length} NFL players` : ''} · 32 clubs`}
         onPickTeam={(t) => {
           setOpen(false);
@@ -290,7 +295,7 @@ const QuickSearchDialog = () => {
     window.addEventListener(PEEK_ACTION_EVENT, on);
     return () => window.removeEventListener(PEEK_ACTION_EVENT, on);
   }, []);
-  const { league, legends, ovrMap } = useGamePool();
+  const { league, legends, ovrMap, seasonOvr } = useGamePool();
   const tonight = useSearchSuggestions(league, ovrMap, open);
   const { numberFor } = useJerseyNumbers(open);
   // Only while open: closed, it downloaded every position's advanced file at page load and rebuilt every grade as
@@ -377,10 +382,18 @@ const QuickSearchDialog = () => {
   // Clubs matching the query lead the results; a pick opens its team page (Stats › Teams)
   const clubs = useMemo(() => (pos === 'ALL' ? clubsOfQuery(deferredQuery) : []), [deferredQuery, pos]);
 
+  // Search that answers: "Jump to" rows lead ("mahomes vs allen", "chiefs schedule"), "Also try" chips close the list
+  const ictx = useMemo(() => makeIntentCtx(index, seasonOvr ? String(seasonLabel(seasonOvr.season)) : undefined), [index, seasonOvr]);
+  const jumps = useMemo(() => (live && pos === 'ALL' ? parseIntents(deferredQuery, ictx) : []), [live, pos, deferredQuery, ictx]);
+  const also = useMemo(() => (live && pos === 'ALL' ? alsoTry(deferredQuery, ictx) : []), [live, pos, deferredQuery, ictx]);
+  const jump = (i: Intent) => {
+    setOpen(false);
+    runIntent(i);
+  };
   const meetings = useMeetings(deferredQuery);
   const schools = useCollegeSearch(deferredQuery, pos === 'ALL');
   // Result groups in one fixed order (owner, 2026-11-27): players, then games, then teams, then colleges
-  const order = ['players', 'games', 'teams', 'schools'];
+  const order = ['jump', 'players', 'games', 'teams', 'schools'];
 
   // Typing never scrolls the list (cmdk scrolls its selected item into view when the groups reorder): reset to the
   // top on every query change, and for a moment after it while cmdk re-selects. Arrow keys still scroll the active row.
@@ -411,7 +424,8 @@ const QuickSearchDialog = () => {
   // The highlighted row, only while it is still in the list: cmdk can hold the key of a row the list no longer shows
   // (it highlights the old list's first row as you type), and Enter opened that player ("mahomes" opened Tom Brady)
   const shownKeys = useMemo(() => new Set(groups.flatMap((g) => g.players.map((p) => playerKey(p)))), [groups]);
-  const activePlayer = active.startsWith('team ') || active.startsWith('game ') || active.startsWith('school ') ? null : (shownKeys.has(active) ? byKey.get(active)?.p : undefined) ?? groups[0]?.players[0] ?? null;
+  const notPlayer = (v: string) => /^(team|game|school|jump) /.test(v);
+  const activePlayer = notPlayer(active) ? null : (shownKeys.has(active) ? byKey.get(active)?.p : undefined) ?? groups[0]?.players[0] ?? null;
 
   const choose = (p: Player, deepDive = false) => {
     pushRecent(playerKey(p));
@@ -421,6 +435,44 @@ const QuickSearchDialog = () => {
   };
 
   const blocks: Record<string, ReactNode> = {
+    jump: <>
+                {jumps.length > 0 && (
+                  <CommandGroup
+                    heading={
+                      <span className="flex items-center gap-1.5">
+                        <CornerDownRight className="h-3 w-3 text-gold" aria-hidden="true" />
+                        Jump to
+                      </span>
+                    }
+                    className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:font-pixel [&_[cmdk-group-heading]]:text-[9px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:text-muted-foreground"
+                  >
+                    {jumps.map((j) => {
+                      const Icon = INTENT_ICON[j.kind];
+                      return (
+                        <CommandItem
+                          key={`jump:${j.id}`}
+                          value={`jump ${j.id}`}
+                          onSelect={() => jump(j)}
+                          data-split={isSplit(j) ? '' : undefined}
+                          className="qs-item qs-jump my-1 cursor-pointer overflow-hidden rounded-lg p-0"
+                          style={intentVars(j.clubs, 'qs')}
+                        >
+                          <span className="relative flex min-w-0 flex-1 items-center gap-3 py-2 pl-2 pr-3">
+                            <span className="qs-jump__icon" aria-hidden="true">
+                              <Icon />
+                            </span>
+                            <span className="flex min-w-0 flex-1 flex-col items-start leading-none">
+                              <span className="qs-name truncate font-display text-xl font-extrabold uppercase italic tracking-wide">{j.label}</span>
+                              <span className="qs-sub mt-1 truncate text-[11px]">{j.sub}</span>
+                            </span>
+                            <span className="qs-sub shrink-0 font-pixel text-[8px] uppercase">Go</span>
+                          </span>
+                        </CommandItem>
+                      );
+                    })}
+                  </CommandGroup>
+                )}
+</>,
     teams: <>
                 {clubs.length > 0 && (
                   <CommandGroup
@@ -585,6 +637,8 @@ const QuickSearchDialog = () => {
               // old list's first row by itself): the live query's top result
               if (e.key === 'Enter' && stale && query.trim() && !arrowed.current) {
                 e.preventDefault();
+                const answer = pos === 'ALL' && !e.shiftKey ? parseIntents(query, ictx)[0] : undefined;
+                if (answer) return void jump(answer);
                 const hit = searchPlayersScored(index, query, 1, pos === 'ALL' ? undefined : (p) => p.position === pos)[0]?.e.p;
                 const club = pos === 'ALL' ? clubsOfQuery(query)[0] : undefined;
                 if (hit) choose(hit, e.shiftKey);
@@ -594,13 +648,14 @@ const QuickSearchDialog = () => {
                 } else setSettledQuery(query);
                 return;
               }
-              if (e.key === 'Enter' && e.shiftKey && activePlayer && !active.startsWith('team ') && !active.startsWith('game ') && !active.startsWith('school ')) {
+              if (e.key === 'Enter' && e.shiftKey && activePlayer && !notPlayer(active)) {
                 e.preventDefault();
                 choose(activePlayer, true);
               } else if (e.key === 'Enter' && !e.shiftKey && query.trim() && !listRef.current?.querySelector('[cmdk-item][aria-selected="true"]')) {
                 // nothing highlighted yet: Enter takes the top result in the list's order (a player, then a club, then a college)
                 e.preventDefault();
-                if (activePlayer) choose(activePlayer);
+                if (jumps[0]) jump(jumps[0]);
+                else if (activePlayer) choose(activePlayer);
                 else if (clubs[0]) {
                   setOpen(false);
                   openTeamPage(clubs[0].name);
@@ -654,6 +709,17 @@ const QuickSearchDialog = () => {
                 {order.map((id) => (
                   <Fragment key={id}>{blocks[id]}</Fragment>
                 ))}
+                {also.length > 0 && (
+                  <AlsoTry
+                    className="qs-also"
+                    phrases={also}
+                    onPick={(q) => {
+                      onQuery(q);
+                      setSettledQuery(q);
+                      inputRef.current?.focus();
+                    }}
+                  />
+                )}
                 {more > 0 && <p className="px-3 py-2 text-center font-pixel text-[9px] uppercase text-muted-foreground">Top {RESULT_LIMIT} shown, keep typing to narrow it</p>}
               </CommandList>
             </div>

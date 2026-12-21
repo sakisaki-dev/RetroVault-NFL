@@ -14,8 +14,8 @@ export interface OpenClubOpts {
   tab?: ClubTab;
   /** A season for the This season tab (default: the latest) */
   season?: number;
-  /** Scroll to a part of the Franchise tab once it shows */
-  section?: 'rafters';
+  /** Scroll to a part once it shows: 'rafters' on the Franchise tab, the others on This season (search's "chiefs schedule") */
+  section?: 'rafters' | 'schedule' | 'roster' | 'stats';
 }
 
 export interface ClubRequest extends OpenClubOpts {

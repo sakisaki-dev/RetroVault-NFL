@@ -69,8 +69,8 @@ export const onCompFinderRequest = (cb: (key: string) => void) => {
   return () => window.removeEventListener(COMP_FINDER_EVENT, h);
 };
 
-export const openInHeadToHead = (a: Pick<Player, 'position' | 'name'>, b: Pick<Player, 'position' | 'name'>) => {
-  pendingH2H = { a: keyFor(a), b: keyFor(b) };
+export const openInHeadToHead = (a: Pick<Player, 'position' | 'name'>, b: Pick<Player, 'position' | 'name'>, opts?: { season?: boolean }) => {
+  pendingH2H = { a: keyFor(a), b: keyFor(b), ...(opts?.season ? { season: true } : {}) };
   window.dispatchEvent(new CustomEvent(HEAD_TO_HEAD_EVENT, { detail: pendingH2H }));
 };
 

@@ -170,6 +170,17 @@ const NewsTab = () => {
   const [openSec, setOpenSec] = useState<Set<string>>(() => new Set());
   const [team, setTeam] = useState<string>(() => hashNews().nt || 'all');
   useEffect(() => writeHashNews(section, team), [section, team]);
+  // a search answer ("bills injuries") sets the filter while this page is already showing
+  useEffect(() => {
+    const on = () => {
+      const h = hashNews();
+      if (!h.ns && !h.nt) return;
+      setSection((['recap', 'trade', 'injury', 'video'] as string[]).includes(h.ns) ? (h.ns as Section) : 'all');
+      setTeam(h.nt || 'all');
+    };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
   const [openId, setOpenId] = useState<string | null>(null);
 
   // the section filter scopes the whole page: the Wire, team chips, Trending and the header count follow it
