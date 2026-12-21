@@ -261,6 +261,10 @@ const PreGame = ({ g }: { g: GameDetail }) => {
 
   const seasons = useMemo(() => (season ? { a: seasonOf(season, away), h: seasonOf(season, home) } : null), [season, away, home]);
   const leads = useMemo(() => ({ a: raw ? leadsOf(raw, away) : [], h: raw ? leadsOf(raw, home) : [] }), [raw, away, home]);
+  // owner: "it says players to watch for drake maye but he's out": a player listed Out or on IR is not one to watch (nor on
+  // the sky's line-up); Key players still lists him as a leader, with the injury report beside it
+  const sidelined = useMemo(() => new Set((inj?.entries ?? []).filter((e) => e.code === 'Out' || e.code === 'IR').map((e) => e.key)), [inj]);
+  const fit = (ls: Lead[]) => ls.filter((l) => !sidelined.has(l.key));
   const figOf = (l: Lead): Fig => {
     const [pos, ...rest] = l.key.split(':');
     return { name: rest.join(':'), pos, key: l.key };
@@ -273,7 +277,7 @@ const PreGame = ({ g }: { g: GameDetail }) => {
   const qb = (ls: Lead[]) => ls.find((l) => l.label === 'Passing') ?? ls[0];
   const watch: WatchItem[] = (['a', 'h'] as const).flatMap((k) => {
     const club = k === 'a' ? away : home;
-    const ls = leads[k];
+    const ls = fit(leads[k]);
     const off = ls.filter((l) => l.label === 'Rushing' || l.label === 'Receiving').sort((x, y) => y.value - x.value)[0];
     const def = ls.filter((l) => l.label === 'Sacks' || l.label === 'Interceptions')[0];
     return [qb(ls), off ?? def].filter((l): l is Lead => !!l).filter((l, i, arr) => arr.findIndex((x) => x.key === l.key) === i).map((l) => ({ club, fig: figOf(l), label: l.label, line: `${l.value.toLocaleString()} ${l.unit}${l.rank ? ` · #${l.rank}` : ''}` }));
@@ -293,7 +297,7 @@ const PreGame = ({ g }: { g: GameDetail }) => {
   return (
     <>
       <div className="cx-duo">
-        <SkyScene away={away} home={home} season={g.season} tag={[when, kick].filter(Boolean).join(' · ')} a={lineUp(leads.a)} h={lineUp(leads.h)} night={night} />
+        <SkyScene away={away} home={home} season={g.season} tag={[when, kick].filter(Boolean).join(' · ')} a={lineUp(fit(leads.a))} h={lineUp(fit(leads.h))} night={night} />
         <Ticket g={g} />
       </div>
       <div className="cx-duo">
