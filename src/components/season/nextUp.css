@@ -42,6 +42,12 @@
 .nu-tm b { font-weight: 700; }
 .nu-tm em { margin-left: auto; font-style: normal; font-family: inherit; font-size: 10px; font-weight: 400; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
 .nu-sc { font-style: normal; font-family: var(--font-display); font-size: 17px; font-weight: 800; color: hsl(var(--foreground)); }
+/* A final's winner: the score lit gold, the loser's row dimmed (owner: "highlight the score of the team that won") */
+.nu-tm.is-win { color: hsl(var(--foreground)); }
+.nu-tm.is-win .nu-sc { color: hsl(var(--gold)); text-shadow: 0 0 10px hsl(var(--gold) / .35); }
+.nu-tm.is-lose { color: hsl(var(--foreground) / .5); }
+.nu-tm.is-lose .nu-sc { color: hsl(var(--foreground) / .5); }
+.nu-tm.is-lose img, .nu-tm.is-lose svg { opacity: .55; }
 .nu-wp { height: 4px; border-radius: 3px; background: hsl(var(--line)); overflow: hidden; }
 .nu-wp i { display: block; height: 100%; background: var(--nu-fav); }
 .nu-bot { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: hsl(var(--muted-foreground)); }
@@ -96,7 +102,8 @@
 [data-perf='lite'] .nu-ticket.is-live .nu-livetag i { animation: none; }
 /* finals stay on the strip in full colour (owner: "don't mute colors"): a lighter border marks them, the foot says who won */
 .nu-ticket.is-final { border-color: rgb(255 255 255 / .38); }
-.nu-ticket.is-final .nu-tm.is-win b, .nu-ticket.is-final .nu-tm.is-win .nu-sc { color: hsl(var(--foreground)); }
+.nu-ticket.is-final .nu-tm.is-win b { color: hsl(var(--foreground)); }
+.nu-ticket.is-final .nu-tm.is-win .nu-sc { color: hsl(var(--gold)); }
 .nu-ticket.is-final .nu-top > span:first-child { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .nu-wp--none { background: none; }
 
