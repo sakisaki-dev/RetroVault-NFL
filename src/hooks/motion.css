@@ -115,3 +115,10 @@
 .mo-count .mo-count__size, .mo-count .mo-count__live { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; font-variant-numeric: tabular-nums; }
 /* a count with no class of its own takes the look of the element around it, whatever `x span` rules say */
 .mo-count[class='mo-count tabular-nums'] { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; font-variant-numeric: tabular-nums; }
+/* Odometer wheels (CountUp): a column is as wide as its final digit (an invisible copy of it sits in the flow) and as tall as the line; the strip of digits is laid over it and slides. overflow: clip (not hidden) keeps the column on the text baseline. Specificity beats a parent's `x span` rule so the wheels look like the figure around them. */
+.mo-count.mo-count .mo-count__live span { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; font-variant-numeric: tabular-nums; }
+.mo-count.mo-count .mo-count__live .od-col { display: inline-block; position: relative; overflow: clip; vertical-align: baseline; }
+.mo-count.mo-count .mo-count__live .od-fix { visibility: hidden; display: inline; }
+.mo-count.mo-count .mo-count__live .od-rl { position: absolute; left: 0; right: 0; top: 0; height: 100%; display: flex; flex-direction: column; }
+.mo-count.mo-count .mo-count__live .od-rl > span { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.mo-count.mo-count .mo-count__live .od-sep { display: inline; }
