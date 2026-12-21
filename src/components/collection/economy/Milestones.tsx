@@ -30,8 +30,30 @@ interface MilestonesProps {
   sets: CollectionSet[];
 }
 
+/** A reward tile. A pack wrapper is not its own milestone (it comes with the card back of the same key), so it is shown
+ *  as a second tile of that milestone: same id, same threshold, `kind: 'wrapper'`. */
+type Tile = Omit<Milestone, 'kind'> & { kind: Milestone['kind'] | 'wrapper' };
+interface Category {
+  id: string;
+  title: string;
+  line: string;
+  kinds: Tile['kind'][];
+}
+const CATEGORIES: Category[] = [
+  { id: 'backs', title: 'Card backs', line: 'The back of every card.', kinds: ['back'] },
+  { id: 'wrappers', title: 'Pack wrappers', line: 'How your packs look.', kinds: ['wrapper'] },
+  { id: 'tear', title: 'Pack tear', line: 'How a pack rips open.', kinds: ['tear'] },
+  { id: 'pulls', title: 'Pull effects', line: 'Shown when a big card comes out.', kinds: ['confetti', 'pyro'] },
+  { id: 'sleeves', title: 'Card sleeves', line: 'What your binder cards wear.', kinds: ['sleeve'] },
+  { id: 'binders', title: 'Binders', line: 'Covers for your binder.', kinds: ['binder'] },
+  { id: 'display', title: 'Display', line: 'Show off your best cards.', kinds: ['slab', 'case'] },
+  { id: 'icons', title: 'App icon', line: 'The Home Screen icon.', kinds: ['icon'] },
+  { id: 'opening', title: 'Opening screen', line: 'What shows while the app opens.', kinds: ['launch'] },
+];
+/** The wrapper that comes with each card back (the field and led wrappers became Playbook and Fan cam) */
+const BACK_WRAP: Record<string, string> = { field: 'Playbook', led: 'Fan cam', wax: 'Wax pack', ice: 'Black ice' };
+const TILES: Tile[] = MILESTONES.flatMap((m): Tile[] => (m.kind === 'back' ? [m, { ...m, kind: 'wrapper', label: `${BACK_WRAP[m.key] ?? m.label} wrapper`, blurb: `Comes with the ${m.label} back.` }] : [m]));
 const short = (n: number) => (n >= 1_000_000 ? `${n / 1_000_000}M` : `${n / 1000}K`);
-const KIND_LABEL: Record<Milestone['kind'], string> = { binder: 'Binder cover', back: 'Card back + wrapper', slab: 'Display', pyro: 'Walkout', case: 'Collection', tear: 'Pack tear', confetti: 'Pulls', sleeve: 'Card sleeve', launch: 'Launch screen', icon: 'App icon', wrapper: 'Pack wrapper' };
 const ICON_ART = `${import.meta.env.BASE_URL}nfl-icons/`;
 const CUP_BANDS = ['140 45% 32%', '215 70% 45%', '38 85% 52%', '0 70% 46%', '270 50% 48%', '190 70% 40%', '330 60% 50%', '45 90% 55%'];
 
@@ -126,8 +148,8 @@ const SlabPreview = ({ info, state, total }: { info?: CardInfo; state: Collectio
 };
 
 /** A small pack wrapper chip (the skin that comes with each card back) */
-const WrapperChip = ({ skin }: { skin: string }) => (
-  <span className={cn('rw-wrap', `rw-wrap--${skin}`)} aria-hidden="true">
+const WrapperChip = ({ skin, solo }: { skin: string; solo?: boolean }) => (
+  <span className={cn('rw-wrap', solo && 'rw-wrap--solo', `rw-wrap--${skin}`)} aria-hidden="true">
     <i />
     <b>RV</b>
   </span>
@@ -183,7 +205,7 @@ const IconPreview = ({ cw }: { cw: string }) => (
   </span>
 );
 
-const Preview = ({ m, props }: { m: Milestone; props: { state: CollectionState; top: TopCard[]; byKey: Map<string, CardInfo>; total: number; pyro: boolean; confetti: boolean; cups: number } }) => {
+const Preview = ({ m, props }: { m: Tile; props: { state: CollectionState; top: TopCard[]; byKey: Map<string, CardInfo>; total: number; pyro: boolean; confetti: boolean; cups: number } }) => {
   switch (m.kind) {
     case 'binder':
       return (
@@ -201,15 +223,10 @@ const Preview = ({ m, props }: { m: Milestone; props: { state: CollectionState; 
       return (
         <div className="rw-back">
           <CardBackArt finish={m.key} />
-          <WrapperChip skin={m.key} />
         </div>
       );
     case 'wrapper':
-      return (
-        <div className="rw-back rw-back--wrap">
-          <WrapperChip skin={m.key} />
-        </div>
-      );
+      return <WrapperChip skin={m.key} solo />;
     case 'sleeve':
       return <SleevePreview kind={m.key} />;
     case 'tear':
@@ -263,6 +280,11 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
     return () => io.disconnect();
   });
 
+  const sections = CATEGORIES.map((c) => {
+    const items = TILES.filter((t) => c.kinds.includes(t.kind) && (IS_NFL || t.kind !== 'icon')).sort((a, b) => a.at - b.at);
+    return { ...c, items, got: items.filter((t) => unlocked.has(t.id)).length, count: items.length + (c.id === 'backs' ? 1 : 0) };
+  }).filter((c) => c.items.length);
+
   const owned = useMemo(
     () =>
       Object.keys(state.cards)
@@ -281,23 +303,17 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
   });
   const doneClubs = wall.filter((w) => w.done).length;
 
-  const action = (m: Milestone, open: boolean) => {
+  const action = (m: Tile, open: boolean) => {
     if (!open) return null;
-    if (m.kind === 'back') {
-      const onBack = active.back === m.key;
-      const onWrap = active.wrapper === m.key;
+    if (m.kind === 'back' || m.kind === 'wrapper') {
+      const on = active[m.kind] === m.key;
       return (
-        <div className="flex w-full flex-col gap-2">
-          <button type="button" className={cn('ec-btn ec-btn--sm', onBack ? 'ec-btn--ghost' : 'ec-btn--gold')} aria-pressed={onBack} onClick={() => setCosmetic('back', onBack ? null : m.key)}>
-            {onBack ? 'Card back on · off' : 'Use the card back'}
-          </button>
-          <button type="button" className={cn('ec-btn ec-btn--sm', onWrap ? 'ec-btn--ghost' : 'ec-btn--gold')} aria-pressed={onWrap} onClick={() => setCosmetic('wrapper', onWrap ? null : m.key)}>
-            {onWrap ? 'Wrapper on · off' : 'Use the wrapper'}
-          </button>
-        </div>
+        <button type="button" className={cn('ec-btn ec-btn--sm', on ? 'ec-btn--ghost' : 'ec-btn--gold')} aria-pressed={on} onClick={() => setCosmetic(m.kind as CosmeticKind, on ? null : m.key)}>
+          {on ? 'In use · switch off' : 'Use it'}
+        </button>
       );
     }
-    if (m.kind === 'binder' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon' || m.kind === 'wrapper') {
+    if (m.kind === 'binder' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon') {
       const on = active[m.kind] === m.key;
       return (
         <div className="flex w-full flex-col gap-2">
@@ -369,59 +385,83 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
       </div>
       <Track value={value} />
 
-      <ul className="rw-grid">
-        {/* the default back stays; it is not a reward */}
-        <li className={cn('rw-card is-open', !active.back && 'is-on')}>
-          <div className="rw-card__stage">
-            <div className="rw-back">
-              <CardBackArt finish="chrome" />
-            </div>
-          </div>
-          <p className="ec-kicker">Default · Card back</p>
-          <p className="rw-card__name">White chrome</p>
-          <div className="rw-card__act">
-            {active.back ? (
-              <button type="button" className="ec-btn ec-btn--sm ec-btn--gold" onClick={() => setCosmetic('back', null)}>
-                Use it
-              </button>
-            ) : (
-              <span className="ec-kicker text-gold">In use</span>
-            )}
-          </div>
-        </li>
-        {MILESTONES.filter((m) => IS_NFL || m.kind !== 'icon').map((m) => {
-          const open = unlocked.has(m.id);
-          const on = ((m.kind === 'binder' || m.kind === 'back' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon' || m.kind === 'wrapper') && active[m.kind] === m.key) || (m.kind === 'back' && active.wrapper === m.key) || (m.kind === 'confetti' && open && confetti) || (m.kind === 'launch' && open && launch) || (m.kind === 'pyro' && open && pyro) || (m.kind === 'slab' && !!slab) || (m.kind === 'case' && open);
-          const share = value == null ? 0 : Math.min(1, value / m.at);
-          return (
-            <li key={m.id} className={cn('rw-card', open && 'is-open', on && 'is-on')}>
-              <div className="rw-card__stage">
-                <div className={cn('rw-card__prev', !open && 'is-locked')}>
-                  <Preview m={m} props={{ state, top, byKey, total, pyro: open && pyro, confetti: open && confetti, cups }} />
-                </div>
-                {!open && <Lock className="rw-card__lock" aria-hidden="true" />}
-              </div>
-              <p className="ec-kicker">
-                {short(m.at)} · {KIND_LABEL[m.kind]}
-              </p>
-              <p className="rw-card__name">{m.label}</p>
-              <p className="rw-card__blurb">{m.blurb}</p>
-              <div className="rw-card__act">
-                {open ? (
-                  action(m, open)
-                ) : (
-                  <div className="flex w-full items-center gap-2">
-                    <span className="ec-meter flex-1" role="progressbar" aria-label={`${m.label}: ${Math.round(share * 100)}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
-                      <i className="mo-grow" style={{ width: `${share * 100}%` }} />
-                    </span>
-                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{Math.round(share * 100)}%</span>
+      <nav className="rw-jump" aria-label="Reward categories">
+        {sections.map((c) => (
+          <button key={c.id} type="button" onClick={() => document.getElementById(`rw-cat-${c.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+            {c.title}
+            <b>
+              {c.got}/{c.items.length}
+            </b>
+          </button>
+        ))}
+      </nav>
+
+      <div className="rw-cats">
+        {sections.map((c) => (
+          <section key={c.id} id={`rw-cat-${c.id}`} className={cn('rw-cat', c.got === c.items.length && 'is-done')} style={{ ['--n' as string]: c.count } as CSSProperties} aria-labelledby={`rw-cat-${c.id}-t`}>
+            <header className="rw-cat__head">
+              <h3 id={`rw-cat-${c.id}-t`}>{c.title}</h3>
+              <span className="rw-cat__count">
+                <b>{c.got}</b> / {c.items.length} unlocked
+              </span>
+              <p>{c.line}</p>
+            </header>
+            <ul className="rw-grid">
+              {c.id === 'backs' && (
+                /* the default back stays; it is not a reward */
+                <li className={cn('rw-card is-open', !active.back && 'is-on')}>
+                  <div className="rw-card__stage">
+                    <div className="rw-back">
+                      <CardBackArt finish="chrome" />
+                    </div>
                   </div>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                  <p className="ec-kicker">Default</p>
+                  <p className="rw-card__name">White chrome</p>
+                  <div className="rw-card__act">
+                    {active.back ? (
+                      <button type="button" className="ec-btn ec-btn--sm ec-btn--gold" onClick={() => setCosmetic('back', null)}>
+                        Use it
+                      </button>
+                    ) : (
+                      <span className="ec-kicker text-gold">In use</span>
+                    )}
+                  </div>
+                </li>
+              )}
+              {c.items.map((m) => {
+                const open = unlocked.has(m.id);
+                const on = ((m.kind === 'binder' || m.kind === 'back' || m.kind === 'wrapper' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon') && active[m.kind] === m.key) || (m.kind === 'confetti' && open && confetti) || (m.kind === 'launch' && open && launch) || (m.kind === 'pyro' && open && pyro) || (m.kind === 'slab' && !!slab) || (m.kind === 'case' && open);
+                const share = value == null ? 0 : Math.min(1, value / m.at);
+                return (
+                  <li key={`${m.kind}-${m.id}`} className={cn('rw-card', open && 'is-open', on && 'is-on')}>
+                    <div className="rw-card__stage">
+                      <div className={cn('rw-card__prev', !open && 'is-locked')}>
+                        <Preview m={m} props={{ state, top, byKey, total, pyro: open && pyro, confetti: open && confetti, cups }} />
+                      </div>
+                      {!open && <Lock className="rw-card__lock" aria-hidden="true" />}
+                    </div>
+                    <p className="ec-kicker">{open ? `Unlocked at ${short(m.at)}` : `Unlocks at ${short(m.at)}`}</p>
+                    <p className="rw-card__name">{m.label}</p>
+                    <p className="rw-card__blurb">{m.blurb}</p>
+                    <div className="rw-card__act">
+                      {open ? (
+                        action(m, open)
+                      ) : (
+                        <div className="flex w-full items-center gap-2">
+                          <span className="ec-meter flex-1" role="progressbar" aria-label={`${m.label}: ${Math.round(share * 100)}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
+                            <i className="mo-grow" style={{ width: `${share * 100}%` }} />
+                          </span>
+                          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{Math.round(share * 100)}%</span>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
 
       <section aria-labelledby="rw-pen-title" className="rw-wall">
         <div className="flex flex-wrap items-end justify-between gap-2">
