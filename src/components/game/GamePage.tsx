@@ -11,6 +11,7 @@ import TeamLogo from '@/components/timeline/TeamLogo';
 import PixelLoader from '@/components/ui/PixelLoader';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { openTeamPage } from '@/utils/teamSearch';
+import { rowPoints, SCORING } from '@/utils/nflFantasy';
 import { useGameDetail, type GameDetail, type GamePlayer, type Stat } from '@/utils/nflGames';
 import { buildHash, canGoBackInApp, useHubRoute } from '../stats/hub/hashRoute';
 import { usePageSwipeBack } from '@/hooks/usePageSwipeBack';
@@ -522,6 +523,15 @@ interface Col {
 const has = (k: string) => (s: Stat) => (k in s ? s[k] : undefined);
 const nz = (s: Stat, ...ks: string[]) => ks.some((k) => (s[k] ?? 0) !== 0);
 
+/** Fantasy points for the game (the Fantasy hub's default, PPR), one figure a player from every line he has. */
+const FP_TITLE = 'Fantasy points, PPR';
+const FP_CATS = new Set(['pass', 'rush', 'rec', 'kick']);
+const fpOf = (p: GamePlayer) => rowPoints(p.s as Record<string, number | string | null>, SCORING.ppr);
+const fpTxt = (p: GamePlayer) => {
+  const x = Math.round(fpOf(p) * 10) / 10;
+  return x === 0 ? '' : x.toFixed(1);
+};
+
 const BOX: { id: string; title: string; test: (s: Stat) => boolean; sort: (s: Stat) => number; cols: Col[] }[] = [
   { id: 'pass', title: 'Passing', test: (s) => nz(s, 'attempts'), sort: (s) => v(s, 'passing_yards'), cols: [
     { h: 'C/A', get: has('completions'), fmt: (s) => `${v(s, 'completions')}/${v(s, 'attempts')}` }, { h: 'YDS', get: has('passing_yards') }, { h: 'TD', get: has('passing_tds') }, { h: 'INT', get: has('passing_interceptions') },
@@ -561,8 +571,8 @@ const ADV: { id: string; title: string; note: string; src: string; test: (s: Sta
     { h: 'TGT', title: 'Targets in his coverage', get: has('def_targets') }, { h: 'CMP', title: 'Completions allowed', get: has('def_completions_allowed') }, { h: 'YDS', title: 'Yards allowed', get: has('def_yards_allowed') }, { h: 'RTG', title: 'Passer rating allowed', get: has('def_passer_rating_allowed'), dec: 1 }, { h: 'MT', title: 'Missed tackles', get: has('def_missed_tackles') } ] },
 ];
 
-const StatTable = ({ title, rows, cols, g, link, tag }: { title: string; rows: GamePlayer[]; cols: Col[]; g: GameDetail; link: Linker; tag?: string }) => {
-  const shown = cols.filter((c) => rows.some((p) => (c.get(p.s) ?? 0) !== 0));
+const StatTable = ({ title, rows, cols, g, link, tag, fp }: { title: string; rows: GamePlayer[]; cols: Col[]; g: GameDetail; link: Linker; tag?: string; fp?: boolean }) => {
+  const shown = cols.filter((c) => !(fp && c.h === 'PPR') && rows.some((p) => (c.get(p.s) ?? 0) !== 0));
   if (!shown.length || !rows.length) return null;
   return (
     <div className="gm-tbl">
@@ -573,6 +583,7 @@ const StatTable = ({ title, rows, cols, g, link, tag }: { title: string; rows: G
             <tr>
               <th scope="col" className="text-left">Player</th>
               {shown.map((c) => <th key={c.h} scope="col" title={c.title}>{c.h}</th>)}
+              {fp && <th scope="col" className="fp" title={FP_TITLE}>FPTS</th>}
             </tr>
           </thead>
           <tbody>
@@ -589,6 +600,7 @@ const StatTable = ({ title, rows, cols, g, link, tag }: { title: string; rows: G
                     const txt = c.fmt ? c.fmt(p.s) : val === undefined || val === 0 ? '' : fx(val, c.dec);
                     return <td key={c.h} className={txt ? '' : 'is-empty'}>{txt || '·'}</td>;
                   })}
+                  {fp && <td className={cn('fp', !fpTxt(p) && 'is-empty')} title={FP_TITLE}>{fpTxt(p) || '·'}</td>}
                 </tr>
               );
             })}
@@ -630,6 +642,7 @@ const BoxCat = ({ id, rows, cols, g, link }: { id: string; rows: GamePlayer[]; c
             <tr>
               <th scope="col" className="gb__n">Player</th>
               {shown.map((c) => <th key={c.h} scope="col" title={c.title}>{c.h}</th>)}
+              {FP_CATS.has(id) && <th scope="col" className="fp" title={FP_TITLE}>FPTS</th>}
             </tr>
           </thead>
           <tbody>
@@ -641,6 +654,7 @@ const BoxCat = ({ id, rows, cols, g, link }: { id: string; rows: GamePlayer[]; c
                   const txt = c.fmt ? c.fmt(p.s) : val === undefined || val === 0 ? '' : fx(val, c.dec);
                   return <td key={c.h} className={txt ? '' : 'is-empty'}>{txt || '·'}</td>;
                 })}
+                {FP_CATS.has(id) && <td className={cn('fp', !fpTxt(p) && 'is-empty')} title={FP_TITLE}>{fpTxt(p) || '·'}</td>}
               </tr>
             ))}
           </tbody>
@@ -673,7 +687,7 @@ const TeamTables = ({ g, side, link, kind }: { g: GameDetail; side: Side; link: 
   return (
     <div className="gm-team-tables" style={{ ['--tc' as string]: hslOf(abbr) }}>
       <p className="gm-team-tag"><TeamLogo team={abbr} decorative className="h-5 w-5" /> {findNFLTeam(abbr)?.fullName ?? abbr}</p>
-      {tables.length ? tables.map(({ d, rows }) => <StatTable key={d.id} title={d.title} rows={rows} cols={d.cols} g={g} link={link} tag={(d as { src?: string }).src} />) : <p className="text-sm text-muted-foreground">Nothing recorded for this club.</p>}
+      {tables.length ? tables.map(({ d, rows }) => <StatTable key={d.id} title={d.title} rows={rows} cols={d.cols} g={g} link={link} tag={(d as { src?: string }).src} fp={kind === 'box' && FP_CATS.has(d.id)} />) : <p className="text-sm text-muted-foreground">Nothing recorded for this club.</p>}
     </div>
   );
 };

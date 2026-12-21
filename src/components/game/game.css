@@ -145,6 +145,10 @@ a.gm-fig:hover, .gm-fig.has-link:hover { background: hsl(0 0% 100% / 0.1); }
 .gm-tbl thead th { font-size: 10px; letter-spacing: 0.06em; color: hsl(var(--muted-foreground)); border-bottom: 1px solid hsl(var(--line) / 0.6); font-weight: 600; }
 .gm-tbl tbody tr:nth-child(even) { background: hsl(0 0% 100% / 0.025); }
 .gm-tbl tbody th { text-align: left; font-weight: 600; position: sticky; left: 0; background: hsl(var(--panel)); max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
+.gm-tbl .fp { position: sticky; right: 0; background: hsl(var(--panel)); border-left: 1px solid hsl(var(--line) / 0.5); }
+.gm-tbl thead .fp { color: hsl(var(--gold)); }
+.gm-tbl td.fp { color: hsl(var(--gold)); font-weight: 700; }
+.gm-tbl td.fp.is-empty { color: hsl(var(--muted-foreground) / 0.4); font-weight: 400; }
 .gm-tbl tbody th a { color: hsl(var(--chalk)); } .gm-tbl tbody th a:hover { color: hsl(var(--gold)); }
 .gm-tbl tbody th small { margin-left: 0.35rem; font-size: 9px; color: hsl(var(--muted-foreground)); font-weight: 500; }
 .gm-tbl td.is-empty { color: hsl(var(--muted-foreground) / 0.4); }

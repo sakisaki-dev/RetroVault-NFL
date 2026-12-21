@@ -304,6 +304,9 @@ a.gm-perf__row:hover { filter: brightness(1.08); }
 .gb tbody tr:nth-child(even) { background: hsl(0 0% 100% / .025); }
 .gb .gb__n { position: sticky; left: 0; z-index: 1; width: 1%; text-align: left; padding-left: .4rem; background: hsl(var(--panel)); }
 .gb .gb__strip { font-size: 12.5px; max-width: 128px; }
+.gb .fp { position: sticky; right: 0; z-index: 1; background: hsl(var(--panel)); border-left: 1px solid hsl(var(--line) / .5); }
+.gb thead .fp { color: hsl(var(--gold)); }
+.gb td.fp { color: hsl(var(--gold)); font-weight: 700; }
 .gb td.is-empty { color: hsl(var(--muted-foreground) / .4); }
 .gb__more { all: unset; cursor: pointer; display: block; margin: .3rem auto 0; padding: 0 .9rem; min-height: 36px; line-height: 36px; font-size: 12px; font-weight: 700; color: hsl(var(--gold)); }
 .gb__more:focus-visible { outline: 2px solid hsl(var(--gold)); border-radius: 8px; }
