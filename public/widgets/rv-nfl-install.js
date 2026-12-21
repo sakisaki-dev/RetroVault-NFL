@@ -11,7 +11,7 @@ let code = null;
 for (const url of URLS) {
   try {
     const r = new Request(url);
-    r.timeoutInterval = 12;
+    r.timeoutInterval = 5; // short: a widget has little time, and the cached copy is next
     const text = await r.loadString();
     if (!/^\s*</.test(text) && text.includes('ListWidget')) { code = text; fm.writeString(cached, code); break; }
   } catch (e) {

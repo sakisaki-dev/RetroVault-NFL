@@ -437,8 +437,10 @@ function finishShell(dc, w, h) {
 function newWidget(w, h, dc, url) {
   const wd = new ListWidget();
   wd.setPadding(0, 0, 0, 0);
-  wd.backgroundImage = dc.getImage();
+  const img = dc.getImage();
+  wd.backgroundImage = img;
   if (url) wd.url = url;
+  if (config.runsInWidget) { try { fm.writeImage(cachePath('last-' + FAMILY + '.png'), img); } catch (e) { /* best effort */ } } // the fallback if a later run is cut short
   return wd;
 }
 
@@ -3377,18 +3379,45 @@ async function favSchedule(lg, slug) {
   }
 }
 
-// Pre-game home win probability, once per game per Pacific day
+// The JSON value after `"key":` (an object or array) cut out of a big text and parsed alone: ESPN's summary is ~420 KB and
+// parsing all of it for one small block is what exhausted the widget's ~30 MB memory limit on busy days.
+function jsonSlice(text, key) {
+  const at = text.indexOf('"' + key + '"');
+  if (at < 0) return null;
+  let i = text.indexOf(':', at + key.length + 2) + 1;
+  while (text[i] === ' ') i++;
+  const open = text[i], close = open === '[' ? ']' : open === '{' ? '}' : null;
+  if (!close) return null;
+  let depth = 0, inStr = false;
+  for (let j = i; j < text.length; j++) {
+    const ch = text[j];
+    if (inStr) { if (ch === '\\') j++; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === open) depth++;
+    else if (ch === close && --depth === 0) { try { return JSON.parse(text.slice(i, j + 1)); } catch (e) { return null; } }
+  }
+  return null;
+}
+// Pre-game home win probability, once per game per Pacific day. At most SUMMARY_CAP summaries are fetched per run, one at a
+// time (the rest use the scoreboard's own line this run and are fetched on a later one), so a first run on a 20-game day
+// never holds twenty big responses at once.
+const SUMMARY_CAP = 5;
+let SUMMARIES = 0;
 async function gameOdds(g) {
   const p = cachePath(`vault-odds-${g.lg}-${g.id}-${ptYmd(NOWMS)}`);
   if (fm.fileExists(p)) { try { return JSON.parse(fm.readString(p)).p; } catch (e) { /* refetch */ } }
   let hp = null, ok = false;
-  try {
-    const r = new Request((g.lg === 'nfl' ? ESPN : ESPN_NBA) + 'summary?event=' + g.id);
-    r.timeoutInterval = 6;
-    const sum = JSON.parse(await r.loadString());
-    ok = true;
-    hp = oddsFromSummary(sum);
-  } catch (e) { /* the scoreboard's own line */ }
+  if (SUMMARIES < SUMMARY_CAP) {
+    SUMMARIES++;
+    try {
+      const r = new Request((g.lg === 'nfl' ? ESPN : ESPN_NBA) + 'summary?event=' + g.id);
+      r.timeoutInterval = 5;
+      let text = await r.loadString();
+      ok = true;
+      hp = oddsFromSummary({ pickcenter: jsonSlice(text, 'pickcenter'), predictor: jsonSlice(text, 'predictor') });
+      text = null;
+    } catch (e) { /* the scoreboard's own line */ }
+  }
   if (hp == null) hp = oddsFromBoard(g.rawOdds);
   if (ok || hp != null) { try { fm.writeString(p, JSON.stringify({ p: hp })); } catch (e) { /* best effort */ } }
   return hp;
@@ -3430,7 +3459,8 @@ const vCounts = (rows) => {
 
 async function vaultPlan(data) {
   const club = data ? data.club.abbr : 'MIN';
-  const [nflB, nbaB, nflSched, nbaSched] = await Promise.all([loadBoard(15e3), loadNbaBoard(15e3, NOWMS), favSchedule('nfl', tm(club)[3]), favSchedule('nba', 'min')]);
+  const [nflB, nbaB] = await Promise.all([loadBoard(15e3), loadNbaBoard(15e3, NOWMS)]);
+  const nflSched = await favSchedule('nfl', tm(club)[3]), nbaSched = await favSchedule('nba', 'min'); // one at a time: the NBA schedule alone is ~1 MB of JSON
   const nflAll = arr(nflB).map(vgFromNfl), nbaAll = arr(nbaB).map(vgFromNba);
   vFillTeams(nflSched, nflAll); vFillTeams(nbaSched, nbaAll);
   const slate = pickSlate(nflAll, nbaAll, NOWMS, club);
@@ -3442,7 +3472,7 @@ async function vaultPlan(data) {
   const nextUp = nflAll.filter((g) => g.state === 'pre' && g.kick > NOWMS && !vToday(g)).sort((a, b) => a.kick - b.kick).slice(0, 4);
   const pool = new Map();
   [].concat(favs.map((f) => f.g), slate.nfl, nbaToday, nextUp).forEach((g) => pool.set(g.lg + g.id, g));
-  await Promise.all([...pool.values()].map(async (g) => { g.hp = await gameOdds(g); }));
+  for (const g of pool.values()) g.hp = await gameOdds(g); // one at a time: the widget's memory limit is ~30 MB
   let heroF = favs.find((f) => f.today) || favs.slice().sort((a, b) => a.g.kick - b.g.kick)[0] || null;
   let hero = heroF ? { g: heroF.g, label: vHeroLabel(heroF, heroF.g), fav: true } : null;
   if (!hero) {
@@ -3706,7 +3736,7 @@ function vaultRefresh(plan) {
 }
 const vaultOn = () => !!FORCE.vault || (!FORCE.mode && !FORCE.screen && !FORCE.style && !FORCE.view && !FORCE.newsScreen && !FORCE.board && !FORCE.summary && !/\b(old|classic|news)\b/i.test(PARAM));
 async function vaultBuild() {
-  REQ_TIMEOUT = 6;
+  REQ_TIMEOUT = 4;
   const data = await getJson({ path: FEED }, 'widget.json', 30 * MIN);
   const plan = await vaultPlan(data);
   REQ_TIMEOUT = 10;
@@ -3831,7 +3861,42 @@ async function render(data, ctx) {
   if (ctx.mode === 'final' || ctx.mode === 'slate') ctx.mode = 'between';
   return FAMILY === 'large' ? betweenLarge(data, ctx) : FAMILY === 'medium' ? betweenMedium(data, ctx) : betweenSmall(data, ctx);
 }
-const widget = await build();
+// A widget must never be blank. If a run fails or takes too long (the widget has ~30 MB of memory and a short time budget,
+// far less than the app), show the last good picture, else a plain card, and try again in 5 minutes.
+function fallbackWidget(why) {
+  const wd = new ListWidget();
+  wd.setPadding(10, 12, 10, 12);
+  wd.refreshAfterDate = new Date(NOWMS + 5 * MIN);
+  try {
+    const p = cachePath('last-' + FAMILY + '.png');
+    if (fm.fileExists(p)) { wd.backgroundImage = fm.readImage(p); wd.setPadding(0, 0, 0, 0); return wd; }
+  } catch (e) { /* the plain card */ }
+  wd.backgroundColor = new Color('#0b1020');
+  const t = wd.addText('RETRO VAULT');
+  t.font = Font.boldSystemFont(12); t.textColor = C.gold;
+  const u = wd.addText(String(why || 'Updating…').slice(0, 60));
+  u.font = Font.systemFont(10); u.textColor = C.dim;
+  wd.url = SITE;
+  return wd;
+}
+// Give up on a run after ms (Timer exists in Scriptable; the test harness has none and just waits)
+function withDeadline(promise, ms) {
+  if (typeof Timer === 'undefined') return promise;
+  return new Promise((resolve, reject) => {
+    const t = new Timer();
+    t.timeInterval = ms;
+    t.repeats = false;
+    t.schedule(() => reject(new Error('deadline')));
+    promise.then((v) => { t.invalidate(); resolve(v); }, (e) => { t.invalidate(); reject(e); });
+  });
+}
+let widget;
+try {
+  widget = config.runsInWidget ? await withDeadline(build(), 18000) : await build();
+} catch (e) {
+  if (typeof RV_FAMILY !== 'undefined') throw e; // the test harness wants the failure
+  widget = fallbackWidget(e && e.message);
+}
 if (config.runsInWidget || typeof RV_FAMILY !== 'undefined') Script.setWidget(widget);
 else await widget.presentLarge();
 Script.complete();
