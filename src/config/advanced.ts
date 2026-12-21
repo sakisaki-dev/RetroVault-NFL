@@ -1003,6 +1003,15 @@ const SIM_GROUPS: Record<Position, GroupDef[]> = {
   ],
 };
 
+/** Short names for the advanced metrics (radar spokes, map axes); the full name leads the definition. */
+const ADV_SHORT: Record<string, string> = {
+  epa_play: 'EPA/play', cpoe: 'CPOE', ttt: 'Time to throw', adot_qb: 'aDOT', ryoe: 'RYOE/att', yac_contact: 'YAC/contact',
+  broken: 'Broken tkl', tgt_share: 'Tgt share', rec_epa_tgt: 'EPA/tgt', wopr: 'WOPR', air_share: 'Air share', sep: 'Separation',
+  yac_exp: 'YAC+', drop_pct: 'Drop%', yac_rec: 'YAC/rec', adot_rec: 'aDOT', snap_share: 'Snap%', full_games: 'Full games',
+  pressures_g: 'Pressures/G', qbhits_g: 'QB hits/G', tfl_g: 'TFL/G', missed_pct: 'Missed tkl%', pr_allowed: 'Rtg allowed',
+  ypt_allowed: 'Yds/tgt allowed', pd_g: 'PD/G',
+};
+
 const advFeatures = (pos: Position): SimFeature[] => {
   if (!simAdv) return [];
   const skip = ADV_SKIP[pos] ?? [];
@@ -1010,8 +1019,8 @@ const advFeatures = (pos: Position): SimFeature[] => {
     .filter(([id, m]) => m.pos.includes(pos) && !skip.includes(id))
     .map(([id, m]) => ({
       id,
-      label: m.label,
-      definition: `${m.desc} (2018 on).`,
+      label: ADV_SHORT[id] ?? m.label,
+      definition: `${m.label}: ${m.desc} (2018 on).`,
       get: (p: Player) => advCareer(p, id)?.[0] ?? NaN,
       weight: 1,
       decimals: m.dec,

@@ -5,7 +5,7 @@ import { ArrowUpRight, Hexagon, Swords } from 'lucide-react';
 import type { Player } from '@/types/player';
 import { SIMILARITY_DEFINITIONS, SIMILARITY_LABELS, type Comp, type SimilarityMode } from '@/config/advanced';
 import { isHallOfFamer } from '@/config/stats';
-import { fmtFeature } from '@/config/skillGrades';
+import { fmtFeature, percentileOf } from '@/config/skillGrades';
 import { cn } from '@/lib/utils';
 import TeamLogo from '../../brand/TeamLogo';
 import { peekProps } from '../../peek/peekProps';
@@ -21,6 +21,8 @@ import { displayName, surnameOf } from '@/utils/displayName';
 import { growProps } from '@/components/motion/Reveal';
 
 type Overlay = 'comp' | 'avg' | 'none';
+/** The radar's spokes: every stat (default) or the six play-style groups. */
+type Spokes = 'all' | 'groups';
 const AVG_COLOR = 'hsl(226 20% 72%)';
 const GOLD = 'hsl(43 100% 62%)';
 
@@ -50,24 +52,41 @@ interface Props {
 const DdWhoPlays = ({ player, model, mode, onMode, comps, topSets, overlay, onOverlay, realComps, ovrMap, insufficient, onDive, onCompare }: Props) => {
   const [kind, setKind] = useState<Overlay>('comp');
   const [axis, setAxis] = useState<number | null>(null);
+  const [spokes, setSpokesRaw] = useState<Spokes>('all');
+  const setSpokes = (s: Spokes) => {
+    setAxis(null);
+    setSpokesRaw(s);
+  };
+  const all = spokes === 'all';
   const hasRadar = !insufficient && model.axes >= MIN_RADAR_AXES;
-  // The radar draws play-style groups (each blends several inputs); the panel under it lists a group's inputs
-  const labels = model.groups.map((g) => g.label);
-  const ok = model.groupOk;
-  const mine = model.groupPct(player);
+  // Spokes: every stat, or the play-style groups (each blends several stats); the panel under it lists the spoke's stats
+  const spokeGroups = all
+    ? model.features.map((f, i) => ({ label: f.label, definition: f.style ? `${f.definition} A style, not better or worse: further out = more of it.` : f.definition, members: [{ i, dir: 0 }] }))
+    : model.groups;
+  const valuesOf = (p: Player) => (all ? model.pct(p) : model.groupPct(p));
+  const labels = spokeGroups.map((g) => g.label);
+  const ok = all ? model.stats.map((s) => s.ok) : model.groupOk;
+  const mine = valuesOf(player);
   const colors = radarPair(player.team, overlay?.player.team);
-  const avgPct = model.avgGroupPct();
+  // the position average per stat: the percentile of the baseline mean, oriented like the stat
+  const avgPct = all
+    ? model.stats.map((s) => {
+        if (!s.ok) return null;
+        const raw = percentileOf(s.sorted, s.mean);
+        return s.sign < 0 ? 100 - raw : raw;
+      })
+    : model.avgGroupPct();
   const second =
     kind === 'comp' && overlay
-      ? { label: overlay.player.name, values: model.groupPct(overlay.player), color: colors.comp, player: overlay.player as Player | null }
+      ? { label: overlay.player.name, values: valuesOf(overlay.player), color: colors.comp, player: overlay.player as Player | null }
       : kind === 'avg'
         ? { label: `${player.position} average`, values: avgPct, color: AVG_COLOR, player: null }
         : null;
-  const grp = axis != null ? model.groups[axis] : null;
+  const grp = axis != null ? spokeGroups[axis] : null;
   const minePct = model.pct(player);
   const secondPct = second?.player ? model.pct(second.player) : null;
   const describe = (i: number) => {
-    const g = model.groups[i];
+    const g = spokeGroups[i];
     if (!ok[i]) return `${g.label}: not enough league data`;
     const a = `${displayName(player.name)} ${mine[i] != null ? `${ordinal(Math.round(mine[i] as number))} percentile` : 'not recorded'}`;
     const b = second?.player ? `; ${second.label} ${second.values[i] != null ? `${ordinal(Math.round(second.values[i] as number))} percentile` : 'not recorded'}` : '';
@@ -144,7 +163,7 @@ const DdWhoPlays = ({ player, model, mode, onMode, comps, topSets, overlay, onOv
               axisOk={ok}
               series={[
                 { label: player.name, values: mine, color: VIZ.muted },
-                { label: c.player.name, values: model.groupPct(c.player), color: on ? colors.comp : VIZ.bar },
+                { label: c.player.name, values: valuesOf(c.player), color: on ? colors.comp : VIZ.bar },
               ]}
               className="hidden h-10 w-10 shrink-0 sm:block"
             />
@@ -191,6 +210,15 @@ const DdWhoPlays = ({ player, model, mode, onMode, comps, topSets, overlay, onOv
             { value: 'comp', label: 'Selected comp' },
             { value: 'avg', label: `${player.position} average` },
             { value: 'none', label: 'None' },
+          ]}
+        />
+        <Chips
+          label="Radar spokes"
+          value={spokes}
+          onChange={setSpokes}
+          options={[
+            { value: 'all', label: 'All stats', title: 'One spoke per stat the comps use' },
+            { value: 'groups', label: 'Groups', title: 'Six play-style groups, each blending several stats' },
           ]}
         />
       </div>

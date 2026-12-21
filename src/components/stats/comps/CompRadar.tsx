@@ -37,7 +37,10 @@ const CompRadar = ({ labels, axisOk, series, mini = false, className, ariaLabel,
   const H = mini ? 48 : 390;
   const cx = W / 2;
   const cy = H / 2;
-  const R = mini ? 21 : 132;
+  // many spokes (every stat): smaller labels and a little less radius so the labels fit beside it
+  const dense = !mini && n > 8;
+  const R = mini ? 21 : dense ? 120 : 132;
+  const fs = dense ? 11 : 15;
   const angle = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
   const at = (i: number, pct: number) => [cx + (Math.cos(angle(i)) * (R * pct)) / 100, cy + (Math.sin(angle(i)) * (R * pct)) / 100] as const;
   const ring = (pct: number) => labels.map((_, i) => at(i, pct).join(',')).join(' ');
@@ -100,11 +103,12 @@ const CompRadar = ({ labels, axisOk, series, mini = false, className, ariaLabel,
           const [x, y] = at(i, 100);
           const c = Math.cos(angle(i));
           const s = Math.sin(angle(i));
-          const lx = x + c * 16;
-          const ly = y + s * 16 + (s > 0.3 ? 12 : s < -0.3 ? -4 : 5);
+          const gap = dense ? 10 : 16;
+          const lx = x + c * gap;
+          const ly = y + s * gap + (s > 0.3 ? (dense ? 9 : 12) : s < -0.3 ? -4 : dense ? 4 : 5);
           const anchor = c > 0.3 ? 'start' : c < -0.3 ? 'end' : 'middle';
           const on = activeAxis === i;
-          const w = (label.length + (axisOk[i] ? 0 : 4)) * 9 + 14;
+          const w = (label.length + (axisOk[i] ? 0 : 4)) * fs * 0.6 + 14;
           const bx = anchor === 'start' ? lx - 7 : anchor === 'end' ? lx - w + 7 : lx - w / 2;
           return (
             <g
@@ -121,19 +125,19 @@ const CompRadar = ({ labels, axisOk, series, mini = false, className, ariaLabel,
             >
               <rect
                 x={bx}
-                y={ly - 17}
+                y={ly - (dense ? 13 : 17)}
                 width={w}
-                height={25}
+                height={dense ? 19 : 25}
                 rx={5}
                 fill={on ? 'hsl(43 100% 62% / 0.14)' : 'transparent'}
                 stroke={on ? 'hsl(43 100% 62% / 0.65)' : 'transparent'}
                 strokeWidth={1.2}
                 className="group-focus-visible/axis:stroke-[hsl(43_100%_62%)]"
               />
-              <text x={lx} y={ly} textAnchor={anchor} fontSize={15} className="font-display font-bold uppercase" fill={axisOk[i] ? (on ? GOLD : VIZ.ink) : MUTED_AXIS}>
+              <text x={lx} y={ly} textAnchor={anchor} fontSize={fs} className="font-display font-bold uppercase" fill={axisOk[i] ? (on ? GOLD : VIZ.ink) : MUTED_AXIS}>
                 {label}
                 {!axisOk[i] && (
-                  <tspan fontSize={12} className="font-mono font-normal normal-case" dx={5}>
+                  <tspan fontSize={dense ? 10 : 12} className="font-mono font-normal normal-case" dx={5}>
                     n/a
                   </tspan>
                 )}
