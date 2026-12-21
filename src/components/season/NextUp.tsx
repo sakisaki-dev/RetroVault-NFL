@@ -212,7 +212,7 @@ const playedShare = (l: LiveGame): number => {
 export const NextUpStrip = ({ odds, show }: { odds: PlayoffOdds | null; show: boolean }) => {
   const { games } = useNextGames(odds, show, 30_000);
   const ids = useGameIds(true);
-  const board = useNetworkBoard(show && !!odds);
+  const board = useNetworkBoard(games.map((n) => n.g.date), show && !!odds);
   const box = useRef<HTMLUListElement | null>(null);
   const [edge, setEdge] = useState({ l: false, r: false });
   const jumped = useRef(false);

@@ -377,11 +377,12 @@ let kept: { anchor: string; lo: number; hi: number; top: number } | null = null;
 const ScheduleWindow = ({ weeks, anchorId, priced, stars, starters }: { weeks: Wk[]; anchorId: string; priced: Set<string>; stars: ReturnType<typeof useClubStars>; starters: Map<string, Player[]> }) => {
   const box = useRef<HTMLDivElement | null>(null);
   const body = useRef<HTMLDivElement | null>(null);
-  const board = useNetworkBoard();
   const [keep] = useState(() => (kept && kept.anchor === anchorId ? kept : null));
   const anchorWk = Math.max(0, weeks.findIndex((w) => w.days.some((d) => d.slots.some((s) => s.games.some((n) => n.g.id === anchorId)))));
   const [lo, setLo] = useState(() => keep?.lo ?? anchorWk);
   const [hi, setHi] = useState(() => keep?.hi ?? Math.min(weeks.length - 1, anchorWk + 1));
+  const shownDates = weeks.slice(lo, hi + 1).flatMap((w) => w.days.map((d) => d.ymd));
+  const board = useNetworkBoard(shownDates);
   /** The next game's day exactly at the window's top (owner: "snap to monday cleanly rather than being slightly down and showing
    *  the line above and the bottom of the sunday text"). Measured on screen: offsetTop missed the Load previous button's margin,
    *  which collapses through the list's wrapper, and landed 13 px short. */
