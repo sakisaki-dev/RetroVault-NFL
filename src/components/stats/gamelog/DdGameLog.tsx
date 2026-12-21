@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Player } from '@/types/player';
 import { keyOf } from '../records';
 import { useGameLog } from '@/utils/gameLogs';
+import { onCompFinderRequest, takeGameLogView } from '@/components/stats/comps/compFinderLink';
 import { gameHash, openGame } from '@/utils/nflGames';
 import { cn } from '@/lib/utils';
 import { ruleFor, roundShort, abbrOf, avg, dist, fmtDate, fmtN, parseGames, streaksOf, teamHue, teamOf, type Game } from './gameLogModel';
@@ -39,8 +40,8 @@ const Result = ({ g }: { g: Game }) => (
 
 const useReduced = useReducedMotion;
 
-const Seg = <T extends string>({ value, onChange, options, label, className }: { value: T; onChange: (v: T) => void; options: { v: T; l: string }[]; label: string; className?: string }) => (
-  <div className={cn('gl-seg', className)} role="group" aria-label={label}>
+const Seg = <T extends string>({ value, onChange, options, label, className, id }: { id?: string; value: T; onChange: (v: T) => void; options: { v: T; l: string }[]; label: string; className?: string }) => (
+  <div id={id} className={cn('gl-seg', className)} role="group" aria-label={label}>
     {options.map((o) => (
       <button key={o.v} type="button" aria-pressed={value === o.v} className={cn('gl-seg__b', value === o.v && 'is-on')} onClick={() => onChange(o.v)}>
         {o.l}
@@ -74,7 +75,9 @@ const DdGameLog = ({ player, header }: { player: Player; /** the live-season hea
   const [split, setSplit] = useState<'ha' | 'wl' | 'opp' | 'month'>('ha');
   const [sort, setSort] = useState<{ k: string; dir: 1 | -1 }>({ k: 'g', dir: -1 });
   const [sel, setSel] = useState<number | null>(null);
-  const [tab, setTab] = useState<'overview' | 'last5' | 'splits' | 'log'>('overview');
+  const [tab, setTab] = useState<'overview' | 'last5' | 'splits' | 'log'>(() => takeGameLogView() ?? 'overview');
+  // a card shortcut ("Game log") asks for the log tab while this view is already up
+  useEffect(() => onCompFinderRequest(() => { const v = takeGameLogView(); if (v) setTab(v); }), []);
   useEffect(() => {
     setSeason('all');
     setType('ALL');
@@ -228,7 +231,7 @@ const DdGameLog = ({ player, header }: { player: Player; /** the live-season hea
     <div className="gl space-y-3">
       {header}
       <div className="gl-ctl" role="toolbar" aria-label="Game log controls">
-        <Seg<typeof tab> label="Game log view" value={tab} onChange={setTab} options={[{ v: 'overview', l: 'Overview' }, { v: 'last5', l: 'Last 5' }, { v: 'splits', l: 'Splits' }, { v: 'log', l: 'Game log' }]} className="gl-seg--view" />
+        <Seg<typeof tab> id="dd-gamelog-view" label="Game log view" value={tab} onChange={setTab} options={[{ v: 'overview', l: 'Overview' }, { v: 'last5', l: 'Last 5' }, { v: 'splits', l: 'Splits' }, { v: 'log', l: 'Game log' }]} className="gl-seg--view" />
         {tab !== 'last5' && (
           <div className="gl-ctl__row">
             <div className="gl-step" role="group" aria-label="Season">

@@ -4,7 +4,7 @@ import { markInfo } from '@/utils/collegeData';
 import { displayName, firstAndLast } from '@/utils/displayName';
 import { ovrLabelOf } from '@/utils/useOfficialOvr';
 import { Fragment, memo, startTransition, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent as RTouchEvent } from 'react';
-import { Clock, CornerDownLeft, Radio, Search, Shield, Star, X, GraduationCap } from 'lucide-react';
+import { CalendarClock, Clock, Flame, CornerDownLeft, Radio, Search, Shield, Star, X, GraduationCap } from 'lucide-react';
 import type { Player, Position } from '@/types/player';
 import { cn } from '@/lib/utils';
 import { isHallOfFamer } from '@/config/stats';
@@ -344,7 +344,8 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
     }
     const recent = readRecent()
       .map((k) => index.byKey.get(k)?.p)
-      .filter((p): p is Player => !!p && (!keep || keep(p)));
+      .filter((p): p is Player => !!p && (!keep || keep(p)))
+      .slice(0, 5);
     const seen = new Set(recent.map(keyOfPlayer));
     const more = (suggestions ?? []).map((g) => {
       const ps = g.players.filter((p) => !seen.has(keyOfPlayer(p)) && (!keep || keep(p))).slice(0, SUGGEST);
@@ -506,7 +507,7 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
         <section key={g.id} aria-label={g.label}>
           <h3 className="ss-head">
             <span className="lamp">
-              {g.id === 'recent' ? <Clock className="h-3 w-3" aria-hidden="true" /> : <Search className="h-3 w-3" aria-hidden="true" />}
+              {g.id === 'recent' ? <Clock className="h-3 w-3" aria-hidden="true" /> : g.id === 'hot' ? <Flame className="h-3 w-3" aria-hidden="true" /> : g.id === 'today' ? <CalendarClock className="h-3 w-3" aria-hidden="true" /> : <Search className="h-3 w-3" aria-hidden="true" />}
               {g.label}
               {g.id === 'results' && <b>{g.players.length >= LIMIT ? `Top ${LIMIT}` : g.players.length}</b>}
             </span>

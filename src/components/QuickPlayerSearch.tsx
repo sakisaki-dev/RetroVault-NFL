@@ -1,7 +1,7 @@
 import { displayName, firstAndLast } from '@/utils/displayName';
 import { Fragment, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Clock, Radar, Radio, Search, Shield, Sparkles, Star, GraduationCap, X } from 'lucide-react';
+import { CalendarClock, Clock, Flame, Radar, Radio, Search, Shield, Sparkles, Star, GraduationCap, X } from 'lucide-react';
 import InLeague from '@/components/InLeague';
 import { RookieBadge } from '@/components/rookie/Rookie';
 import type { Player, Position } from '@/types/player';
@@ -33,6 +33,7 @@ import GameSprite from './GameSprite';
 import { openInCompFinder } from './stats/comps/compFinderLink';
 import { parseHash } from './stats/hub/hashRoute';
 import { isPhone, usePhone } from '@/hooks/usePhone';
+import { useSearchSuggestions } from '@/utils/searchSuggest';
 import { buildSearchIndex, pooledIndex, pooledPlayers, pushRecent, readRecent, searchPlayersScored, type SearchIndex } from '@/utils/playerSearch';
 import { IS_NFL } from '@/config/edition';
 import { PEEK_ACTION_EVENT, peekProps } from '@/components/peek/peekProps';
@@ -211,7 +212,9 @@ const QuickSearchPhone = () => {
   const warm = useWarmWindow();
   // The same array the header warms its index over (useWarmPlayerSearch), so the first open finds it built
   const pool = useMemo(() => pooledPlayers(league, legends), [league, legends]);
+  const tonight = useSearchSuggestions(league, ovrMap);
   const suggestions = useMemo((): SheetGroup[] => {
+    if (IS_NFL && tonight.length) return tonight;
     const ovrOf = (p: Player) => ovrMap.get(playerKey(p)) ?? 0;
     const clubId = findNFLTeam(currentClub)?.id;
     const club = clubId ? league.filter((p) => findNFLTeam(p.team)?.id === clubId && p.status !== 'Retired').sort((a, b) => ovrOf(b) - ovrOf(a)) : [];
@@ -221,7 +224,7 @@ const QuickSearchPhone = () => {
       ...(IS_NFL ? [{ id: 'top', label: 'Top players', players: [...league].sort((a, b) => b.careerLegacy - a.careerLegacy).slice(0, 12) }] : []),
       { id: 'hof', label: 'Hall of Fame', players: hof },
     ];
-  }, [league, ovrMap, currentClub]);
+  }, [league, ovrMap, currentClub, tonight]);
   return (
     <>
       <PlayerSearchSheet
@@ -288,6 +291,7 @@ const QuickSearchDialog = () => {
     return () => window.removeEventListener(PEEK_ACTION_EVENT, on);
   }, []);
   const { league, legends, ovrMap } = useGamePool();
+  const tonight = useSearchSuggestions(league, ovrMap, open);
   const { numberFor } = useJerseyNumbers(open);
   // Only while open: closed, it downloaded every position's advanced file at page load and rebuilt every grade as
   // each one landed (nine back-to-back stalls about three seconds in)
@@ -335,7 +339,13 @@ const QuickSearchDialog = () => {
     const byOvr = (a: Player, b: Player) => ovrOf(b) - ovrOf(a) || a.name.localeCompare(b.name);
     const inPos = (p: Player) => pos === 'ALL' || p.position === pos;
     if (!deferredQuery.trim()) {
-      const rec = recent.map((k) => byKey.get(k)?.p).filter((p): p is Player => !!p && inPos(p));
+      const rec = recent.map((k) => byKey.get(k)?.p).filter((p): p is Player => !!p && inPos(p)).slice(0, 5);
+      if (IS_NFL) {
+        // Recent, then who plays today (or next), then the latest week's best games; the old lists only when there is nothing else
+        const fresh = tonight.map((g) => ({ id: g.id, label: g.label, Icon: g.id === 'hot' ? Flame : CalendarClock, players: g.players.filter(inPos) })).filter((g) => g.players.length);
+        if (fresh.length || rec.length)
+          return { groups: [{ id: 'recent', label: 'Recent', Icon: Clock, players: rec }, ...fresh].filter((g) => g.players.length), more: 0, top: 0 };
+      }
       const clubId = findNFLTeam(currentClub)?.id;
       const club = clubId ? league.filter((p) => findNFLTeam(p.team)?.id === clubId && p.status !== 'Retired' && inPos(p)).sort(byOvr).slice(0, 12) : [];
       const hof = league
@@ -362,7 +372,7 @@ const QuickSearchDialog = () => {
       more: hits.length > RESULT_LIMIT ? 1 : 0,
       top: hits[0]?.s ?? 0,
     };
-  }, [live, deferredQuery, pos, recent, byKey, index, league, ovrMap, currentClub]);
+  }, [live, deferredQuery, pos, recent, byKey, index, league, ovrMap, currentClub, tonight]);
 
   // Clubs matching the query lead the results; a pick opens its team page (Stats › Teams)
   const clubs = useMemo(() => (pos === 'ALL' ? clubsOfQuery(deferredQuery) : []), [deferredQuery, pos]);

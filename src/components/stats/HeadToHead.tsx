@@ -417,6 +417,7 @@ const HeadToHead = ({ data, onSelect }: { data: LeagueData; onSelect: Select }) 
       const req = takeHeadToHeadRequest();
       if (!req) return;
       handed.current = true;
+      if (req.season) setPref('season');
       setK1(req.a);
       // An empty b (prefillHeadToHead) keeps the other slot, unless it held this same player
       setK2((cur) => req.b || (cur === req.a ? '' : cur));

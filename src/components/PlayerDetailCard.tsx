@@ -42,6 +42,7 @@ import { careerRates, careerTotals, headlineStats, type StatItem } from './playe
 import { teamThemeVars } from './player/teamTheme';
 import { bannerFor, seasonHeadline, useSeasonView } from './player/seasonView';
 import GameSprite from './GameSprite';
+import QuickLinks from './player/QuickLinks';
 import TributeButton from './tribute/TributeButton';
 import ShareImageButton from './share/ShareImageButton';
 import PlayerSharePoster from './share/PlayerSharePoster';
@@ -488,6 +489,8 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
           )}
 
         </header>
+
+        <QuickLinks player={player} season={seasonView?.season ?? null} onLeave={onClose} />
 
         <TabsPrimitive.Root value={tab} onValueChange={(v) => setTab(v as TabId)}>
           <div className="pc-tabs">
