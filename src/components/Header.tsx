@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Gauge, Search } from 'lucide-react';
 import ScreensaverButton from './screensaver/ScreensaverButton';
 import { NowPlayingPill } from './nowplaying/NowPlaying';
@@ -61,6 +61,82 @@ const PerfToggle = () => {
     </button>
   );
 };
+
+/*
+ * The active tab's gold underline: one line per row that stretches from the old tab to the new one (owner picked
+ * "liquid underline": the leading edge reaches the new tab while the trailing edge has barely moved, then the
+ * trailing edge catches up). It lives inside the scrolling list so it moves with scroll, measures only its own row
+ * (the tablet copy is display:none at desktop widths), and places without animating on first paint, font load and
+ * any list resize. A new click retargets from wherever the line is right now. Reduced motion: it jumps.
+ */
+const LINE_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+function TabLine({ active }: { active: string }) {
+  const ref = useRef<HTMLLIElement>(null);
+  const shown = useRef<string | null>(null);
+  const box = (ul: HTMLElement, tab: string) => {
+    const a = ul.querySelector<HTMLElement>(`a[data-tab="${tab}"]`);
+    if (!a || !ul.clientWidth) return null; // hidden row or an unknown tab: nothing to measure
+    return { l: a.offsetLeft + 8, w: a.offsetWidth - 16, top: a.offsetTop + a.offsetHeight - 3 };
+  };
+  const put = (line: HTMLElement, b: NonNullable<ReturnType<typeof box>>) => {
+    line.getAnimations().forEach((x) => x.cancel());
+    line.style.left = `${b.l}px`;
+    line.style.width = `${b.w}px`;
+    line.style.top = `${b.top}px`;
+    line.style.opacity = '1';
+  };
+  // A tab change: stretch from the current spot
+  useLayoutEffect(() => {
+    const line = ref.current;
+    const ul = line?.parentElement;
+    if (!line || !ul) return;
+    const b = box(ul, active);
+    const first = shown.current === null;
+    shown.current = active;
+    if (!b) {
+      line.style.opacity = '0';
+      return;
+    }
+    if (first || reducedMotion() || line.style.opacity !== '1') {
+      put(line, b);
+      return;
+    }
+    const cs = getComputedStyle(line);
+    const fl = parseFloat(cs.left);
+    const fw = parseFloat(cs.width);
+    line.getAnimations().forEach((x) => x.cancel());
+    const right = b.l > fl;
+    // 45%: the front edge is on the new tab, the back edge has covered only 12% of the way
+    const mid = right ? { l: fl + (b.l - fl) * 0.12, r: b.l + b.w } : { l: b.l, r: fl + fw - (fl + fw - (b.l + b.w)) * 0.12 };
+    line.style.left = `${b.l}px`;
+    line.style.width = `${b.w}px`;
+    line.style.top = `${b.top}px`;
+    line.animate(
+      [
+        { left: `${fl}px`, width: `${fw}px` },
+        { left: `${mid.l}px`, width: `${mid.r - mid.l}px`, offset: 0.45 },
+        { left: `${b.l}px`, width: `${b.w}px` },
+      ],
+      { duration: 400, easing: LINE_EASE },
+    );
+  }, [active]);
+  // Resize, font load, the pill squeezing the row: re-place without animating
+  useEffect(() => {
+    const line = ref.current;
+    const ul = line?.parentElement;
+    if (!line || !ul || typeof ResizeObserver === 'undefined') return;
+    const place = () => {
+      const b = box(ul, shown.current ?? '');
+      if (b) put(line, b);
+    };
+    const ro = new ResizeObserver(place);
+    ro.observe(ul);
+    ul.querySelectorAll('a').forEach((a) => ro.observe(a));
+    document.fonts?.ready.then(place).catch(() => {});
+    return () => ro.disconnect();
+  }, []);
+  return <li ref={ref} aria-hidden="true" className="pointer-events-none absolute h-[3px] rounded-t bg-gold opacity-0" />;
+}
 
 const Header = ({ activeTab, onTabChange }: HeaderProps) => {
   const { careerData, getAllPlayers, dataVersion } = useLeague();
@@ -183,7 +259,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
   const nav = (
     <nav aria-label="Primary" className="min-w-0">
       {/* NFL edition: the tabs share the header's free width evenly at every desktop width, from 640 px (owner: "fit the empty space … equally spaced out"; "it kinda leans left … it should always fit") */}
-      <ul className={cn('flex items-stretch gap-1 overflow-x-auto scrollbar-none -mx-1 px-1', IS_NFL && 'sm:justify-between sm:gap-0 lg:gap-1 xl:gap-2')}>
+      <ul className={cn('relative flex items-stretch gap-1 overflow-x-auto scrollbar-none -mx-1 px-1', IS_NFL && 'sm:justify-between sm:gap-0 lg:gap-1 xl:gap-2')}>
         {NAV_TABS.map((tab) => {
           const isActive = activeTab === tab.value;
           return (
@@ -198,12 +274,13 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
                   onTabChange(tab.value);
                 }}
                 aria-current={isActive ? 'page' : undefined}
+                data-tab={tab.value}
                 className={cn(
                   'relative inline-flex h-11 items-center px-3 sm:px-2.5 md:px-3 lg:px-2 xl:px-3.5 font-display text-[17px] lg:text-[15px] xl:text-[17px] font-bold uppercase tracking-wide whitespace-nowrap transition-colors',
-                  // The underline grows out from the centre as a tab becomes active (transform only)
+                  // Inactive tabs grow a grey hover underline from the centre; the active tab's gold line is <TabLine>
                   'after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-t after:transition-[transform,background-color] after:duration-[var(--dur-3)] after:ease-[var(--ease-spring)]',
                   isActive
-                    ? 'text-chalk after:scale-x-100 after:bg-gold'
+                    ? 'text-chalk after:scale-x-0 after:bg-gold'
                     : 'text-muted-foreground hover:text-chalk after:scale-x-0 after:bg-line hover:after:scale-x-100',
                 )}
               >
@@ -213,6 +290,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
             </li>
           );
         })}
+        <TabLine active={activeTab} />
       </ul>
     </nav>
   );
