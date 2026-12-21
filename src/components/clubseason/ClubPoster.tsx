@@ -5,6 +5,9 @@ import TeamLogo from '@/components/brand/TeamLogo';
 import { peekProps } from '@/components/peek/peekProps';
 import { displayName } from '@/utils/displayName';
 import { useGameSprites } from '@/utils/gameSprites';
+import ClubOffDefBand from './ClubOffDefBand';
+import { useThisSeasonAll } from '@/utils/thisSeason';
+import { useClubOffDef } from '@/utils/clubOffDef';
 import './franchiseTab.css';
 
 export interface PosterStat {
@@ -25,6 +28,8 @@ interface Props {
   flanks: Player[];
   stats: PosterStat[];
   chips: string[];
+  /** The season whose offense / defense ranks fill the poster's bottom (default: `season`) */
+  opsYear?: number;
   onPlayer: (p: Player) => void;
 }
 
@@ -33,7 +38,10 @@ interface Props {
  * franchise passer, two more leaders either side, the all-time numbers in the corner. Every colour is the club's own
  * (the sheet's --cs-* tones), so each club gets its own poster. Without the private sprites the club logo stands in.
  */
-const ClubPoster = ({ club, kicker, word, season, star, flanks, stats, chips, onPlayer }: Props) => {
+const ClubPoster = ({ club, kicker, word, season, star, flanks, stats, chips, opsYear, onPlayer }: Props) => {
+  const live = useThisSeasonAll()?.season;
+  const year = season ?? opsYear ?? live;
+  const ops = !!useClubOffDef(club, year);
   const sprites = useGameSprites();
   const fig = (p: Player, cls: string, lead: boolean) => (
     <button
@@ -49,7 +57,7 @@ const ClubPoster = ({ club, kicker, word, season, star, flanks, stats, chips, on
   );
   return (
     <>
-    <section className="fp" style={{ ['--n' as string]: Math.max(5, (word ?? club).length) } as CSSProperties} aria-label={`${club}, ${kicker}`}>
+    <section className={ops ? 'fp fp--ops' : 'fp'} style={{ ['--n' as string]: Math.max(5, (word ?? club).length) } as CSSProperties} aria-label={`${club}, ${kicker}`}>
       <span className="fp__word" aria-hidden="true">{word ?? club}</span>
       {sprites && star ? (
         <div className="fp__cast">
@@ -77,6 +85,7 @@ const ClubPoster = ({ club, kicker, word, season, star, flanks, stats, chips, on
           </div>
         ))}
       </dl>
+      <ClubOffDefBand club={club} year={year} />
     </section>
     <dl className="fp__stats fp__stats--out">
       {stats.map((s) => (
