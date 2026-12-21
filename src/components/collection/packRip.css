@@ -548,36 +548,6 @@
   animation-duration: 1.8s;
 }
 
-/* ---------- The tray: the cards settle here; the walkout slots glow until their card lands ---------- */
-.pr-tray {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  transition: opacity 0.5s;
-}
-.pr[data-stage='sealed'] .pr-tray,
-.pr[data-stage='rise'] .pr-tray {
-  opacity: 0;
-}
-.pr-slot {
-  position: absolute;
-  left: 0;
-  top: 0;
-  clip-path: var(--hd-clip);
-  background: rgba(120, 140, 220, 0.2);
-  transition: opacity 0.4s;
-}
-.pr-slot[data-walk] {
-  background: rgba(255, 200, 61, 0.28);
-  animation: pr-pulse 1.4s ease-in-out infinite;
-}
-.pr-slot[data-in] {
-  animation: none;
-}
-.pr-tray[data-end] .pr-slot {
-  opacity: 0;
-}
 .pr-hits {
   position: absolute;
   inset: 0;

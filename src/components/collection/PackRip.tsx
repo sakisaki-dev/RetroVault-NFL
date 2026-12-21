@@ -265,7 +265,6 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
   const barRef = useRef<HTMLDivElement>(null);
   const flashRef = useRef<HTMLSpanElement>(null);
   const cardEls = useRef<(HTMLDivElement | null)[]>([]);
-  const slotEls = useRef<(HTMLElement | null)[]>([]);
   const [lay, setLay] = useState<Lay | null>(null);
   const [stage, setStageS] = useState<Stage>('sealed');
   const [top, setTop] = useState(0);
@@ -790,8 +789,6 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
       el.removeAttribute('data-fly');
       e.flying = Math.max(0, e.flying - 1);
       markLanded(k);
-      const slot = slotEls.current[k];
-      if (slot && !calm()) slot.animate([{ transform: slot.style.transform }, { transform: `${slot.style.transform} scale(1.14)` }, { transform: slot.style.transform }], { duration: 280 });
       if (landedAll() || (e.endReq && e.flying === 0)) later(toEnd, calm() ? 0 : 380);
     };
     if (calm()) {
@@ -1313,22 +1310,6 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
         </div>
       )}
 
-      {lay && n > 0 && (
-        <div className="pr-tray" data-end={inGrid ? '' : undefined}>
-          {lay.tray.map((p, k) => (
-            <span
-              key={k}
-              className="pr-slot"
-              data-walk={items[k]?.walkout && !landed[k] ? '' : undefined}
-              data-in={landed[k] ? '' : undefined}
-              style={{ width: lay.tw, height: lay.tw * 1.42, transform: `translate(${p.x - lay.tw / 2}px, ${p.y - (lay.tw * 1.42) / 2}px)` }}
-              ref={(el) => {
-                slotEls.current[k] = el;
-              }}
-            />
-          ))}
-        </div>
-      )}
       {lay && n > 0 && pts && (
         <div className="pr-hits">
           {pts.map((p, k) => (
