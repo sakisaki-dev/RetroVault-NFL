@@ -917,8 +917,7 @@ button.fut__card:focus-visible {
 }
 
 /* ---------- Badges ---------- */
-.fut__badge,
-.fut__mark {
+.fut__badge {
   position: absolute;
   z-index: 2;
   padding: 0.6cqw 2cqw;
@@ -939,13 +938,6 @@ button.fut__card:focus-visible {
 .fut__badge--muted {
   background: hsl(var(--muted));
   color: hsl(var(--muted-foreground));
-}
-.fut__mark {
-  bottom: 9%;
-  right: -1.5cqw;
-  background: #0a0a0c;
-  box-shadow: inset 0 0 0 0.4cqw hsl(45 90% 60% / 0.9);
-  color: hsl(var(--gold));
 }
 
 /* Display choice: a small gold pin on tiles showing the owner's chosen variant × finish */

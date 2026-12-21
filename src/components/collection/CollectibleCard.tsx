@@ -151,7 +151,7 @@ export interface CollectibleCardProps {
   lite?: boolean;
   /** Pack reveal stamp ("New", "Upgrade", "Dupe +5") */
   badge?: string;
-  /** Provenance badges (e.g. a Perfect Season pack) */
+  /** Provenance stamps. Kept in the data; the card face no longer shows them (owner: remove the 18-0 tag). */
   marks?: string[];
   /** The owner picked this variant × finish as the player's display card (a small pin on the tile) */
   pinned?: boolean;
@@ -192,7 +192,6 @@ const CollectibleCard = ({
   live = false,
   lite = false,
   badge,
-  marks,
   pinned = false,
   art,
   className,
@@ -210,7 +209,6 @@ const CollectibleCard = ({
   const photo = owned && realLegend && player.photo?.url ? player.photo : null;
   const jerseyId = `j${useId().replace(/:/g, '')}`;
   const posName = positionName(player.position, player.name);
-  const mark = owned && marks?.length ? marks[marks.length - 1] : null;
   const FinishIcon = FINISH_ICON[finish];
   const TierIcon = TIER_ICON[tier];
   const surname = surnameOf(player.name);
@@ -221,7 +219,7 @@ const CollectibleCard = ({
   const isLite = lite && !large;
   // Lite pockets paint the card's drop shadow as one pre-blurred silhouette instead of a filter over the whole card
   // subtree. Cards with a part outside the shield (pin, mark, ribbon, badge) keep the filter: it shadows those too
-  const cheapShadow = isLite && owned && tier !== 'legendary' && !badge && !mark && !(owned && pinned);
+  const cheapShadow = isLite && owned && tier !== 'legendary' && !badge && !(owned && pinned);
   useEffect(() => {
     const el = ref.current;
     if (!idle || !el) return;
@@ -330,7 +328,7 @@ const CollectibleCard = ({
 
   const setLabel = setNo != null && setTotal ? `card ${setNo} of ${setTotal}` : null;
   const label = owned
-    ? `${displayName(player.name)}, ${pinned ? 'your display card, ' : ''}${variant ? `${variantLabel(variant)} variant, ` : ''}${par ? `${prizmInfo(par.c).label} parallel ${prizmSerial(par)}, ` : ''}${tierLabel(tier)} tier, ${finishLabel(finish)} finish, ${ovr != null ? `${CAREER_LABEL} ${ovr}, ` : ''}${posName}${team ? `, ${team.name}` : ''}${number != null ? `, number ${number}` : ''}${setLabel ? `, ${setLabel}` : ''}${mark ? `, ${mark}` : ''}${onOpen ? '. Open card' : ''}`
+    ? `${displayName(player.name)}, ${pinned ? 'your display card, ' : ''}${variant ? `${variantLabel(variant)} variant, ` : ''}${par ? `${prizmInfo(par.c).label} parallel ${prizmSerial(par)}, ` : ''}${tierLabel(tier)} tier, ${finishLabel(finish)} finish, ${ovr != null ? `${CAREER_LABEL} ${ovr}, ` : ''}${posName}${team ? `, ${team.name}` : ''}${number != null ? `, number ${number}` : ''}${setLabel ? `, ${setLabel}` : ''}${onOpen ? '. Open card' : ''}`
     : `Locked ${tierLabel(tier)} card, ${posName}${hint ? `. ${hint}` : ''}`;
 
   // The Autograph variant is the whole card (owner: "i want that art to be the card … it deserves to be the full
@@ -444,11 +442,6 @@ const CollectibleCard = ({
       {badge && (
         <span className={cn('fut__badge', badge.startsWith('Dupe') && 'fut__badge--muted')} aria-hidden="true">
           {badge}
-        </span>
-      )}
-      {mark && (
-        <span className="fut__mark" aria-hidden="true" title={mark}>
-          18–0
         </span>
       )}
       {owned && pinned && (
