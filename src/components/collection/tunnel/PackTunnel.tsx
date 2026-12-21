@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { useFieldArt } from '@/components/teamlab/fieldArt';
 import { homeUniform } from '../art/sprite/uniforms';
 import type { PackType } from '@/utils/collection';
-import { drawTunnel, rgbOf, tunnelGeo, type TunnelGeo } from './drawTunnel';
+import { drawTunnel, prewarmTunnel, rgbOf, tunnelGeo, type TunnelGeo, type TunnelPaint } from './drawTunnel';
 import './tunnel.css';
 
 /**
@@ -25,6 +25,45 @@ export interface BoardText {
   /** Colour of the bottom line (a tier's colour) */
   tone?: string;
 }
+
+/** The colours a club's tunnel wears (the wall stripe, the floor runner and its edge) */
+const paintFor = (type: PackType, club: string | null): TunnelPaint => {
+  const kit = homeUniform(club ?? undefined);
+  const jersey = rgbOf(kit.jersey);
+  return { type, stripe: jersey, runner: jersey.map((v) => v * 0.78) as [number, number, number], runnerEdge: rgbOf(kit.trim) };
+};
+const SIZE_KEY = 'rv:tunnel-size';
+type Size = { cw: number; ch: number; st: number; sb: number };
+const geoOf = ({ cw, ch, st, sb }: Size) => ({ ...tunnelGeo(cw, ch, st), cw, ch, st, sb });
+/**
+ * Works out the tunnels for these packs at the size the dialog had last time (in idle slots, one pack each), so the tap
+ * that opens one finds its tunnel ready. Returns a cancel.
+ */
+export const prewarmPackTunnels = (types: PackType[], club: string | null, slot: (fn: () => void) => void): (() => void) => {
+  let live = true;
+  let size: Size | null = null;
+  try {
+    const v = JSON.parse(localStorage.getItem(SIZE_KEY) || 'null');
+    // (only while the window is the size it was then)
+    if (v && v.vw === window.innerWidth && v.vh === window.innerHeight) size = v;
+  } catch {
+    /* no storage */
+  }
+  if (!size) return () => {};
+  const g = geoOf({ cw: size.cw, ch: size.ch, st: size.st, sb: size.sb });
+  const next = (i: number) => {
+    if (!live || i >= types.length) return;
+    slot(() => {
+      if (!live) return;
+      prewarmTunnel(g, paintFor(types[i], club));
+      next(i + 1);
+    });
+  };
+  next(0);
+  return () => {
+    live = false;
+  };
+};
 
 export interface TunnelHandle {
   /** Pops `n` camera flashes in the stands now */
@@ -101,7 +140,12 @@ const PackTunnel = forwardRef<TunnelHandle, PackTunnelProps>(({ type, club, surg
       // the safe areas (a Home Screen app on an iPhone): the mouth stays clear of the title, the floor of the home bar
       const st = probeRef.current?.offsetHeight ?? 0;
       const sb = probeRef.current?.offsetWidth ?? 0;
-      setGeo((g) => (g && g.cw === cw && g.ch === ch && g.st === st && g.sb === sb ? g : { ...tunnelGeo(cw, ch, st), cw, ch, st, sb }));
+      setGeo((g) => (g && g.cw === cw && g.ch === ch && g.st === st && g.sb === sb ? g : geoOf({ cw, ch, st, sb })));
+      try {
+        localStorage.setItem(SIZE_KEY, JSON.stringify({ cw, ch, st, sb, vw: window.innerWidth, vh: window.innerHeight }));
+      } catch {
+        /* no storage */
+      }
     };
     measure();
     const ro = new ResizeObserver(() => {
@@ -126,15 +170,8 @@ const PackTunnel = forwardRef<TunnelHandle, PackTunnelProps>(({ type, club, surg
     c.height = geo.H;
     const ctx = c.getContext('2d');
     if (!ctx) return;
-    const jersey = rgbOf(kit.jersey);
-    const trim = rgbOf(kit.trim);
-    drawTunnel(ctx, geo, {
-      type,
-      stripe: jersey,
-      runner: jersey.map((v) => v * 0.78) as [number, number, number],
-      runnerEdge: trim,
-    });
-  }, [geo, type, kit.jersey, kit.trim]);
+    drawTunnel(ctx, geo, paintFor(type, club));
+  }, [geo, type, club]);
 
   // Camera flashes: pop `n` in the stands (imperative: short-lived elements, removed when their animation ends)
   const flash = (n: number) => {

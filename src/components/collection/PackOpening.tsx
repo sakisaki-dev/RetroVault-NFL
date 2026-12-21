@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type TouchEvent as ReactTouchEvent } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type TouchEvent as ReactTouchEvent } from 'react';
 import { Hammer, Repeat, Signature, Sparkles, Trophy } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -515,6 +515,8 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
       const torn = startTear();
       if (!torn || reducedMotion()) return;
       cards = torn;
+      // (a pack rolled at the first touch has its tear part done: it finishes itself)
+      if (deckMode) ripRef.current?.advance();
     }
     clearTimers();
     setRise(false);
@@ -925,6 +927,11 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
               onFlash={(n) => tunnelRef.current?.flash(n)}
               onTear={() => {
                 startTear();
+              }}
+              onArm={() => {
+                // roll (and render the cards, hidden in the pack) at the first touch, as a transition: done at the
+                // tear's end it was one long frame right as the strip came off
+                if (phaseRef.current === 'sealed') startTransition(() => void roll());
               }}
               onReady={() => {
                 if (phaseRef.current !== 'tearing') return;

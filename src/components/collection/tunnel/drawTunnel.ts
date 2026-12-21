@@ -127,10 +127,30 @@ const inMouth = (g: TunnelGeo, x: number, y: number) => {
 /** Bays (rib to rib) between the mouth and the camera. */
 const DEPTH = 6.2;
 
+/*
+ * The pixels are worked out per pixel (a search along each ray for the mouth): ~30-60 ms on a phone, which landed in the
+ * tap that opens a pack. So the image is cached per size, pack and colours, and prewarmTunnel draws the likely ones in an
+ * idle slot before the tap (the size the dialog had last time, remembered on the device).
+ */
+const cache = new Map<string, ImageData>();
+const keyOf = (g: TunnelGeo, paint: TunnelPaint) => JSON.stringify([g, paint]);
+const imageFor = (g: TunnelGeo, paint: TunnelPaint): ImageData => {
+  const k = keyOf(g, paint);
+  const hit = cache.get(k);
+  if (hit) return hit;
+  const img = paintTunnel(g, paint);
+  cache.set(k, img);
+  if (cache.size > 8) cache.delete(cache.keys().next().value as string);
+  return img;
+};
 /** Draws the tunnel into `ctx` (sized g.W x g.H); the mouth stays transparent. */
-export const drawTunnel = (ctx: CanvasRenderingContext2D, g: TunnelGeo, paint: TunnelPaint) => {
+export const drawTunnel = (ctx: CanvasRenderingContext2D, g: TunnelGeo, paint: TunnelPaint) => ctx.putImageData(imageFor(g, paint), 0, 0);
+/** Works out a tunnel's pixels ahead of time (cached for drawTunnel). */
+export const prewarmTunnel = (g: TunnelGeo, paint: TunnelPaint) => void imageFor(g, paint);
+
+const paintTunnel = (g: TunnelGeo, paint: TunnelPaint): ImageData => {
   const look = TUNNEL_LOOK[paint.type];
-  const img = ctx.createImageData(g.W, g.H);
+  const img = new ImageData(g.W, g.H);
   const px = img.data;
   const { vx, vy, mx, my, mw, mh } = g;
   const half = mw / 2;
@@ -248,5 +268,5 @@ export const drawTunnel = (ctx: CanvasRenderingContext2D, g: TunnelGeo, paint: T
       set(i, look.wall, (k + sconce) * (mortar ? 0.72 : 1) * (qx < vx ? 0.94 : 1), t);
     }
   }
-  ctx.putImageData(img, 0, 0);
+  return img;
 };

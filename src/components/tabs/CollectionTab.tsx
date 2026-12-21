@@ -24,6 +24,9 @@ import { BINDER_DEFAULTS, matchesQuery, readMinePref, type BinderFilterState } f
 import { KIT_SOURCE, displayWithKit } from '@/components/collection/kits';
 import ShardWorkshop from '@/components/collection/ShardWorkshop';
 import DailyDraw from '@/components/collection/DailyDraw';
+import { prewarmPackTunnels } from '@/components/collection/tunnel/PackTunnel';
+import { useCurrentClub } from '@/utils/club';
+import { idleSlot, whenQuiet } from '@/utils/quiet';
 import Exchange from '@/components/collection/economy/Exchange';
 import OpenAll from '@/components/collection/OpenAll';
 import SellDuplicates from '@/components/collection/economy/SellDuplicates';
@@ -517,6 +520,20 @@ const CollectionTab = () => {
   const browseList = useMemo(() => filtered.filter((c) => !!owned[c.key]), [filtered, owned]);
 
   const shelf = useMemo(() => SHELF_ORDER.filter((t) => packCount(state, t) > 0), [state]);
+  // The tunnels for the packs on the shelf (and the daily draw's Standard) are worked out in idle slots before a tap opens one
+  const tunnelClub = useCurrentClub();
+  const shelfKey = shelf.join(',');
+  useEffect(() => {
+    let cancel = () => {};
+    const stop = whenQuiet(() => {
+      cancel = prewarmPackTunnels([...new Set<PackType>(['standard', ...shelf])], tunnelClub, idleSlot);
+    });
+    return () => {
+      stop();
+      cancel();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shelfKey, tunnelClub]);
   // the preview pack is picked when it is torn, not for every open of the Collection
   const previewRef = useRef<{ cards: CardInfo[]; pack: ReturnType<typeof samplePack> } | null>(null);
   const previewCards = useCallback(() => {

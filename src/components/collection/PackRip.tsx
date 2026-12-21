@@ -49,6 +49,8 @@ interface PackRipProps {
   total: number;
   /** The strip is off: PackOpening rolls the pack (items arrive on the next render) */
   onTear: () => void;
+  /** A finger (or mouse) has started on the seal: the pack can be rolled now, while nothing moves yet */
+  onArm?: () => void;
   /** Card k is let go (flicked, or its hold is done): the pack turns it up, and may start its walkout */
   onReveal: (k: number) => void;
   /** The stack has settled and takes touch */
@@ -245,7 +247,7 @@ interface Engine {
 }
 type Layout = Lay;
 
-const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady, onEnd, ended, walking, summary, registerEl, extras, onFlash, onDrag, controlRef }: PackRipProps) => {
+const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, onReady, onEnd, ended, walking, summary, registerEl, extras, onFlash, onDrag, controlRef }: PackRipProps) => {
   const n = items.length;
   const rootRef = useRef<HTMLDivElement>(null);
   const rigBox = useRef<HTMLDivElement>(null);
@@ -288,8 +290,9 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
     tear: { p: 0, target: 0, drag: false, done: false, raf: 0, started: false, tickAt: 0 },
     confetti: {},
   });
-  const P = useRef({ items, revealed, onTear, onReveal, onReady, onEnd, onFlash, onDrag, walking: !!walking, ended: !!ended });
-  P.current = { items, revealed, onTear, onReveal, onReady, onEnd, onFlash, onDrag, walking: !!walking, ended: !!ended };
+  const armed = useRef(false);
+  const P = useRef({ items, revealed, onTear, onArm, onReveal, onReady, onEnd, onFlash, onDrag, walking: !!walking, ended: !!ended });
+  P.current = { items, revealed, onTear, onArm, onReveal, onReady, onEnd, onFlash, onDrag, walking: !!walking, ended: !!ended };
 
   const setStage = (s: Stage) => {
     E.current.stage = s;
@@ -522,6 +525,10 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
       if (ev.pointerType !== 'mouse' && x > t.p + 96) return;
       zone.setPointerCapture?.(ev.pointerId);
       down = { x: ev.clientX, at: now(), id: ev.pointerId };
+      if (!armed.current) {
+        armed.current = true;
+        P.current.onArm?.();
+      }
       t.drag = true;
       t.target = Math.max(t.target, clamp(x, 0, PW));
       startTearUi();
@@ -582,9 +589,10 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onReveal, onReady,
       jumpToEnd();
       return;
     }
-    // the pack was rolled from outside (Skip) before it was torn: the strip tears itself
+    // the pack was rolled from outside (Skip) before it was torn: the strip tears itself (rolled at the first touch,
+    // the hand is still tearing: it finishes the tear)
     if (!e.tear.done) {
-      autoTear();
+      if (!armed.current) autoTear();
       return;
     }
     if (!torn) return;
