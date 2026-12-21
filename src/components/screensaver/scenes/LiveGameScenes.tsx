@@ -12,6 +12,7 @@ import type { GamePlayer } from '@/utils/nflGames';
 import { reducedMotion, type SaverDeps } from './nflSaverData';
 import './liveGames.css';
 import { etHour } from '@/utils/tz';
+import { fgGeometry, useFgRanges } from '@/components/game/live/fgRange';
 
 /**
  * Live games on the screensaver (owner: "design a screensaver with the stadium they're playing in, score bug etc etc,
@@ -135,6 +136,9 @@ const Panel = ({ t, offence, side, small, glow }: { t: LiveTeam; offence: boolea
 
 const FieldStrip = ({ g, flash }: { g: LiveGame; flash?: boolean }) => {
   const f = fieldPos(g);
+  const fgOf = useFgRanges();
+  const fgr = f && g.sit?.poss ? fgOf(g.sit.poss) : null;
+  const fg = f && fgr ? fgGeometry(fgr, f.dir, f.x) : null;
   const pct = (x: number) => 100 / 12 + x * (10 / 12);
   const s = g.sit;
   const fd = f && s?.dist ? f.x + f.dir * s.dist : null;
@@ -148,6 +152,12 @@ const FieldStrip = ({ g, flash }: { g: LiveGame; flash?: boolean }) => {
           <u key={i} style={{ left: `${pct((i + 1) * 10)}%` }}>{n}</u>
         ))}
       </span>
+      {fg && fgr && (
+        <>
+          <span className={`sv-lg__fgz ${fg.inRange ? 'is-in' : ''} ${f!.dir === -1 ? 'is-l' : ''}`} style={{ left: `${pct(Math.min(fg.from, fg.to))}%`, width: `${pct(Math.abs(fg.to - fg.from)) - pct(0)}%` }}>{fg.inRange && <i>FG RANGE</i>}</span>
+          <span className="sv-lg__fgmax" style={{ left: `${pct(fg.maxAt)}%` }}><i>{fgr.max}</i></span>
+        </>
+      )}
       {f && <span className="sv-lg__rz" style={f.dir === 1 ? { left: `${pct(80)}%`, width: `${pct(100) - pct(80)}%` } : { left: `${pct(0)}%`, width: `${pct(20) - pct(0)}%` }} />}
       {f && fd !== null && fd >= 0 && fd <= 100 && <span className="sv-lg__fd" style={{ left: `${pct(fd)}%` }} />}
       {f && (

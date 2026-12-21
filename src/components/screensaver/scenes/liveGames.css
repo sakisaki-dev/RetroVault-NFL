@@ -58,6 +58,14 @@
 .sv-lg__ez--h b { transform: none; }
 .sv-lg__yards u { position: absolute; top: 50%; translate: -50% -50%; font-family: var(--font-pixel-art); font-size: calc(var(--u) * 0.7); text-decoration: none; color: rgb(255 255 255 / 0.5); }
 .sv-lg__yards { position: absolute; inset: 0; }
+.sv-lg__fgz { position: absolute; top: 0; bottom: 0; background: rgb(255 255 255 / 0.12); border-left: 3px dotted rgb(255 255 255 / 0.85); }
+.sv-lg__fgz.is-l { border-left: 0; border-right: 3px dotted rgb(255 255 255 / 0.85); }
+.sv-lg__fgz.is-in { background: rgb(255 214 74 / 0.2); }
+.sv-lg__fgz i, .sv-lg__fgmax i { position: absolute; font-style: normal; font-family: var(--font-pixel-art); font-size: calc(var(--u) * 0.72); line-height: 1; padding: calc(var(--u) * 0.2) calc(var(--u) * 0.3); border-radius: 2px; background: #0b1020; white-space: nowrap; }
+.sv-lg__fgz i { bottom: calc(var(--u) * 0.3); left: calc(var(--u) * 0.3); color: #ffe08a; letter-spacing: 0.08em; }
+.sv-lg__fgz.is-l i { left: auto; right: calc(var(--u) * 0.3); }
+.sv-lg__fgmax { position: absolute; top: 0; bottom: 0; width: 0; border-left: 3px solid #fff; z-index: 1; }
+.sv-lg__fgmax i { top: calc(var(--u) * 0.3); left: calc(var(--u) * 0.25); color: #fff; }
 .sv-lg__rz { position: absolute; top: 0; bottom: 0; background: rgb(229 38 43 / 0.28); }
 .sv-lg__strip.is-red { border-color: #ff4a3c; box-shadow: 0 0 calc(var(--u) * 2) rgb(255 60 50 / 0.7); }
 .sv-lg__fd { position: absolute; top: 0; bottom: 0; width: 3px; background: #ffd24a; box-shadow: 0 0 8px #ffd24a; }

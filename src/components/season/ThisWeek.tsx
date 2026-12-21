@@ -15,6 +15,7 @@ import { findNFLTeam } from '@/utils/nflTeams';
 import { openGame, regularGameId, useGameIds } from '@/utils/nflGames';
 import { kickoffText } from '@/utils/seasonLive';
 import { situationOf } from '@/components/game/live/liveField';
+import { fgGeometry, useFgRanges } from '@/components/game/live/fgRange';
 import type { PickGame, PlayoffOdds } from '@/utils/playoffOdds';
 import './odds.css';
 import { useNextGames, scoreOf, phaseText, type NextGame } from './NextUp';
@@ -219,6 +220,9 @@ const LiveField = ({ n, live, on, pick, id }: { n: NextGame; live: NextGame[]; o
   const pA = clubPlate(away);
   const pH = clubPlate(home);
   const sit = l ? situationOf(l) : null;
+  const fgOf = useFgRanges();
+  const fgr = sit ? fgOf(sit.poss) : null;
+  const fg = sit && fgr ? fgGeometry(fgr, sit.dir, sit.ball) : null;
   const dd = l?.sit?.dd ? `${l.sit.dd}${l.sit.spot ? ` · ${l.sit.spot.yd === 50 ? '50' : `${l.sit.spot.side} ${l.sit.spot.yd}`}` : ''}` : l?.desc && /half|end/i.test(l.desc) ? l.desc : '';
   const pa = 1 - g.pHome;
   const fav = g.pHome >= 0.5 ? g.home : g.away;
@@ -259,6 +263,12 @@ const LiveField = ({ n, live, on, pick, id }: { n: NextGame; live: NextGame[]; o
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => (
                 <b key={k} className="lf-yd" style={{ left: `${k * 10}%` }}>{Math.min(k, 10 - k) * 10}</b>
               ))}
+              {fg && fgr && (
+                <>
+                  <i className={cn('lf-fgz', fg.inRange && 'is-in', fg.to === 0 && 'is-l')} style={{ left: `${Math.min(fg.from, fg.to)}%`, width: `${Math.abs(fg.to - fg.from)}%` }}>{fg.inRange && <u>FG</u>}</i>
+                  <i className="lf-fgmax" style={{ left: `${fg.maxAt}%` }}><u>{fgr.max}</u></i>
+                </>
+              )}
               {sit && sit.first != null && <i className="lf-fd" style={{ left: `${sit.first}%` }} />}
               {sit && <i className="lf-los" style={{ left: `${sit.ball}%` }} />}
               {sit && <i className={cn('lf-ball', sit.dir === -1 && 'is-l')} style={{ left: `${sit.ball}%` }} />}

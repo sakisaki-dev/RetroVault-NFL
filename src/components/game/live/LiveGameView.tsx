@@ -16,6 +16,7 @@ import { isLite, isReducedMotion, useReducedMotion } from '@/hooks/usePerfMode';
 import { SCORE_FLASH_MS, type LiveDetail, type LiveGame, type LiveLeader } from '@/utils/liveGames';
 import type { GameDetail } from '@/utils/nflGames';
 import { sitePos } from '../gameModel';
+import { fgGeometry, useFgRanges } from './fgRange';
 import { FORMATION, absOf, fx, fy, lampOf, manX, sameClub, situationOf, spotLabel, type Situation } from './liveField';
 import { playFx, type PlayFx, type Pt } from './playFx';
 import type { LiveForGame } from './useLiveForGame';
@@ -306,6 +307,8 @@ const PlayLayer = ({ fxs, rest, first, k }: { fxs: PlayFx | null; rest: Pt | nul
 
 const Field = ({ g, d, season }: { g: LiveGame; d: LiveDetail | undefined; season: number }) => {
   const sit = situationOf(g);
+  const fgOf = useFgRanges();
+  const fg = sit ? fgGeometry(fgOf(sit.poss), sit.dir, sit.ball) : null;
   const art = useLiveFieldArt(g.away.abbr, g.away.name, g.home.abbr, g.home.name, turfFor(g.kick, g.weather));
   const s = g.sit;
   const a = clubPlate(g.away.abbr);
@@ -344,6 +347,12 @@ const Field = ({ g, d, season }: { g: LiveGame; d: LiveDetail | undefined; seaso
             <span>RED ZONE</span>
           </div>
         )}
+        {fg && (
+          <div className={cn('lv-fgz', fg.inRange && 'is-in', fg.to === 0 && 'is-l')} style={{ left: fx(Math.min(fg.from, fg.to)), width: `calc((100% - 100% / 6) * ${(Math.abs(fg.to - fg.from) / 100).toFixed(4)})` }} aria-hidden>
+            <span>FG RANGE</span>
+          </div>
+        )}
+        {fg && <div className="lv-fgmax" style={{ left: fx(fg.maxAt) }} aria-hidden><b>{fgOf(sit!.poss).max}</b></div>}
         {marks.map((yd) => (
           <div key={yd} className="lv-yl" style={{ left: fx(yd) }}><b>{yd <= 50 ? yd : 100 - yd}</b></div>
         ))}
