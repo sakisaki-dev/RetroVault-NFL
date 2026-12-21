@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Lock, Settings } from 'lucide-react';
+import { ChevronDown, Lock, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { CollectionState } from '@/utils/collection';
 import { fmtCoins } from '@/utils/cardMarket';
@@ -56,6 +56,7 @@ const CATEGORIES: Category[] = [
 /** The wrapper that comes with each card back (the field and led wrappers became Playbook and Fan cam) */
 const BACK_WRAP: Record<string, string> = { field: 'Playbook', led: 'Fan cam', wax: 'Wax pack', ice: 'Black ice' };
 const TILES: Tile[] = MILESTONES.flatMap((m): Tile[] => (m.kind === 'back' ? [m, { ...m, kind: 'wrapper', label: `${BACK_WRAP[m.key] ?? m.label} wrapper`, blurb: `Comes with the ${m.label} back.` }] : [m]));
+const SHUT_KEY = 'retroVault:milestonesShut:v1';
 const short = (n: number) => (n >= 1_000_000 ? `${n / 1_000_000}M` : `${n / 1000}K`);
 const ICON_ART = `${import.meta.env.BASE_URL}nfl-icons/`;
 const CUP_BANDS = ['140 45% 32%', '215 70% 45%', '38 85% 52%', '0 70% 46%', '270 50% 48%', '190 70% 40%', '330 60% 50%', '45 90% 55%'];
@@ -261,6 +262,26 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
   const unlocked = new Set(unlockAllOn() ? MILESTONES.map((m) => m.id) : (state.unlocks ?? []));
   const walkouts = walkoutsOn(state);
   const [setOpen, setSetOpen] = useState(false);
+  // categories fold shut on a tap of their header (owner: "allow the sections to be collapsible"); remembered on this device
+  const [shut, setShut] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(SHUT_KEY) ?? '[]') as string[]);
+    } catch {
+      return new Set();
+    }
+  });
+  const fold = (id: string, open?: boolean) =>
+    setShut((prev) => {
+      const next = new Set(prev);
+      if (open ?? next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem(SHUT_KEY, JSON.stringify([...next]));
+      } catch {
+        /* private mode: the fold just isn't remembered */
+      }
+      return next;
+    });
   const next = MILESTONES.find((m) => !unlocked.has(m.id));
   const active = {
     binder: activeCosmetic(state, 'binder'),
@@ -426,7 +447,7 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
 
       <nav className="rw-jump" aria-label="Reward categories">
         {sections.map((c) => (
-          <button key={c.id} type="button" onClick={() => document.getElementById(`rw-cat-${c.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          <button key={c.id} type="button" onClick={() => (fold(c.id, true), requestAnimationFrame(() => document.getElementById(`rw-cat-${c.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })))}>
             {c.title}
             <b>
               {c.got}/{c.items.length}
@@ -437,15 +458,16 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
 
       <div className="rw-cats">
         {sections.map((c) => (
-          <section key={c.id} id={`rw-cat-${c.id}`} className={cn('rw-cat', c.got === c.items.length && 'is-done')} style={{ ['--n' as string]: c.count } as CSSProperties} aria-labelledby={`rw-cat-${c.id}-t`}>
-            <header className="rw-cat__head">
+          <section key={c.id} id={`rw-cat-${c.id}`} className={cn('rw-cat', c.got === c.items.length && 'is-done', shut.has(c.id) && 'is-shut')} style={{ ['--n' as string]: shut.has(c.id) ? 1 : c.count } as CSSProperties} aria-labelledby={`rw-cat-${c.id}-t`}>
+            <button type="button" className="rw-cat__head" aria-expanded={!shut.has(c.id)} aria-controls={`rw-cat-${c.id}-g`} onClick={() => fold(c.id)}>
               <h3 id={`rw-cat-${c.id}-t`}>{c.title}</h3>
               <span className="rw-cat__count">
                 <b>{c.got}</b> / {c.items.length} unlocked
               </span>
-              <p>{c.line}</p>
-            </header>
-            <ul className="rw-grid">
+              <ChevronDown className="rw-cat__chev" aria-hidden="true" />
+              {!shut.has(c.id) && <p>{c.line}</p>}
+            </button>
+            <ul className="rw-grid" id={`rw-cat-${c.id}-g`} hidden={shut.has(c.id)}>
               {c.id === 'backs' && (
                 /* the default back stays; it is not a reward */
                 <li className={cn('rw-card is-open', !active.back && 'is-on')}>

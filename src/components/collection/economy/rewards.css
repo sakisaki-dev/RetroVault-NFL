@@ -272,7 +272,11 @@ html[data-reduce-motion] .rw-case__doors, html[data-reduce-motion] .rw-case__gli
 /* a panel is as wide as its tiles want (--n of them), grows to fill the row it lands on */
 .rw-cat { flex: var(--n, 1) 1 calc(var(--n, 1) * 180px); min-width: min(100%, 300px); display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; border: 1px solid hsl(var(--line)); background: linear-gradient(180deg, hsl(228 47% 8% / 0.7), hsl(228 47% 5% / 0.5)); scroll-margin-top: 72px; }
 .rw-cat.is-done { border-color: hsl(var(--gold) / 0.4); }
-.rw-cat__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding-left: 10px; border-left: 3px solid hsl(var(--gold)); }
+.rw-cat__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; padding-left: 10px; border-left: 3px solid hsl(var(--gold)); text-align: left; cursor: pointer; }
+.rw-cat__chev { align-self: center; width: 18px; height: 18px; color: hsl(var(--muted-foreground)); transition: transform 0.2s; }
+.rw-cat.is-shut .rw-cat__chev { transform: rotate(-90deg); }
+.rw-cat__head:hover .rw-cat__chev { color: hsl(var(--gold)); }
+.rw-cat.is-shut { gap: 0; }
 .rw-cat__head h3 { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.02em; }
 .rw-cat__count { margin-left: auto; font-family: var(--font-mono, monospace); font-size: 12px; color: hsl(var(--muted-foreground)); font-variant-numeric: tabular-nums; }
 .rw-cat__count b { color: hsl(var(--gold)); }
