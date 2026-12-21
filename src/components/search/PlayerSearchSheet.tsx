@@ -394,6 +394,12 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
   const ictx = useMemo(() => (intents ? makeIntentCtx(index, intents.season) : null), [intents?.season, !!intents, index]); // eslint-disable-line react-hooks/exhaustive-deps
   const jumps = useMemo(() => (ictx && pos === 'ALL' ? parseIntents(query, ictx) : []), [ictx, pos, query]);
   const also = useMemo(() => (ictx && pos === 'ALL' ? alsoTry(query, ictx) : []), [ictx, pos, query]);
+  // A head-to-head question names two players no single result matches: list both under its row
+  const shown = useMemo((): SheetGroup[] => {
+    const h = jumps[0]?.target;
+    if (!h || h.t !== 'h2h' || groups.some((g) => g.id === 'results' && g.players.length)) return groups;
+    return [{ ...(groups.find((g) => g.id === 'results') ?? { id: 'results', label: 'Results' }), players: [h.a, h.b] } as SheetGroup, ...groups.filter((g) => g.id !== 'results')];
+  }, [jumps, groups]);
   const jumpList = jumps.length > 0 && (
     <section aria-label="Jump to">
       <h3 className="ss-head">
@@ -544,7 +550,7 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
         if (id === 'schools') return <Fragment key={id}>{schoolList}</Fragment>;
         if (id === 'games') return <Fragment key={id}>{gameList}</Fragment>;
         return <Fragment key={id}>
-      {groups.map((g) => (
+      {shown.map((g) => (
         <section key={g.id} aria-label={g.label}>
           <h3 className="ss-head">
             <span className="lamp">
@@ -565,7 +571,7 @@ const Results = memo(({ query, pos, players, ovrMap, showOvr, showActive, peek, 
                   grade={showOvr ? skills.get(k)?.grade : undefined}
                   showActive={showActive}
                   peek={peek}
-                  first={!!query.trim() && g === groups[0] && i === 0}
+                  first={!!query.trim() && g === shown[0] && i === 0}
                   selected={selectedKey === k}
                   onPick={onPick}
                   extra={extra?.(p)}
