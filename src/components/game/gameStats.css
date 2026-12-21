@@ -24,7 +24,7 @@
 .gs-band__name { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.05; font-family: 'Barlow Condensed', inherit; font-weight: 800; font-size: 1.25rem; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gs-band__name small { font-family: Inter, inherit; font-weight: 600; font-size: 10px; letter-spacing: 0.12em; opacity: 0.78; }
 .gs-band__sc { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0.7rem; border-radius: 999px; background: rgb(0 0 0 / 0.32); color: #fff;
-  font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+  font-family: 'Barlow Condensed', inherit; font-weight: 800; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .gs-band__sc.is-W { color: hsl(var(--gold)); }
 .gs-band__sc i { width: 7px; height: 7px; border-radius: 50%; background: hsl(0 84% 60%); animation: gs-blink 1.4s steps(2, jump-none) infinite; }
 @keyframes gs-blink { 50% { opacity: 0.25; } }
@@ -65,7 +65,7 @@
   color: var(--ax-ink); background: var(--ax-c1); }
 .gs-c { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 2.6rem; padding: 0.4rem 0.55rem; line-height: 1.05; }
 .gs-c + .gs-c { box-shadow: inset 1px 0 0 hsl(0 0% 100% / 0.04); }
-.gs-c b { font-family: var(--font-display); font-weight: 800; font-size: 1.12rem; color: hsl(var(--chalk)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs-c b { font-family: 'Barlow Condensed', inherit; font-weight: 800; font-size: 1.12rem; color: hsl(var(--chalk)); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gs-c small { font-size: 9px; font-weight: 700; letter-spacing: 0.06em; color: hsl(var(--muted-foreground)); white-space: nowrap; }
 .gs-c.is-0 b { color: hsl(var(--muted-foreground) / 0.7); }
 .gs-c.is-lead:not(.is-0) b { color: var(--tl); }
