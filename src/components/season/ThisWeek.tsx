@@ -380,6 +380,18 @@ const ScheduleWindow = ({ weeks, anchorId, priced, stars, starters }: { weeks: W
   const anchorWk = Math.max(0, weeks.findIndex((w) => w.days.some((d) => d.slots.some((s) => s.games.some((n) => n.g.id === anchorId)))));
   const [lo, setLo] = useState(() => keep?.lo ?? anchorWk);
   const [hi, setHi] = useState(() => keep?.hi ?? Math.min(weeks.length - 1, anchorWk + 1));
+  /** The next game's day exactly at the window's top (owner: "snap to monday cleanly rather than being slightly down and showing
+   *  the line above and the bottom of the sunday text"). Measured on screen: offsetTop missed the Load previous button's margin,
+   *  which collapses through the list's wrapper, and landed 13 px short. */
+  const snap = () => {
+    const el = box.current;
+    const at = el?.querySelector<HTMLElement>('[data-anchor]');
+    if (!el || !at) return;
+    const head = at.dataset.anchor === 'slot' ? at.closest('.tw-day')?.querySelector<HTMLElement>('.tw-dh')?.offsetHeight ?? 0 : 0;
+    const d = at.getBoundingClientRect().top - (el.getBoundingClientRect().top + el.clientTop) - head;
+    // rounded up: a fraction short leaves a sliver of the day before showing
+    if (Math.abs(d) >= 0.5) el.scrollTop = Math.max(0, Math.ceil(el.scrollTop + d));
+  };
   // the height above the view before "Load previous", so the weeks in view stay put once it lands
   const grew = useRef<number | null>(null);
   const first = useRef(true);
@@ -391,11 +403,7 @@ const ScheduleWindow = ({ weeks, anchorId, priced, stars, starters }: { weeks: W
       // first paint: where the reader left it, else the next game at the top (its day header too when it opens the day)
       first.current = false;
       if (keep) return void (el.scrollTop = keep.top);
-      const at = el.querySelector<HTMLElement>('[data-anchor]');
-      if (!at) return;
-      const head = at.dataset.anchor === 'slot' ? at.closest('.tw-day')?.querySelector<HTMLElement>('.tw-dh')?.offsetHeight ?? 0 : 0;
-      // exactly at its top: any less and the day before's pinned header peeks in above it
-      el.scrollTop = Math.max(0, at.offsetTop - head);
+      snap();
       return;
     }
     if (grew.current !== null) {
@@ -403,6 +411,29 @@ const ScheduleWindow = ({ weeks, anchorId, priced, stars, starters }: { weeks: W
       grew.current = null;
     }
   }, [lo, hi, keep]);
+
+  // the page may still settle after the first paint (web fonts, late layout): the snap holds for 2 s, until the reader
+  // touches, scrolls with a wheel or presses a key in the window
+  useEffect(() => {
+    const el = box.current;
+    if (!el || keep || typeof ResizeObserver === 'undefined') return;
+    let on = true;
+    const stop = () => {
+      on = false;
+      ro.disconnect();
+      ['touchstart', 'wheel', 'pointerdown', 'keydown'].forEach((t) => el.removeEventListener(t, stop));
+    };
+    const ro = new ResizeObserver(() => on && snap());
+    if (body.current) ro.observe(body.current);
+    void document.fonts?.ready.then(() => on && snap());
+    ['touchstart', 'wheel', 'pointerdown', 'keydown'].forEach((t) => el.addEventListener(t, stop, { passive: true }));
+    const t = window.setTimeout(stop, 2000);
+    return () => {
+      window.clearTimeout(t);
+      stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // saved on every scroll, never on unmount: by then the window has left the page and reads 0
   useEffect(() => {
