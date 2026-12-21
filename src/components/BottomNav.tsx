@@ -47,6 +47,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { canGoBackInApp, isKnownTab, type Route, type StatsSub } from '@/components/stats/hub/hashRoute';
 import { IS_NFL, NFL_HIDDEN_TABS, NFL_ONLY_TABS } from '@/config/edition';
 import { reducedMotion } from '@/utils/motion';
+import { isLite } from '@/hooks/usePerfMode';
 import { openQuickSearch } from '@/utils/quickSearchEvent';
 import { primeKeyboard } from '@/utils/primeKeyboard';
 import { setChrome } from '@/utils/chromeFollow';
@@ -238,6 +239,12 @@ const MENU_TRAVEL = 24;
 const MENU_GAP = 12;
 /** Movement before a press becomes a slide (px) */
 const SLOP = 10;
+/** The pill's liquid stretch (owner: "A · Liquid stretch"): the leading edge leaves first, the back edge catches up */
+const PILL_MS = 380;
+const PILL_EASE = 'cubic-bezier(.32,.72,0,1)';
+/** The finger bubble's rubber band past the first or last tab: resistance approaches RUBBER_DIM px, never a dead stop */
+const RUBBER_DIM = 40;
+const rubber = (over: number) => (1 - 1 / ((over * 0.55) / RUBBER_DIM + 1)) * RUBBER_DIM;
 
 type Menu = { kind: 'more' } | { kind: 'sections'; tab: string };
 /** A menu on screen: which, and the centre of its tab (px), where it is anchored */
@@ -398,6 +405,12 @@ const useLinger = <T,>(v: T | null, ms: number): [T | null, boolean] => {
   return [v ?? kept, !v && !!kept];
 };
 
+/** The bubble's resting left when centred on the first (0) or last (1) tab: the dock pads 4px and the bubble is one tab + 12px wide */
+const bubbleEdge = (b: HTMLElement, dockW: number, end: 0 | 1) => {
+  const tab = b.offsetWidth - 12;
+  return (end ? dockW - 4 - tab / 2 : 4 + tab / 2) - b.offsetWidth / 2;
+};
+
 const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: string; detour?: boolean; onTabChange: (tab: string) => void; onRoute?: (to: Route) => void }) => {
   const ref = useRef<HTMLElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
@@ -489,6 +502,60 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
     }
   };
 
+  // The pill's liquid stretch. Every way the tab changes (tap, slide release, Back, programmatic) ends in a new
+  // activeIdx, so this one effect animates them all; the resting place stays the CSS transform from --ai, so first
+  // paint, resize and rotation put it down without animating. A new change starts from where the pill is right now.
+  const pillRef = useRef<HTMLSpanElement | null>(null);
+  const activeIdx = inMore ? MAIN.length : Math.max(0, MAIN.findIndex((m) => m.value === activeTab));
+  const lastPill = useRef({ idx: activeIdx, nt: MAIN.length + 1 });
+  useLayoutEffect(() => {
+    const pill = pillRef.current;
+    const dock = dockRef.current;
+    const prev = lastPill.current;
+    const nt = MAIN.length + 1;
+    lastPill.current = { idx: activeIdx, nt };
+    if (!pill || !dock || prev.idx === activeIdx) return;
+    if (prev.nt !== nt || reducedMotion() || !dock.clientWidth || typeof pill.animate !== 'function') {
+      pill.getAnimations().forEach((a) => a.cancel());
+      return;
+    }
+    const w = (dock.clientWidth - 8) / nt;
+    // Where it is now: mid-flight, what the running stretch shows (it overrides the new --ai); at rest, the old tab (by
+    // now the style already holds the new one)
+    let fromL = prev.idx * w;
+    let fromW = w;
+    if (pill.getAnimations().length) {
+      fromL = pill.getBoundingClientRect().left - dock.getBoundingClientRect().left - 4;
+      fromW = pill.getBoundingClientRect().width;
+    }
+    pill.getAnimations().forEach((a) => a.cancel());
+    const toL = activeIdx * w;
+    const at = (l: number) => `translate3d(${l}px, 0, 0)`;
+    const opts = { duration: PILL_MS, easing: PILL_EASE };
+    if (isLite()) {
+      // Lite mode: a plain slide, transform only
+      pill.animate([{ transform: at(fromL), width: `${fromW}px` }, { transform: at(toL), width: `${w}px` }], opts);
+      return;
+    }
+    const right = toL > fromL;
+    const midL = right ? fromL + (toL - fromL) * 0.12 : toL;
+    const midW = right ? toL + w - midL : fromL + fromW - toL - (fromL + fromW - (toL + w)) * 0.12;
+    pill.animate(
+      [
+        { transform: at(fromL), width: `${fromW}px`, top: '6px', bottom: '6px' },
+        { transform: at(midL), width: `${midW}px`, top: '9px', bottom: '9px', offset: 0.45 },
+        { transform: at(toL), width: `${w}px`, top: '6px', bottom: '6px' },
+      ],
+      opts,
+    );
+  }, [activeIdx, MAIN.length]);
+  // A resize or rotation mid-slide: the stretch's pixel stops are stale, so drop it and let the CSS place the pill
+  useEffect(() => {
+    const stop = () => pillRef.current?.getAnimations().forEach((a) => a.cancel());
+    window.addEventListener('resize', stop);
+    return () => window.removeEventListener('resize', stop);
+  }, []);
+
   // ---------- Gestures ----------
   const g = useRef({
     id: -1,
@@ -508,6 +575,8 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
     ox: 0,
     oy: 0,
     travel: 0,
+    bx: 0,
+    bo: false,
   });
   const tabIds = [...MAIN.map((m) => m.value), 'more'] as string[];
 
@@ -555,7 +624,20 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
   };
   const reset = () => {
     clearHold();
-    if (bubbleRef.current) delete bubbleRef.current.dataset.on;
+    const b = bubbleRef.current;
+    if (b) {
+      // Let go past an end: the bubble springs back to the tab as it fades (not a snap)
+      const dw = dockRef.current?.clientWidth ?? 0;
+      if (b.dataset.on !== undefined && g.current.bo && dw && !reducedMotion()) {
+        const from = g.current.bx;
+        const to = Math.min(Math.max(from, bubbleEdge(b, dw, 0)), bubbleEdge(b, dw, 1));
+        b.style.transitionDelay = '160ms';
+        b.style.transform = `translate3d(${to}px, 0, 0) scale(1)`;
+        b.animate([{ transform: `translate3d(${from}px, 0, 0) scale(1)` }, { transform: `translate3d(${to}px, 0, 0) scale(1)` }], { duration: 320, easing: PILL_EASE });
+      }
+      g.current.bo = false;
+      delete b.dataset.on;
+    }
     g.current.id = -1;
     g.current.sliding = false;
     setHoverIf(null);
@@ -619,8 +701,21 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
       delete b.dataset.on;
       return;
     }
-    const navLeft = dockRef.current?.getBoundingClientRect().left ?? 0;
-    b.style.transform = `translate3d(${x - navLeft - b.offsetWidth / 2}px, 0, 0) scale(1)`;
+    const dr = dockRef.current?.getBoundingClientRect();
+    const navLeft = dr?.left ?? 0;
+    let l = x - navLeft - b.offsetWidth / 2;
+    // Past the first or last tab the bubble follows with resistance instead of running on beside the finger
+    if (dr) {
+      const lo = bubbleEdge(b, dr.width, 0);
+      const hi = bubbleEdge(b, dr.width, 1);
+      const was = l;
+      if (l < lo) l = lo - rubber(lo - l);
+      else if (l > hi) l = hi + rubber(l - hi);
+      g.current.bo = l !== was;
+    }
+    g.current.bx = l;
+    b.style.transitionDelay = '';
+    b.style.transform = `translate3d(${l}px, 0, 0) scale(1)`;
     b.dataset.on = '';
   };
 
@@ -712,7 +807,6 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
     '--mc2': colorOf(menuShown?.kind === 'more' ? 'more' : menuShown?.tab),
   } as CSSProperties;
 
-  const activeIdx = inMore ? MAIN.length : Math.max(0, MAIN.findIndex((m) => m.value === activeTab));
   const activeColor = colorOf(inMore ? inMore.value : activeTab);
   return (
     <>
@@ -731,7 +825,7 @@ const BottomNav = ({ activeTab, detour, onTabChange, onRoute }: { activeTab: str
         {/* The dock: a floating capsule in the widget's gold rim; the pill under the current tab slides between tabs */}
         <div className="bnav__row">
         <div ref={dockRef} className="bnav__dock" style={{ '--ai': activeIdx, '--nt': MAIN.length + 1, '--ac': activeColor } as CSSProperties}>
-        <span className="bnav__pill" aria-hidden="true" />
+        <span ref={pillRef} className="bnav__pill" aria-hidden="true" />
         <span ref={bubbleRef} className="bnav__bubble" aria-hidden="true" />
         <ul
           ref={listRef}
