@@ -334,7 +334,10 @@ const CollectionOverlays = ({ detailSlot, playerSlot, owned, state, shardsPerPac
         }}
         onPlayer={(info) => {
           detailSlot.set(null);
-          playerSlot.set(info.player);
+          // QA pass 4, COLLECTION-5: opened in the same commit, the player card took its history entry before the detail
+          // had let go of its own, which was then left behind (one dead Back press after Close). A task later the detail's
+          // release is registered and the player card takes its entry over.
+          window.setTimeout(() => playerSlot.set(info.player), 0);
         }}
       />
       <CardBrowser
@@ -390,6 +393,19 @@ const CollectionTab = () => {
   useEffect(() => void (designs && setDesignsSeen(true)), [designs]);
   useEffect(() => void (artLab && setArtLabSeen(true)), [artLab]);
 
+  const marketPending = useRef(false);
+  const scrollToMarket = () => {
+    const el = document.getElementById('col-market');
+    if (!el) return; // not rendered yet; the effect below retries once the pool has loaded
+    marketPending.current = false;
+    window.setTimeout(() => el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }), 50);
+  };
+  useEffect(() => {
+    if (loaded && cards.length > 0 && marketPending.current) scrollToMarket();
+    // scrollToMarket only reads refs and the DOM
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, cards.length]);
+
   // #collection?gift=<id> redeems a one-time gift; #collection?view=designs opens the Card designs gallery, ?view=art the Art lab
   useEffect(() => {
     const check = () => {
@@ -410,9 +426,22 @@ const CollectionTab = () => {
         else if (r === 'already') toast('That gift was already redeemed on this browser.');
         cleanHash();
       }
-      if (DESIGNS_HASH.test(hash)) setDesigns(true);
-      if (MARKET_HASH.test(hash)) window.setTimeout(() => document.getElementById('col-market')?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }), 50);
-      if (ART_HASH.test(hash)) setArtLab(true);
+      // QA pass 4, COLLECTION-3: the link is spent once the sheet opens. Left in the hash, closing the sheet (Esc / X pop
+      // its history entry back onto the same ?view=) fired hashchange and opened it again.
+      if (DESIGNS_HASH.test(hash)) {
+        setDesigns(true);
+        cleanHash();
+      }
+      if (MARKET_HASH.test(hash)) {
+        // QA pass 4, COLLECTION-4: the market only renders once the card pool has loaded, so a cold link finds nothing
+        // now; the effect below scrolls when it appears
+        marketPending.current = true;
+        scrollToMarket();
+      }
+      if (ART_HASH.test(hash)) {
+        setArtLab(true);
+        cleanHash();
+      }
     };
     check();
     window.addEventListener('hashchange', check);

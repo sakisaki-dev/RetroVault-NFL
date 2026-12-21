@@ -7,6 +7,7 @@ import {
   collectionBackupText,
   readBackup,
   readCollection,
+  readSafetyCopy,
   restoreCollection,
   summarizeCollection,
   type BackupSummary,
@@ -60,17 +61,27 @@ const BackupButton = ({ className }: { className?: string }) => {
     if (!f) return;
     const got = readBackup(await f.text());
     if (!got) setMsg("That file isn't a Retro Vault card backup.");
+    // QA pass 4, COLLECTION-6: an empty backup would wipe a binder that has cards
+    else if (!got.summary.cards && summarizeCollection(readCollection()).cards) setMsg('That backup has no cards, so your binder was left alone.');
     else setPending(got);
   };
 
   const restore = () => {
     if (!pending) return;
-    restoreCollection(pending.state, pending.pickem);
+    const ok = restoreCollection(pending.state, pending.pickem);
     setPending(null);
-    setMsg('Restored. Your binder is back.');
+    setMsg(ok ? 'Restored. Your binder is back.' : 'That backup has no cards, so your binder was left alone.');
+  };
+  // QA pass 4, COLLECTION-6: the binder as it was before the last restore or reset; bringing it back keeps today's as the new copy
+  const undo = () => {
+    const prev = readSafetyCopy();
+    if (!prev || !restoreCollection(prev.state, prev.pickem)) return;
+    setPending(null);
+    setMsg('Your earlier binder is back.');
   };
 
   const now = summarizeCollection(readCollection());
+  const prev = open ? readSafetyCopy() : null;
 
   return (
     <>
@@ -115,6 +126,12 @@ const BackupButton = ({ className }: { className?: string }) => {
                 <Button variant="ghost" onClick={() => setPending(null)}>Cancel</Button>
               </div>
             </div>
+          )}
+          {prev && prev.summary.cards > 0 && (
+            <p className="text-xs text-muted-foreground">
+              Before the last restore or reset: {line(prev.summary)}.{' '}
+              <button type="button" className="font-semibold text-gold" onClick={undo}>Bring it back</button>
+            </p>
           )}
           {msg && <p className="text-sm text-gold" role="status">{msg}</p>}
         </DialogContent>
