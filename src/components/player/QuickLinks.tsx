@@ -79,12 +79,11 @@ const QuickLinks = ({ player, season, onLeave }: { player: Player; season: numbe
                     aria-label={`${g.home ? 'vs' : 'at'} ${t?.fullName ?? g.opp}, ${res} ${g.pf} to ${g.pa}${kn ? `, ${kn}` : ''}`}
                   >
                     {t ? <AutoLogo src={t.logoUrl} alt="" width={20} height={20} className="h-5 w-5 object-contain" /> : <span className="h-5 w-5" />}
-                    <span className="w-full truncate font-pixel text-[8px] uppercase text-muted-foreground">
-                      {g.home ? 'vs ' : '@'}
-                      {abbrOf(g.opp)}
+                    <span className="w-full truncate font-pixel text-[8px] uppercase text-muted-foreground sm:text-[10px]">
+                      {`${g.home ? 'vs\u00a0' : '@'}${abbrOf(g.opp)}`}
                     </span>
-                    <span className={cn('font-display text-sm font-bold leading-none', g.win === true ? 'text-[hsl(152_62%_48%)]' : g.win === false ? 'text-[hsl(354_90%_62%)]' : 'text-sky-400')}>{res}</span>
-                    <span className="w-full truncate font-display text-[11px] leading-tight tabular-nums text-chalk">{kn ?? '·'}</span>
+                    <span className={cn('font-display text-sm font-bold leading-none sm:text-base', g.win === true ? 'text-[hsl(152_62%_48%)]' : g.win === false ? 'text-[hsl(354_90%_62%)]' : 'text-sky-400')}>{res}</span>
+                    <span className="w-full truncate font-display text-[11px] leading-tight tabular-nums text-chalk sm:text-sm">{kn ?? '·'}</span>
                   </button>
                 </li>
               );
