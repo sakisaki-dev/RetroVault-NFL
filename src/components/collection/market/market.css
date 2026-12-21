@@ -46,6 +46,12 @@
   color: hsl(var(--muted-foreground));
 }
 .mk-chart__range { color: hsl(var(--muted-foreground) / 0.8); }
+/* QA pass 4, COLLECTION-8: on a phone the three labels wrapped to two lines each; the ends stay on one line, the range sits under */
+@media (max-width: 640px) {
+  .mk-chart__axis { flex-wrap: wrap; }
+  .mk-chart__axis > span { white-space: nowrap; }
+  .mk-chart__range { order: 3; flex-basis: 100%; text-align: center; }
+}
 
 .mk-tip {
   position: absolute;

@@ -23,6 +23,7 @@ import CardBack from './CardBack';
 import { useFlipFaces } from './useFlipFaces';
 import { FINISH_ICON, FINISH_TEXT } from './rarityIcons';
 import type { CardInfo } from './useCardPool';
+import { pushOverlay } from '@/utils/overlayHistory';
 import { dur, ease, rubberBand, elasticBack } from '@/utils/motion';
 import { displayName } from '@/utils/displayName';
 import { CAREER_LABEL } from '@/config/ovr';
@@ -387,6 +388,9 @@ const CardBrowser = ({ open, list, owned, display, total, covered = false, focus
   detailsRef.current = details;
   const closeRef = useRef(close);
   closeRef.current = close;
+  // QA pass 4, COLLECTION-2: an open browser is a history entry (as every dialog is, ui/dialog.tsx), so Back closes it
+  // instead of leaving the Collection
+  useEffect(() => (open ? pushOverlay(() => closeRef.current()) : undefined), [open]);
 
   // ---------- Gestures (pointer events: touch, pen and mouse drag alike) ----------
   useEffect(() => {
