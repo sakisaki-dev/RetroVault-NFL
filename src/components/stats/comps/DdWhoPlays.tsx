@@ -51,25 +51,29 @@ const DdWhoPlays = ({ player, model, mode, onMode, comps, topSets, overlay, onOv
   const [kind, setKind] = useState<Overlay>('comp');
   const [axis, setAxis] = useState<number | null>(null);
   const hasRadar = !insufficient && model.axes >= MIN_RADAR_AXES;
-  const labels = model.features.map((f) => f.label);
-  const ok = model.stats.map((s) => s.ok);
-  const mine = model.pct(player);
+  // The radar draws play-style groups (each blends several inputs); the panel under it lists a group's inputs
+  const labels = model.groups.map((g) => g.label);
+  const ok = model.groupOk;
+  const mine = model.groupPct(player);
   const colors = radarPair(player.team, overlay?.player.team);
-  const avgPct = model.avgPct();
+  const avgPct = model.avgGroupPct();
   const second =
     kind === 'comp' && overlay
-      ? { label: overlay.player.name, values: model.pct(overlay.player), color: colors.comp, player: overlay.player as Player | null }
+      ? { label: overlay.player.name, values: model.groupPct(overlay.player), color: colors.comp, player: overlay.player as Player | null }
       : kind === 'avg'
         ? { label: `${player.position} average`, values: avgPct, color: AVG_COLOR, player: null }
         : null;
-  const f = axis != null ? model.features[axis] : null;
+  const grp = axis != null ? model.groups[axis] : null;
+  const minePct = model.pct(player);
+  const secondPct = second?.player ? model.pct(second.player) : null;
   const describe = (i: number) => {
-    const ft = model.features[i];
-    if (!ok[i]) return `${ft.label}: not enough league data`;
-    const a = `${displayName(player.name)} ${fmtFeature(ft, ft.get(player))}${mine[i] != null ? `, ${ordinal(mine[i] as number)} percentile` : ''}`;
-    const b = second?.player ? `; ${second.label} ${fmtFeature(ft, ft.get(second.player))}` : '';
-    return `${ft.label}. ${a}${b}. ${ft.definition}`;
+    const g = model.groups[i];
+    if (!ok[i]) return `${g.label}: not enough league data`;
+    const a = `${displayName(player.name)} ${mine[i] != null ? `${ordinal(Math.round(mine[i] as number))} percentile` : 'not recorded'}`;
+    const b = second?.player ? `; ${second.label} ${second.values[i] != null ? `${ordinal(Math.round(second.values[i] as number))} percentile` : 'not recorded'}` : '';
+    return `${g.label}. ${a}${b}. ${g.definition}`;
   };
+  const cellPct = (v: number | null | undefined) => (v != null ? ordinal(Math.round(v)) : '—');
 
   // One ranked comp row (league or real NFL): click overlays him on the hexagon. NFL rows have no Deep Dive or
   // Head-to-Head (league players only), so the action buttons are league-only.
@@ -140,7 +144,7 @@ const DdWhoPlays = ({ player, model, mode, onMode, comps, topSets, overlay, onOv
               axisOk={ok}
               series={[
                 { label: player.name, values: mine, color: VIZ.muted },
-                { label: c.player.name, values: model.pct(c.player), color: on ? colors.comp : VIZ.bar },
+                { label: c.player.name, values: model.groupPct(c.player), color: on ? colors.comp : VIZ.bar },
               ]}
               className="hidden h-10 w-10 shrink-0 sm:block"
             />
@@ -216,43 +220,57 @@ const DdWhoPlays = ({ player, model, mode, onMode, comps, topSets, overlay, onOv
         )}
       </ul>
       <div className="min-h-[7.5rem] rounded-lg border border-line/70 bg-night/50 p-3" aria-live="polite">
-        {f && axis != null ? (
+        {grp && axis != null ? (
           <div className="space-y-1.5">
             <p className="flex items-baseline justify-between gap-2">
-              <span className="font-display text-lg font-bold uppercase text-gold">{f.label}</span>
-              {f.lowerIsBetter && <span className="text-[11px] text-muted-foreground">lower is better (flipped)</span>}
+              <span className="font-display text-lg font-bold uppercase text-gold">{grp.label}</span>
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                {cellPct(mine[axis])}
+                {second && ` vs ${cellPct(second.values[axis])}`}
+              </span>
             </p>
-            <p className="text-xs text-muted-foreground">{f.definition}</p>
+            <p className="text-xs text-muted-foreground">{grp.definition}</p>
             {ok[axis] ? (
               <table className="rv-pin w-full text-sm">
-                <tbody>
-                  <tr>
-                    <th scope="row" className="py-0.5 text-left font-semibold" style={{ color: colors.main }}>
-                      {displayName(player.name)}
+                <thead>
+                  <tr className="text-[10px] uppercase text-muted-foreground">
+                    <th scope="col" className="text-left font-normal">Stat</th>
+                    <th scope="col" className="text-right font-semibold" style={{ color: colors.main }}>
+                      {surnameOf(player.name)}
                     </th>
-                    <td className="text-right font-mono tabular-nums">{fmtFeature(f, f.get(player))}</td>
-                    <td className="w-14 text-right font-mono text-xs tabular-nums text-muted-foreground">{mine[axis] != null ? ordinal(mine[axis] as number) : '—'}</td>
-                  </tr>
-                  {second?.player && (
-                    <tr>
-                      <th scope="row" className="py-0.5 text-left font-semibold" style={{ color: second.color }}>
-                        {second.label}
+                    {second?.player && (
+                      <th scope="col" className="text-right font-semibold" style={{ color: second.color }}>
+                        {surnameOf(second.player.name)}
                       </th>
-                      <td className="text-right font-mono tabular-nums">{fmtFeature(f, f.get(second.player))}</td>
-                      <td className="w-14 text-right font-mono text-xs tabular-nums text-muted-foreground">{second.values[axis] != null ? ordinal(second.values[axis] as number) : '—'}</td>
-                    </tr>
-                  )}
-                  <tr>
-                    <th scope="row" className="py-0.5 text-left font-normal text-muted-foreground">
-                      {player.position} average
-                    </th>
-                    <td className="text-right font-mono tabular-nums text-muted-foreground">{fmtFeature(f, model.stats[axis].mean)}</td>
-                    <td className="w-14 text-right font-mono text-xs tabular-nums text-muted-foreground">{avgPct[axis] != null ? ordinal(avgPct[axis] as number) : '—'}</td>
+                    )}
+                    <th scope="col" className="text-right font-normal">Avg</th>
                   </tr>
+                </thead>
+                <tbody>
+                  {grp.members.map(({ i }) => {
+                    const ft = model.features[i];
+                    return (
+                      <tr key={ft.id} title={ft.definition}>
+                        <th scope="row" className="py-0.5 text-left font-normal">
+                          {ft.label}
+                          {ft.lowerIsBetter && <span className="ml-1 text-[10px] text-muted-foreground">(lower better)</span>}
+                        </th>
+                        <td className="text-right font-mono tabular-nums">
+                          {fmtFeature(ft, ft.get(player))} <span className="text-[10px] text-muted-foreground">{cellPct(minePct[i])}</span>
+                        </td>
+                        {second?.player && (
+                          <td className="text-right font-mono tabular-nums">
+                            {fmtFeature(ft, ft.get(second.player))} <span className="text-[10px] text-muted-foreground">{cellPct(secondPct?.[i])}</span>
+                          </td>
+                        )}
+                        <td className="text-right font-mono tabular-nums text-muted-foreground">{fmtFeature(ft, model.stats[i].mean)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             ) : (
-              <p className="text-sm text-muted-foreground">Too few league {player.position}s have this rate recorded to rank it (n/a).</p>
+              <p className="text-sm text-muted-foreground">Too few league {player.position}s have these stats recorded to rank them (n/a).</p>
             )}
           </div>
         ) : (
@@ -272,7 +290,7 @@ const DdWhoPlays = ({ player, model, mode, onMode, comps, topSets, overlay, onOv
         <>
           <p className="font-display text-lg font-bold uppercase">No hexagon for {player.position}s</p>
           <p className="max-w-sm text-sm text-muted-foreground">
-            {player.position} style is {model.features.length === 1 ? `a single rate (${model.features[0].label})` : `only ${model.axes} usable rates`}, so there is no shape to draw. The comps
+            {player.position} style has only {model.axes} usable groups, so there is no shape to draw. The comps
             beside still rank by it.
           </p>
         </>
@@ -326,7 +344,7 @@ const DdWhoPlays = ({ player, model, mode, onMode, comps, topSets, overlay, onOv
       <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
         Scores 0–100, rates within position
         <InfoTip>
-          Both scores use rates z-scored within the position: {labels.join(', ')}. Career length, totals and True Talent are left out. Plays like asks whether he is above or below the
+          Both scores use rates z-scored within the position: {model.features.map((ft) => ft.label).join(', ')}. Advanced stats (2018 on) count when both players have them; stats that overlap share one vote, and small samples are pulled toward the position average. Career length, totals and True Talent are left out. Plays like asks whether he is above or below the
           position average in the same places (what the hexagon shows); closest overall needs the numbers to match too (~60 = about one standard deviation apart on average).
         </InfoTip>
       </p>

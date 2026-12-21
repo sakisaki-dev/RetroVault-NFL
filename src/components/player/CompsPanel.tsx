@@ -2,6 +2,7 @@ import { useMemo, type CSSProperties } from 'react';
 import { ChevronRight, Radar } from 'lucide-react';
 import type { Player } from '@/types/player';
 import { compFeatureLabels, similarPlayers } from '@/config/advanced';
+import { useSimilarityData } from '@/utils/nflAdvanced';
 import { findNFLTeam } from '@/utils/nflTeams';
 import ProPlayerBanner from '@/components/brand/ProPlayerBanner';
 import { fmtNum } from '@/components/stats/analytics/viz';
@@ -22,7 +23,8 @@ interface Props {
 
 /** The three most similar careers at the position; each one switches the card. */
 const CompsPanel = ({ player, players, numberFor, onSelect, onNavigate }: Props) => {
-  const comps = useMemo(() => similarPlayers(players, player, 3), [players, player]);
+  const simV = useSimilarityData(player.position);
+  const comps = useMemo(() => similarPlayers(players, player, 3), [players, player, simV]); // eslint-disable-line react-hooks/exhaustive-deps
   const mine = headlineStats(player);
   if (!comps.length) return <p className="text-sm text-muted-foreground">No comparable careers at this position yet.</p>;
   return (

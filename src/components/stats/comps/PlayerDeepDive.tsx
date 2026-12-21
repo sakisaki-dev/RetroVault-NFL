@@ -44,6 +44,7 @@ import DdCareerNumbers from './DdCareerNumbers';
 import DdWhoPlays from './DdWhoPlays';
 import DdRealComps, { realCompSets, uniqueRealComps } from './DdRealComps';
 import { DdFold, DdSection, openDdFold } from './ddParts';
+import { useSimilarityData } from '@/utils/nflAdvanced';
 import { classicNoteOf, signatureTeamOf, usePlayerExtras } from '@/utils/playerExtras';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { afterPaint } from '@/hooks/useDeferredStage';
@@ -384,7 +385,9 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
 
   // ---------- Memoised league / position computations ----------
   // One position model, built when a player at that position is shown (the other seven are never needed for him)
-  const modelCache = useMemo(() => new Map<Position, ReturnType<typeof buildPositionModel>>(), [players]);
+  // The advanced stats (2018 on) of his position feed the comps, map and radar; everything below rebuilds once they land
+  const simV = useSimilarityData(player?.position);
+  const modelCache = useMemo(() => new Map<Position, ReturnType<typeof buildPositionModel>>(), [players, simV]); // eslint-disable-line react-hooks/exhaustive-deps
   const modelOf = (pos: Position) => {
     let m = modelCache.get(pos);
     if (!m) modelCache.set(pos, (m = buildPositionModel(players, pos)));
@@ -442,14 +445,16 @@ const PlayerDeepDive = ({ data, players: playersProp, onSelect, initialPlayerKey
   // Comps: top 10 in each mode (cards show 3 per mode, the numbered list 10 in the chosen mode, the map 5).
   const compSets = useMemo(
     () => (player && lowerReady ? (['style', 'level'] as const).map((mode) => ({ mode, comps: similarPlayers(players, player, 10, mode).filter((c) => c.similarity > 0) })) : []),
-    [players, player, lowerReady],
+    [players, player, lowerReady, simV], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const topSets = useMemo(() => compSets.map((s) => ({ mode: s.mode, comps: s.comps.slice(0, 3) })), [compSets]);
   // Style needs 4+ shared rates; positions with fewer (OL) fall back to closest overall.
-  const listMode: SimilarityMode = model && model.features.length < 4 ? 'level' : mapMode;
+  // (older players can also lack the shared inputs a style match needs: then the list shows closest overall)
+  const styleEmpty = lowerReady && compSets.length > 0 && !compSets.find((s) => s.mode === 'style')?.comps.length;
+  const listMode: SimilarityMode = (model && model.features.length < 4) || styleEmpty ? 'level' : mapMode;
   const listComps = compSets.find((s) => s.mode === listMode)?.comps ?? [];
   // Real NFL comps: the Real-life comps lists, and the same players (once each) as a second group on the hexagon list.
-  const realSets = useMemo(() => (player && lowerReady ? realCompSets(players, legends, player) : []), [players, legends, player, lowerReady]);
+  const realSets = useMemo(() => (player && lowerReady ? realCompSets(players, legends, player) : []), [players, legends, player, lowerReady, simV]); // eslint-disable-line react-hooks/exhaustive-deps
   const realComps = useMemo(() => uniqueRealComps(realSets), [realSets]);
   // Overlay key: "POS:Name" for a league comp, "nfl:POS:Name" for a real one (names can repeat across the two pools).
   const [overlayKey, setOverlayKey] = useState('');

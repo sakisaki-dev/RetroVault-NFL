@@ -839,97 +839,441 @@ export const hasSimilarityData = (p: Player) =>
 /** OL's blocks/G alone is enough (penalties per start only exist from 2013), so its minimum is one feature. */
 const minFeatures = (pos: Position) => (pos === 'OL' ? 1 : Math.min(SIM_MIN_FEATURES, STYLE_FEATURES[pos].length));
 
-/** Scorer for one position: z-scores each style feature over the baseline, returns 0–100 level and style scores. */
+// ---------- Similarity engine: box-score rates plus the NFL advanced stats ----------
+
+/**
+ * One similarity input: a box-score rate (every career) or an advanced stat (NFL edition, 2018 on: tracking, charting
+ * and play-by-play data, data/nfl/advanced.json), added once that position's advanced file has loaded.
+ */
+export interface SimFeature extends CompFeature {
+  /** Advanced metric id, absent for box rates. */
+  adv?: string;
+}
+
+type AdvCell = [value: number, pct: number, rank: number, pool: number];
+interface SimAdvFile {
+  metrics: Record<string, { label: string; pos: string[]; dir: 'high' | 'low' | 'style'; unit: string; dec: number; desc: string }>;
+  p: Record<string, Record<string, Record<string, AdvCell>>>;
+}
+let simAdv: SimAdvFile | null = null;
+let simVersion = 0;
+/** Hands the loaded advanced stats to the similarity engine (utils/nflAdvanced.ts useSimilarityData); scorers rebuild once per change. */
+export const setSimilarityAdvanced = (file: SimAdvFile | null) => {
+  if (!file || simAdv?.p === file.p) return;
+  simAdv = file;
+  simVersion += 1;
+};
+/** Changes whenever the similarity inputs do (memo key for anything built from the scores). */
+export const similarityDataVersion = () => simVersion;
+
+/**
+ * His career value of an advanced metric and whether it is trusted: the career row when the source ranked him (he met the
+ * metric's minimum sample), else the mean of his season rows, which counts only half (pulled halfway to the average).
+ */
+const advCareer = (p: Player, id: string): [number, boolean] | null => {
+  const rows = simAdv?.p[`${p.position}:${p.name}`];
+  if (!rows) return null;
+  const c = rows.c?.[id];
+  if (c && Number.isFinite(c[0])) return [c[0], c[2] > 0];
+  const vals = Object.entries(rows).flatMap(([scope, m]) => (scope !== 'c' && m[id] && Number.isFinite(m[id][0]) ? [m[id][0]] : []));
+  return vals.length ? [vals.reduce((s, x) => s + x, 0) / vals.length, false] : null;
+};
+
+/** Box rates similarity adds on top of the comp features (not in Build-a-Legend's inputs). */
+const SIM_EXTRA: Partial<Record<Position, CompFeature[]>> = {
+  QB: [
+    { id: 'sackPct', label: 'Sack%', definition: 'Sacks taken per dropback (sacks / (attempts + sacks)).', get: (p) => safeDiv(v(p, 'sacks'), sum(p, 'attempts', 'sacks')), weight: 1, decimals: 1, scale: 100, suffix: '%', lowerIsBetter: true },
+    { id: 'rushTdG', label: 'Rush TD/G', definition: 'Rushing touchdowns per game played.', get: perG('rushTD'), weight: 1, decimals: 2 },
+  ],
+  RB: [{ id: 'carG', label: 'Carries/G', definition: 'Carries per game played: the size of his workload.', get: perG('rushAtt'), weight: 1, decimals: 1 }],
+};
+/** Advanced metrics left out because a box rate above already measures the same thing over every season. */
+const ADV_SKIP: Partial<Record<Position, string[]>> = { QB: ['sack_rate'], DL: ['tfl_g'], LB: ['tfl_g'], DB: ['pd_g'] };
+
+/**
+ * Sample size behind each box rate, and the sample k at which a rate counts half its own value and half the position
+ * average: (x·n + mean·k) / (n + k). A backup's 40 attempts no longer read like an elite season.
+ */
+const games = (p: Player) => p.games;
+const SAMPLE: Record<string, [(p: Player) => number, number]> = {
+  ya: [(p) => v(p, 'attempts'), 200],
+  cmp: [(p) => v(p, 'attempts'), 200],
+  tdPct: [(p) => v(p, 'attempts'), 200],
+  intPct: [(p) => v(p, 'attempts'), 200],
+  rating: [(p) => v(p, 'attempts'), 200],
+  sackPct: [(p) => sum(p, 'attempts', 'sacks'), 200],
+  rushShare: [(p) => sum(p, 'rushAtt', 'attempts'), 150],
+  passYdsG: [games, 4],
+  rushYdsG: [games, 4],
+  rushTdG: [games, 4],
+  ypc: [(p) => v(p, 'rushAtt'), 100],
+  recYdsG: [games, 4],
+  recShare: [(p) => sum(p, 'rushAtt', 'receptions'), 100],
+  td16: [games, 4],
+  fumRate: [(p) => (p.position === 'RB' ? sum(p, 'rushAtt', 'receptions') : v(p, 'receptions')), 200],
+  ypt: [(p) => sum(p, 'rushAtt', 'receptions'), 100],
+  catchPct: [(p) => v(p, 'targets'), 50],
+  carG: [games, 4],
+  recG: [games, 4],
+  ypr: [(p) => v(p, 'receptions'), 30],
+  tdPerRec: [(p) => v(p, 'receptions'), 60],
+  blocksG: [games, 4],
+  penG: [(p) => v(p, 'penStarts'), 16],
+  tklG: [games, 4],
+  sackG: [games, 4],
+  intG: [games, 4],
+  ffG: [games, 4],
+  impactG: [games, 4],
+  tflG: [(p) => v(p, 'tflGames'), 4],
+  pdG: [(p) => v(p, 'pdGames'), 4],
+  fgPct: [(p) => v(p, 'fgAtt'), 30],
+  fg40Pct: [(p) => sum(p, 'fgAtt49', 'fgAtt50'), 15],
+  fg50Pct: [(p) => v(p, 'fgAtt50'), 8],
+  xpPct: [(p) => v(p, 'xpAtt'), 40],
+  fgG: [games, 4],
+};
+
+/**
+ * The radar's play-style groups: each axis blends its members' percentiles (weighted like the score). A member is a
+ * feature id read the feature's own way (higher = better, lower-is-better flipped), or [id, ±1] for a style trait
+ * with no better or worse (time to throw, depth of target): +1 = more of it is further out on the axis.
+ */
+type GroupDef = [label: string, definition: string, members: (string | [string, 1 | -1])[]];
+const REC_GROUPS: GroupDef[] = [
+  ['Usage', 'How much the offense runs through him: catches and yards per game, target share, WOPR, snap share.', ['recG', 'recYdsG', 'tgt_share', 'wopr', 'snap_share']],
+  ['Downfield', 'How far down the field he works: yards per catch, depth of target, share of the team\'s air yards.', ['ypr', ['adot_rec', 1], 'air_share']],
+  ['After catch', 'What he adds once the ball is in his hands: YAC per catch and YAC over expected.', ['yac_rec', 'yac_exp']],
+  ['Hands', 'Catch rate, drop rate and fumbles per catch.', ['catchPct', 'drop_pct', 'fumRate']],
+  ['Separation', 'Getting open and turning targets into value: separation at the catch and EPA per target.', ['sep', 'rec_epa_tgt']],
+  ['Scoring', 'Touchdowns per catch.', ['tdPerRec']],
+];
+const SIM_GROUPS: Record<Position, GroupDef[]> = {
+  QB: [
+    ['Accuracy', 'Completion %, completion % over expected (CPOE) and interception rate.', ['cmp', 'cpoe', 'intPct']],
+    ['Downfield', 'How far he pushes the ball: yards per attempt and average depth of target.', ['ya', ['adot_qb', 1]]],
+    ['Efficiency', 'Touchdown rate, passer rating and EPA per play.', ['tdPct', 'rating', 'epa_play']],
+    ['Pocket', 'Avoiding sacks and getting the ball out: sack rate and time to throw (quicker is further out).', ['sackPct', ['ttt', -1]]],
+    ['Legs', 'Running as a weapon: rush share, rush yards and rushing TDs per game.', ['rushShare', 'rushYdsG', 'rushTdG']],
+    ['Volume', 'Passing yards per game.', ['passYdsG']],
+  ],
+  RB: [
+    ['Efficiency', 'Yards per carry, rush yards over expected and yards per touch.', ['ypc', 'ryoe', 'ypt']],
+    ['Power', 'Yards after contact and broken tackles per carry.', ['yac_contact', 'broken']],
+    ['Workload', 'Carries and rush yards per game.', ['carG', 'rushYdsG']],
+    ['Receiving', 'The passing-game role: receiving yards, share of scrimmage yards, target share, catch rate, EPA per target, YAC over expected.', ['recYdsG', 'recShare', 'tgt_share', 'catchPct', 'rec_epa_tgt', 'yac_exp']],
+    ['Scoring', 'Rushing and receiving touchdowns per 16 games.', ['td16']],
+    ['Ball security', 'Fumbles per touch and drop rate.', ['fumRate', 'drop_pct']],
+  ],
+  WR: REC_GROUPS,
+  TE: REC_GROUPS,
+  OL: [
+    ['Blocks', 'Blocks per game played.', ['blocksG']],
+    ['Discipline', 'Penalties per start (since 2013).', ['penG']],
+    ['Snap share', 'Share of the offense\'s snaps in his games (2018 on).', ['snap_share']],
+    ['Durability', 'Games with 70%+ of the snaps (2018 on).', ['full_games']],
+  ],
+  DL: [
+    ['Pass rush', 'Sacks, pressures and QB hits per game.', ['sackG', 'pressures_g', 'qbhits_g']],
+    ['Run stop', 'Tackles and tackles for loss per game.', ['tklG', 'tflG']],
+    ['Takeaways', 'Forced fumbles, interceptions and impact plays per game.', ['ffG', 'intG', 'impactG']],
+    ['Tackling', 'Missed tackle rate (fewer is further out).', ['missed_pct']],
+    ['Batted balls', 'Passes defended per game.', ['pd_g']],
+    ['Snap share', 'Share of the defense\'s snaps in his games.', ['snap_share']],
+  ],
+  LB: [
+    ['Pass rush', 'Sacks, pressures and QB hits per game.', ['sackG', 'pressures_g', 'qbhits_g']],
+    ['Run stop', 'Tackles and tackles for loss per game.', ['tklG', 'tflG']],
+    ['Coverage', 'Passer rating and yards per target allowed, passes defended.', ['pr_allowed', 'ypt_allowed', 'pd_g']],
+    ['Takeaways', 'Forced fumbles, interceptions and impact plays per game.', ['ffG', 'intG', 'impactG']],
+    ['Tackling', 'Missed tackle rate (fewer is further out).', ['missed_pct']],
+    ['Snap share', 'Share of the defense\'s snaps in his games.', ['snap_share']],
+  ],
+  DB: [
+    ['Coverage', 'Passer rating and yards per target allowed.', ['pr_allowed', 'ypt_allowed']],
+    ['Ball skills', 'Interceptions and passes defended per game.', ['intG', 'pdG']],
+    ['Tackling', 'Tackles per game and missed tackle rate.', ['tklG', 'missed_pct']],
+    ['Blitz', 'Sacks and tackles for loss per game.', ['sackG', 'tfl_g']],
+    ['Takeaways', 'Forced fumbles and impact plays per game.', ['ffG', 'impactG']],
+    ['Snap share', 'Share of the defense\'s snaps in his games.', ['snap_share']],
+  ],
+  K: [
+    ['Accuracy', 'Field goal and extra point percentage.', ['fgPct', 'xpPct']],
+    ['Range', 'Accuracy from 40+ and 50+, and his longest kick.', ['fg40Pct', 'fg50Pct', 'longG']],
+    ['Volume', 'Field goals made per game.', ['fgG']],
+  ],
+};
+
+const advFeatures = (pos: Position): SimFeature[] => {
+  if (!simAdv) return [];
+  const skip = ADV_SKIP[pos] ?? [];
+  return Object.entries(simAdv.metrics)
+    .filter(([id, m]) => m.pos.includes(pos) && !skip.includes(id))
+    .map(([id, m]) => ({
+      id,
+      label: m.label,
+      definition: `${m.desc} (2018 on).`,
+      get: (p: Player) => advCareer(p, id)?.[0] ?? NaN,
+      weight: 1,
+      decimals: m.dec,
+      suffix: m.unit || undefined,
+      lowerIsBetter: m.dir === 'low',
+      style: m.dir === 'style',
+      adv: id,
+    }));
+};
+
+/** Every input similarity compares at a position right now (box rates first, in compFeatures order, then the advanced stats). */
+export const simFeatures = (pos: Position): SimFeature[] => [...STYLE_FEATURES[pos], ...(SIM_EXTRA[pos] ?? []), ...advFeatures(pos)];
+
+export interface SimStat {
+  mean: number;
+  sd: number;
+  /** Weight in the distance: 1 / (sum of squared correlations with every input), so overlapping stats share one vote. */
+  weight: number;
+  /** +1 higher is better (or a style trait), −1 lower is better. */
+  sign: number;
+  /** Sorted baseline values (for percentiles). */
+  sorted: number[];
+  /** Enough baseline values with spread to rank and draw. */
+  ok: boolean;
+}
+export interface SimGroup {
+  label: string;
+  definition: string;
+  /** Indices into the scorer's features, and the orientation each is read with. */
+  members: { i: number; dir: number }[];
+}
+
+const pctOf = (sorted: number[], x: number) => {
+  const n = sorted.length;
+  if (!n || !Number.isFinite(x)) return NaN;
+  let lo = 0;
+  let hi = n;
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (sorted[m] < x) lo = m + 1;
+    else hi = m;
+  }
+  const below = lo;
+  hi = n;
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (sorted[m] <= x) lo = m + 1;
+    else hi = m;
+  }
+  const ties = lo - below;
+  return n <= 1 ? 50 : ties > 0 ? (100 * (below + (ties - 1) / 2)) / (n - 1) : (100 * below) / n;
+};
+
+/**
+ * A stat one player has and the other lacks (an advanced stat before 2018, targets before 2009) reads the missing side
+ * as the position average, at half weight: unknown is not a match, so an older career can't look closer than a
+ * modern one just because fewer of its stats are compared.
+ */
+const ONE_SIDED = 0.5;
+
+/**
+ * Scorer for one position. Each input is his raw career rate, shrunk toward the position average by its sample (box
+ * rates) or trust (advanced), z-scored over the baseline (≥ SIM_MIN_GAMES games). Inputs that measure the same thing
+ * (yards per game vs catches per game × yards per catch, WOPR vs target share) split one vote through their
+ * correlation weights. Level = 100·exp(−D/2W); style = weighted cosine of league-centred oriented percentiles.
+ */
 const buildScorer = (players: Player[], position: Position) => {
+  const features = simFeatures(position);
   const pool = players.filter((p) => p.position === position && !p.isRealLegend && p.games > 0 && hasSimilarityData(p));
   const baseline = similarityBaseline(players, position);
-  const features = STYLE_FEATURES[position];
-  const stats = features.map((f) => {
-    const vals = baseline.map(f.get).filter(Number.isFinite);
-    const mean = vals.reduce((s, x) => s + x, 0) / (vals.length || 1);
-    const sd = Math.sqrt(vals.reduce((s, x) => s + (x - mean) ** 2, 0) / (vals.length || 1));
-    return { mean, sd, weight: f.weight, sign: f.lowerIsBetter ? -1 : 1, sorted: [...vals].sort((x, y) => x - y) };
+  const avg = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / (xs.length || 1);
+  const rawMeans = features.map((f) => avg(baseline.map(f.get).filter(Number.isFinite)));
+  const valCache = new Map<Player, number[]>();
+  /** Shrunk values in features order (NaN where missing). */
+  const values = (p: Player) => {
+    let out = valCache.get(p);
+    if (!out) {
+      out = features.map((f, i) => {
+        const x = f.get(p);
+        const mu = rawMeans[i];
+        if (!Number.isFinite(x) || !Number.isFinite(mu)) return x;
+        if (f.adv) return advCareer(p, f.adv)?.[1] ? x : (x + mu) / 2;
+        const s = SAMPLE[f.id];
+        const n = s ? s[0](p) : NaN;
+        return s && Number.isFinite(n) && n >= 0 ? (x * n + mu * s[1]) / (n + s[1]) : x;
+      });
+      valCache.set(p, out);
+    }
+    return out;
+  };
+  const stats: SimStat[] = features.map((f, i) => {
+    const vals = baseline.map((p) => values(p)[i]).filter(Number.isFinite);
+    const mean = avg(vals);
+    const sd = Math.sqrt(avg(vals.map((x) => (x - mean) ** 2)));
+    return { mean, sd, weight: 1, sign: f.lowerIsBetter ? -1 : 1, sorted: [...vals].sort((a, b) => a - b), ok: vals.length >= 5 && sd > 0 };
   });
+  const zv = (vals: number[]) => stats.map((s, i) => (s.sd > 0 && Number.isFinite(vals[i]) ? (vals[i] - s.mean) / s.sd : NaN));
+  const zCache = new Map<Player, number[]>();
+  const z = (p: Player) => {
+    let out = zCache.get(p);
+    if (!out) zCache.set(p, (out = zv(values(p))));
+    return out;
+  };
+  // Correlation weights over the baseline (pairs with fewer than 30 shared players count as unrelated)
+  const zb = baseline.map(z);
+  const k = features.length;
+  const red = Array(k).fill(0);
+  for (let i = 0; i < k; i++) {
+    for (let j = i; j < k; j++) {
+      let n = 0;
+      let sa = 0;
+      let sb = 0;
+      let saa = 0;
+      let sbb = 0;
+      let sab = 0;
+      for (const zz of zb) {
+        const a = zz[i];
+        const b = zz[j];
+        if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+        n++;
+        sa += a;
+        sb += b;
+        saa += a * a;
+        sbb += b * b;
+        sab += a * b;
+      }
+      let r2 = i === j ? 1 : 0;
+      if (i !== j && n >= 30) {
+        const va = saa / n - (sa / n) ** 2;
+        const vb = sbb / n - (sb / n) ** 2;
+        if (va > 1e-12 && vb > 1e-12) r2 = ((sab / n - (sa / n) * (sb / n)) / Math.sqrt(va * vb)) ** 2;
+      }
+      red[i] += r2;
+      if (i !== j) red[j] += r2;
+    }
+  }
+  stats.forEach((s, i) => (s.weight = s.sd > 0 ? 1 / red[i] : 0));
+
   // Oriented percentile (higher = better) minus 50: how far above or below the position's middle a player sits
   const centred = (i: number, zi: number) => {
     const st = stats[i];
-    const v = st.mean + zi * st.sd;
-    const n = st.sorted.length;
-    // Binary searches over the sorted values (this ran as a full scan per candidate per feature: ~150 ms per comps call on a phone)
-    let lo = 0;
-    let hi = n;
-    while (lo < hi) {
-      const m = (lo + hi) >> 1;
-      if (st.sorted[m] < v) lo = m + 1;
-      else hi = m;
-    }
-    const below = lo;
-    hi = n;
-    while (lo < hi) {
-      const m = (lo + hi) >> 1;
-      if (st.sorted[m] <= v) lo = m + 1;
-      else hi = m;
-    }
-    const ties = lo - below;
-    const raw = n <= 1 ? 50 : ties > 0 ? (100 * (below + (ties - 1) / 2)) / (n - 1) : (100 * below) / n;
+    const raw = pctOf(st.sorted, st.mean + zi * st.sd);
     return (st.sign < 0 ? 100 - raw : raw) - 50;
   };
-  const zv = (vals: number[]) => stats.map((s, i) => (s.sd > 0 && Number.isFinite(vals[i]) ? (vals[i] - s.mean) / s.sd : NaN));
-  const z = (p: Player) => zv(features.map((f) => f.get(p)));
-  const shared = (za: number[], zb: number[]) => za.map((x, i) => i).filter((i) => Number.isFinite(za[i]) && Number.isFinite(zb[i]));
-  const level = (za: number[], zb: number[]) => {
-    const idx = shared(za, zb);
-    if (idx.length < minFeatures(position)) return NaN;
+  /** `oneSided` false: a stat only one side has is skipped (a hypothetical player who never gave it). */
+  const level = (za: number[], zb2: number[], oneSided = true) => {
     let d2 = 0;
     let w = 0;
-    idx.forEach((i) => {
-      d2 += stats[i].weight * (za[i] - zb[i]) ** 2;
-      w += stats[i].weight;
-    });
-    return 100 * Math.exp(-d2 / (2 * w));
+    let shared = 0;
+    for (let i = 0; i < k; i++) {
+      const wi = stats[i].weight;
+      if (!wi) continue;
+      const fa = Number.isFinite(za[i]);
+      const fb = Number.isFinite(zb2[i]);
+      if (fa && fb) {
+        d2 += wi * (za[i] - zb2[i]) ** 2;
+        w += wi;
+        shared++;
+      } else if (fa !== fb && oneSided) {
+        d2 += ONE_SIDED * wi * (fa ? za[i] : zb2[i]) ** 2;
+        w += ONE_SIDED * wi;
+      }
+    }
+    return shared < minFeatures(position) || w <= 0 ? NaN : 100 * Math.exp(-d2 / (2 * w));
   };
-  const style = (za: number[], zb: number[]) => {
-    const idx = shared(za, zb);
-    if (idx.length < SIM_MIN_STYLE_FEATURES) return NaN;
-    // Weighted cosine of league-centred percentiles: each axis counts as above or below the position's middle,
-    // so an above-average runner never matches a below-average one (a per-player Pearson r centred on each
-    // player's own mean let elite passers look like poor runners). Matches what the radar draws.
-    const a = idx.map((i) => centred(i, za[i]));
-    const b = idx.map((i) => centred(i, zb[i]));
+  /** Style correlation r (NaN with fewer than SIM_MIN_STYLE_FEATURES shared inputs). */
+  const styleR = (za: number[], zb2: number[], oneSided = true) => {
     let dot = 0;
     let na = 0;
     let nb = 0;
-    idx.forEach((i, k) => {
-      const w = stats[i].weight;
-      dot += w * a[k] * b[k];
-      na += w * a[k] ** 2;
-      nb += w * b[k] ** 2;
-    });
-    if (na <= 1e-12 || nb <= 1e-12) return NaN;
-    return 100 * Math.max(0, dot / Math.sqrt(na * nb));
+    let shared = 0;
+    for (let i = 0; i < k; i++) {
+      const wi = stats[i].weight;
+      const fa = Number.isFinite(za[i]);
+      const fb = Number.isFinite(zb2[i]);
+      if (!wi || (!fa && !fb)) continue;
+      if (fa !== fb) {
+        if (!oneSided) continue;
+        // the missing side reads as average (0): only the known side's size counts, at half weight
+        const c = centred(i, fa ? za[i] : zb2[i]);
+        if (fa) na += ONE_SIDED * wi * c * c;
+        else nb += ONE_SIDED * wi * c * c;
+        continue;
+      }
+      const a = centred(i, za[i]);
+      const b = centred(i, zb2[i]);
+      dot += wi * a * b;
+      na += wi * a * a;
+      nb += wi * b * b;
+      shared++;
+    }
+    if (shared < SIM_MIN_STYLE_FEATURES || na <= 1e-12 || nb <= 1e-12) return NaN;
+    return dot / Math.sqrt(na * nb);
   };
-  return { pool, z, zv, level, style };
+  const style = (za: number[], zb2: number[], oneSided = true) => {
+    const r = styleR(za, zb2, oneSided);
+    return Number.isFinite(r) ? 100 * Math.max(0, r) : NaN;
+  };
+  /** 0–100 percentile per input, oriented so higher = better; null when missing or the input is n/a. */
+  const pct = (p: Player) =>
+    values(p).map((x, i) => {
+      if (!stats[i].ok || !Number.isFinite(x)) return null;
+      const raw = pctOf(stats[i].sorted, x);
+      return stats[i].sign < 0 ? 100 - raw : raw;
+    });
+  const byId = new Map(features.map((f, i) => [f.id, i]));
+  const groups: SimGroup[] = SIM_GROUPS[position]
+    .map(([label, definition, members]) => ({
+      label,
+      definition,
+      members: members.flatMap((m) => {
+        const [id, dir] = typeof m === 'string' ? [m, 0] : m;
+        const i = byId.get(id);
+        return i == null ? [] : [{ i, dir }];
+      }),
+    }))
+    .filter((g) => g.members.length > 0);
+  const blend = (raw: (i: number) => number) =>
+    groups.map((g) => {
+      let s = 0;
+      let w = 0;
+      g.members.forEach(({ i, dir }) => {
+        if (!stats[i].ok) return;
+        const r = raw(i);
+        if (!Number.isFinite(r)) return;
+        const o = dir === 0 ? (stats[i].sign < 0 ? 100 - r : r) : dir < 0 ? 100 - r : r;
+        const wi = stats[i].weight || 1;
+        s += wi * o;
+        w += wi;
+      });
+      return w > 0 ? s / w : null;
+    });
+  /** 0–100 per radar group (null when he has none of its inputs). */
+  const groupPct = (p: Player) => {
+    const vals = values(p);
+    return blend((i) => pctOf(stats[i].sorted, vals[i]));
+  };
+  const avgGroupPct = () => blend((i) => pctOf(stats[i].sorted, stats[i].mean));
+  const groupOk = groups.map((g) => g.members.some(({ i }) => stats[i].ok));
+  return { version: simVersion, position, features, stats, pool, values, z, zv, level, style, styleR, pct, groups, groupPct, avgGroupPct, groupOk };
 };
 
-type Scorer = ReturnType<typeof buildScorer>;
+export type SimScorer = ReturnType<typeof buildScorer>;
+type Scorer = SimScorer;
 
-// One scorer per league array and position: building it (the baseline filter, z-score stats, sorted columns) cost the same
-// on every comps call, and a Deep Dive makes several
+// One scorer per league array and position: building it (the baseline filter, z-score stats, correlation weights) cost
+// the same on every comps call, and a Deep Dive makes several. Rebuilt when the advanced stats land.
 const SCORERS = new WeakMap<Player[], Map<Position, Scorer>>();
-const similarityScorer = (players: Player[], position: Position): Scorer => {
+export const similarityScorer = (players: Player[], position: Position): Scorer => {
   let byPos = SCORERS.get(players);
   if (!byPos) SCORERS.set(players, (byPos = new Map()));
   let sc = byPos.get(position);
-  if (!sc) byPos.set(position, (sc = buildScorer(players, position)));
+  if (!sc || sc.version !== simVersion) byPos.set(position, (sc = buildScorer(players, position)));
   return sc;
 };
 
-const compsAgainst = (sc: Scorer, zt: number[], candidates: Player[], mode: SimilarityMode): Comp[] =>
+const compsAgainst = (sc: Scorer, zt: number[], candidates: Player[], mode: SimilarityMode, oneSided = true): Comp[] =>
   candidates
     .map((player) => {
       const zp = sc.z(player);
-      const level = sc.level(zt, zp);
-      const style = sc.style(zt, zp);
+      const level = sc.level(zt, zp, oneSided);
+      const style = sc.style(zt, zp, oneSided);
       return { player, level, style, similarity: mode === 'style' ? style : level, smallSample: player.games < SIM_MIN_GAMES };
     })
     .filter((c) => Number.isFinite(c.similarity))
@@ -978,7 +1322,7 @@ export const pairSimilarity = (players: Player[], a: Player, b: Player, mode: Si
  */
 export const similarityToVector = (players: Player[], position: Position, vector: number[], count = Infinity, mode: SimilarityMode = 'level'): Comp[] => {
   const sc = similarityScorer(players, position);
-  return compsAgainst(sc, sc.zv(vector), sc.pool, mode).slice(0, count);
+  return compsAgainst(sc, sc.zv(vector), sc.pool, mode, false).slice(0, count);
 };
 
 // ---------- Convenience ----------
