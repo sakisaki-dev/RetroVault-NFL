@@ -1,0 +1,27 @@
+/* Season page: Top stories row under the Next up strip */
+.ts { display: grid; gap: 6px; min-width: 0; animation: ts-in .4s ease both; }
+@keyframes ts-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts { animation: none; } }
+.ts-head { display: flex; align-items: center; gap: 8px; }
+.ts-k { font-family: var(--font-pixel); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--gold)); white-space: nowrap; }
+.ts-all { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; padding: 3px 6px 3px 9px; border-radius: 999px; border: 1px solid hsl(var(--line)); background: hsl(var(--card)); color: hsl(var(--foreground) / .85); font-size: 11px; cursor: pointer; white-space: nowrap; }
+.ts-all:hover { color: hsl(var(--foreground)); border-color: hsl(var(--foreground) / .5); }
+.ts button:focus-visible { outline: 2px solid hsl(var(--foreground) / .7); outline-offset: 2px; }
+.ts-row { list-style: none; margin: 0; padding: 2px 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; min-width: 0; }
+.ts-row::-webkit-scrollbar { display: none; }
+.ts-li { flex: none; width: min(78%, 280px); scroll-snap-align: start; }
+.ts-card { position: relative; display: flex; align-items: stretch; width: 100%; height: 76px; padding: 0; overflow: hidden; text-align: left; font: inherit; color: inherit; cursor: pointer; border-radius: 10px; border: 1px solid hsl(var(--line)); background: color-mix(in srgb, var(--tc, transparent) 14%, hsl(var(--card))); }
+.ts-card::before { content: ""; position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 3px; background: var(--tc, hsl(var(--line))); }
+.ts-card:hover { border-color: color-mix(in srgb, var(--tc, hsl(var(--foreground))) 60%, hsl(var(--line))); }
+.ts-pic { flex: none; width: 76px; display: grid; place-items: center; overflow: hidden; background: linear-gradient(150deg, var(--tc, hsl(var(--line))), var(--tc2, hsl(var(--card)))); }
+.ts-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ts-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 6px 10px; }
+.ts-meta { font-size: 9px; letter-spacing: .04em; text-transform: uppercase; color: hsl(var(--muted-foreground)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts-h { font-family: var(--font-display); font-weight: 700; font-size: 14px; line-height: 1.15; color: hsl(var(--foreground)); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 640px) {
+  .ts-row { overflow: visible; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ts-li { width: auto; }
+  .ts-card { height: 84px; }
+  .ts-pic { width: 100px; }
+  .ts-h { font-size: 15px; }
+}

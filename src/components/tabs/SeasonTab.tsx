@@ -18,6 +18,7 @@ import PlayoffRace from '@/components/season/PlayoffRace';
 import ThisWeek, { useCurrentOdds } from '@/components/season/ThisWeek';
 import Pickem from '@/components/season/Pickem';
 import { NextUpLamp, NextUpStrip } from '@/components/season/NextUp';
+import TopStories from '@/components/season/TopStories';
 import { useOddsState, type PlayoffOdds } from '@/utils/playoffOdds';
 import { useLiveSettled, useLiveSlice } from '@/utils/liveLayer';
 import SeasonLeaders from '@/components/season/SeasonLeaders';
@@ -264,6 +265,7 @@ const SeasonTab = () => {
         ) : season && IS_NFL ? (
           <>
             <NextUpStrip odds={odds} show={nextUpOn && String(odds?.season) === season.season} />
+            <TopStories />
             <PageTabBar barRef={barRef} className="sx-panebar">
               <PageTabs<SeasonPane> label="Season views" value={pane} onChange={pickPane} tabs={PANE_TABS} />
             </PageTabBar>

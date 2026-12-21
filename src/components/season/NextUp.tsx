@@ -12,6 +12,7 @@ import { etInstant, matchLive } from '@/utils/liveMatch';
 import { reducedMotion } from '@/utils/motion';
 import type { PickGame, PlayoffOdds } from '@/utils/playoffOdds';
 import { goSeasonSection } from '@/utils/seasonLink';
+import { netsLabel, useNetworkBoard, type NetworkBoard } from '@/utils/gameNetworks';
 import './nextUp.css';
 import { fmtPT, fmtTimePT } from '@/utils/tz';
 
@@ -124,8 +125,9 @@ export const scoreOf = (n: NextGame): { a: number; h: number } | undefined =>
   n.live && n.phase !== 'pre' ? { a: n.live.away.score, h: n.live.home.score } : n.phase === 'final' ? n.fin : undefined;
 export const phaseText = (l?: LiveGame) => (l ? (l.period > 4 ? 'OT' : l.desc && /half|final/i.test(l.desc) ? l.desc : `Q${l.period || 1} ${l.clock}`.trim()) : '');
 
-const Ticket = ({ n, ids, season }: { n: NextGame; ids: ReturnType<typeof useGameIds>; season: number }) => {
+const Ticket = ({ n, ids, season, board }: { n: NextGame; ids: ReturnType<typeof useGameIds>; season: number; board: NetworkBoard | null }) => {
   const { g } = n;
+  const net = n.phase === 'final' ? '' : netsLabel(board, [g]);
   const favHome = g.pHome >= 0.5;
   const fav = favHome ? g.home : g.away;
   const p = favHome ? g.pHome : 1 - g.pHome;
@@ -154,14 +156,14 @@ const Ticket = ({ n, ids, season }: { n: NextGame; ids: ReturnType<typeof useGam
         data-preload={`game:${gid}`}
         className={cn('nu-ticket', n.phase === 'live' && 'is-live', n.phase === 'final' && 'is-final')}
         style={{ '--nu-fav': plate.fill, '--nu-a': awayFill, '--nu-h': homeFill } as CSSProperties}
-        aria-label={`${nickOf(g.away)} at ${nickOf(g.home)}, ${n.phase === 'live' ? 'live' : n.phase === 'final' ? 'final' : localKick(n.kick)}. Open the game`}
+        aria-label={`${nickOf(g.away)} at ${nickOf(g.home)}, ${n.phase === 'live' ? 'live' : n.phase === 'final' ? 'final' : localKick(n.kick)}${net ? `, on ${net}` : ''}. Open the game`}
         onClick={open}
       >
         {/* the matchup in club colours: each club's half of the ticket toned in its colour, its logo as a faint watermark */}
         <span className="nu-wm nu-wm--a" aria-hidden><TeamLogo team={nickOf(g.away)} decorative className="h-full w-full" /></span>
         <span className="nu-wm nu-wm--h" aria-hidden><TeamLogo team={nickOf(g.home)} decorative className="h-full w-full" /></span>
         <span className="nu-top">
-          <span>{n.phase === 'live' ? <b className="nu-livetag"><i aria-hidden />LIVE</b> : n.phase === 'final' ? 'Final' : localKick(n.kick)}</span>
+          <span className="nu-when">{n.phase === 'live' ? <b className="nu-livetag"><i aria-hidden />LIVE</b> : n.phase === 'final' ? 'Final' : localKick(n.kick)}{net && <em className="nu-net">{net}</em>}</span>
           {n.phase === 'live' ? <span>{phaseText(l)}</span> : n.tag && <span className={cn('nu-tag', n.tag.length <= 3 && 'is-prime')}>{n.tag}</span>}
         </span>
         {row(g.away, g.awayRec, sc?.a)}
@@ -210,6 +212,7 @@ const playedShare = (l: LiveGame): number => {
 export const NextUpStrip = ({ odds, show }: { odds: PlayoffOdds | null; show: boolean }) => {
   const { games } = useNextGames(odds, show, 30_000);
   const ids = useGameIds(true);
+  const board = useNetworkBoard(show && !!odds);
   const box = useRef<HTMLUListElement | null>(null);
   const [edge, setEdge] = useState({ l: false, r: false });
   const jumped = useRef(false);
@@ -267,7 +270,7 @@ export const NextUpStrip = ({ odds, show }: { odds: PlayoffOdds | null; show: bo
         <button type="button" className="nu-all" onClick={goThisWeek}>All scores →</button>
       </div>
       <ul ref={box} className="nu-row" onScroll={measure} onPointerDown={byHand} onWheel={byHand} onTouchStart={byHand} data-l={edge.l ? '' : undefined} data-r={edge.r ? '' : undefined}>
-        {games.map((n) => <Ticket key={n.g.id} n={n} ids={ids} season={odds.season} />)}
+        {games.map((n) => <Ticket key={n.g.id} n={n} ids={ids} season={odds.season} board={board} />)}
       </ul>
     </section>
   );

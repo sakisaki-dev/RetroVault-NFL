@@ -14,7 +14,7 @@
 
 .nu-row { list-style: none; margin: 0; padding: 4px 0 2px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; min-width: 0; }
 .nu-row::-webkit-scrollbar { display: none; }
-.nu-li { flex: none; width: 168px; scroll-snap-align: start; }
+.nu-li { flex: none; width: 178px; scroll-snap-align: start; }
 .nu-ticket {
   position: relative; display: flex; flex-direction: column; gap: 5px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
   border-radius: 10px; background: hsl(var(--card)); border: 1px solid hsl(var(--line)); padding: 8px 10px 8px 12px;
@@ -99,3 +99,7 @@
 .nu-ticket.is-final .nu-tm.is-win b, .nu-ticket.is-final .nu-tm.is-win .nu-sc { color: hsl(var(--foreground)); }
 .nu-ticket.is-final .nu-top > span:first-child { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .nu-wp--none { background: none; }
+
+/* the broadcast network beside the kickoff time; it gives way (ellipsis) before the TNF/MNF tag does */
+.nu-when { display: inline-flex; align-items: baseline; gap: 5px; min-width: 0; white-space: nowrap; }
+.nu-net { font-style: normal; font-weight: 700; font-size: 9px; letter-spacing: .02em; color: hsl(var(--foreground) / .8); padding: 1px 5px; border-radius: 4px; background: hsl(var(--foreground) / .1); overflow: hidden; text-overflow: ellipsis; min-width: 0; }

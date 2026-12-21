@@ -19,6 +19,7 @@ import { fgGeometry, useFgRanges } from '@/components/game/live/fgRange';
 import type { PickGame, PlayedGame, PlayoffOdds } from '@/utils/playoffOdds';
 import { elasticBack, reducedMotion, rubberBand } from '@/utils/motion';
 import './odds.css';
+import { netsLabel, useNetworkBoard } from '@/utils/gameNetworks';
 import { scoreOf, phaseText, tagOf, useNow, usePhased, type NextGame } from './NextUp';
 import { DAY_LONG, DAY_SHORT, TZ_LABEL, fmtYmd, kickPT } from '@/utils/tz';
 
@@ -376,6 +377,7 @@ let kept: { anchor: string; lo: number; hi: number; top: number } | null = null;
 const ScheduleWindow = ({ weeks, anchorId, priced, stars, starters }: { weeks: Wk[]; anchorId: string; priced: Set<string>; stars: ReturnType<typeof useClubStars>; starters: Map<string, Player[]> }) => {
   const box = useRef<HTMLDivElement | null>(null);
   const body = useRef<HTMLDivElement | null>(null);
+  const board = useNetworkBoard();
   const [keep] = useState(() => (kept && kept.anchor === anchorId ? kept : null));
   const anchorWk = Math.max(0, weeks.findIndex((w) => w.days.some((d) => d.slots.some((s) => s.games.some((n) => n.g.id === anchorId)))));
   const [lo, setLo] = useState(() => keep?.lo ?? anchorWk);
@@ -520,6 +522,10 @@ const ScheduleWindow = ({ weeks, anchorId, priced, stars, starters }: { weeks: W
                         <span className="tw-tm">
                           {clock(s.t)}
                           <small>{TZ_LABEL}</small>
+                          {(() => {
+                            const net = netsLabel(board, s.games.filter((x) => x.phase !== 'final').map((x) => x.g));
+                            return net ? <em className="tw-net">{net}</em> : null;
+                          })()}
                         </span>
                         <ul ref={listIn} className="tw-games">
                           {s.games.map((x) => (

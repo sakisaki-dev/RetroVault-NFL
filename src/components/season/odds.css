@@ -101,6 +101,7 @@
   .tw-slot { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .tw-tm { padding-top: 0; display: flex; gap: 6px; align-items: baseline; }
   .tw-tm small { display: inline; }
+  .tw-tm .tw-net { margin-left: 2px; }
 }
 .twb { min-width: 0; }
 .twb-card { position: relative; display: grid; gap: 3px; width: 100%; padding: 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; }
@@ -301,3 +302,7 @@ button.twb-card:hover .twb-bar, button.twb-card:focus-visible .twb-bar { border-
 .ps-list > li.is-out .ps-row { opacity: .5; filter: saturate(.6); }
 .ps-cut { position: absolute; left: 0; right: 0; top: -9px; border-top: 2px dashed hsl(var(--muted-foreground) / .6); pointer-events: none; }
 @media (max-width: 380px) { .ps-abbr { font-size: 15px; } .ps-rec { font-size: 13px; } .ps-logo { width: 18px; height: 18px; } }
+
+/* the broadcast network under (phone: beside) the kickoff time */
+.tw-net { display: block; width: fit-content; max-width: 100%; margin-top: 4px; padding: 2px 5px; border-radius: 4px; background: hsl(var(--foreground) / .1); font-style: normal; font-family: var(--font-sans, inherit); font-weight: 700; font-size: 9px; line-height: 1.25; letter-spacing: .02em; color: hsl(var(--foreground) / .85); overflow-wrap: anywhere; }
+@media (max-width: 559px) { .tw-tm .tw-net { display: inline-block; margin-top: 0; align-self: center; } }
