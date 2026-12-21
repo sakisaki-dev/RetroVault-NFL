@@ -358,16 +358,31 @@
 .np-fan__up {
   opacity: 0;
 }
+/* the card's copy: along the foot of the cover over a soft dark wash so the fans read on any art */
+.np-crowd--card {
+  bottom: 0;
+  isolation: isolate;
+}
+.np-crowd--card::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -4px;
+  right: -4px;
+  bottom: 0;
+  height: 34px;
+  background: linear-gradient(180deg, transparent, rgba(5, 7, 13, 0.75) 70%);
+}
 /* seated while paused (no animation, not frozen mid-wave); frozen only while the dock is tucked away */
-.np-strip:not(.np-strip--paused) .np-fan {
+.np-crowd--on .np-fan {
   animation: np-wave 2s cubic-bezier(0.3, 0.6, 0.3, 1) infinite;
   animation-delay: calc(var(--i) * 70ms);
 }
-.np-strip:not(.np-strip--paused) .np-fan__up {
+.np-crowd--on .np-fan__up {
   animation: np-arms 2s steps(1) infinite;
   animation-delay: calc(var(--i) * 70ms);
 }
-.np-strip:not(.np-strip--paused) .np-fan__dn {
+.np-crowd--on .np-fan__dn {
   animation: np-armsd 2s steps(1) infinite;
   animation-delay: calc(var(--i) * 70ms);
 }

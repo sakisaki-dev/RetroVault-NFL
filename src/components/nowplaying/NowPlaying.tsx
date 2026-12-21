@@ -140,6 +140,7 @@ export const NowPlayingPill = () => {
         <div className="np-card__art">
           <Cover np={np} className="np-card__img" />
           <span className="np-card__tag">{np.playing ? 'On the PA' : 'Paused'}</span>
+          <Crowd on={np.playing} className="np-crowd--card" />
         </div>
         <div className="np-card__body">
           <p className="np-card__title">{np.title}</p>
@@ -193,7 +194,7 @@ const Fan = memo(({ k }: { k: number }) => {
 });
 
 /** As many fans as fit the strip's width (re-counted on resize); the row spreads them edge to edge */
-const Crowd = () => {
+const Crowd = ({ on, className }: { on: boolean; className?: string }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [n, setN] = useState(0);
   useLayoutEffect(() => {
@@ -207,7 +208,7 @@ const Crowd = () => {
     return () => ro.disconnect();
   }, []);
   return (
-    <div ref={ref} className="np-crowd" aria-hidden="true">
+    <div ref={ref} className={`np-crowd ${on ? 'np-crowd--on' : ''} ${className ?? ''}`} aria-hidden="true">
       {Array.from({ length: n }, (_, k) => (
         <Fan key={k} k={k} />
       ))}
@@ -236,7 +237,7 @@ export const NowPlayingStrip = () => {
       <button type="button" className="np-strip__close" aria-label="Hide now playing" onClick={() => hideNowPlaying(np)}>
         <X aria-hidden="true" />
       </button>
-      <Crowd />
+      <Crowd on={np.playing} />
       <TrackBar np={np} className="np-strip__bar" />
     </div>
   );
