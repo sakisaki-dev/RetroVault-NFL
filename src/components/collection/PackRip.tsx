@@ -982,7 +982,7 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
     setLanded((l) => l.map((v, j) => v || j === k));
   };
   /** Flies card k from where it is into its tray slot (shrinking and levelling out) */
-  const settle = (k: number, from: { x: number; y: number; r: number; s: number }, ms = 620) => {
+  const settle = (k: number, from: { x: number; y: number; r: number; s: number }, ms = 620, frames?: Keyframe[]) => {
     const e = E.current;
     const L = e.lay;
     const el = card(k);
@@ -999,7 +999,11 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
       land();
       return;
     }
-    const a = track(el.animate([{ transform: tf(from.x, from.y, from.r, from.s) }, { transform: target }], { duration: ms, easing: 'cubic-bezier(.3,.75,.25,1)', fill: 'forwards' }));
+    const a = track(
+      frames
+        ? el.animate(frames, { duration: ms, easing: 'linear', fill: 'forwards' })
+        : el.animate([{ transform: tf(from.x, from.y, from.r, from.s) }, { transform: target }], { duration: ms, easing: 'cubic-bezier(.3,.75,.25,1)', fill: 'forwards' }),
+    );
     a.onfinish = () => {
       land();
       a.cancel();
@@ -1029,29 +1033,52 @@ const PackRip = ({ type, sub, items, revealed, total, onTear, onArm, onReveal, o
       vx = (x / d) * 1.1;
       vy = (y / d) * 1.1;
     }
-    let rot = x * 0.07;
+    const rot = x * 0.07;
     if (calm()) {
       settle(k, { x, y, r: rot, s: 1 });
       return;
     }
-    const rv = clamp(vx * 0.07, -0.32, 0.32) || 0.12;
-    let t0 = now();
-    let el0 = 0;
-    const step = (t: number) => {
-      const dt = Math.min(40, t - t0);
-      t0 = t;
-      el0 += dt;
-      const drag = Math.max(0.86, 1 - el0 / 1400);
-      vx *= Math.pow(drag, dt / 16);
-      vy *= Math.pow(drag, dt / 16);
-      x += vx * dt;
-      y += vy * dt;
-      rot += rv * dt;
-      el.style.transform = tf(x, y, rot, 1);
-      if (el0 < 300) requestAnimationFrame(step);
-      else settle(k, { x, y, r: rot, s: 1 });
-    };
-    requestAnimationFrame(step);
+    // One flight from the finger to the tray (owner: "check the animations for the phone swipe away ... make it smoother"). It
+    // was 300 ms of per-frame physics on the main thread (stuttering while the next card mounts) handed to a second animation
+    // with its own speed and the spin undone, a visible kink. Now one compositor animation along a curve that leaves at the
+    // finger's speed and direction, curves round into the slot and lands at rest: position on a cubic Bezier whose first leg
+    // is the throw, time eased so the start speed is the finger's and the end speed is zero; the spin carries on, then
+    // levels out; the card shrinks to its slot size as it goes.
+    const L = e.lay;
+    if (!L) return void settle(k, { x, y, r: rot, s: 1 });
+    const slot = L.tray[k];
+    const tx = slot.x - L.W / 2;
+    const ty = slot.y - L.cy;
+    const ts = L.tw / L.CW;
+    const D = Math.round(clamp(620 + Math.hypot(tx - x, ty - y) * 0.3, 680, 860));
+    // the throw's leg: velocity x a third of the flight (the Bezier's start speed), kept within reach of the screen
+    let lx = (vx * D) / 3;
+    let ly = (vy * D) / 3;
+    const ll = Math.hypot(lx, ly);
+    if (ll > 240) {
+      lx *= 240 / ll;
+      ly *= 240 / ll;
+    }
+    const P1 = { x: x + lx, y: y + ly };
+    const P2 = { x: tx, y: ty - 70 };
+    const spin = clamp(vx * 0.07, -0.32, 0.32) * (D / 3) || 6;
+    const frames: Keyframe[] = [];
+    const N = 40;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      // time to path: u'(0) = 1 (the finger's speed), u'(1) = 0 (at rest in the slot)
+      const u = t + t * t - t * t * t;
+      const m = 1 - u;
+      const px = m * m * m * x + 3 * m * m * u * P1.x + 3 * m * u * u * P2.x + u * u * u * tx;
+      const py = m * m * m * y + 3 * m * m * u * P1.y + 3 * m * u * u * P2.y + u * u * u * ty;
+      // spin: Hermite from the drag's tilt, leaving at the throw's spin rate, level and still at the end
+      const h00 = 2 * t * t * t - 3 * t * t + 1;
+      const h10 = t * t * t - 2 * t * t + t;
+      const r = h00 * rot + h10 * spin * 3;
+      const sc = 1 + (ts - 1) * t * t * (3 - 2 * t);
+      frames.push({ transform: tf(px, py, r, sc), offset: t });
+    }
+    settle(k, { x, y, r: rot, s: 1 }, D, frames);
   };
 
   // ---------- The hold ----------
