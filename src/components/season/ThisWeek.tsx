@@ -230,48 +230,55 @@ const LiveField = ({ n, live, on, pick, id }: { n: NextGame; live: NextGame[]; o
       <small>{rec}</small>
     </span>
   );
+  const phone = useMemo(() => window.matchMedia('(max-width: 639px)').matches, []);
   const vars = { '--lf-a': pA.fill, '--lf-ae': pA.edge, '--lf-h': pH.fill, '--lf-he': pH.edge } as CSSProperties;
   return (
     <div className="lf-wrap">
-      <div className="lf" style={vars}>
-        <button type="button" className="lf-top" data-preload={id ? `game:${id}` : undefined} aria-label={`${away} ${l?.away.score ?? 0}, ${home} ${l?.home.score ?? 0}, live. Open the game`} onClick={() => id && openGame(id)}>
-          <span className="lf-meta">
-            <span className="lf-lv"><i aria-hidden />LIVE · {phaseText(l) || 'On'}</span>
-            <span>★ Game to watch</span>
-          </span>
-          <span className="lf-sc">
-            {club(g.away, away, g.awayRec)}
-            <span className="lf-n">{l?.away.score ?? 0}<u>–</u>{l?.home.score ?? 0}</span>
-            {club(g.home, home, g.homeRec)}
-          </span>
-          <span className="lf-dd">{dd || '\u00a0'}</span>
-        </button>
-        <div className="lf-field" aria-hidden>
-          <span className="lf-ez lf-ez--a" style={{ background: pA.fill, color: pA.ink }}>{g.away}</span>
-          <span className="lf-ez lf-ez--h" style={{ background: pH.fill, color: pH.ink }}>{g.home}</span>
-          <span className="lf-turf">
-            {sit && sit.first != null && <i className="lf-fd" style={{ left: `${sit.first}%` }} />}
-            {sit && <i className="lf-los" style={{ left: `${sit.ball}%` }} />}
-            {sit && <i className={cn('lf-ball', sit.dir === -1 && 'is-l')} style={{ left: `${sit.ball}%` }} />}
-          </span>
+      <SpriteStage club={home} height={phone ? 270 : 300} className="lf-stage" kind="bust">
+        <div className="lf" style={vars}>
+          <button type="button" className="lf-top" data-preload={id ? `game:${id}` : undefined} aria-label={`${away} ${l?.away.score ?? 0}, ${home} ${l?.home.score ?? 0}, live. Open the game`} onClick={() => id && openGame(id)}>
+            <span className="lf-wm" aria-hidden>
+              <TeamLogo team={away} decorative className="lf-wm__a" />
+              <TeamLogo team={home} decorative className="lf-wm__h" />
+            </span>
+            <span className="lf-meta">
+              <span className="lf-lv"><i aria-hidden />LIVE · {phaseText(l) || 'On'}</span>
+              <span>★ Game to watch</span>
+            </span>
+            <span className="lf-sc">
+              {club(g.away, away, g.awayRec)}
+              <span className="lf-n">{l?.away.score ?? 0}<u>–</u>{l?.home.score ?? 0}</span>
+              {club(g.home, home, g.homeRec)}
+            </span>
+            <span className="lf-dd">{dd || '\u00a0'}</span>
+          </button>
+          <div className="lf-field" aria-hidden>
+            <span className="lf-ez lf-ez--a" style={{ background: pA.fill, color: pA.ink, boxShadow: `inset -3px 0 0 ${pA.edge}` }}>{g.away}</span>
+            <span className="lf-ez lf-ez--h" style={{ background: pH.fill, color: pH.ink, boxShadow: `inset 3px 0 0 ${pH.edge}` }}>{g.home}</span>
+            <span className="lf-turf">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => (
+                <b key={k} className="lf-yd" style={{ left: `${k * 10}%` }}>{Math.min(k, 10 - k) * 10}</b>
+              ))}
+              {sit && sit.first != null && <i className="lf-fd" style={{ left: `${sit.first}%` }} />}
+              {sit && <i className="lf-los" style={{ left: `${sit.ball}%` }} />}
+              {sit && <i className={cn('lf-ball', sit.dir === -1 && 'is-l')} style={{ left: `${sit.ball}%` }} />}
+            </span>
+          </div>
         </div>
-        <div className="lf-wp">
-          <span>Pregame {pc(Math.max(g.pHome, pa))} {fav}</span>
-          <span className="lf-bar"><i style={{ width: `${Math.round(pa * 100)}%`, background: pA.fill }} /><i style={{ flex: 1, background: pH.fill }} /></span>
-        </div>
-      </div>
+      </SpriteStage>
       {live.length > 1 && (
         <ul className="lf-rows" aria-label="Other live games">
           {live.filter((x) => x.g.id !== on).map((x) => (
             <li key={x.g.id}>
               <button type="button" className="lf-row" aria-label={`Watch ${x.g.away} at ${x.g.home}`} onClick={() => pick(x.g.id)}>
-                <TeamLogo team={nickOf(x.g.away)} decorative className="lf-rl" />
-                <b>{x.g.away}</b>
-                <em>{x.live?.away.score ?? 0}</em>
-                <u>–</u>
-                <em>{x.live?.home.score ?? 0}</em>
-                <b>{x.g.home}</b>
-                <TeamLogo team={nickOf(x.g.home)} decorative className="lf-rl" />
+                <span aria-hidden />
+                <span className="lf-mid">
+                  <span><TeamLogo team={nickOf(x.g.away)} decorative className="lf-rl" /><b>{x.g.away}</b></span>
+                  <em>{x.live?.away.score ?? 0}</em>
+                  <u>–</u>
+                  <em>{x.live?.home.score ?? 0}</em>
+                  <span><b>{x.g.home}</b><TeamLogo team={nickOf(x.g.home)} decorative className="lf-rl" /></span>
+                </span>
                 <small><i aria-hidden />{phaseText(x.live) || 'On'}</small>
               </button>
             </li>
