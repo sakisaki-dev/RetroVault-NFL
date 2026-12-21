@@ -3,6 +3,7 @@ import { Crown, Repeat, Shield, Sparkles, Trophy } from 'lucide-react';
 import { PixelBall } from '@/components/ui/PixelLoader';
 import type { PackType } from '@/utils/collection';
 import type { WrapperSkin } from './packRewards';
+import { isMockSkin, MOCK_MSG, SkinArt } from './packSkinArt';
 
 /*
  * The phone's foil pack (PackRip.tsx): a crimped cellophane wrapper, 220 x 340 in its own units (the rig scales it).
@@ -83,6 +84,7 @@ export const PackFoil = memo(({ type, sub, skin }: { type: PackType; sub: string
   return (
     <div className={`pr-foil pr-d-${type}${skin ? ` pr-sk pr-sk-${skin}` : ''}`}>
       <div className="pr-film" />
+      {isMockSkin(skin) && <SkinArt skin={skin} type={type} />}
       <div className="pr-prism" />
       <div className="pr-art">
         <span className="pr-kick">{look.kicker}</span>
@@ -95,9 +97,9 @@ export const PackFoil = memo(({ type, sub, skin }: { type: PackType; sub: string
         <span className="pr-pack">Pack</span>
         <span className="pr-ps">{sub}</span>
       </div>
-      {skin === 'led' && <span className="pr-skmark" aria-hidden="true">RV</span>}
       {skin === 'wax' && <span className="pr-skgum" aria-hidden="true">{GUM[type]}</span>}
       {skin === 'ice' && <span className="pr-skmsg" aria-hidden="true">{SKIN_MSG.ice[type]}</span>}
+      {isMockSkin(skin) && <span className="pr-skmsg" aria-hidden="true">{MOCK_MSG[skin][type]}</span>}
       <div className="pr-wr-d" />
       <div className="pr-rib" />
       <div className="pr-wr-s" />

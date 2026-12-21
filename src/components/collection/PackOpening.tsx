@@ -6,7 +6,8 @@ import { cn } from '@/lib/utils';
 import { sfx } from '@/utils/sfx';
 import { thud, tick } from '@/utils/haptics';
 import { useCurrentClub } from '@/utils/club';
-import { PACKS, PACK_SHARDS, beginReveal, endReveal, finishLabel, finishRank, prizmInfo, prizmSerial, prizmStamp, tierLabel, tierRank, variantLabel, type Finish, type PackCard, type PackType, type Tier } from '@/utils/collection';
+import { activeWrapper } from '@/utils/economy';
+import { useCollection, PACKS, PACK_SHARDS, beginReveal, endReveal, finishLabel, finishRank, prizmInfo, prizmSerial, prizmStamp, tierLabel, tierRank, variantLabel, type Finish, type PackCard, type PackType, type Tier } from '@/utils/collection';
 import CollectibleCard from './CollectibleCard';
 import CardBackArt from './CardBackArt';
 import Walkout from './Walkout';
@@ -117,6 +118,13 @@ const kitOf = (c: PackCard, info: CardInfo): Uniform | null => {
 };
 
 const packTitle = (t: PackType) => PACKS[t].label.replace(/ Pack$/, '');
+
+/** The equipped wrapper skin as shelf classes ('pk-sk pk-sk-<skin>'), so a sealed pack tile wears the skin before it is torn. */
+export const usePackSkinClass = (): string => {
+  const { state } = useCollection();
+  const s = activeWrapper(state);
+  return s ? `pk-sk pk-sk-${s}` : '';
+};
 
 /** Sealed foil pack art (also used on the Collection hero shelf). */
 export const PackArt = ({ type, small = false }: { type: PackType; small?: boolean }) => (
@@ -252,6 +260,7 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
   const club = useCurrentClub();
   const isOpen = type != null;
   const t = type ?? shownType;
+  const skinCls = usePackSkinClass();
   const spec = PACKS[t];
   const reduced = reducedMotion();
   // On a phone the reveal is the draw deck (PackDeck.tsx): the cards stack face down, swipe into the hand, then fan out
@@ -881,7 +890,7 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
               >
                 <button
                   type="button"
-                  className={cn('pk-pack', `pk-pack--${t}`, phase === 'tearing' && 'pk-pack--tearing')}
+                  className={cn('pk-pack', `pk-pack--${t}`, skinCls, phase === 'tearing' && 'pk-pack--tearing')}
                   style={{ '--tear': tear } as CSSProperties}
                   onClick={onPackClick}
                   onPointerDown={onPackDown}

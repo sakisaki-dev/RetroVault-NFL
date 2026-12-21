@@ -14,7 +14,7 @@ import CollectibleCard from '@/components/collection/CollectibleCard';
 import CardDetail, { type CardDetailTarget } from '@/components/collection/CardDetail';
 import CardBrowser from '@/components/collection/CardBrowser';
 import { designRows, samplePack } from '@/components/collection/designSamples';
-import PackOpening, { PackArt } from '@/components/collection/PackOpening';
+import PackOpening, { PackArt, usePackSkinClass } from '@/components/collection/PackOpening';
 import { useNearViewport } from '@/components/SpritePlaceholder';
 import MarketView from '@/components/collection/market/MarketView';
 import { byTierDesc, useCardPool, type CardInfo } from '@/components/collection/useCardPool';
@@ -354,6 +354,7 @@ const CollectionOverlays = ({ detailSlot, playerSlot, owned, state, shardsPerPac
 const CollectionTab = () => {
   const { cards, byKey, tierPool, loaded, describe: describePlayer } = useCardPool();
   const { state, cards: owned, fresh } = useCollection();
+  const skinCls = usePackSkinClass();
   const { content } = useLeagueContent();
   // Autographs freeze the pulled player's career details as of the pull
   const { freeze } = useAutographFreezer(byKey);
@@ -686,7 +687,7 @@ const CollectionTab = () => {
                       aria-label={`Open ${aPack(t)}, ${n} unopened`}
                     >
                       {n > 1 && <span className="col-pack__stack" aria-hidden="true" />}
-                      <span className={cn('pk-pack', `pk-pack--${t}`)}>
+                      <span className={cn('pk-pack', `pk-pack--${t}`, skinCls)}>
                         <PackArt type={t} small />
                       </span>
                       {/* Keyed by the count, so it pops each time a pack is opened (or earned) */}

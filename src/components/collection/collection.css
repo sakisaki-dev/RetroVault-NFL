@@ -4257,3 +4257,80 @@ section[aria-labelledby='col-workshop'],
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
+
+/* ---------- Sealed packs wear the equipped wrapper skin (shelf, shop, open-all picker): a slim static version of each skin's
+   palette and texture, no scenes. The pack type stays readable through the lettering, its accent (--pa) and the frame. ---------- */
+.pk-pack.pk-sk { --pa: #ffd36a; animation: none; background-size: auto; text-shadow: none;
+  --gD: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 -3.1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --gL: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='8' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 5 0 0 0 -3.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.pk-pack.pk-sk.pk-pack--premium { --pa: #7fb2ff; }
+.pk-pack.pk-sk.pk-pack--elite { --pa: #ff9ae0; }
+.pk-pack.pk-sk.pk-pack--perfect { --pa: #f2c25a; }
+.pk-pack.pk-sk.pk-pack--holo { --pa: #ffffff; }
+.pk-pack.pk-sk.pk-pack--exchange { --pa: #6affb0; }
+.pk-pack.pk-sk .pk-pack__crimp { background: rgb(0 0 0 / 0.28); }
+.pk-pack.pk-sk .pk-pack__tear { background: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.5) 0 6px, transparent 6px 10px); }
+.pk-pack.pk-sk .pk-pack__strip { box-shadow: none; }
+.pk-pack.pk-sk:not(.pk-pack--tearing) .pk-pack__strip { display: none; }
+
+/* Wax: matte stock in the type's colour, two print stripes, ink lettering */
+.pk-pack.pk-sk-wax { --stock: #f1e4c4; --ink: #7a2418; --b1: #b4261c; --b3: #1e4a9a; color: var(--ink);
+  background: linear-gradient(180deg, transparent 0 20%, var(--b1) 20% 22%, var(--b3) 22% 24%, transparent 24% 80%, var(--b3) 80% 82%, var(--b1) 82% 84%, transparent 84%), var(--gD) 0 0 / 120px 120px, radial-gradient(circle, rgb(0 0 0 / 0.1) 0.7px, transparent 1.2px) 0 0 / 4px 4px, var(--stock);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.7), inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+.pk-pack.pk-sk-wax.pk-pack--premium { --stock: #c9dcf3; --ink: #12306a; --b1: #12306a; --b3: #3a78d0; }
+.pk-pack.pk-sk-wax.pk-pack--elite { --stock: #e6d6f4; --ink: #4a1d7a; --b1: #4a1d7a; --b3: #c0409a; }
+.pk-pack.pk-sk-wax.pk-pack--perfect { --stock: #17171d; --ink: #f2c25a; --b1: #e0b545; --b3: #f2c25a; box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.7), inset 0 0 0 2px #e0b545, inset 0 0 0 4px #17171d; }
+.pk-pack.pk-sk-wax.pk-pack--holo { --stock: #efeaf6; --ink: #3a2a6a; --b1: #ff6ad5; --b3: #6ad5ff; animation: none; }
+.pk-pack.pk-sk-wax.pk-pack--exchange { --stock: #c4e3cf; --ink: #0f4a2e; --b1: #0f4a2e; --b3: #c9a13a; }
+.pk-pack.pk-sk-wax .pk-pack__title, .pk-sk-wax .pk-pack__sub { text-shadow: 1px 0 0 rgb(0 0 0 / 0.18); }
+
+/* Black ice: dark glass with cracks and the type's accent */
+.pk-pack.pk-sk-ice { color: #cfe3ff;
+  background: linear-gradient(32deg, transparent 48%, rgb(var(--ic, 207 227 255) / 0.6) 48.5%, transparent 49.5%), linear-gradient(-58deg, transparent 62%, rgb(var(--ic, 207 227 255) / 0.45) 62.5%, transparent 63.5%), linear-gradient(160deg, #0b0f1d, #1a2240 45%, #0b0f1d 65%, #243258);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.8), inset 0 0 0 2px rgb(var(--ic, 207 227 255) / 0.5); }
+.pk-pack.pk-sk-ice.pk-pack--premium { --ic: 120 205 255; color: #e2f2ff; }
+.pk-pack.pk-sk-ice.pk-pack--elite { --ic: 190 140 255; color: #fff; }
+.pk-pack.pk-sk-ice.pk-pack--perfect { --ic: 242 194 90; color: #f2c25a; }
+.pk-pack.pk-sk-ice.pk-pack--holo { --ic: 255 255 255; color: #fff; animation: none; }
+.pk-pack.pk-sk-ice.pk-pack--exchange { --ic: 110 255 190; color: #d6ffe6; }
+
+/* Playbook: matte slate in a wooden frame, chalk lettering in the type's colour */
+.pk-pack.pk-sk-playbook { color: var(--pa);
+  background: var(--gL) 0 0 / 120px 120px, radial-gradient(60% 40% at 30% 28%, rgb(255 255 255 / 0.07), transparent), linear-gradient(172deg, #2f3b36, #232d29 50%, #1b2320);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.7), inset 0 0 0 4px #7a5632, inset 0 0 0 5px #3a2410, inset 0 0 0 7px #5c4024; }
+.pk-pack.pk-sk-playbook.pk-pack--perfect { box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.7), inset 0 0 0 4px #c9a24a, inset 0 0 0 5px #5a4210, inset 0 0 0 7px #8a6a24; }
+.pk-pack.pk-sk-playbook .pk-pack__title { text-shadow: 0 0 1px rgb(255 255 255 / 0.5); }
+.pk-pack.pk-sk-playbook .pk-pack__crimp { background: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.15) 0 1px, transparent 1px 7px), linear-gradient(#8a6238, #5c4024); }
+
+/* Night aerial: midnight navy with sodium floodlight bloom */
+.pk-pack.pk-sk-night { color: #fff4e0; --bl: 255 170 70;
+  background: var(--gL) 0 0 / 120px 120px, radial-gradient(50% 30% at 10% 12%, rgb(var(--bl) / 0.5), transparent), radial-gradient(50% 30% at 90% 12%, rgb(var(--bl) / 0.5), transparent), linear-gradient(180deg, #070c1c, #0b1730 55%, #050914);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.8), inset 0 0 0 2px rgb(var(--bl) / 0.5), inset 0 0 0 4px #04070f; }
+.pk-pack.pk-sk-night.pk-pack--premium { --bl: 255 217 160; }
+.pk-pack.pk-sk-night.pk-pack--elite { --bl: 255 240 220; }
+.pk-pack.pk-sk-night.pk-pack--perfect { --bl: 255 215 90; box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.8), inset 0 0 0 3px #e0b545, inset 0 0 0 5px #04070f; }
+.pk-pack.pk-sk-night.pk-pack--holo { --bl: 200 220 255; animation: none; }
+.pk-pack.pk-sk-night.pk-pack--exchange { background: radial-gradient(50% 30% at 10% 12%, rgb(90 168 255 / 0.5), transparent), radial-gradient(50% 30% at 90% 12%, rgb(255 170 70 / 0.5), transparent), linear-gradient(180deg, #070c1c, #0b1730 55%, #050914); }
+.pk-pack.pk-sk-night .pk-pack__title { text-shadow: 0 0 10px rgb(var(--bl) / 0.7), 0 2px 0 rgb(0 0 0 / 0.8); }
+
+/* Fan cam: a CRT screen, subpixel grid, scanlines, split-colour lettering; the accent is the cam overlay colour */
+.pk-pack.pk-sk-fancam { color: #fff;
+  background: repeating-linear-gradient(180deg, rgb(0 0 0 / 0.32) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(255 0 60 / 0.1) 0 1px, rgb(0 255 90 / 0.08) 1px 2px, rgb(40 80 255 / 0.14) 2px 3px), radial-gradient(95% 80% at 50% 45%, #101c4a, #060a1e 70%, #02030a);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.8), inset 0 0 0 3px #0b0c14, inset 0 0 0 4px rgb(120 140 200 / 0.4), inset 0 0 22px rgb(0 0 0 / 0.8); }
+.pk-pack.pk-sk-fancam.pk-pack--premium { background-color: #2a1048; }
+.pk-pack.pk-sk-fancam.pk-pack--perfect { box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.8), inset 0 0 0 3px #0b0c14, inset 0 0 0 4px #ffe28a, inset 0 0 22px rgb(0 0 0 / 0.8); }
+.pk-pack.pk-sk-fancam .pk-pack__title { text-shadow: -1px 0 0 rgb(255 40 120 / 0.8), 1px 0 0 rgb(0 190 255 / 0.8), 0 0 8px rgb(255 255 255 / 0.7); }
+.pk-pack.pk-sk-fancam .pk-pack__sub { color: var(--pa); }
+
+/* Bulb marquee: oxblood velvet pleats in a brass frame, warm bulbs along the edge */
+.pk-pack.pk-sk-marquee { color: #ffe9c0; --br: #c9a24a;
+  background: radial-gradient(circle, #ffe9a0 1.2px, transparent 2px) 0 0 / 9px 9px, repeating-linear-gradient(90deg, rgb(0 0 0 / 0.4) 0 4px, rgb(255 110 100 / 0.09) 10px, rgb(0 0 0 / 0.4) 18px), radial-gradient(75% 60% at 50% 45%, #6a1520, #3a0a12 70%, #240509);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.8), inset 0 0 0 3px var(--br), inset 0 0 0 5px #2a1606; }
+.pk-pack.pk-sk-marquee.pk-pack--premium { --br: #ddd6bc; }
+.pk-pack.pk-sk-marquee.pk-pack--elite { --br: #e8b49a; }
+.pk-pack.pk-sk-marquee.pk-pack--perfect { --br: #ffd75a; }
+.pk-pack.pk-sk-marquee.pk-pack--holo { --br: #ead7a0; animation: none; }
+.pk-pack.pk-sk-marquee.pk-pack--exchange { --br: #a8b88a; }
+.pk-pack.pk-sk-marquee .pk-pack__title { text-shadow: 0 0 8px rgb(255 196 110 / 0.5), 0 2px 0 rgb(30 4 8 / 0.9); }
+.pk-pack.pk-sk-marquee .pk-pack__label { background: radial-gradient(70% 55% at 50% 50%, rgb(58 10 18 / 0.85), transparent); }

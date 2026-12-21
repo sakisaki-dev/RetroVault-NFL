@@ -8,7 +8,7 @@ import type { Tier } from '@/utils/collection';
 import { fmtCoins } from '@/utils/cardMarket';
 import type { CardInfo } from './useCardPool';
 import CollectibleCard from './CollectibleCard';
-import { PackArt } from './PackOpening';
+import { PackArt, usePackSkinClass } from './PackOpening';
 import './openAll.css';
 import { isAuto, isPrizmChase, isThrowback } from './walkoutBeats';
 import { KIT_SOURCE } from './kits';
@@ -51,6 +51,7 @@ const OpenAll = ({
   byKey: Map<string, CardInfo>;
   onCard: (c: CardInfo) => void;
 }) => {
+  const skinCls = usePackSkinClass();
   const [ask, setAsk] = useState<PackType[] | null>(null);
   const [busy, setBusy] = useState<{ done: number; of: number } | null>(null);
   const [sum, setSum] = useState<Summary | null>(null);
@@ -112,7 +113,7 @@ const OpenAll = ({
                 return (
                   <li key={t}>
                     <button type="button" aria-pressed={on} className="oa-pick__item" data-on={on || undefined} onClick={() => setPick((p) => (on ? p.filter((x) => x !== t) : [...p, t]))}>
-                      <span className={cn('pk-pack', `pk-pack--${t}`)}>
+                      <span className={cn('pk-pack', `pk-pack--${t}`, skinCls)}>
                         <PackArt type={t} small />
                       </span>
                       <span className="oa-pick__n">{n.toLocaleString('en-US')}</span>

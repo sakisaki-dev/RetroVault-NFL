@@ -530,8 +530,9 @@ export const turnInBounty = (seed: number, bounty: Bounty, item: PricedRef): num
 export type CosmeticKind = 'binder' | 'back' | 'wrapper' | 'tear' | 'sleeve' | 'icon';
 /** 'tear' (pack tear effect), 'confetti' (pull confetti switch), 'sleeve' (binder card sleeves), 'launch' (line-up launch
  *  screen switch) and 'icon' (Home Screen icon colourway) are the 2026-12 phone rewards. A 'wrapper' skin is not its own
- *  milestone: it comes with the card back of the same key (field / led / wax / ice). */
-export type RewardKind = 'binder' | 'back' | 'slab' | 'pyro' | 'case' | 'tear' | 'confetti' | 'sleeve' | 'launch' | 'icon';
+ *  milestone for field / led / wax / ice: it comes with the card back of the same key. Night aerial and Bulb marquee are
+ *  wrapper-only milestones (kind 'wrapper'). */
+export type RewardKind = 'binder' | 'back' | 'slab' | 'pyro' | 'case' | 'tear' | 'confetti' | 'sleeve' | 'launch' | 'icon' | 'wrapper';
 export interface Milestone {
   /** Unlock id, stored in `unlocks`. The five original ids (m-250k, m-1m, m-3m, m-10m, m-30m) keep their threshold, so
    *  what was unlocked stays unlocked, now granting the replacement reward. */
@@ -561,9 +562,11 @@ export const MILESTONES: Milestone[] = [
   { id: 'm-confetti', at: 1_500_000, kind: 'confetti', key: 'confetti', label: 'Pull confetti', blurb: 'Confetti when a pack pulls a big card.' },
   { id: 'm-pyro', at: 2_000_000, kind: 'pyro', key: 'pyro', label: 'Pyro walkout', blurb: 'Flame cannons for Legendary walkouts.' },
   { id: 'm-toploader', at: 3_000_000, kind: 'sleeve', key: 'toploader', label: 'Top-loader', blurb: 'Thick rigid clear case with a thumb notch.' },
+  { id: 'm-wrap-night', at: 3_000_000, kind: 'wrapper', key: 'night', label: 'Night aerial', blurb: 'A stadium from above under the lights.' },
   { id: 'm-10m', at: 4_000_000, kind: 'back', key: 'wax', label: 'Wax pack', blurb: 'A 70s cardboard back.' },
   { id: 'm-book', at: 4_000_000, kind: 'binder', key: 'playbook', label: 'Playbook', blurb: 'A play in chalk on a framed board.' },
   { id: 'm-launch', at: 6_000_000, kind: 'launch', key: 'launch', label: 'Launch line-up', blurb: 'The app opens on your top five cards.' },
+  { id: 'm-wrap-marquee', at: 6_000_000, kind: 'wrapper', key: 'marquee', label: 'Bulb marquee', blurb: 'A theatre marquee ringed with chasing bulbs.' },
   { id: 'm-case', at: 8_000_000, kind: 'case', key: 'case', label: 'Trophy case', blurb: 'Your best cards and trophies, in glass.' },
   { id: 'm-piping', at: 8_000_000, kind: 'sleeve', key: 'piping', label: 'Club piping', blurb: 'Gold and club-colour edging on every card.' },
   { id: 'm-30m', at: 12_000_000, kind: 'binder', key: 'locker', label: 'Locker room', blurb: 'Stalls hung with your top three jerseys.' },
@@ -591,10 +594,9 @@ const writeCosmetics = (s: CollectionState, cosmetics: Cosmetics) => {
   commitCollection(next);
 };
 
-export const rewardUnlocked = (s: CollectionState, kind: RewardKind | 'wrapper', key?: string): boolean =>
-  kind === 'wrapper'
-    ? rewardUnlocked(s, 'back', key) // each card back also unlocks its pack wrapper
-    : MILESTONES.some((m) => m.kind === kind && (key == null || m.key === key) && !!s.unlocks?.includes(m.id));
+export const rewardUnlocked = (s: CollectionState, kind: RewardKind, key?: string): boolean =>
+  (kind === 'wrapper' && rewardUnlocked(s, 'back', key)) || // each card back also unlocks its pack wrapper
+  MILESTONES.some((m) => m.kind === kind && (key == null || m.key === key) && !!s.unlocks?.includes(m.id));
 
 /** Switches a binder cover or card back on (an unlocked one) or, with null, back to the classic look. */
 export const setCosmetic = (kind: CosmeticKind, id: string | null): boolean => {
@@ -605,12 +607,17 @@ export const setCosmetic = (kind: CosmeticKind, id: string | null): boolean => {
 };
 
 // Typed getters for the phone rewards (pack work reads these; each returns undefined for the pack's own look)
-export type WrapperSkin = 'field' | 'led' | 'wax' | 'ice';
+export type WrapperSkin = 'playbook' | 'night' | 'fancam' | 'marquee' | 'wax' | 'ice';
+/** Saved wrapper ids from before the Playbook / Fan cam skins: the old Field holo and Jumbotron wrappers are now these */
+const LEGACY_WRAPPER: Record<string, WrapperSkin> = { field: 'playbook', led: 'fancam' };
 export type TearEffect = 'chalk';
 export type SleeveKind = 'penny' | 'toploader' | 'piping';
 export type IconColourway = 'gold' | 'ice';
-/** Pack wrapper skin picked (needs the matching card back unlocked): 'field' | 'led' | 'wax' | 'ice' */
-export const activeWrapper = (s: CollectionState): WrapperSkin | undefined => activeCosmetic(s, 'wrapper') as WrapperSkin | undefined;
+/** Pack wrapper skin picked (a card back's own wrapper or a wrapper milestone): 'playbook' | 'night' | 'fancam' | 'marquee' | 'wax' | 'ice' */
+export const activeWrapper = (s: CollectionState): WrapperSkin | undefined => {
+  const k = activeCosmetic(s, 'wrapper');
+  return k ? LEGACY_WRAPPER[k] ?? (k as WrapperSkin) : undefined;
+};
 /** Pack tear effect picked: 'chalk' */
 export const activeTear = (s: CollectionState): TearEffect | undefined => activeCosmetic(s, 'tear') as TearEffect | undefined;
 /** Binder card sleeve picked: 'penny' | 'toploader' | 'piping' */

@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { PACKS, aPack, type PackType, type Tier } from '@/utils/collection';
 import { fmtCoins } from '@/utils/cardMarket';
 import { SELL_RATE, SHOP_PACKS, SHOP_PRICES, buyPack, expectedPackPrice } from '@/utils/economy';
-import { PackArt } from '../PackOpening';
+import { PackArt, usePackSkinClass } from '../PackOpening';
 
 interface ShopProps {
   coins: number;
@@ -18,6 +18,7 @@ interface ShopProps {
  * earned). Each shows what its cards sell back for on average at today's prices, so the price reads honestly.
  */
 const Shop = ({ coins, meanValue, onOpenPack }: ShopProps) => {
+  const skinCls = usePackSkinClass();
   const buy = (t: (typeof SHOP_PACKS)[number]) => {
     if (!buyPack(t)) {
       toast(`Not enough coins for ${aPack(t)}.`);
@@ -34,7 +35,7 @@ const Shop = ({ coins, meanValue, onOpenPack }: ShopProps) => {
           const short = price - coins;
           return (
             <li key={t} className="ec-shop__item">
-              <span className={cn('pk-pack', `pk-pack--${t}`)} aria-hidden="true">
+              <span className={cn('pk-pack', `pk-pack--${t}`, skinCls)} aria-hidden="true">
                 <PackArt type={t} small />
               </span>
               <span className="text-sm font-bold">{PACKS[t].label.replace(/ Pack$/, '')}</span>

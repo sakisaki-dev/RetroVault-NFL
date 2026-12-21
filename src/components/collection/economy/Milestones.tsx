@@ -31,7 +31,7 @@ interface MilestonesProps {
 }
 
 const short = (n: number) => (n >= 1_000_000 ? `${n / 1_000_000}M` : `${n / 1000}K`);
-const KIND_LABEL: Record<Milestone['kind'], string> = { binder: 'Binder cover', back: 'Card back + wrapper', slab: 'Display', pyro: 'Walkout', case: 'Collection', tear: 'Pack tear', confetti: 'Pulls', sleeve: 'Card sleeve', launch: 'Launch screen', icon: 'App icon' };
+const KIND_LABEL: Record<Milestone['kind'], string> = { binder: 'Binder cover', back: 'Card back + wrapper', slab: 'Display', pyro: 'Walkout', case: 'Collection', tear: 'Pack tear', confetti: 'Pulls', sleeve: 'Card sleeve', launch: 'Launch screen', icon: 'App icon', wrapper: 'Pack wrapper' };
 const ICON_ART = `${import.meta.env.BASE_URL}nfl-icons/`;
 const CUP_BANDS = ['140 45% 32%', '215 70% 45%', '38 85% 52%', '0 70% 46%', '270 50% 48%', '190 70% 40%', '330 60% 50%', '45 90% 55%'];
 
@@ -204,6 +204,12 @@ const Preview = ({ m, props }: { m: Milestone; props: { state: CollectionState; 
           <WrapperChip skin={m.key} />
         </div>
       );
+    case 'wrapper':
+      return (
+        <div className="rw-back rw-back--wrap">
+          <WrapperChip skin={m.key} />
+        </div>
+      );
     case 'sleeve':
       return <SleevePreview kind={m.key} />;
     case 'tear':
@@ -291,7 +297,7 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
         </div>
       );
     }
-    if (m.kind === 'binder' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon') {
+    if (m.kind === 'binder' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon' || m.kind === 'wrapper') {
       const on = active[m.kind] === m.key;
       return (
         <div className="flex w-full flex-col gap-2">
@@ -385,7 +391,7 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
         </li>
         {MILESTONES.filter((m) => IS_NFL || m.kind !== 'icon').map((m) => {
           const open = unlocked.has(m.id);
-          const on = ((m.kind === 'binder' || m.kind === 'back' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon') && active[m.kind] === m.key) || (m.kind === 'back' && active.wrapper === m.key) || (m.kind === 'confetti' && open && confetti) || (m.kind === 'launch' && open && launch) || (m.kind === 'pyro' && open && pyro) || (m.kind === 'slab' && !!slab) || (m.kind === 'case' && open);
+          const on = ((m.kind === 'binder' || m.kind === 'back' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon' || m.kind === 'wrapper') && active[m.kind] === m.key) || (m.kind === 'back' && active.wrapper === m.key) || (m.kind === 'confetti' && open && confetti) || (m.kind === 'launch' && open && launch) || (m.kind === 'pyro' && open && pyro) || (m.kind === 'slab' && !!slab) || (m.kind === 'case' && open);
           const share = value == null ? 0 : Math.min(1, value / m.at);
           return (
             <li key={m.id} className={cn('rw-card', open && 'is-open', on && 'is-on')}>

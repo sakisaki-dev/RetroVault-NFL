@@ -772,55 +772,6 @@
   pointer-events: none;
 }
 
-/* Field holo and Jumbotron keep one look for every pack for now (their per-type designs are being reworked) */
-/* Field holo: top-down turf, white yard lines, end zones under the seal bands, a still holo tint */
-.pr-sk-field { --ink: #fff; --sealc: 8, 40, 20; }
-.pr-sk-field .pr-film {
-  background:
-    linear-gradient(180deg, #003594 0 14%, transparent 14% 86%, #a5161a 86%),
-    repeating-linear-gradient(180deg, transparent 0 9.1%, rgb(255 255 255 / 0.85) 9.1% 9.9%, transparent 9.9% 14.3%),
-    repeating-linear-gradient(180deg, #2e7d32 0 4.5%, #2a7030 4.5% 9%);
-}
-.pr-foil.pr-sk-field .pr-prism {
-  display: block;
-  left: 0;
-  width: 100%;
-  opacity: 1;
-  will-change: auto;
-  background: linear-gradient(115deg, transparent 15%, rgb(255 150 230 / 0.2) 38%, rgb(140 255 220 / 0.24) 55%, rgb(130 190 255 / 0.18) 72%, transparent 90%);
-}
-.pr-sk-field .pr-ico { color: #fff; }
-.pr-sk-field .pr-pt b { text-shadow: 0 2px 0 rgba(0, 40, 10, 0.7), 0 0 10px rgba(0, 0, 0, 0.35); }
-.pr-sk-field .pr-ps { color: #cdeee0; }
-
-/* Jumbotron: black LED dot matrix, amber RV */
-.pr-sk-led { --ink: #ffb347; --sealc: 40, 22, 4; }
-.pr-sk-led .pr-film {
-  background:
-    radial-gradient(circle, rgb(255 180 80 / 0.22) 1.1px, transparent 1.9px) 0 0 / 5px 5px,
-    #05070f;
-}
-.pr-sk-led .pr-ico { color: #ffb347; }
-.pr-sk-led .pr-pt b { text-shadow: 0 0 8px rgba(255, 153, 0, 0.7); }
-.pr-sk-led .pr-ps { color: #ffcf8a; }
-.pr-skmark {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 90px;
-  z-index: 0;
-  text-align: center;
-  font: 800 150px/1 var(--font-pixel, monospace);
-  letter-spacing: 0.02em;
-  color: #ffb347;
-  opacity: 0.5;
-  -webkit-mask: radial-gradient(circle, #000 1.5px, transparent 2.1px) 0 0 / 5px 5px;
-  mask: radial-gradient(circle, #000 1.5px, transparent 2.1px) 0 0 / 5px 5px;
-  pointer-events: none;
-}
-.pr-sk-led .pr-art { z-index: 1; }
-
-
 /* ===== Wax pack: printed card stock. The stock colour, the number of stripe bands and the gum badge change with the type ===== */
 .pr-sk-wax { --ink: #7a2418; --stock: #f1e4c4; --dot: 122 36 24; --b1: #b4261c; --b2: #f1e4c4; --b3: #1e4a9a; --ts: 0 2px 0 rgba(255, 255, 255, 0.55); --s1: rgba(180, 38, 28, 0.85); --s2: rgba(122, 36, 24, 0.7); --gum: #b4261c; --gumi: #f1e4c4; }
 .pr-sk-wax .pr-film {
@@ -980,3 +931,160 @@
   80% { opacity: 1; }
   100% { transform: translate3d(var(--dx), var(--fy), 0) rotate(var(--r)); opacity: 0; }
 }
+
+/* ===== Playbook, Night aerial, Fan cam and Bulb marquee: an inline SVG scene (packSkinArt.tsx) per pack type, drawn on its own
+   MATERIAL (its own palette, finish and texture). The pack type only changes accents inside that world. The shared film layers are
+   re-used: .pr-wr-d / .pr-wr-s (the cellophane wrinkles) carry each material's texture, .pr-vig carries the grain and the edge
+   falloff, .pr-sheen is kept only where the material would shine. The grains are small tiled SVG noise, rasterised once. ===== */
+.pr-sk-playbook, .pr-sk-night, .pr-sk-fancam, .pr-sk-marquee {
+  --gD: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6 0 0 0 -3.3'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --gL: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='8' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 6 0 0 0 -3.4'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --gN: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.12 .9' numOctaves='3' seed='5' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 -2.5'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --ts: none;
+}
+.pr-sk-playbook .pr-film, .pr-sk-night .pr-film, .pr-sk-fancam .pr-film, .pr-sk-marquee .pr-film { background: var(--bg, #05070f); }
+.pr-sk-playbook .pr-rib, .pr-sk-night .pr-rib, .pr-sk-fancam .pr-rib, .pr-sk-marquee .pr-rib { display: none; }
+.pr-sk-playbook .pr-sheen, .pr-sk-fancam .pr-sheen, .pr-sk-marquee .pr-sheen { display: none; }
+.pr-sk-night .pr-sheen { opacity: 0.4; }
+.pr-sk-playbook .pr-wr-d, .pr-sk-night .pr-wr-d, .pr-sk-fancam .pr-wr-d, .pr-sk-marquee .pr-wr-d { background: none; opacity: 1; }
+.pr-sk-playbook .pr-wr-s, .pr-sk-night .pr-wr-s, .pr-sk-fancam .pr-wr-s, .pr-sk-marquee .pr-wr-s { background: none; opacity: 1; }
+.pr-sk .pr-skmsg { text-shadow: var(--mts, none); }
+.pr-sk-playbook .pr-skmsg, .pr-sk-night .pr-skmsg, .pr-sk-fancam .pr-skmsg, .pr-sk-marquee .pr-skmsg { color: var(--ink2); }
+
+/* ---------- Playbook: a matte slate coach's board in a wooden frame; chalk dust, eraser haze, no cellophane glare ---------- */
+.pr-sk-playbook {
+  --ink: #f4f1e4; --ink2: #f4f1e4; --mc: #f4f1e4;
+  --bg: radial-gradient(70% 45% at 30% 28%, rgba(255, 255, 255, 0.07), transparent), radial-gradient(60% 40% at 72% 66%, rgba(255, 255, 255, 0.06), transparent), linear-gradient(172deg, #2f3b36, #232d29 50%, #1b2320);
+  --frame: inset 0 0 0 5px #7a5632, inset 0 0 0 6px #3a2410, inset 0 0 0 9px #5c4024, inset 0 0 0 10px rgba(0, 0, 0, 0.55);
+  --ts: 0 0 1px rgba(255, 255, 255, 0.55), 0 0 6px rgba(255, 255, 255, 0.12);
+}
+.pr-sk-playbook .pr-wr-d { background: var(--gL) 0 0 / 70px 70px; opacity: 0.2; }
+.pr-sk-playbook .pr-wr-s {
+  background:
+    radial-gradient(34px 12px at 24% 22%, rgba(255, 255, 255, 0.1), transparent),
+    radial-gradient(48px 14px at 70% 38%, rgba(255, 255, 255, 0.08), transparent),
+    radial-gradient(40px 12px at 38% 74%, rgba(255, 255, 255, 0.09), transparent),
+    radial-gradient(30px 10px at 82% 84%, rgba(255, 255, 255, 0.07), transparent);
+}
+.pr-sk-playbook .pr-vig { background: var(--gD) 0 0 / 70px 70px, radial-gradient(85% 75% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.35)); opacity: 0.55; }
+.pr-sk-playbook .pr-film::before { background: linear-gradient(180deg, transparent 0 91%, rgba(0, 0, 0, 0.25) 91% 92.5%, rgba(214, 196, 150, 0.5) 92.5% 94%, transparent 94%); }
+.pr-sk-playbook .pr-pt b { text-shadow: var(--ts); }
+.pr-sk-playbook .pr-seal { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 9px), linear-gradient(180deg, #8a6238, #5c4024 60%, #3a2410); }
+.pr-sk-playbook .pr-st { box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45); }
+.pr-sk-playbook .pr-sb { box-shadow: 0 -3px 0 rgba(0, 0, 0, 0.45); }
+.pr-sk-playbook .pr-skmsg { top: 43px; font-size: 8px; text-shadow: none; }
+.pr-sk-playbook.pr-d-premium { --ink: #ffe27a; --ink2: #ffe27a; --mc: #ffe27a; }
+.pr-sk-playbook.pr-d-elite { --ink: #ffb199; --ink2: #ffb199; --mc: #ffb199; --frame: inset 0 0 0 5px #7a5632, inset 0 0 0 6px #3a2410, inset 0 0 0 9px #5c4024, inset 0 0 0 10px rgba(0, 0, 0, 0.55), inset 0 0 0 12px rgba(255, 177, 153, 0.35); }
+.pr-sk-playbook.pr-d-perfect { --ink: #f2c25a; --ink2: #f2c25a; --mc: #f2c25a; --frame: inset 0 0 0 5px #c9a24a, inset 0 0 0 6px #5a4210, inset 0 0 0 9px #8a6a24, inset 0 0 0 10px rgba(0, 0, 0, 0.55); --ts: 0 0 1px rgba(255, 226, 150, 0.7), 0 0 8px rgba(242, 194, 90, 0.28); }
+.pr-sk-playbook.pr-d-perfect .pr-seal { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 9px), linear-gradient(180deg, #b8923a, #8a6a24 60%, #5a4210); }
+.pr-sk-playbook.pr-d-holo { --ink: #fff; --ink2: #fff; --mc: #fff; }
+.pr-sk-playbook.pr-d-exchange { --ink: #9ee6c0; --ink2: #9ee6c0; --mc: #9ee6c0; }
+.pr-sk-playbook.pr-d-exchange .pr-skmsg { top: 288px; }
+
+/* ---------- Night aerial: deep midnight navy, sodium floodlight bloom, a soft photographic grain, a dark glossy finish ---------- */
+.pr-sk-night {
+  --ink: #fff4e0; --ink2: #ffcf8a; --mc: #ffcf8a; --bl: 255, 170, 70;
+  --bg: linear-gradient(180deg, #070c1c, #0b1730 55%, #050914);
+  --frame: inset 0 0 0 2px rgba(var(--bl), 0.45), inset 0 0 0 4px #04070f, inset 0 0 22px rgba(0, 0, 0, 0.7);
+  --ts: 0 0 14px rgba(var(--bl), 0.65), 0 2px 0 rgba(0, 0, 0, 0.85);
+  --mts: 0 0 6px rgba(var(--bl), 0.7);
+}
+.pr-sk-night .pr-film::before {
+  background:
+    radial-gradient(70px 56px at 8% 14%, rgba(var(--bl), 0.42), transparent),
+    radial-gradient(70px 56px at 92% 14%, rgba(var(--bl), 0.42), transparent),
+    radial-gradient(70px 56px at 8% 88%, rgba(var(--bl), 0.3), transparent),
+    radial-gradient(70px 56px at 92% 88%, rgba(var(--bl), 0.3), transparent);
+}
+.pr-sk-night .pr-wr-s { background: linear-gradient(118deg, transparent 30%, rgba(255, 255, 255, 0.07) 36%, rgba(255, 255, 255, 0.02) 44%, transparent 50%); }
+.pr-sk-night .pr-vig { background: var(--gL) 0 0 / 90px 90px, radial-gradient(85% 75% at 50% 50%, transparent 50%, rgba(2, 4, 12, 0.6)); opacity: 0.45; }
+.pr-sk-night .pr-seal { background: radial-gradient(circle, rgba(var(--bl), 0.85) 1.2px, transparent 1.9px) 0 0 / 8px 8px, linear-gradient(180deg, #0c162c, #04070f); }
+.pr-sk-night .pr-skmsg { top: 286px; }
+.pr-sk-night.pr-d-premium { --bl: 255, 217, 160; }
+.pr-sk-night.pr-d-elite { --bl: 255, 240, 220; --ink2: #fff; --mc: #fff; }
+.pr-sk-night.pr-d-perfect { --bl: 255, 215, 90; --ink: #ffe9a8; --ink2: #ffd75a; --mc: #ffd75a; --frame: inset 0 0 0 3px #e0b545, inset 0 0 0 5px #04070f, inset 0 0 0 6px rgba(224, 181, 69, 0.6), inset 0 0 22px rgba(0, 0, 0, 0.7); }
+.pr-sk-night.pr-d-holo { --bl: 200, 220, 255; --ink2: #fff; --mc: #fff; --frame: inset 0 0 0 2px rgba(255, 255, 255, 0.5), inset 0 0 0 4px #04070f, inset 0 0 22px rgba(0, 0, 0, 0.7); }
+.pr-sk-night.pr-d-exchange { --bl: 255, 170, 70; }
+.pr-sk-night.pr-d-exchange .pr-film::before {
+  background:
+    radial-gradient(70px 56px at 8% 14%, rgba(90, 168, 255, 0.4), transparent),
+    radial-gradient(70px 56px at 8% 88%, rgba(90, 168, 255, 0.3), transparent),
+    radial-gradient(70px 56px at 92% 14%, rgba(255, 170, 70, 0.42), transparent),
+    radial-gradient(70px 56px at 92% 88%, rgba(255, 170, 70, 0.3), transparent);
+}
+
+/* ---------- Fan cam: a screen. RGB subpixel grid, scanlines, CRT bezel and falloff, blown-out highlights, split-colour text ---------- */
+.pr-sk-fancam {
+  --ink: #fff; --ink2: #9ad8ff; --mc: #9ad8ff; --dc: 154 216 255;
+  --bg: radial-gradient(95% 80% at 50% 45%, #101c4a, #060a1e 70%, #02030a);
+  --frame: inset 0 0 0 4px #0b0c14, inset 0 0 0 5px rgba(120, 140, 200, 0.4), inset 0 0 36px rgba(0, 0, 0, 0.85);
+  --ts: -1.5px 0 0 rgba(255, 40, 120, 0.8), 1.5px 0 0 rgba(0, 190, 255, 0.8), 0 0 10px rgba(255, 255, 255, 0.85);
+  --mts: -1px 0 0 rgba(255, 40, 120, 0.8), 1px 0 0 rgba(0, 190, 255, 0.8);
+}
+.pr-sk-fancam .pr-wr-d { background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.34) 0 1px, transparent 1px 3px); }
+.pr-sk-fancam .pr-wr-s {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 0, 60, 0.1) 0 1px, rgba(0, 255, 90, 0.08) 1px 2px, rgba(40, 80, 255, 0.14) 2px 3px),
+    radial-gradient(30% 22% at 22% 16%, rgba(255, 255, 255, 0.22), transparent);
+}
+.pr-sk-fancam .pr-film::before { background: radial-gradient(55px 40px at 74% 70%, rgba(255, 255, 255, 0.18), transparent); }
+.pr-sk-fancam .pr-vig { background: radial-gradient(75% 68% at 50% 50%, transparent 38%, rgba(0, 0, 0, 0.78)); }
+.pr-sk-fancam .pr-seal { background: repeating-linear-gradient(90deg, #232838 0 3px, #0b0d16 3px 6px); }
+.pr-sk-fancam .pr-st { box-shadow: 0 2px 0 rgba(120, 140, 200, 0.35); }
+.pr-sk-fancam .pr-sb { box-shadow: 0 -2px 0 rgba(120, 140, 200, 0.35); }
+.pr-sk-fancam .pr-skmsg { top: 285px; font-size: 8.5px; }
+.pr-sk-fancam.pr-d-premium { --ink2: #ff8fd0; --mc: #ff8fd0; --bg: radial-gradient(95% 80% at 50% 45%, #2a1048, #0a0620 70%, #02030a); }
+.pr-sk-fancam.pr-d-elite { --ink2: #c9a0ff; --mc: #c9a0ff; --bg: radial-gradient(95% 80% at 50% 45%, #1c1260, #080620 70%, #02030a); }
+.pr-sk-fancam.pr-d-perfect { --ink2: #ffe28a; --mc: #ffe28a; --bg: radial-gradient(95% 80% at 50% 45%, #1c1848, #070820 70%, #02030a); --frame: inset 0 0 0 4px #0b0c14, inset 0 0 0 5px rgba(255, 226, 138, 0.7), inset 0 0 36px rgba(0, 0, 0, 0.85); }
+.pr-sk-fancam.pr-d-holo { --ink2: #fff; --mc: #fff; --bg: radial-gradient(95% 80% at 50% 45%, #1a1470, #060628 70%, #02030a); }
+.pr-sk-fancam.pr-d-exchange { --ink2: #6affd8; --mc: #6affd8; --bg: radial-gradient(95% 80% at 50% 45%, #0c2a5a, #050e24 70%, #02030a); }
+
+/* ---------- Bulb marquee: oxblood velvet curtain with a nap, brushed brass trim, warm tungsten bulbs; no glare ---------- */
+.pr-sk-marquee {
+  --ink: #ffe9c0; --ink2: #ffd68a; --mc: #ffd68a; --br: #c9a24a;
+  --bg: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.4) 0 5px, rgba(255, 110, 100, 0.09) 13px, rgba(0, 0, 0, 0.4) 24px), radial-gradient(75% 60% at 50% 45%, #6a1520, #3a0a12 70%, #240509);
+  --frame: inset 0 0 0 3px var(--br), inset 0 0 0 5px #2a1606, inset 0 0 0 6px rgba(255, 228, 160, 0.55);
+  --ts: 0 0 12px rgba(255, 196, 110, 0.55), 0 2px 0 rgba(30, 4, 8, 0.95);
+  --mts: 0 0 6px rgba(255, 196, 110, 0.6);
+}
+.pr-sk-marquee .pr-wr-d { background: var(--gN) 0 0 / 90px 90px; opacity: 0.5; }
+.pr-sk-marquee .pr-wr-s { background: var(--gL) 0 0 / 110px 110px; opacity: 0.16; }
+.pr-sk-marquee .pr-film::before { background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), transparent 14%, transparent 86%, rgba(0, 0, 0, 0.35)); }
+.pr-sk-marquee .pr-vig { background: radial-gradient(80% 70% at 50% 50%, transparent 45%, rgba(20, 2, 6, 0.55)); }
+.pr-sk-marquee .pr-seal { background: radial-gradient(circle, rgba(255, 240, 200, 0.9) 1px, rgba(90, 60, 10, 0.6) 2px, transparent 2.4px) 0 0 / 14px 36px, repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 1px, rgba(0, 0, 0, 0.1) 1px 3px), linear-gradient(180deg, #f0d88a, #b8903a 45%, #7a5a1c); }
+.pr-sk-marquee .pr-skmsg { top: 283px; font-size: 8px; }
+.pr-sk-marquee.pr-d-premium { --br: #ddd6bc; --bg: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.4) 0 5px, rgba(255, 110, 100, 0.09) 13px, rgba(0, 0, 0, 0.4) 24px), radial-gradient(75% 60% at 50% 45%, #5a1220, #320a10 70%, #200508); --ink2: #fff2d6; --mc: #fff2d6; }
+.pr-sk-marquee.pr-d-premium .pr-seal { background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 1px, rgba(90, 90, 80, 0.6) 2px, transparent 2.4px) 0 0 / 14px 36px, repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.2) 0 1px, rgba(0, 0, 0, 0.1) 1px 3px), linear-gradient(180deg, #f2efe0, #b8b29c 45%, #78725c); }
+.pr-sk-marquee.pr-d-elite { --br: #e8b49a; --ink2: #ffc4d6; --mc: #ffc4d6; }
+.pr-sk-marquee.pr-d-elite .pr-seal { background: radial-gradient(circle, rgba(255, 240, 230, 0.95) 1px, rgba(110, 50, 40, 0.6) 2px, transparent 2.4px) 0 0 / 14px 36px, repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 1px, rgba(0, 0, 0, 0.1) 1px 3px), linear-gradient(180deg, #f6cdb8, #c28468 45%, #7a4430); }
+.pr-sk-marquee.pr-d-perfect { --br: #ffd75a; --ink: #ffe9a8; --ink2: #ffd75a; --mc: #ffd75a; --bg: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0 5px, rgba(255, 90, 80, 0.07) 13px, rgba(0, 0, 0, 0.5) 24px), radial-gradient(75% 60% at 50% 45%, #3c0c14, #1c0509 70%, #0e0204); --frame: inset 0 0 0 3px var(--br), inset 0 0 0 5px #1c0e02, inset 0 0 0 7px rgba(255, 215, 90, 0.7), inset 0 0 0 8px #1c0e02; }
+.pr-sk-marquee.pr-d-holo { --br: #ead7a0; --ink2: #fff; --mc: #fff; }
+.pr-sk-marquee.pr-d-holo .pr-seal { background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 1px, rgba(90, 60, 110, 0.5) 2px, transparent 2.4px) 0 0 / 14px 36px, linear-gradient(110deg, rgba(255, 106, 213, 0.35), rgba(255, 211, 106, 0.35), rgba(106, 255, 176, 0.35), rgba(106, 213, 255, 0.35)), linear-gradient(180deg, #f0e6c8, #b8a878 45%, #78683c); }
+.pr-sk-marquee.pr-d-exchange { --br: #a8b88a; --ink2: #ffd68a; --bg: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.4) 0 5px, rgba(255, 110, 100, 0.09) 13px, rgba(0, 0, 0, 0.4) 24px), radial-gradient(75% 60% at 50% 45%, #5a1a1c, #330c0e 70%, #200608); }
+.pr-sk-marquee.pr-d-exchange .pr-seal { background: radial-gradient(circle, rgba(230, 255, 220, 0.95) 1px, rgba(40, 90, 70, 0.6) 2px, transparent 2.4px) 0 0 / 14px 36px, repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0 1px, rgba(0, 0, 0, 0.1) 1px 3px), linear-gradient(180deg, #c8d4a8, #7a8c5c 45%, #4a5a3a); }
+
+.pr-skart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.pr-tw { animation: pr-tw 0.9s steps(2, jump-none) infinite alternate; }
+.pr-tw2 { animation: pr-tw2 0.9s steps(2, jump-none) infinite alternate; }
+@keyframes pr-tw { from { opacity: 1; } to { opacity: 0.2; } }
+@keyframes pr-tw2 { from { opacity: 0.2; } to { opacity: 1; } }
+.pr:not(.pr--sealed) .pr-tw,
+.pr:not(.pr--sealed) .pr-tw2 { animation-play-state: paused; }
+[data-perf='lite'] .pr-tw,
+[data-perf='lite'] .pr-tw2,
+.pk-rm .pr-tw,
+.pk-rm .pr-tw2 { animation: none; }
+
+/* ===== Wax pack, matte: waxed cardboard, not cellophane. No glare or wrinkled film; a fine paper fibre grain, a flat chalky sheen,
+   and ink that sits slightly off register (a coloured fringe on the lettering) ===== */
+.pr-sk-wax .pr-sheen, .pr-sk-wax .pr-rib, .pr-sk-wax .pr-wr-s { display: none; }
+.pr-sk-wax .pr-wr-d {
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.16 .85' numOctaves='3' seed='5' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .1 5 0 0 0 -2.5'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>") 0 0 / 120px 120px;
+  opacity: 0.3;
+}
+.pr-sk-wax .pr-vig { background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 4 0 0 0 -2.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>") 0 0 / 80px 80px, linear-gradient(rgba(255, 250, 235, 0.1), rgba(255, 250, 235, 0.1)), radial-gradient(80% 70% at 50% 50%, transparent 55%, rgba(90, 50, 10, 0.28)); }
+.pr-sk-wax .pr-pt b { text-shadow: 2px 0 0 rgb(var(--dot) / 0.28), -1px 0 0 rgba(30, 90, 170, 0.22), 0 1px 0 rgba(255, 255, 255, 0.35); }
+.pr-sk-wax .pr-pack, .pr-sk-wax .pr-kick, .pr-sk-wax .pr-ps { text-shadow: 1px 0 0 rgb(var(--dot) / 0.22); }
+.pr-sk-wax .pr-seal { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.14) 0 1px, rgba(255, 255, 255, 0.18) 1px 3px), linear-gradient(180deg, var(--s1), var(--s2)); }
+
+.pr-sk-wax.pr-d-perfect .pr-vig { background: var(--gL, none) 0 0 / 80px 80px, radial-gradient(80% 70% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.5)); opacity: 0.8; }
