@@ -265,7 +265,8 @@ const SeasonTab = () => {
               {pane === 'scores' && (
                 <>
                   {thisWeekOn ? <ThisWeek odds={odds!} /> : <SeasonJumbo season={season} live={isLive || !season.superBowl} />}
-                  {rest && (
+                  {/* Under This Week's schedule nothing else: the reel, the scores browser and Around the league went (owner: "everything underneath the schedule ... I have never used and I think is redundant"). */}
+                  {rest && !thisWeekOn && (
                     <>
                       {!isLive && (
                         <div className="sx-block">
