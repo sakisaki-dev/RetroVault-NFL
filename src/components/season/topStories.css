@@ -5,9 +5,13 @@
 .ts-k:hover { background: hsl(var(--gold) / .12); }
 .tstk button:focus-visible { outline: 2px solid hsl(var(--foreground) / .7); outline-offset: -2px; }
 .ts-view { flex: 1; min-width: 0; height: 100%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 28px), transparent); }
-.ts-row { list-style: none; margin: 0; padding: 0; display: flex; width: max-content; height: 100%; animation: ts-tick var(--ts-dur, 50s) linear infinite; }
-.ts-view:hover .ts-row, .ts-view:active .ts-row, .ts-view:focus-within .ts-row { animation-play-state: paused; }
-@keyframes ts-tick { to { transform: translateX(-50%); } }
+.ts-view { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; cursor: grab; }
+.ts-view::-webkit-scrollbar { display: none; }
+.ts-view img, .ts-view svg { -webkit-user-drag: none; }
+.ts-view.is-drag { cursor: grabbing; user-select: none; }
+.ts-view.is-drag .ts-item { pointer-events: none; }
+/* the drift is scripted (TopStories.tsx useTicker), so a swipe or a drag can take over */
+.ts-row { list-style: none; margin: 0; padding: 0; display: flex; width: max-content; height: 100%; }
 .ts-li { flex: none; display: flex; align-items: center; }
 .ts-li { padding-right: 10px; height: 100%; }
 .ts-item { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; margin: 9px 0; padding: 0 20px 0 6px; height: calc(100% - 18px); text-align: left; font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 8px; white-space: nowrap; background: hsl(var(--foreground) / .05); }
@@ -32,7 +36,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .tstk { animation: none; }
-  .ts-view { overflow-x: auto; scrollbar-width: none; }
-  .ts-row { animation: none; }
   .ts-li[aria-hidden] { display: none; }
 }
