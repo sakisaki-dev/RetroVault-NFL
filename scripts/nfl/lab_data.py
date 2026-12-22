@@ -38,7 +38,9 @@ HALF_LIFE = 4
 # Playing time (the share term of the shared projection): of his club's games since he arrived (his rookie games, or this season's
 # first game when he played before), the decayed share (same half-life) in which he took a real part: a QB 10+ attempts, a RB 4+
 # carries and targets, a WR / TE 2+ targets. A game he missed or sat out counts 0; a rookie's window starts at his debut, so two
-# full games read as 1.
+# full games read as 1. A game he missed while listed injured (the week's report says Out or Doubtful, or the roster has him on a
+# reserve list: IR, PUP, NFI) is left out of the window altogether, neither 0 nor 1: the availability factor already zeroes those
+# games, and a starter back from injury is not read as a backup. A miss with no listing (benched, healthy scratch) still counts 0.
 PLAYED = {"QB": ("attempts",), "RB": ("carries", "targets"), "WR": ("targets",), "TE": ("targets",)}
 PLAYED_MIN = {"QB": 10, "RB": 4, "WR": 2, "TE": 2}
 X_GAMES = 48  # 0.5^(48/4) is under 0.0003: older games cannot move the mean
@@ -79,6 +81,19 @@ def main():
                 if row[ty] == "REG":
                     team_games[abbr(row[ti])].add((row[si], row[wi]))
     team_games = {k: sorted(v) for k, v in team_games.items()}
+    # (gsis) -> {(season, week)} listed injured: this and last season's weekly injury reports and roster statuses (nflverse, data/nfl-cache)
+    listed = defaultdict(set)
+    for y in (SEASON - 1, SEASON):
+        p_inj, p_ros = CACHE / f"injuries_{y}.csv", CACHE / f"roster_{y}.csv"
+        if p_inj.exists():
+            for r in csv.DictReader(open(p_inj)):
+                if r["game_type"] == "REG" and r["report_status"] in ("Out", "Doubtful") and r["week"]:
+                    listed[r["gsis_id"]].add((y, int(r["week"])))
+        if p_ros.exists():
+            for r in csv.DictReader(open(p_ros)):
+                if r["game_type"] == "REG" and r["status"] == "RES" and r["week"]:
+                    listed[r["gsis_id"]].add((y, int(r["week"])))
+    gsis_of = {f"{p['pos']}:{p['n']}": (p.get("nfl") or {}).get("gsis") for p in json.loads((ROOT / "data/y80/players.json").read_text())}
     allowed = defaultdict(lambda: defaultdict(list))  # (opp team) -> pos -> [(week, ppr pts)]
     for f in sorted((ROOT / "data/nfl/games").glob("*.json")):
         d = json.loads(f.read_text())
@@ -117,7 +132,8 @@ def main():
                 tm = abbr(reg[-1][3])
                 ls = reg[-1][0]
                 start = (ls, 1) if any(r[0] < ls for r in reg) else min((r[0], r[1]) for r in reg if r[0] == ls)
-                gs = [w for w in team_games.get(tm, []) if w >= start][-X_GAMES:]
+                out = listed.get(gsis_of.get(key) or "", set())
+                gs = [w for w in team_games.get(tm, []) if w >= start and (w in att or w not in out)][-X_GAMES:]
                 sw = [0.5 ** (k / HALF_LIFE) for k in range(len(gs) - 1, -1, -1)]
                 share = sum(w for w, gm in zip(sw, gs) if gm in att) / sum(sw) if gs else 1
                 out_x[key] = vec + [len(reg), r2(round(share, 3))]
