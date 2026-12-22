@@ -10,7 +10,7 @@ import { reducedMotion } from '@/utils/motion';
  * scroller between the finger and the element is already at its top. Otherwise the drag is ordinary scrolling.
  * Sideways drags (matrix and chip rows), range sliders and text fields are left alone. The element follows the finger
  * (the `translate` property, so it composes with any centring transform) and the backdrop fades with it; past a
- * distance or a flick it glides out at the finger's speed (at least 300 ms on phones), otherwise it glides back. With reduced motion nothing
+ * distance or a flick it glides out at the finger's speed (220-340 ms on phones; owner: "speed up the swipe down on the mobile version a bit"), otherwise it glides back. With reduced motion nothing
  * moves, but a long enough drag still closes it.
  *
  * Nested roots (a sheet inside a dialog) each mark themselves data-swipe-root; a drag belongs to the innermost one.
@@ -135,7 +135,7 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
      * leaves at exactly the finger's speed, then eases out without overshoot.
      */
     const slideOut = (rest: number, speed: number): [number, string] => {
-      const [lo, hi] = isMobileMotion() ? [300, 460] : [dur.fast, dur.slow];
+      const [lo, hi] = isMobileMotion() ? [220, 340] : [dur.fast, dur.slow];
       const ms = Math.round(Math.min(hi, Math.max(lo, (2 * rest) / Math.max(speed, 0.6))));
       const slope = Math.max(0.5, (speed * ms) / Math.max(rest, 1));
       let x1 = 0.25;
