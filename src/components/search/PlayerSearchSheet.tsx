@@ -18,7 +18,7 @@ import { MeetingButton, useGameQuery, useMeetings, warmMeetings } from './GameMe
 import { warmColleges } from '@/utils/collegeSearch';
 import { buildSearchIndex, keyOfPlayer, pushRecent, readRecent, searchPlayers, searchPlayersScored } from '@/utils/playerSearch';
 import { useSwipeToDismiss } from '@/hooks/useSwipeToDismiss';
-import { pushOverlay } from '@/utils/overlayHistory';
+import { pushOverlay, uaBack } from '@/utils/overlayHistory';
 import { warmPlayerCard } from '@/components/player/warmPlayerCard';
 import { PEEK_ACTION_EVENT, peekProps } from '@/components/peek/peekProps';
 import GameSprite from '@/components/GameSprite';
@@ -57,7 +57,7 @@ const SETTLE_MS = 240;
 /** Start the close on the GPU (once): shrink into the pill, or, with the keyboard up, fade where it is. */
 const playOut = (root: HTMLElement | null): Animation | null => {
   const m = root?.querySelector<HTMLElement>('.ss-morph');
-  if (!root || !m || typeof m.animate !== 'function' || reducedMotion()) return null;
+  if (!root || !m || typeof m.animate !== 'function' || reducedMotion() || uaBack()) return null;
   const had = outAnims.get(m);
   if (had) return had;
   const kb = root.dataset.kb !== undefined;
@@ -868,7 +868,7 @@ const Sheet = ({
     if (open || warm) return;
     inputRef.current?.blur();
     const panel = panelRef.current;
-    if (!panel || panel.dataset.swiped !== undefined || reducedMotion()) {
+    if (!panel || panel.dataset.swiped !== undefined || reducedMotion() || uaBack()) {
       onGone();
       return;
     }

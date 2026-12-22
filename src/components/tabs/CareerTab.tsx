@@ -10,7 +10,7 @@ import '../stats/visual/statsArena.css';
 import { HEADLINE_IDS, pickBoards, topBook } from '../stats/records';
 import StatsHub from '../stats/hub/StatsHub';
 import { ClockPage, GamePage, GraphsPage, HeadToHead, PlayerDeepDive, TeamRankingsTab, ViewLoading, prefetchStatsSub } from '../stats/hub/lazyViews';
-import { STATS_SUBS, useHubRoute, type StatsSub } from '../stats/hub/hashRoute';
+import { STATS_SUBS, lastNavKind, lastNavUA, useHubRoute, type StatsSub } from '../stats/hub/hashRoute';
 import { GameSkeleton } from '@/components/game/GameSkeleton';
 import { useSlideDir } from '@/hooks/useSlideDir';
 import { cn } from '@/lib/utils';
@@ -38,9 +38,11 @@ const CareerTab = () => {
   // Closing the Deep Dive (Back, its X, the swipe): the page under it returns on the touch Back slide (index.css
   // rv-back-in), Home included (they cut in before). Held for as long as that
   // page stays, so a later re-render never changes a running animation's length.
-  const diveRef = useRef({ sub, back: false });
-  if (diveRef.current.sub !== sub) diveRef.current = { sub, back: diveRef.current.sub === 'deepdive' };
+  // A Back that Safari's own swipe already animated (iOS 18+ in a tab) shows the page at once: no second slide
+  const diveRef = useRef({ sub, back: false, ua: false });
+  if (diveRef.current.sub !== sub) diveRef.current = { sub, back: diveRef.current.sub === 'deepdive', ua: lastNavKind() === 'pop' && lastNavUA() };
   const diveBack = diveRef.current.back ? 'dive' : undefined;
+  const uaShown = diveRef.current.ua || undefined;
   const autoReveal = useAutoReveal<HTMLDivElement>();
 
   const book = useMemo(() => topBook(careerData), [careerData]);
@@ -72,13 +74,13 @@ const CareerTab = () => {
           Suspense below stays mounted, so the old sub-tab stays up until a lazy one has loaded. */}
       {/* Home: the opener, the record book, the lab's leaders, gems and the doors */}
       {sub === 'home' && (
-        <div ref={autoReveal} data-view-dir={subDir || undefined} data-back={diveBack} className={cn(enters && 'rv-view-in', 'stats-arena container flex flex-col gap-8 py-6 sm:gap-10 sm:py-8')}>
+        <div ref={autoReveal} data-view-dir={subDir || undefined} data-back={diveBack} data-ua={uaShown} className={cn(enters && 'rv-view-in', 'stats-arena container flex flex-col gap-8 py-6 sm:gap-10 sm:py-8')}>
           <StatsHome data={careerData} book={book} headline={headline} players={players} onSelect={setSelectedPlayer} />
         </div>
       )}
 
       <Suspense fallback={sub === 'game' ? <GameSkeleton id={route.q?.id} /> : <ViewLoading label={sub} />}>
-      <div key={sub} ref={sub === 'teams' ? autoReveal : undefined} data-view-dir={subDir || undefined} data-back={diveBack} className={diveBack || !(sub === 'home' || !enters) ? 'rv-view-in' : undefined}>
+      <div key={sub} ref={sub === 'teams' ? autoReveal : undefined} data-view-dir={subDir || undefined} data-back={diveBack} data-ua={uaShown} className={diveBack || !(sub === 'home' || !enters) ? 'rv-view-in' : undefined}>
       {sub === 'teams' && <TeamRankingsTab />}
       {sub === 'game' && <GamePage gameId={route.q?.id} />}
 

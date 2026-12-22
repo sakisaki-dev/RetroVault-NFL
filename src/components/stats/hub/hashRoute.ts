@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom';
 import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { afterBack, isOwnPop, overlayOnTop } from '@/utils/overlayHistory';
+import { afterBack, isOwnPop, overlayOnTop, uaBack } from '@/utils/overlayHistory';
 import { IS_NFL } from '@/config/edition';
 
 /**
@@ -183,6 +183,9 @@ export const lastNavKind = () => navKind;
  */
 let navDir: -1 | 0 | 1 = 0;
 export const lastNavDir = () => navDir;
+/** The latest change was a Back the browser already animated (Safari's swipe, iOS 18+): the page shows without its own slide */
+let navUA = false;
+export const lastNavUA = () => navUA;
 /** A page opened on top of the one you were on (not a bar tab): it always enters from the right */
 const isDeeper = (r: Route) => r.tab === 'career' && (r.sub === 'game' || r.sub === 'deepdive');
 const saved = new Map<number, number>();
@@ -362,6 +365,7 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
       const next = r.tab === 'career' && !r.sub ? { ...r, sub: lastSub.current } : r;
       if (sameRoute(next, targetRef.current)) return;
       navDir = entered ? (fresh ? (isDeeper(next) ? 1 : 0) : dir) : 0;
+      navUA = uaBack();
       if (entered) {
         const y = saved.get(id);
         navKind = 'pop';
@@ -410,6 +414,7 @@ export const useHashRoute = (defaultTab = 'games', ready?: (tab: string) => bool
     if (next.sub && next.sub !== 'game' && next.sub !== 'deepdive') lastSub.current = next.sub;
     if (changed) {
       navKind = opts?.replace ? 'replace' : 'push';
+      navUA = false;
       navDir = opts?.replace ? 0 : isDeeper(next) ? 1 : 0;
       // A new top-level page opens at its top (sections and Stats sub-tabs place themselves)
       pendingScroll.current = !opts?.replace && next.tab !== targetRef.current.tab ? { kind: 'top', y: 0 } : null;

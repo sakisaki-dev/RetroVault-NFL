@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { perFrame } from '@/utils/perFrame';
 
 /**
  * Zoom and pan for the live field (owner: "the live game view and the field needs me to be able to zoom into it so that I
@@ -76,6 +77,12 @@ export const useFieldZoom = (follow: string | number | null) => {
     let start: { v: View; d: number; mx: number; my: number; x: number; y: number } | null = null;
     let moved = false;
     let lastTap = { t: 0, x: 0, y: 0 };
+    // the finger's view goes to React once a frame (perFrame); the ref has it at once, for the next pinch or pan to start from
+    const show = perFrame((v: View) => setView(v));
+    const track = (v: View) => {
+      viewRef.current = v;
+      show(v);
+    };
     const local = (e: PointerEvent) => {
       const r = f.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -108,20 +115,21 @@ export const useFieldZoom = (follow: string | number | null) => {
         const mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2;
         const s = clamp((start.v.s * d) / start.d, 1, MAX_ZOOM);
         const cx = (start.mx - start.v.tx) / start.v.s, cy = (start.my - start.v.ty) / start.v.s;
-        setView(fit({ s, tx: mx - cx * s, ty: my - cy * s }));
+        track(fit({ s, tx: mx - cx * s, ty: my - cy * s }));
         moved = true;
         lastUser.current = Date.now();
         e.preventDefault();
       } else if (p.length === 1 && start.v.s > 1) {
         const dx = p[0].x - start.x, dy = p[0].y - start.y;
         if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
-        setView(fit({ ...start.v, tx: start.v.tx + dx, ty: start.v.ty + dy }));
+        track(fit({ ...start.v, tx: start.v.tx + dx, ty: start.v.ty + dy }));
         lastUser.current = Date.now();
         e.preventDefault();
       } else if (p.length === 1 && Math.abs(p[0].x - start.x) + Math.abs(p[0].y - start.y) > 8) moved = true;
     };
     const up = (e: PointerEvent) => {
       if (!pts.has(e.pointerId)) return;
+      show.flush();
       const at = pts.get(e.pointerId)!;
       pts.delete(e.pointerId);
       begin();
@@ -153,6 +161,7 @@ export const useFieldZoom = (follow: string | number | null) => {
     f.addEventListener('pointercancel', up);
     f.addEventListener('wheel', wheel, { passive: false });
     return () => {
+      show.cancel();
       f.removeEventListener('pointerdown', down);
       f.removeEventListener('pointermove', move);
       f.removeEventListener('pointerup', up);

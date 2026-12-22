@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { perFrame } from '@/utils/perFrame';
 import { cn } from '@/lib/utils';
 import InLeague from '@/components/InLeague';
 import { useJerseyNumbers } from '@/utils/jerseys';
@@ -377,6 +378,14 @@ export const usePointerDrag = (onRelease: (target: string | null, dx: number, dy
     return (hit?.closest('[data-drop]') as HTMLElement | null)?.dataset.drop ?? null;
   };
 
+  // the card follows the finger once a frame (perFrame), and the drop target under it is looked up then, not on every move
+  const follow = useMemo(
+    () => perFrame((dx: number, dy: number, x: number, y: number, src: HTMLElement) => setDrag({ dx, dy, over: targetAt(x, y, src), active: true })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  useEffect(() => () => follow.cancel(), [follow]);
+
   const handlers = enabled
     ? {
         onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
@@ -397,7 +406,7 @@ export const usePointerDrag = (onRelease: (target: string | null, dx: number, dy
               /* ignore */
             }
           }
-          setDrag({ dx, dy, over: targetAt(e.clientX, e.clientY, e.currentTarget), active: true });
+          follow(dx, dy, e.clientX, e.clientY, e.currentTarget);
         },
         onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
           const s = start.current;
@@ -406,11 +415,13 @@ export const usePointerDrag = (onRelease: (target: string | null, dx: number, dy
           const dx = e.clientX - s.x;
           const dy = e.clientY - s.y;
           const target = targetAt(e.clientX, e.clientY, e.currentTarget);
+          follow.cancel();
           setDrag({ dx: 0, dy: 0, over: null, active: false });
           cb.current(target, dx, dy, e.currentTarget);
         },
         onPointerCancel: () => {
           start.current = null;
+          follow.cancel();
           setDrag({ dx: 0, dy: 0, over: null, active: false });
         },
       }

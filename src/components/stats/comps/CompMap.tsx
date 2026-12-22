@@ -17,6 +17,7 @@ import type { SimilarityMap } from './compModel';
 import { displayName, surnameOf } from '@/utils/displayName';
 import { nearestMarks, tapRadiusPx } from '@/utils/useChartZoom';
 import { ChartPicker, type PickItem } from '../../charts/ChartZoomKit';
+import { perFrame } from '@/utils/perFrame';
 
 const GOLD = 'hsl(43 100% 62%)';
 const MAX_ZOOM = 6;
@@ -256,6 +257,17 @@ const CompMap = ({ map, ovrMap, selectedKey, topComps, overlayKey, onPick, wide,
   const [pick, setPick] = useState<{ x: number; y: number; items: PickItem[] } | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => setPick(null), [view, map]);
+  // A drag or pinch adds up its moves and reaches React once a frame (perFrame): the map re-renders at the screen's pace
+  const pend = useRef({ dx: 0, dy: 0, f: 1, cx: 0, cy: 0 });
+  const applyRef = useRef(() => {});
+  applyRef.current = () => {
+    const p = pend.current;
+    pend.current = { dx: 0, dy: 0, f: 1, cx: 0, cy: 0 };
+    if (p.f !== 1) zoomAt(p.f, p.cx, p.cy);
+    if (p.dx || p.dy) setView((v) => clampView({ ...v, tx: v.tx + p.dx, ty: v.ty + p.dy }));
+  };
+  const apply = useMemo(() => perFrame(() => applyRef.current()), []);
+  useEffect(() => () => apply.cancel(), [apply]);
   const onPointerDown = (e: RPointerEvent<SVGSVGElement>) => {
     lastType.current = e.pointerType;
     pointers.current.set(e.pointerId, toSvg(e.clientX, e.clientY));
@@ -272,18 +284,26 @@ const CompMap = ({ map, ovrMap, selectedKey, topComps, overlayKey, onPick, wide,
       if (view.k === 1 && e.pointerType === 'touch') return; // let the page scroll
       if (!dragged.current) svgRef.current?.setPointerCapture?.(e.pointerId);
       dragged.current = true;
-      setView((v) => clampView({ ...v, tx: v.tx + dx, ty: v.ty + dy }));
+      pend.current.dx += dx;
+      pend.current.dy += dy;
+      apply();
     } else if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.entries()].map(([id, p]) => (id === e.pointerId ? cur : p));
       const [pa, pb] = [...pointers.current.values()];
       const before = Math.hypot(pa.x - pb.x, pa.y - pb.y);
       const after = Math.hypot(a.x - b.x, a.y - b.y);
-      if (before > 0) zoomAt(after / before, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      if (before > 0) {
+        pend.current.f *= after / before;
+        pend.current.cx = (a.x + b.x) / 2;
+        pend.current.cy = (a.y + b.y) / 2;
+        apply();
+      }
       dragged.current = true;
     }
     pointers.current.set(e.pointerId, cur);
   };
   const onPointerUp = (e: RPointerEvent<SVGSVGElement>) => {
+    apply.flush();
     pointers.current.delete(e.pointerId);
   };
 

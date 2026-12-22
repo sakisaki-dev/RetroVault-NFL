@@ -64,7 +64,26 @@ export const afterBack = (fn: () => void) => {
   else fn();
 };
 
+/*
+ * Safari's own Back swipe (a Safari tab on iOS 18+) has already slid the page away with its snapshot by the time
+ * popstate arrives, and says so (hasUAVisualTransition). Playing our close on top of that animates the same Back
+ * twice (the flicker Ionic and others hit), so for a moment the overlays it closes close at once instead.
+ */
+let uaUntil = 0;
+/** Did the browser itself just animate this Back? Closing overlays skip their own exit animation. */
+export const uaBack = (): boolean => typeof performance !== 'undefined' && performance.now() < uaUntil;
+const markUa = (e: Event) => {
+  if (!(e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition) return;
+  uaUntil = performance.now() + 500;
+  const root = document.documentElement;
+  root.dataset.uaBack = '';
+  window.setTimeout(() => {
+    if (!uaBack()) delete root.dataset.uaBack;
+  }, 520);
+};
+
 const onPop = (e: PopStateEvent) => {
+  markUa(e);
   if (swallow > 0) {
     swallow -= 1;
     if (!swallow) window.clearTimeout(swallowTimer);

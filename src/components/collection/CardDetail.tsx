@@ -58,6 +58,7 @@ import { shareFileName } from '@/utils/shareImage';
 import { displayOf, readCollection } from '@/utils/collection';
 import { displayName } from '@/utils/displayName';
 import { reducedMotion, rubberBand, elasticBack } from '@/utils/motion';
+import { uaBack } from '@/utils/overlayHistory';
 import { flipDelta, ghostOf } from '@/utils/hero';
 
 export interface CardDetailTarget {
@@ -110,7 +111,7 @@ interface CardDetailProps {
 
 const motionOk = () => {
   try {
-    return !reducedMotion();
+    return !reducedMotion() && !uaBack();
   } catch {
     return false;
   }

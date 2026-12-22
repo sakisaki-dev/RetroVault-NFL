@@ -842,6 +842,11 @@
 @media (prefers-reduced-motion: reduce) {
   .rv-view-in[data-back], .rv-view-in[data-back][data-view-dir] { animation: rv-fade-in 120ms ease-out backwards; }
 }
+/* A Back Safari's own swipe already animated (a Safari tab, iOS 18+: hashRoute lastNavUA): the page is simply there,
+   since a second slide after the system's reads as a flicker. The overlays that swipe closes drop their exit animation
+   too (overlayHistory uaBack). Held on the element for its life, so no animation starts later when it is removed. */
+.rv-view-in[data-ua], .rv-view-in[data-ua][data-back], .rv-view-in[data-ua][data-view-dir], .rv-view-in.rv-view-fade[data-ua][data-back][data-view-dir] { animation: none !important; }
+:root[data-ua-back] [data-state="closed"] { animation: none !important; transition: none !important; }
 /* Tab swaps as a View Transition (hashRoute.show, UX audit 7.1): only <main> animates, ~220 ms, sliding in from the
    side of the tab it came from. The header and the dock get their own names with the old image hidden, so they never
    move or fade (their live image stays on top). The page's own CSS entrance is off while it runs: nothing plays twice. */

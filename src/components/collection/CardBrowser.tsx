@@ -23,7 +23,7 @@ import CardBack from './CardBack';
 import { useFlipFaces } from './useFlipFaces';
 import { FINISH_ICON, FINISH_TEXT } from './rarityIcons';
 import type { CardInfo } from './useCardPool';
-import { pushOverlay } from '@/utils/overlayHistory';
+import { pushOverlay, uaBack } from '@/utils/overlayHistory';
 import { dur, ease, rubberBand, elasticBack } from '@/utils/motion';
 import { displayName } from '@/utils/displayName';
 import { CAREER_LABEL } from '@/config/ovr';
@@ -263,7 +263,7 @@ const CardBrowser = ({ open, list, owned, display, total, covered = false, focus
       const root = rootRef.current;
       const stage = stageRef.current;
       const mode = modeRef.current;
-      if (!root || typeof root.animate !== 'function') return onClose();
+      if (!root || typeof root.animate !== 'function' || uaBack()) return onClose();
       setClosing(true);
       stop();
       const ms = mode === 'still' ? dur.fast : dur.base + 20;
