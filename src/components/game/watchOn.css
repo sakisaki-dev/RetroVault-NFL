@@ -15,7 +15,7 @@
 /* Phone: the watch bar along the game header's foot (owner's pick C) */
 .gm-head__watch { position: relative; justify-content: space-between; margin: 10px 0 0; padding: 5px 5px 5px 10px; border-radius: 10px; background: rgb(5 7 15 / .72); }
 .gm-head__watch .wo-k { color: hsl(var(--gold)); }
-.gm-head__watch .wo-row { padding: 0; }
+.gm-head__watch .wo-row { padding: 6px 4px; margin: -6px -4px; } /* room for the arrival bounce, which the scroller would clip */
 .gm-head__watch .wo-pill { background: rgb(12 4 9 / .78); border-color: rgb(255 255 255 / .16); }
 
 /* Desktop: a row of named pills under the kickoff time in the scoreboard (owner's pick A) */

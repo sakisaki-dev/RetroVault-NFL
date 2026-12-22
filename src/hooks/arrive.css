@@ -142,6 +142,17 @@
   .gm[data-arr='go'] .gm-head__mid { animation: arr-flicker 800ms linear 480ms backwards; }
   .gm[data-arr='wait'] .gm-head__meta { opacity: 0; }
   .gm[data-arr='go'] .gm-head__meta { animation: arr-rise 480ms var(--ease-out) 700ms backwards; }
+  /* where to watch (owner: "the little media bubbles don't transition in ... make them animate kinda a bouncing"): the
+     week line rises with the plate, the label slides in, then each service bounces up in turn as the plate settles */
+  .gm[data-arr='wait'] :is(.gm-head__top, .gm-head__watch .wo-k, .gm-head__watch .wo-row > li, .gm-sb__watch .wo-row > li) { opacity: 0; }
+  .gm[data-arr='go'] .gm-head__top { animation: arr-rise 480ms var(--ease-out) 380ms backwards; }
+  .gm[data-arr='go'] .gm-head__watch .wo-k { animation: arr-slide 420ms var(--ease-out) 560ms backwards; }
+  .gm[data-arr='go'] .gm-head__watch .wo-row > li { animation: arr-bounce 620ms linear backwards; animation-delay: calc(640ms + var(--k, 0) * 70ms); }
+  .gm[data-arr='go'] .gm-sb__watch .wo-row > li { animation: arr-bounce 620ms linear backwards; animation-delay: calc(820ms + var(--k, 0) * 70ms); }
+  .gm[data-arr='go'] .wo-row > li:nth-child(2) { --k: 1; }
+  .gm[data-arr='go'] .wo-row > li:nth-child(3) { --k: 2; }
+  .gm[data-arr='go'] .wo-row > li:nth-child(4) { --k: 3; }
+  .gm[data-arr='go'] .wo-row > li:nth-child(n+5) { --k: 4; }
   /* How it was won: the winner's words slide in from the left, the game ball runs in from the right */
   [data-mo='wait'] .cx-recap__txt { opacity: 0; }
   [data-mo='go'] .cx-recap__txt { animation: arr-slide 520ms var(--ease-out) 160ms backwards; }
@@ -221,6 +232,7 @@
   @keyframes arr-rise-in { from { opacity: 0.3; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
   @keyframes arr-pop { from { opacity: 0; scale: 0.7; } to { opacity: 1; scale: 1; } }
   @keyframes arr-fade { from { opacity: 0; } }
+  @keyframes arr-bounce { 0% { opacity: 0; translate: 0 14px; scale: 0.4; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); } 45% { opacity: 1; translate: 0 -5px; scale: 1.12; animation-timing-function: ease-in-out; } 68% { translate: 0 1px; scale: 0.96; } 84% { translate: 0 -1px; scale: 1.02; } 100% { opacity: 1; translate: 0 0; scale: 1; } }
   @keyframes arr-drop { from { opacity: 0; translate: 0 -46px; scale: 0.8; } to { opacity: 1; translate: 0 0; scale: 1; } }
   @keyframes arr-run-l { from { opacity: 0; translate: -96px 0; } to { opacity: 1; translate: 0 0; } }
   @keyframes arr-run-r { from { opacity: 0; translate: 96px 0; } to { opacity: 1; translate: 0 0; } }
