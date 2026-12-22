@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dataJson } from '@/utils/dataStore';
 import { IS_NFL } from '@/config/edition';
 
@@ -33,7 +33,7 @@ export type SlotRaw = [number, string | null, number?, string?];
 export interface FanRaw {
   season: number;
   week: number;
-  n: Record<string, { bye: number | null; nx: SlotRaw[]; /** every remaining game [week, opponent | null (bye)] */ rm?: ([number, string, number] | [number, null])[] }>;
+  n: Record<string, { bye: number | null; nx: SlotRaw[]; /** every remaining game [week, opponent | null (bye)] */ rm?: ([number, string, number, string?] | [number, null])[] }>;
   /** league rates per opportunity by position: PPR points, TD points, receptions */
   lg: Record<FPos, { po: number; tpo: number; rpo: number }>;
   /** defence -> position -> [PPR allowed per game, rank (1 = allows the most), games] */
@@ -45,6 +45,33 @@ let job: Promise<FanRaw | null> | null = null;
 let loaded: FanRaw | null | undefined;
 const load = () => (job ??= dataJson<FanRaw>('data/nfl/fantasy.json').catch(() => null).then((d) => (loaded = d)));
 
+/** Today's date in the league's own time zone (game dates are Eastern), "YYYY-MM-DD". */
+export const todayET = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+/** The coming games shown for a club: this many, after the ones already played are dropped. */
+export const NEXT_GAMES = 3;
+
+/**
+ * The file's schedule, minus every game already played. The bundled file stops at its last built week, which can be days behind
+ * the calendar, so its "next" and "remaining" lists would still hold played games: a game dated before today is dropped (and a bye
+ * that falls before the last dropped game), and "next" keeps the first NEXT_GAMES games that are left (byes ride along).
+ */
+export const trimPlayed = (raw: FanRaw, today: string): FanRaw => {
+  const n: FanRaw['n'] = {};
+  Object.entries(raw.n).forEach(([club, c]) => {
+    const dated = [...c.nx, ...(c.rm ?? [])].filter((s) => s[1] && typeof s[3] === 'string' && (s[3] as string) < today).map((s) => s[0]);
+    const cut = dated.length ? Math.max(...dated) : 0;
+    const keep = <T extends [number, ...unknown[]]>(s: T) => s[0] > cut;
+    let games = 0;
+    const nx = c.nx.filter(keep).filter((s) => {
+      if (!s[1]) return games < NEXT_GAMES;
+      return games++ < NEXT_GAMES;
+    });
+    n[club] = { ...c, nx, rm: c.rm?.filter(keep) };
+  });
+  return { ...raw, n };
+};
+
 /** The whole file; null while loading, off the NFL edition or when it is missing. */
 export const useFantasyRaw = (): FanRaw | null => {
   const [raw, setRaw] = useState(loaded);
@@ -54,7 +81,8 @@ export const useFantasyRaw = (): FanRaw | null => {
     load().then((d) => alive && setRaw(d));
     return () => { alive = false; };
   }, []);
-  return IS_NFL ? raw ?? null : null;
+  const day = todayET();
+  return useMemo(() => (IS_NFL && raw ? trimPlayed(raw, day) : null), [raw, day]);
 };
 
 // ---- rules -----------------------------------------------------------------------------------------------------------

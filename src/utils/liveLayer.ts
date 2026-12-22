@@ -222,11 +222,11 @@ const fold = (cat: string, keys: string[], vals: string[], s: Stat) => {
   }
 };
 
-/** PPR points the way nflverse scores them, from the fields ESPN gives (two-point conversions are not in its box score) */
+/** PPR points the way nflverse scores them, from the fields ESPN gives (two-point conversions come from the play text) */
 export const pprOf = (s: Stat) =>
   0.04 * (s.passing_yards ?? 0) + 4 * (s.passing_tds ?? 0) - 2 * (s.passing_interceptions ?? 0) + 0.1 * ((s.rushing_yards ?? 0) + (s.receiving_yards ?? 0)) +
   6 * ((s.rushing_tds ?? 0) + (s.receiving_tds ?? 0)) + (s.receptions ?? 0) - 2 * (s.fumbles_lost_total ?? 0) +
-  2 * ((s.passing_2pt_conversions ?? 0) + (s.rushing_2pt_conversions ?? 0) + (s.receiving_2pt_conversions ?? 0));
+  6 * (s.special_teams_tds ?? 0) + 2 * ((s.passing_2pt_conversions ?? 0) + (s.rushing_2pt_conversions ?? 0) + (s.receiving_2pt_conversions ?? 0));
 
 const SUFFIX = /\s+(jr|sr|ii|iii|iv|v)\.?$/i;
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -267,6 +267,46 @@ const twoPoints = (d: any, players: ProvPlayer[]) => {
   });
 };
 
+/**
+ * Field goals by distance from the play text ("Harrison Butker 52 Yd Field Goal ... is GOOD."): the box score gives only made and
+ * attempted, and a kicker's points depend on the band. A kick is credited to exactly one kicker of the game (his name or "H.Butker" in
+ * the text); whatever the text does not cover goes in the 0-39 band afterwards: the flat 3 per make, -1 per miss.
+ */
+const fgBand = (yd: number) => (yd < 20 ? '0_19' : yd < 30 ? '20_29' : yd < 40 ? '30_39' : yd < 50 ? '40_49' : yd < 60 ? '50_59' : '60_');
+const fieldGoals = (d: any, players: ProvPlayer[]) => {
+  const kickers = players.filter((p) => (p.s.fg_att ?? 0) > 0);
+  if (!kickers.length) return;
+  const plays = [...arr<any>(d.drives?.previous), ...(d.drives?.current ? [d.drives.current] : [])].flatMap((x) => arr<any>(x.plays));
+  const seen = new Set<string>();
+  plays.forEach((pl) => {
+    const text = String(pl.text ?? '');
+    const m = /(\d+)[\s-]*(?:yd|yard)s?\s+field goal/i.exec(text);
+    if (!m || seen.has(String(pl.id))) return;
+    const after = text.slice(m.index);
+    const made = /\bis good\b/i.test(after);
+    if (!made && !/\b(no good|missed|blocked)\b/i.test(after)) return;
+    seen.add(String(pl.id));
+    const head = text.slice(0, m.index);
+    const hits = kickers.filter((p) => {
+      const parts = p.name.trim().split(/\s+/);
+      if (head.includes(p.name)) return true;
+      if (parts.length < 2) return false;
+      return new RegExp(`\\b${esc(parts[0][0])}\\.\\s?${esc(parts.slice(1).join(' ').replace(SUFFIX, ''))}\\b`).test(head);
+    });
+    if (hits.length !== 1) return;
+    add(hits[0].s, `fg_${made ? 'made' : 'missed'}_${fgBand(Number(m[1]))}`, 1);
+  });
+  // a kick whose distance the text did not give (or whose kicker was ambiguous): the flat 3 for a make, -1 for a miss (0-39 band)
+  kickers.forEach((p) => {
+    const bandedMade = Object.keys(p.s).reduce((n, k) => n + (k.startsWith('fg_made_') ? p.s[k] : 0), 0);
+    const bandedMiss = Object.keys(p.s).reduce((n, k) => n + (k.startsWith('fg_missed_') ? p.s[k] : 0), 0);
+    const flatMade = (p.s.fg_made ?? 0) - bandedMade;
+    const flatMiss = (p.s.fg_att ?? 0) - (p.s.fg_made ?? 0) - bandedMiss;
+    if (flatMade > 0) add(p.s, 'fg_made_30_39', flatMade);
+    if (flatMiss > 0) add(p.s, 'fg_missed_30_39', flatMiss);
+  });
+};
+
 const SUM_KEYS = [
   'completions', 'attempts', 'passing_yards', 'passing_tds', 'passing_interceptions', 'sacks_suffered', 'sack_yards_lost', 'carries', 'rushing_yards', 'rushing_tds',
   'fumbles_lost_total', 'def_sacks', 'def_tackles_for_loss', 'def_qb_hits', 'def_interceptions', 'def_pass_defended', 'def_tds', 'fg_made', 'fg_att', 'pat_made', 'pat_att',
@@ -298,6 +338,7 @@ export const normSummary = (d: any, ids: Record<string, string>) => {
     });
   });
   twoPoints(d, [...byId.values()]);
+  fieldGoals(d, [...byId.values()]);
   const players = [...byId.values()].map((p) => {
     if (!p.pos) p.pos = p.s.pt_att ? 'P' : p.s.attempts ? 'QB' : '';
     if (p.s.attempts || p.s.carries || p.s.receptions || p.s.targets) {

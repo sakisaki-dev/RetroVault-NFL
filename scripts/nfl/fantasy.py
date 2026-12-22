@@ -38,6 +38,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / "data" / "nfl-cache"
 OUT = ROOT / "public" / "data" / "nfl" / "fantasy.json"
 POS = ("QB", "RB", "WR", "TE", "K")
+# the client drops games already played (src/utils/fantasy.ts trimPlayed) and shows 3, so the file keeps a few spare
+NEXT_GAMES = 6
 START_N = {"QB": 12, "TE": 12, "RB": 24, "WR": 24, "K": 12}
 # Kickers (owner, 2026-11-25): nflverse scores none, so a kicker's week is scored here: a field goal 3 / 4 / 5 by distance
 # (0-39, 40-49, 50+), an extra point 1, each miss -1 (scripts/nfl/this_season.py kick_points). His projection is his own
@@ -199,14 +201,15 @@ def main():
     by_pos = defaultdict(list)
     for key, (g, r) in rec.items():
         by_pos[r["_pos"]].append((key, g, r))
-    all_tot = [r["t"] for _, (g, r) in rec.items()]
+    # the overall rank is among QB / RB / WR / TE: kickers score on their own scale and are not in the pool; a kicker's own "overall" is his rank among kickers (stats.ts statContext uses the same)
+    all_tot = [r["t"] for _, (g, r) in rec.items() if r["_pos"] != "K"]
     recent = last_week - 2
     for pos, items in by_pos.items():
         tots = [r["t"] for _, _, r in items]
         qpg = [r["pg"] for _, g, r in items if qual(g, r)]
         l3pool = [r["_l3"] for _, g, r in items if "_l3" in r and r["_ws"][-1] >= recent]
         for key, g, r in items:
-            r["rk"] = [rank_of(tots, r["t"]), len(tots), rank_of(all_tot, r["t"]), len(all_tot),
+            r["rk"] = [rank_of(tots, r["t"]), len(tots), rank_of(all_tot, r["t"]) if pos != "K" else rank_of(tots, r["t"]), len(all_tot) if pos != "K" else len(tots),
                        rank_of(qpg, r["pg"]) if qual(g, r) else None, len(qpg)]
             if "_l3" in r and r["_ws"][-1] >= recent:
                 r["l3r"] = [rank_of(l3pool, r["_l3"]), len(l3pool)]
@@ -232,7 +235,7 @@ def main():
         vals = {t: allowed[(t, pos)] / played_weeks[t] for t in played_weeks}
         for t, v in vals.items():
             d[t][pos] = [round(v, 1), rank_of(list(vals.values()), v), played_weeks[t]]
-    # schedule: next three games per club, a bye slot where it falls
+    # schedule: next games per club (6; the client trims played ones and shows 3), a bye slot where it falls
     n = {}
     for t in sorted(played_weeks):
         mine = sorted((g for g in sg if t in (g["home_team"], g["away_team"])), key=lambda g: int(g["week"]))
@@ -242,22 +245,22 @@ def main():
         nx, games_left = [], 0
         for w in range(done + 1, 19):
             if w == bye:
-                if games_left < 3:
+                if games_left < NEXT_GAMES:
                     nx.append([w, None])
                 continue
             gm = next((g for g in mine if int(g["week"]) == w), None)
-            if gm and games_left < 3:
+            if gm and games_left < NEXT_GAMES:
                 home = gm["home_team"] == t
                 nx.append([w, gm["away_team"] if home else gm["home_team"], int(home), gm["gameday"]])
                 games_left += 1
-            if games_left >= 3:
+            if games_left >= NEXT_GAMES:
                 break
         rm = []
         for w in range(done + 1, 19):
             gm = next((x for x in mine if int(x["week"]) == w), None)
             if gm:
                 home = gm["home_team"] == t
-                rm.append([w, gm["away_team"] if home else gm["home_team"], int(home)])
+                rm.append([w, gm["away_team"] if home else gm["home_team"], int(home), gm["gameday"]])
             elif w == bye:
                 rm.append([w, None])
         n[t] = {"bye": bye, "nx": nx, "rm": rm}

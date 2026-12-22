@@ -58,6 +58,8 @@ export interface Scoring {
   recTd: number;
   fumble: number;
   twoPt: number;
+  /** punt / kick return touchdown (nflverse scores it as a touchdown); absent on a saved custom set = 6 */
+  stTd?: number;
 }
 export type ScoringId = 'ppr' | 'half' | 'std' | 'custom';
 const BASE: Scoring = { passYd: 0.04, passTd: 4, int: -2, rushYd: 0.1, rushTd: 6, rec: 1, recYd: 0.1, recTd: 6, fumble: -2, twoPt: 2 };
@@ -86,8 +88,8 @@ export const pointsOf = (f: number[], s: Scoring): number =>
 export const rowPoints = (r: Record<string, number | string | null>, s: Scoring): number => {
   const n = (c: string) => Number(r[c] ?? 0) || 0;
   // a kicker's week: the row carries field goals by distance (nflverse scores none for him)
-  if ('fg_made_0_19' in r || 'pat_made' in r || 'fg_made_40_49' in r || 'fg_missed_30_39' in r) return kickPoints(r);
-  return pointsOf(
+  if ('fg_made' in r || 'fg_att' in r || 'pat_made' in r || Object.keys(r).some((k) => k.startsWith('fg_made_') || k.startsWith('fg_missed_'))) return kickPoints(r);
+  return n('special_teams_tds') * (s.stTd ?? 6) + pointsOf(
     [n('passing_yards'), n('passing_tds'), n('passing_interceptions'), n('rushing_yards'), n('rushing_tds'), n('receptions'), n('receiving_yards'), n('receiving_tds'), n('fumbles_lost_total'), n('passing_2pt_conversions') + n('rushing_2pt_conversions') + n('receiving_2pt_conversions')],
     s,
   );

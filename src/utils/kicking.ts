@@ -12,11 +12,18 @@ const num = (r: Row, k: string) => {
   return typeof v === 'number' && Number.isFinite(v) ? v : 0;
 };
 
-/** Field goals made on a game row, by scoring band (0-39, 40-49, 50+), and the misses. */
+/**
+ * Field goals made on a game row, by scoring band (0-39, 40-49, 50+), and the misses. A row with made / attempted but no band
+ * at all (a line whose distances are unknown) counts each make at the flat 3 (the lowest band) and each miss at -1, so a kicker
+ * never shows just his extra points. A row with bands is scored by them alone (as the game logs and scripts/nfl/this_season.py do).
+ */
 export const rowFg = (r: Row) => {
   const made = (bs: readonly string[]) => bs.reduce((s, b) => s + num(r, `fg_made_${b}`), 0);
   const missed = K_BANDS.reduce((s, b) => s + num(r, `fg_missed_${b}`), 0);
-  return { m39: made(['0_19', '20_29', '30_39']), m49: made(['40_49']), m50: made(['50_59', '60_']), missed };
+  const banded = K_BANDS.some((b) => `fg_made_${b}` in r || `fg_missed_${b}` in r);
+  const flatMade = banded ? 0 : num(r, 'fg_made');
+  const flatMiss = banded ? 0 : Math.max(0, num(r, 'fg_att') - num(r, 'fg_made'));
+  return { m39: made(['0_19', '20_29', '30_39']) + flatMade, m49: made(['40_49']), m50: made(['50_59', '60_']), missed: missed + flatMiss };
 };
 
 /** Fantasy points of one kicker game row (nflverse scores none for kickers). */

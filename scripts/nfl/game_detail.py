@@ -44,6 +44,9 @@ PC = [
     ("fumble_recovery_opp", "w"), ("def_tds", "w"), ("fg_made", "w"), ("fg_att", "w"), ("fg_long", "w"), ("pat_made", "w"),
     ("pat_att", "w"), ("pt_att", "w"), ("pt_yards", "w"), ("punt_returns", "w"), ("punt_return_yards", "w"),
     ("kickoff_returns", "w"), ("kickoff_return_yards", "w"), ("special_teams_tds", "w"), ("fantasy_points_ppr", "w"),
+    ("passing_2pt_conversions", "w"), ("rushing_2pt_conversions", "w"), ("receiving_2pt_conversions", "w"),
+    # a kicker's field goals by distance (his fantasy points depend on the band)
+    *[(f"fg_{m}_{b}", "w") for m in ("made", "missed") for b in ("0_19", "20_29", "30_39", "40_49", "50_59", "60_")],
     ("penalties", "w"), ("penalty_yards", "w"), ("def_safeties", "w"),
     # PFR advanced
     ("passing_drops", "p"), ("passing_bad_throws", "p"), ("times_pressured", "p"), ("times_hurried", "p"), ("times_hit", "p"),
