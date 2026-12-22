@@ -32,3 +32,6 @@
 .fw-ttl { margin-left: 6px; font-size: 13px; font-style: normal; letter-spacing: 1px; vertical-align: 2px; }
 .cw-tile--thin .cw-name { display: block; }
 .cw-tile--thin .cw-row:empty { display: none; }
+
+/* After a re-sort the cards glide to their new places (FranchiseWall's FLIP): no scroll-in entrance on top of it. */
+.fw[data-shuffled] :is(.mo-rise, .mo-fade, .mo-pop) { opacity: 1 !important; animation: none !important; }

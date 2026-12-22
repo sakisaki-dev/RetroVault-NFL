@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { cn } from '@/lib/utils';
 import type { Player } from '@/types/player';
@@ -95,6 +95,7 @@ const Tile = ({ club, place, lead, sort, hasSprites, allTime, onOpen, at = 0 }: 
   );
   return (
     <div
+      data-flip={s.key}
       className={cn('cw-tile mo-rise', lead ? 'cw-tile--lead fw-lead' : 'cw-tile--thin', titles > 0 && 'cw-tile--champ', place && !lead && 'cw-tile--rank')}
       style={{
         ...stag(at, 40),
@@ -175,9 +176,43 @@ interface Props {
  * with a stint there) in the club's kit. The all-time power No. 1 gets the big card with its three greatest players.
  */
 const FranchiseWall = ({ teams, records, onOpen }: Props) => {
-  const [sort, setSort] = useState<Sort>('power');
-  const [conf, setConf] = useState<Conf>('all');
+  const [sort, setSortNow] = useState<Sort>('power');
+  const [conf, setConfNow] = useState<Conf>('all');
   const sprites = useGameSprites();
+  // A new sort or conference reshuffles the wall: each card glides from where it was to its new place (owner: "i don't
+  // want the page to snap to that view i want all the rows to move into their respective positions in a reshuffling
+  // animation"). FLIP: card positions are read before the change and played back as transforms after it.
+  const wallRef = useRef<HTMLElement>(null);
+  const before = useRef<Map<string, DOMRect> | null>(null);
+  const [shuffled, setShuffled] = useState(false);
+  const snap = () => {
+    const m = new Map<string, DOMRect>();
+    wallRef.current?.querySelectorAll<HTMLElement>('[data-flip]').forEach((el) => m.set(el.dataset.flip!, el.getBoundingClientRect()));
+    before.current = m;
+    setShuffled(true);
+  };
+  const setSort = (v: Sort) => { if (v !== sort) { snap(); setSortNow(v); } };
+  const setConf = (v: Conf) => { if (v !== conf) { snap(); setConfNow(v); } };
+  useLayoutEffect(() => {
+    const old = before.current;
+    before.current = null;
+    const root = wallRef.current;
+    if (!old || !root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const vh = window.innerHeight;
+    root.querySelectorAll<HTMLElement>('[data-flip]').forEach((el, i) => {
+      const to = el.getBoundingClientRect();
+      const from = old.get(el.dataset.flip!);
+      // only what is on screen (or arriving there) moves: the rest is already in place out of sight
+      if ((to.bottom < -200 || to.top > vh + 200) && (!from || from.bottom < -200 || from.top > vh + 200)) return;
+      if (!from) {
+        el.animate([{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 120 + Math.min(i, 12) * 20, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' });
+        return;
+      }
+      const dx = from.left - to.left, dy = from.top - to.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 560, delay: Math.min(i, 16) * 12, easing: 'cubic-bezier(0.25, 0.9, 0.25, 1)', fill: 'backwards' });
+    });
+  }, [sort, conf]);
   const allTime = useAllTimeRecords();
 
   const clubs = useMemo(() => {
@@ -239,7 +274,7 @@ const FranchiseWall = ({ teams, records, onOpen }: Props) => {
   );
 
   return (
-    <section aria-label="Franchise wall" className="cw fw space-y-3">
+    <section ref={wallRef} aria-label="Franchise wall" className="cw fw space-y-3" data-shuffled={shuffled || undefined}>
       <div className="cw-bar">
         <SectionHeader title="Franchise wall" kicker={`${clubs.sorted.length} clubs${allTime ? ` · ${allTime.from}–${allTime.to}` : ''}`} className="cw-head" />
         <div className="cw-controls">
