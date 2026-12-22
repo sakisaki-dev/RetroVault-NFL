@@ -18,7 +18,7 @@ const Item = ({ it, onRead, copy }: { it: NewsItem; onRead: (it: NewsItem) => vo
   const club = it.teams[0];
   return (
     <li className="ts-li" aria-hidden={copy || undefined}>
-      <button type="button" tabIndex={copy ? -1 : undefined} className={club ? 'ts-card ts-card--club' : 'ts-card'} style={teamVars(club) as CSSProperties} onClick={() => onRead(it)} aria-label={`Read: ${it.headline}`}>
+      <button type="button" tabIndex={copy ? -1 : undefined} className={club ? 'ts-item ts-item--club' : 'ts-item'} style={teamVars(club) as CSSProperties} onClick={() => onRead(it)} aria-label={`Read: ${it.headline}`}>
         <span className="ts-pic" aria-hidden>
           {it.image ? <img src={it.image.url} alt="" loading="lazy" decoding="async" /> : club ? <TeamLogo team={club} size={24} decorative backed /> : null}
         </span>
@@ -42,7 +42,7 @@ const TopStories = () => {
   if (picks.length < 3) return null;
   const open = picks.find((i) => i.id === openId) ?? items.find((i) => i.id === openId) ?? null;
   return (
-    <section className="ts" aria-label="Top stories">
+    <section className="tstk" aria-label="Top stories">
       <button type="button" className="ts-k" onClick={() => { window.location.hash = '#news'; }} aria-label="Top stories: open News">Top stories<ChevronRight className="h-3 w-3" aria-hidden /></button>
       <div className="ts-view">
         <ul className="ts-row" style={{ '--ts-dur': `${picks.length * 7}s` } as CSSProperties}>

@@ -1,37 +1,37 @@
 /* Season page: Top stories ticker under the Next up strip */
-.ts { display: flex; align-items: center; gap: 6px; min-width: 0; height: 54px; padding: 0 0 0 4px; overflow: hidden; border-radius: 10px; border: 1px solid hsl(var(--line)); background: hsl(var(--card)); animation: ts-in .4s ease both; }
+.tstk { display: flex; align-items: center; gap: 6px; min-width: 0; height: 54px; padding: 0 0 0 4px; overflow: hidden; border-radius: 10px; border: 1px solid hsl(var(--line)); background: hsl(var(--card)); animation: ts-in .4s ease both; }
 @keyframes ts-in { from { opacity: 0; } }
 .ts-k { flex: none; display: inline-flex; align-items: center; gap: 1px; padding: 6px 6px; border: 0; border-radius: 7px; background: none; cursor: pointer; font-family: var(--font-pixel); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--gold)); white-space: nowrap; }
 .ts-k:hover { background: hsl(var(--gold) / .12); }
-.ts button:focus-visible { outline: 2px solid hsl(var(--foreground) / .7); outline-offset: -2px; }
+.tstk button:focus-visible { outline: 2px solid hsl(var(--foreground) / .7); outline-offset: -2px; }
 .ts-view { flex: 1; min-width: 0; height: 100%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 28px), transparent); }
 .ts-row { list-style: none; margin: 0; padding: 0; display: flex; width: max-content; height: 100%; animation: ts-tick var(--ts-dur, 50s) linear infinite; }
 .ts-view:hover .ts-row, .ts-view:active .ts-row, .ts-view:focus-within .ts-row { animation-play-state: paused; }
 @keyframes ts-tick { to { transform: translateX(-50%); } }
 .ts-li { flex: none; display: flex; align-items: center; }
 .ts-li { padding-right: 10px; height: 100%; }
-.ts-card { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; margin: 9px 0; padding: 0 20px 0 6px; height: calc(100% - 18px); text-align: left; font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 8px; white-space: nowrap; background: hsl(var(--foreground) / .05); }
+.ts-item { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; margin: 9px 0; padding: 0 20px 0 6px; height: calc(100% - 18px); text-align: left; font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 8px; white-space: nowrap; background: hsl(var(--foreground) / .05); }
 /* the club gradient over a neutral card, ringed in the second colour: a near-black club (Steelers, Raiders) still reads as a card */
-.ts-card--club { background: linear-gradient(100deg, color-mix(in srgb, var(--tc) 42%, transparent), color-mix(in srgb, var(--tc2, var(--tc)) 14%, transparent) 75%), hsl(var(--foreground) / .05); box-shadow: inset 3px 0 0 var(--tc), inset 0 0 0 1px color-mix(in srgb, var(--tc2, var(--tc)) 32%, transparent); }
-.ts-card > * { position: relative; z-index: 1; }
-.ts-card > .ts-wm { position: absolute; z-index: 0; right: -4px; top: 50%; transform: translateY(-50%) rotate(-8deg); opacity: .16; pointer-events: none; }
-.ts-card:hover { filter: brightness(1.12); }
+.ts-item--club { background: linear-gradient(100deg, color-mix(in srgb, var(--tc) 42%, transparent), color-mix(in srgb, var(--tc2, var(--tc)) 14%, transparent) 75%), hsl(var(--foreground) / .05); box-shadow: inset 3px 0 0 var(--tc), inset 0 0 0 1px color-mix(in srgb, var(--tc2, var(--tc)) 32%, transparent); }
+.ts-item > * { position: relative; z-index: 1; }
+.ts-item > .ts-wm { position: absolute; z-index: 0; right: -4px; top: 50%; transform: translateY(-50%) rotate(-8deg); opacity: .16; pointer-events: none; }
+.ts-item:hover { filter: brightness(1.12); }
 .ts-pic { flex: none; width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; overflow: hidden; background: linear-gradient(150deg, var(--tc, hsl(var(--line))), var(--tc2, hsl(var(--card)))); box-shadow: 0 0 0 1px var(--tc, transparent); }
 .ts-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ts-meta { font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: hsl(var(--foreground) / .7); }
 .ts-h { font-family: var(--font-display); font-weight: 700; font-size: 16px; color: hsl(var(--foreground)); }
 @media (max-width: 639px) { .ts-k { font-size: 9px; letter-spacing: .08em; } .ts-meta { display: none; } }
 @media (min-width: 640px) {
-  .ts { height: 88px; padding-left: 8px; }
+  .tstk { height: 88px; padding-left: 8px; }
   .ts-li { padding-right: 12px; }
-  .ts-card { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-content: center; column-gap: 14px; row-gap: 2px; margin: 13px 0; height: calc(100% - 26px); padding: 0 28px 0 8px; border-radius: 10px; }
+  .ts-item { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-content: center; column-gap: 14px; row-gap: 2px; margin: 13px 0; height: calc(100% - 26px); padding: 0 28px 0 8px; border-radius: 10px; }
   .ts-pic { grid-row: 1 / 3; width: 70px; height: 42px; border-radius: 7px; }
   .ts-meta { font-size: 11px; align-self: end; }
   .ts-h { font-size: 19px; line-height: 1.1; align-self: start; }
-  .ts-card > .ts-wm { right: 0; }
+  .ts-item > .ts-wm { right: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ts { animation: none; }
+  .tstk { animation: none; }
   .ts-view { overflow-x: auto; scrollbar-width: none; }
   .ts-row { animation: none; }
   .ts-li[aria-hidden] { display: none; }
