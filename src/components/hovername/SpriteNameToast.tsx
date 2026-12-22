@@ -86,11 +86,17 @@ const SpriteNameToast = () => {
       show(focused);
     };
     const onFocusOut = () => { focused = null; show(null); };
+    // A scroll hides the toast only when it moves the sprite under it: the page, or a scroller holding him. Others that
+    // scroll on their own (the Top stories ticker drifts by scrolling every frame) left no toast standing anywhere.
+    const onScroll = (e: Event) => {
+      const t = e.target;
+      if (!(t instanceof Element) || t === document.documentElement || t === document.body || (cur.current && t.contains(cur.current))) clear();
+    };
 
     document.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerdown', clear, { passive: true });
     document.documentElement.addEventListener('mouseleave', clear);
-    window.addEventListener('scroll', clear, { passive: true, capture: true });
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     window.addEventListener('blur', clear);
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', onFocusOut);
@@ -99,7 +105,7 @@ const SpriteNameToast = () => {
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerdown', clear);
       document.documentElement.removeEventListener('mouseleave', clear);
-      window.removeEventListener('scroll', clear, true);
+      window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('blur', clear);
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
