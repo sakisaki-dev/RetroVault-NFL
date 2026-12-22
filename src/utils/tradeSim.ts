@@ -1,14 +1,14 @@
-import { isFantasyPos, leagueAllowedMean, MATCHUP_DAMP, type FanRaw, type FanRec, type FPos } from '@/utils/fantasy';
+import { isFantasyPos, type FanRaw, type FanRec, type FPos } from '@/utils/fantasy';
+import { availOf, oppFactor, projBase, projectSkill, projScoring } from '@/utils/nflFantasy';
 
 /**
  * Fantasy trade simulator engine (pure, no React). Every figure is a rule over public/data/nfl/fantasy.json
  * (scripts/nfl/fantasy.py): weekly nflverse lines, usage, league rates and the remaining schedule. Nothing is tuned per
  * player; the only constants are league-structure rules listed in TRADE_RULES (and shown in the page's (i)).
  *
- *   weekly projection   blend of last 3, season (shrunk to the league's points per player-game) and usage (opportunities a
- *                       game x the league's points per opportunity); the season and last-3 terms regress their TD points
- *                       toward the league TD rate per opportunity.
- *   ROS                 the projection x each remaining week's matchup factor (capped +-15%) x availability (bye 0, injury status).
+ *   weekly projection   the shared projection (nflFantasy.ts projectSkill, the same number the Fantasy hub and the player card
+ *                       show): his decayed form blended with the usage-implied points, x the opponent factor x availability.
+ *   ROS                 the sum of that weekly projection over his remaining games (a bye or no game 0, injury status).
  *   VOR                 weighted ROS minus the replacement level at the position (the last starter once the league's starting
  *                       slots, FLEX and superflex are filled from the pool by that same measure).
  *   side value          a convex "stud premium" of VOR (exponent STUD_EXP, in points) plus a roster-spot credit.
@@ -65,10 +65,10 @@ export const TRADE_RULES = {
 
 /** Method notes for the page's (i), kept next to the formulas they describe. */
 export const TRADE_METHOD_NOTES = {
-  projection: 'Per-game rate: last 3 games, the season (a small sample shrinks toward the bench tier, the regulars just below the starters) and usage (opportunities x the league rate), TD points regressed to the league rate. A QB leans on the season (last 3 and usage count less, TDs regress more slowly).',
-  role: 'Scaled by his role: the share of his club\'s recent games he plays (3 of 4 is full-time; a player on the injury report counts only the games up to his last appearance). Backups and benched players project near zero.',
+  projection: 'Per-game rate: his recent games count most (a game 4 games back counts half as much, last season included), blended with the points his targets, carries and attempts are worth (a fifth to a half of the rate by position). The same projection the Fantasy hub and the player card show.',
+  role: 'Role: the share of his club\'s recent games he plays (3 of 4 is full-time), shown for context; the projection already follows the games he plays.',
   rates: 'Start-worthy, boom and bust: weekly finishes at his position with every player\'s week rescored under the chosen scoring (top 12 QB/TE or 24 RB/WR start; top half of that booms; worse than 1.5x busts).',
-  ros: 'Rest of season: the rate x each week\'s matchup (capped 15%) x availability (bye 0, IR out 4 games, Out 1, Doubtful 25%, Questionable 90%), playoff weeks weighted.',
+  ros: 'Rest of season: the sum of the weekly projections, each the rate x that week\'s matchup (capped 15%) x availability (bye 0, IR out 4 games, Out 1, Doubtful 30%, Questionable 90%), playoff weeks weighted.',
   vor: 'VOR: weighted ROS minus the replacement level, the last starter at his position once the league\'s slots, FLEX and superflex are filled by that same measure.',
   value: 'Value: a convex stud premium of VOR, never below 0 (a player below replacement can be dropped), plus a roster-spot credit for each extra player given.',
   verdict: 'Verdict: the gap between the sides\' net as a share of the larger side (at least one average starter): under 5% Fair, 5-15% Leans, over 15% Lopsided.',
@@ -83,7 +83,7 @@ export type Status = 'IR' | 'Out' | 'Doubtful' | 'Questionable';
 export const AVAIL_NOTE: Record<Status, string> = {
   IR: `misses his next ${TRADE_RULES.irGames} games (the IR minimum)`,
   Out: 'misses his next game',
-  Doubtful: 'next game counted at 25%',
+  Doubtful: 'next game counted at 30%',
   Questionable: 'next game counted at 90%',
 };
 
@@ -130,7 +130,7 @@ export interface TradePlayer {
   ce: number | null;
   /** shrunk season, usage-implied, TD-regressed pieces of the blend, and the blend */
   seasonShrunk: number;
-  /** share of his club's recent games he plays (1 = full-time role); the projection is scaled by it */
+  /** share of his club's recent games he plays (1 = full-time role); context only, the projection follows the games he plays */
   role: number;
   usage: number | null;
   tdObs: number;
@@ -298,8 +298,6 @@ export const buildTradeModel = (raw: FanRaw, s: TradeSettings, statusOf: (key: s
     const ogs = tier.filter((t) => t.og != null).map((t) => t.og as number);
     prior[pos] = { ppg: tier.length ? tier.reduce((a, t) => a + t.ppg, 0) / tier.length : 0, og: ogs.length ? ogs.reduce((a, b) => a + b, 0) / ogs.length : null };
   });
-  const lgAllowed = {} as Record<FPos, number>;
-  (['QB', 'RB', 'WR', 'TE'] as FPos[]).forEach((p) => (lgAllowed[p] = leagueAllowedMean(raw, p)));
 
   const all: TradePlayer[] = [];
   for (const [key, rec] of Object.entries(raw.p)) {
@@ -324,29 +322,21 @@ export const buildTradeModel = (raw: FanRaw, s: TradeSettings, statusOf: (key: s
     const l3raw = g >= 3 ? pts.slice(-3).reduce((a, b) => a + b, 0) / 3 : null;
     const p3raw = g >= 6 ? pts.slice(-6, -3).reduce((a, b) => a + b, 0) / 3 : null;
     const season = Math.max(0, shrunk - adj);
-    const recent = l3raw != null ? Math.max(0, l3raw - adj) : null;
-    const qb = pos === 'QB';
-    const wR = recent != null ? (qb ? R.wRecentQB : R.wRecent) : 0;
-    const wS = qb ? R.wSeasonQB : R.wSeason;
-    const wU = usage != null ? (qb ? R.wUsageQB : R.wUsage) : 0;
     const role = roles.get(key) ?? 1;
-    // a rate while he plays, times his role: a backup or a player not playing recently projects near zero
-    const base = role * (wR * (recent ?? 0) + wS * season + wU * (usage ?? 0)) / (wR + wS + wU);
-    // remaining schedule
+    // the shared weekly projection: one base per player under the format's scoring, x opponent x availability for each remaining game
+    const pb = projBase(pos, raw.x?.[key], projScoring(s.scoring, pos, s.tePremium));
+    if (!pb) continue;
+    const base = pb.base;
     const slots = raw.n[rec.c]?.rm ?? [];
     const st = statusOf(key) ?? null;
     let gameIdx = 0;
     const weeks: WeekProj[] = slots.map(([week, opp, hm]) => {
       weeksAll.add(week);
-      let avail = 1;
-      if (opp) {
-        if (st === 'IR') avail = gameIdx < R.irGames ? 0 : 1;
-        else if (gameIdx === 0) avail = st === 'Out' ? 0 : st === 'Doubtful' ? 0.25 : st === 'Questionable' ? 0.9 : 1;
-        gameIdx++;
-      } else avail = 0;
+      let avail = 0;
+      if (opp) avail = availOf(st ?? undefined, gameIdx++);
       const dd = opp ? raw.d[opp]?.[pos] : undefined;
-      const k = opp && dd && lgAllowed[pos] > 0 ? clamp(1 + MATCHUP_DAMP * (dd[0] / lgAllowed[pos] - 1), 1 - R.matchupCap, 1 + R.matchupCap) : 1;
-      return { week, opp, home: hm === 1, allowed: dd ? dd[0] : null, k, rank: dd ? dd[1] : null, avail, proj: opp ? base * k * avail : 0, playoff: (R.playoffWeeks as readonly number[]).includes(week) };
+      const k = opp ? oppFactor(raw.d, opp, pos) : 1;
+      return { week, opp, home: hm === 1, allowed: dd ? dd[0] : null, k, rank: dd ? dd[1] : null, avail, proj: opp ? projectSkill(base, k, avail) : 0, playoff: (R.playoffWeeks as readonly number[]).includes(week) };
     });
     const ros = weeks.reduce((a, w) => a + w.proj, 0);
     const po = weeks.filter((w) => w.playoff).reduce((a, w) => a + w.proj, 0);

@@ -8,11 +8,9 @@ import { kickPoints } from '@/utils/kicking';
 /**
  * NFL edition fantasy engine (pure): scoring, rule-based weekly projections, the salary-cap builder and the snake draft.
  *
- * Projection (per player, per upcoming week): his recency-weighted per-game line (lab.json `f`: last 12 games, each
- * 0.9 times the one after) scored under the chosen rules, times the opponent factor (fantasy points the opponent
- * allowed to his position against the league mean, shrunk toward 1), times an injury factor from the latest report,
- * and zero on a bye (a club missing from the week in upcoming.json). The defence's line works the same way over its
- * last eight games, scaled by how well the opponent scores.
+ * Projection (per player, per upcoming week): ONE shared weekly projection (`projectSkill`, below) for QB / RB / WR / TE, used by the
+ * Fantasy hub, the player card and the trade tool. A kicker keeps his weighted per-game points (lab.json `kp`), and the defence's line
+ * its last eight games scaled by how well the opponent scores; zero on a bye (a club missing from the week in upcoming.json).
  */
 
 export type FPos = 'QB' | 'RB' | 'WR' | 'TE' | 'K';
@@ -136,18 +134,81 @@ export const isBye = (s: Sched, club: string, week: number) =>
 
 // ---------- Projections ----------
 
-const injuryFactor = (code: InjuryCode | undefined, weekIndex: number) => {
-  if (!code) return 1;
-  if (code === 'IR') return 0;
-  if (code === 'Out') return weekIndex === 0 ? 0 : 0.85;
-  if (code === 'Doubtful') return weekIndex === 0 ? 0.3 : 0.95;
-  return weekIndex === 0 ? 0.9 : 1;
+// ---------- The shared weekly projection (QB / RB / WR / TE) ----------
+
+export type ProjPos = 'QB' | 'RB' | 'WR' | 'TE';
+/** A player's decayed inputs (lab.json `x`): the stat vector in `pointsOf` order (10), targets, carries, pass attempts, career games. */
+export type ProjX = number[];
+/**
+ * Expected points from usage: a + b targets + c carries + d pass attempts, fitted on 2017-2025 PPR weekly lines (RB's attempts term
+ * fitted to 2.32, an artifact of too few RB passers, so it is 0).
+ */
+export const XFP: Record<ProjPos, [number, number, number, number]> = {
+  QB: [0.03, 0.81, 0.95, 0.37],
+  RB: [0.28, 1.22, 0.69, 0],
+  WR: [2.5, 1.35, 1.03, 0.26],
+  TE: [1.39, 1.47, 0.83, 0.32],
 };
+/** Weight of the usage-implied term against his own scoring form, by position (offline backtest, 2017-2025). */
+export const PROJ_WX: Record<ProjPos, number> = { QB: 0.5, RB: 0.35, WR: 0.2, TE: 0.2 };
+/** Fewer career games than this: the usage term alone, marked low confidence. */
+export const PROJ_MIN_GAMES = 3;
+/** A game's weight is 0.5^(g/4) for the game g games back: built into lab.json `x` (scripts/nfl/lab_data.py). */
+export const PROJ_HALF_LIFE = 4;
+export const isProjPos = (p: string): p is ProjPos => p === 'QB' || p === 'RB' || p === 'WR' || p === 'TE';
+/** The league's scoring for one position (a TE premium adds to every TE reception). */
+export const projScoring = (kind: Exclude<ScoringId, 'custom'>, pos: string, tePremium = false): Scoring => {
+  const s = SCORING[kind];
+  return tePremium && pos === 'TE' ? { ...s, rec: s.rec + 0.5 } : s;
+};
+/** His per-game base under a scoring: (1 - wx) form + wx usage-implied; null when he has no game on file. */
+export const projBase = (pos: ProjPos, x: ProjX | undefined, s: Scoring): { base: number; low: boolean } | null => {
+  if (!x || !(x[13] > 0)) return null;
+  const f = x.slice(0, 10);
+  const form = pointsOf(f, s);
+  const [a, b, c, d] = XFP[pos];
+  // usage points are PPR; a different scoring moves them by what it moves his own line
+  const xfp = a + b * x[10] + c * x[11] + d * x[12] + (form - pointsOf(f, SCORING.ppr));
+  const low = x[13] < PROJ_MIN_GAMES;
+  const wx = low ? 1 : PROJ_WX[pos];
+  return { base: Math.max(0, (1 - wx) * form + wx * xfp), low };
+};
+/** The data `oppFactor` reads: fantasy.json `d` (defence -> position -> [PPR allowed per game, rank, games]). */
+export type OppTable = Record<string, Record<string, [number, number, number] | undefined>>;
+const leagueMeans = new WeakMap<OppTable, Record<string, number>>();
+/** Opponent factor: clamp(r'^0.5, 0.85, 1.15), r' = 1 + n/(n+6) (r - 1), r = points he allows to the position per game over the league mean. 1 with no data. */
+export const oppFactor = (d: OppTable | null | undefined, opp: string | null | undefined, pos: string): number => {
+  const row = d && opp ? d[opp]?.[pos] : undefined;
+  if (!d || !row) return 1;
+  let m = leagueMeans.get(d);
+  if (!m) leagueMeans.set(d, (m = {}));
+  if (m[pos] === undefined) {
+    const v = Object.values(d).map((x) => x[pos]?.[0]).filter((y): y is number => typeof y === 'number');
+    m[pos] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+  }
+  if (!(m[pos] > 0)) return 1;
+  const n = row[2];
+  const rr = 1 + (n / (n + 6)) * (row[0] / m[pos] - 1);
+  return Math.min(1.15, Math.max(0.85, Math.sqrt(Math.max(0, rr))));
+};
+/** IR keeps a player out at least this many games (the IR minimum). */
+export const PROJ_IR_GAMES = 4;
+/** Availability for his `gameIdx`-th coming game (0 = the next one): 0 out, 0.3 Doubtful, 0.9 Questionable; a bye or no game is the caller's 0. */
+export const availOf = (code: string | undefined, gameIdx: number): number => {
+  if (code === 'IR') return gameIdx < PROJ_IR_GAMES ? 0 : 1;
+  if (gameIdx !== 0) return 1;
+  return code === 'Out' ? 0 : code === 'Doubtful' ? 0.3 : code === 'Questionable' ? 0.9 : 1;
+};
+/** The projection for one game: base x opponent factor x availability. */
+export const projectSkill = (base: number, opp: number, avail: number): number => base * opp * avail;
+
 export interface Ctx {
   lab: LabFile;
   sched: Sched;
   scoring: Scoring;
   injured: Map<string, InjuryCode>;
+  /** fantasy.json (the opponents' points allowed); without it every opponent factor is 1 */
+  fan?: { d: OppTable } | null;
 }
 const leaguePf = (lab: LabFile) => {
   const v = Object.values(lab.teams).map((t) => t.pf);
@@ -158,8 +219,9 @@ const dstBase = (lab: LabFile, club: string) => {
   const rows = (lab.dst[club] ?? []).slice(-8);
   return rows.length ? rows.reduce((s, r) => s + dstPoints(r), 0) / rows.length : 0;
 };
+/** His club's games in the slate weeks before `week` (the index of that game among his coming games). */
+const gamesBefore = (c: Ctx, club: string, week: number) => c.sched.weeks.filter((w) => w < week && c.sched.byClub.get(club)?.has(w)).length;
 export const projectWeek = (c: Ctx, key: string, week: number): number => {
-  const weekIndex = Math.max(0, c.sched.weeks.indexOf(week));
   if (key.startsWith('DST:')) {
     const club = key.slice(4);
     const opp = c.sched.byClub.get(club)?.get(week)?.opp;
@@ -172,13 +234,12 @@ export const projectWeek = (c: Ctx, key: string, week: number): number => {
   if (!lp) return 0;
   const g = c.sched.byClub.get(lp.t)?.get(week);
   if (!g) return 0;
-  const vs = c.lab.teams[g.opp]?.vs?.[fPos(key) as string] ?? 1;
-  // small samples drift toward the position's middling line: a rookie with 3 games is not a 25-point back
-  const conf = lp.n / (lp.n + 2);
-  // a kicker's weighted per-game points (3 / 4 / 5 a field goal by distance, 1 an extra point, -1 a miss: the scoring
-  // settings do not apply to him), from lab.json `kp`
-  const base = fPos(key) === 'K' ? lp.kp ?? 0 : pointsOf(lp.f, c.scoring);
-  return Math.max(0, base) * vs * injuryFactor(c.injured.get(key), weekIndex) * (0.6 + 0.4 * conf);
+  const pos = fPos(key);
+  if (pos === 'K') return Math.max(0, lp.kp ?? 0) * (c.lab.teams[g.opp]?.vs?.K ?? 1) * availOf(c.injured.get(key), gamesBefore(c, lp.t, week));
+  if (!isProjPos(pos)) return 0;
+  const b = projBase(pos, c.lab.x?.[key], c.scoring);
+  if (!b) return 0;
+  return projectSkill(b.base, oppFactor(c.fan?.d, g.opp, pos), availOf(c.injured.get(key), gamesBefore(c, lp.t, week)));
 };
 /** The next `k` weeks (default 4) summed: the auto-builder's value. */
 export const projectRest = (c: Ctx, key: string, k = 4) => c.sched.weeks.slice(0, k).reduce((s, w) => s + projectWeek(c, key, w), 0);

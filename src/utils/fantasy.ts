@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { dataJson } from '@/utils/dataStore';
 import { IS_NFL } from '@/config/edition';
+import { loadLabFile } from '@/utils/nflLabData';
+import { oppFactor, projBase, projectSkill, SCORING, type ProjX } from '@/utils/nflFantasy';
 
 /**
  * Fantasy metrics (public/data/nfl/fantasy.json, scripts/nfl/fantasy.py): every figure is a sum, ratio, rank or percentile of
@@ -39,11 +41,14 @@ export interface FanRaw {
   /** defence -> position -> [PPR allowed per game, rank (1 = allows the most), games] */
   d: Record<string, Record<FPos, [number, number, number]>>;
   p: Record<string, FanRec>;
+  /** lab.json `x` laid on by the loader: the shared projection's decayed inputs per player */
+  x?: Record<string, ProjX>;
 }
 
 let job: Promise<FanRaw | null> | null = null;
 let loaded: FanRaw | null | undefined;
-const load = () => (job ??= dataJson<FanRaw>('data/nfl/fantasy.json').catch(() => null).then((d) => (loaded = d)));
+const load = () =>
+  (job ??= Promise.all([dataJson<FanRaw>('data/nfl/fantasy.json').catch(() => null), loadLabFile().catch(() => null)]).then(([d, lab]) => (loaded = d ? { ...d, x: lab?.x } : d)));
 
 /** Today's date in the league's own time zone (game dates are Eastern), "YYYY-MM-DD". */
 export const todayET = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -122,6 +127,8 @@ export interface Slot {
   opp: string | null;
   home: boolean;
   date?: string;
+  /** the shared projection's opponent factor for this game (1 when unknown) */
+  k?: number;
   /** PPR that defence has allowed per game to his position, and its rank (1 = softest) */
   allowed: number | null;
   rank: number | null;
@@ -138,6 +145,8 @@ export interface Fantasy {
   club: string;
   bye: number | null;
   next: Slot[];
+  /** his decayed projection inputs (lab.json `x`), when loaded */
+  x?: ProjX;
   trend: Trend;
   /** share of his games that were start-worthy, 0..1 */
   startRate: number;
@@ -151,7 +160,7 @@ export const slotsFor = (raw: FanRaw, club: string, pos: FPos): Slot[] =>
   (raw.n[club]?.nx ?? []).map((s) => {
     const dd = s[1] ? raw.d[s[1]]?.[pos] : undefined;
     return {
-      week: s[0], opp: s[1], home: s[2] === 1, date: s[3],
+      week: s[0], opp: s[1], home: s[2] === 1, date: s[3], k: s[1] ? oppFactor(raw.d, s[1], pos) : undefined,
       allowed: dd ? dd[0] : null, rank: dd ? dd[1] : null, tone: dd ? toneOfRank(dd[1]) : null,
     };
   });
@@ -166,7 +175,7 @@ export const fantasyFrom = (raw: FanRaw | null | undefined, key: string): Fantas
   const pos = key.slice(0, key.indexOf(':'));
   if (!raw || !rec || !isFantasyPos(pos)) return null;
   return {
-    key, pos, season: raw.season, week: raw.week, rec, club: rec.c, bye: raw.n[rec.c]?.bye ?? null,
+    key, pos, season: raw.season, week: raw.week, rec, club: rec.c, x: raw.x?.[key], bye: raw.n[rec.c]?.bye ?? null,
     // a bye already behind him is not his next game (Seattle's week 11 bye listed in week 12's file)
     next: slotsFor(raw, rec.c, pos).filter((sl) => sl.opp || sl.week >= raw.week), trend: trendOf(rec.l3, rec.p3),
     startRate: rec.g ? rec.sw / rec.g : 0, boomRate: rec.g ? rec.bm / rec.g : 0, bustRate: rec.g ? rec.bu / rec.g : 0,
@@ -181,19 +190,19 @@ export const useFantasy = (key: string | null | undefined): Fantasy | null => {
 };
 
 /**
- * A rule-based projection for one coming game (a derived estimate, never a recorded number): the average of his per-game
- * and last-3 averages (just per-game with fewer than 3 games), scaled by how much that defence allows to his position
- * against the league mean, damped to half. Floor and ceiling are his own 25th and 75th percentile weeks scaled the same way.
+ * The shared weekly projection (nflFantasy.ts projectSkill: his decayed form and usage-implied points, times the opponent factor), the
+ * same number the Fantasy hub and the trade tool show for that week. Floor and ceiling are his own 25th and 75th percentile weeks times
+ * the same opponent factor, held around the middle. Null on a bye or before his inputs have loaded.
  */
-export const MATCHUP_DAMP = 0.5;
-export interface Projection { mid: number; lo: number | null; hi: number | null }
+export interface Projection { mid: number; lo: number | null; hi: number | null; low?: boolean }
 export const projectGame = (f: Fantasy, slot?: Slot | null): Projection | null => {
   if (slot && !slot.opp) return null; // bye
+  const b = projBase(f.pos, f.x, SCORING.ppr);
+  if (!b) return null;
+  const k = slot?.k ?? 1;
+  const mid = projectSkill(b.base, k, 1);
   const { rec } = f;
-  const base = rec.l3 != null ? (rec.pg + rec.l3) / 2 : rec.pg;
-  const k = slot?.allowed != null && f.leagueAllowed > 0 ? 1 + MATCHUP_DAMP * (slot.allowed / f.leagueAllowed - 1) : 1;
-  const mid = base * k;
-  return { mid, lo: rec.fl != null ? Math.min(rec.fl * k, mid) : null, hi: rec.ce != null ? Math.max(rec.ce * k, mid) : null };
+  return { mid, lo: rec.fl != null ? Math.min(rec.fl * k, mid) : null, hi: rec.ce != null ? Math.max(rec.ce * k, mid) : null, low: b.low };
 };
 
 // ---- start / sit (rules over the same numbers) ------------------------------------------------------------------------

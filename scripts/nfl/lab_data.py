@@ -30,6 +30,12 @@ SEASON = 2026
 ABBR = {"Cardinals": "ARI", "Falcons": "ATL", "Ravens": "BAL", "Bills": "BUF", "Panthers": "CAR", "Bears": "CHI", "Bengals": "CIN", "Browns": "CLE", "Cowboys": "DAL", "Broncos": "DEN", "Lions": "DET", "Packers": "GB", "Texans": "HOU", "Colts": "IND", "Jaguars": "JAX", "Chiefs": "KC", "Raiders": "LV", "Chargers": "LAC", "Rams": "LAR", "Dolphins": "MIA", "Vikings": "MIN", "Patriots": "NE", "Saints": "NO", "Giants": "NYG", "Jets": "NYJ", "Eagles": "PHI", "Steelers": "PIT", "49ers": "SF", "Seahawks": "SEA", "Buccaneers": "TB", "Titans": "TEN", "Commanders": "WAS"}
 FIX = {"LA": "LAR", "WSH": "WAS", "ARZ": "ARI", "BLT": "BAL", "CLV": "CLE", "HST": "HOU", "SD": "LAC", "STL": "LAR", "OAK": "LV", "JAC": "JAX"}
 DECAY = 0.9
+# The shared weekly projection (src/utils/projection.ts): a decayed mean over every game he played (regular season, previous seasons
+# carried), a game g games back weighing 0.5^(g/4) (half-life 4 games). `x` holds, per QB / RB / WR / TE with a game this or last
+# season: the decayed stat vector in the order of `f` below, the decayed targets, carries and pass attempts (the inputs of the
+# expected-points term), and his career games (regular season).
+HALF_LIFE = 4
+X_GAMES = 48  # 0.5^(48/4) is under 0.0003: older games cannot move the mean
 LAST = 12
 F = ["passing_yards", "passing_tds", "passing_interceptions", "rushing_yards", "rushing_tds", "receptions", "receiving_yards", "receiving_tds", "fumbles_lost_total"]
 TWO = ["passing_2pt_conversions", "rushing_2pt_conversions", "receiving_2pt_conversions"]
@@ -56,6 +62,7 @@ def main():
     # kickers (owner, 2026-11-25) are not in the save's roster: their club is players.json's, their salary a rule below
     kick_club = {f"K:{p['n']}": p["team"] for p in json.loads((ROOT / "data/y80/players.json").read_text()) if p["pos"] == "K"}
     out_p = {}
+    out_x = {}
     allowed = defaultdict(lambda: defaultdict(list))  # (opp team) -> pos -> [(week, ppr pts)]
     for f in sorted((ROOT / "data/nfl/games").glob("*.json")):
         d = json.loads(f.read_text())
@@ -82,6 +89,15 @@ def main():
             kp = sum(w * kick_pts(g, r) for w, r in zip(ws, recent)) / sum(ws)
             out_p[key] = {"t": abbr(ABBR.get(club, club)), "s": 0, "n": len(recent), "f": [0] * 10, "r": [0, 0, 0], "kp": r2(round(kp, 2))}
             continue
+        if pos in ("QB", "RB", "WR", "TE"):
+            reg = [r for r in games if r[2] == "REG"]
+            if reg and reg[-1][0] >= SEASON - 1:
+                last = reg[-X_GAMES:]
+                xw = [0.5 ** (k / HALF_LIFE) for k in range(len(last) - 1, -1, -1)]
+                xt = sum(xw)
+                cols_x = [lambda r, c=c: g(r, c) for c in F] + [lambda r: sum(g(r, c) for c in TWO), lambda r: g(r, "targets"), lambda r: g(r, "carries"), lambda r: g(r, "attempts")]
+                vec = [r2(round(sum(w * fn(r) for w, r in zip(xw, last)) / xt, 3)) for fn in cols_x]
+                out_x[key] = vec + [len(reg)]
         ro = roster.get(key)
         if not ro or ro["club"] == "FA" or not games or games[-1][0] < SEASON - 1:
             continue
@@ -156,7 +172,7 @@ def main():
                 raw = (sum(xs) / len(xs)) / league
                 teams[t].setdefault("vs", {})[pos] = round((len(xs) * raw + 4) / (len(xs) + 4), 3)
     dest = ROOT / "public/data/nfl/lab.json"
-    dest.write_text(json.dumps({"season": SEASON, "cap": 150, "teams": teams, "dst": dst, "p": dict(sorted(out_p.items()))}, ensure_ascii=False, separators=(",", ":")) + "\n")
+    dest.write_text(json.dumps({"season": SEASON, "cap": 150, "teams": teams, "dst": dst, "p": dict(sorted(out_p.items())), "x": dict(sorted(out_x.items()))}, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(f"lab data: {len(out_p)} players, {len(teams)} teams, {dest.stat().st_size // 1024} KB")
 
 

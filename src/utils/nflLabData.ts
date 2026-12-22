@@ -53,6 +53,8 @@ export interface LabFile {
   /** per played game: week, sacks, INT, fumble recoveries, TDs, safeties, blocks, points allowed */
   dst: Record<string, number[][]>;
   p: Record<string, LabPlayer>;
+  /** the shared projection's decayed inputs per QB / RB / WR / TE (see ProjX in nflFantasy.ts) */
+  x?: Record<string, number[]>;
 }
 export interface UpcomingGame {
   week: number;
@@ -73,9 +75,13 @@ const get = <T,>(path: string): Promise<T | null> =>
     .then((r) => (r.ok ? (r.json() as Promise<T>) : null))
     .catch(() => null);
 
+let labJob: Promise<LabFile | null> | null = null;
+/** lab.json alone, loaded once (shared with loadNflLabData). */
+export const loadLabFile = (): Promise<LabFile | null> => (labJob ??= get<LabFile>('nfl/lab.json'));
+
 let job: Promise<NflLabData> | null = null;
 export const loadNflLabData = (): Promise<NflLabData> =>
-  (job ??= Promise.all([get<DepthFile>('nfl/depth_charts.json'), get<LabFile>('nfl/lab.json'), get<{ games: UpcomingGame[] }>('league/upcoming.json')]).then(
+  (job ??= Promise.all([get<DepthFile>('nfl/depth_charts.json'), loadLabFile(), get<{ games: UpcomingGame[] }>('league/upcoming.json')]).then(
     ([depth, lab, up]) => ({ depth, lab, games: up?.games ?? [] }),
   ));
 

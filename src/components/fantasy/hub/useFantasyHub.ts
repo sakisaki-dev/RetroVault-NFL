@@ -113,7 +113,7 @@ export const useFantasyHub = (nl: NflLabReady, prefs: Prefs, needOpponents = tru
   const clubName = findNFLTeam(prefs.club)?.name ?? prefs.club;
 
   const scoring: Scoring = prefs.scoring === 'custom' ? prefs.custom ?? SCORING.ppr : SCORING[prefs.scoring];
-  const fctx = useMemo<Ctx | null>(() => (lab && sched ? { lab, sched, scoring, injured } : null), [lab, sched, scoring, injured]);
+  const fctx = useMemo<Ctx | null>(() => (lab && sched ? { lab, sched, scoring, injured, fan: raw } : null), [lab, sched, scoring, injured, raw]);
   const cands = useMemo(() => (fctx ? candidates(fctx) : []), [fctx]);
   const board = useMemo(() => boardOf(cands), [cands]);
   const candBy = useMemo(() => new Map(cands.map((c) => [c.key, c])), [cands]);

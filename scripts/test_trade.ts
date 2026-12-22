@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { FanRaw } from '../src/utils/fantasy';
 import { buildTradeModel, gapNorm, DEFAULT_SETTINGS, evaluateTrade, suggestPartner, type TradeModel, type TradeSettings, type TradeTeam } from '../src/utils/tradeSim';
 
-const raw = JSON.parse(readFileSync('public/data/nfl/fantasy.json', 'utf8')) as FanRaw;
+const raw = { ...JSON.parse(readFileSync('public/data/nfl/fantasy.json', 'utf8')), x: JSON.parse(readFileSync('public/data/nfl/lab.json', 'utf8')).x } as FanRaw;
 const keyName = (k: string) => k.slice(k.indexOf(':') + 1);
 const inj = JSON.parse(readFileSync('public/data/nfl/injuries.json', 'utf8')) as { p: Record<string, [string, string]> };
 const build = (s: Partial<TradeSettings> = {}, statusOf: (k: string) => never | undefined = () => undefined): TradeModel => buildTradeModel(raw, { ...DEFAULT_SETTINGS, ...s }, statusOf);
