@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
+import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 import { Newspaper, ScrollText, Swords } from 'lucide-react';
 import type { Player } from '@/types/player';
 import { cn } from '@/lib/utils';
@@ -36,6 +37,23 @@ export const keyNumber = (pos: Player['position'], g: Game): string | null => {
   }
 };
 
+/** A small hover label above a bar control (portalled: the lower third clips its overflow). Touch taps act at once. */
+const Tip = ({ label, children }: { label: string; children: ReactNode }) => (
+  <TooltipPrimitive.Root delayDuration={120}>
+    <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+    <TooltipPrimitive.Portal>
+      <TooltipPrimitive.Content
+        side="top"
+        sideOffset={6}
+        className="z-[100] rounded-md border border-white/15 bg-[hsl(228_40%_8%/0.96)] px-2 py-1 font-display text-[11px] font-bold uppercase tracking-wide text-chalk shadow-lg animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-1"
+      >
+        {label}
+        <TooltipPrimitive.Arrow className="fill-[hsl(228_40%_8%)]" width={9} height={5} />
+      </TooltipPrimitive.Content>
+    </TooltipPrimitive.Portal>
+  </TooltipPrimitive.Root>
+);
+
 const RES_BG = { W: 'bg-[hsl(152_62%_34%)]', L: 'bg-[hsl(354_75%_46%)]', T: 'bg-white/25', LIVE: 'bg-sky-600' } as const;
 const RES_TX = { W: 'sm:text-[hsl(152_62%_52%)]', L: 'sm:text-[hsl(354_90%_66%)]', T: 'sm:text-chalk', LIVE: 'sm:text-sky-400' } as const;
 
@@ -67,15 +85,21 @@ const QuickLinks = ({ player, season, onLeave, lead }: { player: Player; season:
     'grid h-7 w-7 place-items-center rounded-md border border-white/15 bg-white/[0.05] text-gold transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold max-sm:h-8 max-sm:w-8';
   const icons = (
     <>
-      <button type="button" className={ic} title="Game log" aria-label="Game log" onClick={go(() => openDeepDiveAt(player, 'dd-gamelog-view', 'log'))}>
+      <Tip label="Game log">
+        <button type="button" className={ic} aria-label="Game log" onClick={go(() => openDeepDiveAt(player, 'dd-gamelog-view', 'log'))}>
         <ScrollText className="h-4 w-4" aria-hidden="true" />
       </button>
-      <button type="button" className={ic} title="Compare" aria-label="Compare" onClick={go(() => prefillHeadToHead(player, { season: active }))}>
+      </Tip>
+      <Tip label="Compare">
+        <button type="button" className={ic} aria-label="Compare" onClick={go(() => prefillHeadToHead(player, { season: active }))}>
         <Swords className="h-4 w-4" aria-hidden="true" />
       </button>
-      <button type="button" className={ic} title="News" aria-label="News" onClick={go(() => openDeepDiveAt(player, 'dd-news'))}>
+      </Tip>
+      <Tip label="News">
+        <button type="button" className={ic} aria-label="News" onClick={go(() => openDeepDiveAt(player, 'dd-news'))}>
         <Newspaper className="h-4 w-4" aria-hidden="true" />
       </button>
+      </Tip>
     </>
   );
 
@@ -96,11 +120,11 @@ const QuickLinks = ({ player, season, onLeave, lead }: { player: Player; season:
                   const label = `${g.home ? 'vs' : '@'} ${abbrOf(g.opp)} · ${res} ${g.pf}–${g.pa}${kn ? ` · ${kn.toLowerCase()}` : ''}`;
                   return (
                     <li key={g.i}>
+                      <Tip label={label}>
                       <button
                         type="button"
                         disabled={!id}
                         onClick={id ? go(() => openGame(id)) : undefined}
-                        title={label}
                         aria-label={label}
                         className={cn(
                           'grid h-5 min-w-5 place-items-center rounded font-display text-[11px] font-bold leading-none text-white transition-[filter] hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-default',
@@ -111,6 +135,7 @@ const QuickLinks = ({ player, season, onLeave, lead }: { player: Player; season:
                         {t && <AutoLogo src={t.logoUrl} alt="" width={16} height={16} className="hidden h-4 w-4 object-contain sm:block" />}
                         <span className={cn('px-1 sm:px-0', RES_TX[res])}>{res === 'LIVE' ? '•' : res}</span>
                       </button>
+                      </Tip>
                     </li>
                   );
                 })}
