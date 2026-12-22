@@ -11,7 +11,8 @@
 .ts-li { flex: none; display: flex; align-items: center; }
 .ts-li { padding-right: 10px; height: 100%; }
 .ts-card { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; margin: 9px 0; padding: 0 20px 0 6px; height: calc(100% - 18px); text-align: left; font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 8px; white-space: nowrap; background: hsl(var(--foreground) / .05); }
-.ts-card--club { background: linear-gradient(100deg, color-mix(in srgb, var(--tc) 42%, transparent), color-mix(in srgb, var(--tc2, var(--tc)) 14%, transparent) 75%); box-shadow: inset 3px 0 0 var(--tc); }
+/* the club gradient over a neutral card, ringed in the second colour: a near-black club (Steelers, Raiders) still reads as a card */
+.ts-card--club { background: linear-gradient(100deg, color-mix(in srgb, var(--tc) 42%, transparent), color-mix(in srgb, var(--tc2, var(--tc)) 14%, transparent) 75%), hsl(var(--foreground) / .05); box-shadow: inset 3px 0 0 var(--tc), inset 0 0 0 1px color-mix(in srgb, var(--tc2, var(--tc)) 32%, transparent); }
 .ts-card > * { position: relative; z-index: 1; }
 .ts-card > .ts-wm { position: absolute; z-index: 0; right: -4px; top: 50%; transform: translateY(-50%) rotate(-8deg); opacity: .16; pointer-events: none; }
 .ts-card:hover { filter: brightness(1.12); }
