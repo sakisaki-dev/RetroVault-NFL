@@ -3402,9 +3402,30 @@ function vFillTeams(sched, boards) {
 // ESPN's team schedule is huge (logos), so only the next few games are kept, for 6 hours
 // The NBA side uses the team page instead (~21 KB, its nextEvent): the 1 MB NBA schedule could not even be downloaded
 // inside a Home Screen widget without iOS killing it, and only the next game is used (favGame).
+// The club's coming games straight from widget.json's `schedule` (already loaded): no request. Fetching ESPN's ~340 KB team
+// schedule here is what the Home Screen widget died on every run once its 6-hour cache ran out (Dec 21: stuck at 6:35 PM).
+function schedFromFeed(data) {
+  const club = data && data.club;
+  if (!club || !arr(data.schedule).length) return null;
+  const rec = `${club.w}-${club.l}${club.t ? '-' + club.t : ''}`;
+  const side = (abbr) => ({ abbr, name: tm(abbr)[0], color: stripColor(abbr), rec: abbr === club.abbr ? rec : '', score: null,
+    logoUrl: `https://a.espncdn.com/i/teamlogos/nfl/500/${tm(abbr)[3]}.png`, logo: null });
+  return arr(data.schedule).filter((s) => !s.played && s.kickoff && s.opp).slice(0, 6).map((s) => {
+    const me = side(club.abbr), opp = side(s.opp);
+    return { lg: 'nfl', id: String(s.espn || s.week), state: 'pre', kick: Date.parse(s.kickoff), period: 0, clock: '', detail: '', ot: false, tv: '',
+      rawOdds: null, away: s.home ? opp : me, home: s.home ? me : opp, hp: null };
+  });
+}
 async function favSchedule(lg, slug) {
   const p = cachePath((lg === 'nba' ? 'vault-next-' : 'vault-sched-') + lg + '-' + slug);
   if (fm.fileExists(p) && ageOf(p) < 6 * HOUR) { try { return JSON.parse(fm.readString(p)); } catch (e) { /* refetch */ } }
+  // Crash breaker: a marker is written before the fetch and removed after. If one is still there, the last attempt was
+  // killed by iOS (memory) mid-fetch, so use the old copy for an hour instead of dying on the same fetch every run.
+  const mark = p + '.try';
+  const stale = () => { if (fm.fileExists(p)) { try { return JSON.parse(fm.readString(p)); } catch (e) { /* none */ } } return []; };
+  if (fm.fileExists(mark) && ageOf(mark) < HOUR) { rvlog('sched ' + lg + ': skipped (last fetch died)'); return stale(); }
+  try { fm.writeString(mark, '1'); } catch (e) { /* best effort */ }
+  const done = () => { try { if (fm.fileExists(mark)) fm.remove(mark); } catch (e) { /* best effort */ } };
   try {
     const r = new Request((lg === 'nfl' ? ESPN : ESPN_NBA) + 'teams/' + slug + (lg === 'nba' ? '' : '/schedule'));
     r.timeoutInterval = 8;
@@ -3416,10 +3437,11 @@ async function favSchedule(lg, slug) {
     } else jsonEach(text, 'events', (e) => { const g = vgFromSched(e, lg, team); if (g && g.state !== 'post') list.push(g); return list.length < 6; });
     text = null;
     try { fm.writeString(p, JSON.stringify(list)); } catch (e) { /* best effort */ }
+    done();
     return list;
   } catch (e) {
-    if (fm.fileExists(p)) { try { return JSON.parse(fm.readString(p)); } catch (e2) { /* none */ } }
-    return [];
+    done();
+    return stale();
   }
 }
 
@@ -3525,7 +3547,7 @@ async function vaultPlan(data) {
   const club = data ? data.club.abbr : 'MIN';
   const nflB = await loadBoard(15e3); rvlog('plan: nfl board ' + arr(nflB).length);
   const nbaB = await loadNbaBoard(15e3, NOWMS); rvlog('plan: nba board ' + arr(nbaB).length); // one at a time, like the schedules
-  const nflSched = await favSchedule('nfl', tm(club)[3]); rvlog('plan: nfl sched ' + nflSched.length);
+  const nflSched = schedFromFeed(data) || (await favSchedule('nfl', tm(club)[3])); rvlog('plan: nfl sched ' + nflSched.length);
   const nbaSched = await favSchedule('nba', 'min'); rvlog('plan: nba sched ' + nbaSched.length); // one at a time: the NBA schedule alone is ~1 MB of JSON
   const nflAll = arr(nflB).map(vgFromNfl), nbaAll = arr(nbaB).map(vgFromNba);
   vFillTeams(nflSched, nflAll); vFillTeams(nbaSched, nbaAll);
