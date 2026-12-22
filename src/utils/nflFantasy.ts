@@ -199,8 +199,15 @@ export const availOf = (code: string | undefined, gameIdx: number): number => {
   if (gameIdx !== 0) return 1;
   return code === 'Out' ? 0 : code === 'Doubtful' ? 0.3 : code === 'Questionable' ? 0.9 : 1;
 };
-/** The projection for one game: base x opponent factor x availability. */
-export const projectSkill = (base: number, opp: number, avail: number): number => base * opp * avail;
+/** Decayed share of his club's recent games in which he took a real part that reads as a full-time role (backtest: 0.75 beats 0.5 and 0.4). */
+export const PROJ_SHARE_FULL = 0.75;
+/**
+ * Expected playing time, 0..1: his decayed share of his club's games (lab.json `x` slot 14, since he arrived: a rookie's two full
+ * games read 1, a veteran who has barely played this season reads near 0), over PROJ_SHARE_FULL. 1 when the share is not on file.
+ */
+export const shareOf = (x: ProjX | undefined): number => (x && typeof x[14] === 'number' ? Math.min(1, Math.max(0, x[14] / PROJ_SHARE_FULL)) : 1);
+/** The projection for one game: base x opponent factor x availability x expected playing time. */
+export const projectSkill = (base: number, opp: number, avail: number, share = 1): number => base * opp * avail * share;
 
 export interface Ctx {
   lab: LabFile;
@@ -239,7 +246,7 @@ export const projectWeek = (c: Ctx, key: string, week: number): number => {
   if (!isProjPos(pos)) return 0;
   const b = projBase(pos, c.lab.x?.[key], c.scoring);
   if (!b) return 0;
-  return projectSkill(b.base, oppFactor(c.fan?.d, g.opp, pos), availOf(c.injured.get(key), gamesBefore(c, lp.t, week)));
+  return projectSkill(b.base, oppFactor(c.fan?.d, g.opp, pos), availOf(c.injured.get(key), gamesBefore(c, lp.t, week)), shareOf(c.lab.x?.[key]));
 };
 /** The next `k` weeks (default 4) summed: the auto-builder's value. */
 export const projectRest = (c: Ctx, key: string, k = 4) => c.sched.weeks.slice(0, k).reduce((s, w) => s + projectWeek(c, key, w), 0);

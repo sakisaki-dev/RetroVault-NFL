@@ -123,7 +123,8 @@ const qbFull = full.filter((p) => p.pos === 'QB' && (p.l3 ?? p.ppg) >= 0.8 * p.p
 const off = qbFull.map((p) => Math.abs(p.base - p.ppg) / p.ppg);
 check('a full-time QB projects within 20% of his PPR a game unless his last 3 say otherwise', qbFull.length >= 6 && Math.max(...off) <= 0.2, `${qbFull.length} QBs, worst ${(Math.max(...off) * 100).toFixed(0)}%`);
 const lowL3 = [...m.players.values()].filter((p) => p.pos === 'QB' && p.g >= 8 && p.role >= 1 && (p.l3 ?? p.ppg) < 0.8 * p.ppg);
-check('a QB with a weak last 3 stays within 25% of his season rate', lowL3.every((p) => p.base >= 0.75 * p.ppg), lowL3.map((p) => `${p.name} ${(p.base / p.ppg * 100).toFixed(0)}%`).join(', '));
+// the shared projection follows recent form (a game 4 games back counts half), so a weak last 3 may pull the rate further than the old season-heavy blend did: the bound is 40% (was 25%)
+check('a QB with a weak last 3 stays within 40% of his season rate', lowL3.every((p) => p.base >= 0.6 * p.ppg), lowL3.map((p) => `${p.name} ${(p.base / p.ppg * 100).toFixed(0)}%`).join(', '));
 const med = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const valued = full.filter((p) => p.value > 0);
 check('full-time starters with value: median deviation from season PPR a game under 12%', med(valued.map((p) => Math.abs(p.base - p.ppg) / p.ppg)) < 0.12, `${valued.length} players, median ${(med(valued.map((p) => Math.abs(p.base - p.ppg) / p.ppg)) * 100).toFixed(1)}%`);

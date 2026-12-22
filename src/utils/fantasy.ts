@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { dataJson } from '@/utils/dataStore';
 import { IS_NFL } from '@/config/edition';
 import { loadLabFile } from '@/utils/nflLabData';
-import { oppFactor, projBase, projectSkill, SCORING, type ProjX } from '@/utils/nflFantasy';
+import { oppFactor, projBase, projectSkill, shareOf, SCORING, type ProjX } from '@/utils/nflFantasy';
 
 /**
  * Fantasy metrics (public/data/nfl/fantasy.json, scripts/nfl/fantasy.py): every figure is a sum, ratio, rank or percentile of
@@ -200,7 +200,7 @@ export const projectGame = (f: Fantasy, slot?: Slot | null): Projection | null =
   const b = projBase(f.pos, f.x, SCORING.ppr);
   if (!b) return null;
   const k = slot?.k ?? 1;
-  const mid = projectSkill(b.base, k, 1);
+  const mid = projectSkill(b.base, k, 1, shareOf(f.x));
   const { rec } = f;
   return { mid, lo: rec.fl != null ? Math.min(rec.fl * k, mid) : null, hi: rec.ce != null ? Math.max(rec.ce * k, mid) : null, low: b.low };
 };

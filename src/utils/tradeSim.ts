@@ -1,5 +1,5 @@
 import { isFantasyPos, type FanRaw, type FanRec, type FPos } from '@/utils/fantasy';
-import { availOf, oppFactor, projBase, projectSkill, projScoring } from '@/utils/nflFantasy';
+import { availOf, oppFactor, projBase, projectSkill, projScoring, shareOf } from '@/utils/nflFantasy';
 
 /**
  * Fantasy trade simulator engine (pure, no React). Every figure is a rule over public/data/nfl/fantasy.json
@@ -7,7 +7,8 @@ import { availOf, oppFactor, projBase, projectSkill, projScoring } from '@/utils
  * player; the only constants are league-structure rules listed in TRADE_RULES (and shown in the page's (i)).
  *
  *   weekly projection   the shared projection (nflFantasy.ts projectSkill, the same number the Fantasy hub and the player card
- *                       show): his decayed form blended with the usage-implied points, x the opponent factor x availability.
+ *                       show): his decayed form blended with the usage-implied points, x the opponent factor x availability
+ *                       x his expected playing time (share of his club's recent games he takes a real part in).
  *   ROS                 the sum of that weekly projection over his remaining games (a bye or no game 0, injury status).
  *   VOR                 weighted ROS minus the replacement level at the position (the last starter once the league's starting
  *                       slots, FLEX and superflex are filled from the pool by that same measure).
@@ -66,7 +67,7 @@ export const TRADE_RULES = {
 /** Method notes for the page's (i), kept next to the formulas they describe. */
 export const TRADE_METHOD_NOTES = {
   projection: 'Per-game rate: his recent games count most (a game 4 games back counts half as much, last season included), blended with the points his targets, carries and attempts are worth (a fifth to a half of the rate by position). The same projection the Fantasy hub and the player card show.',
-  role: 'Role: the share of his club\'s recent games he plays (3 of 4 is full-time), shown for context; the projection already follows the games he plays.',
+  role: 'Role: the share of his club\'s recent games he plays (3 of 4 is full-time), the projection scales by it (a backup projects near zero).',
   rates: 'Start-worthy, boom and bust: weekly finishes at his position with every player\'s week rescored under the chosen scoring (top 12 QB/TE or 24 RB/WR start; top half of that booms; worse than 1.5x busts).',
   ros: 'Rest of season: the sum of the weekly projections, each the rate x that week\'s matchup (capped 15%) x availability (bye 0, IR out 4 games, Out 1, Doubtful 30%, Questionable 90%), playoff weeks weighted.',
   vor: 'VOR: weighted ROS minus the replacement level, the last starter at his position once the league\'s slots, FLEX and superflex are filled by that same measure.',
@@ -130,7 +131,7 @@ export interface TradePlayer {
   ce: number | null;
   /** shrunk season, usage-implied, TD-regressed pieces of the blend, and the blend */
   seasonShrunk: number;
-  /** share of his club's recent games he plays (1 = full-time role); context only, the projection follows the games he plays */
+  /** share of his club's recent games he plays (1 = full-time role); shown for context; the projection uses its own playing-time share */
   role: number;
   usage: number | null;
   tdObs: number;
@@ -327,6 +328,7 @@ export const buildTradeModel = (raw: FanRaw, s: TradeSettings, statusOf: (key: s
     const pb = projBase(pos, raw.x?.[key], projScoring(s.scoring, pos, s.tePremium));
     if (!pb) continue;
     const base = pb.base;
+    const share = shareOf(raw.x?.[key]);
     const slots = raw.n[rec.c]?.rm ?? [];
     const st = statusOf(key) ?? null;
     let gameIdx = 0;
@@ -336,7 +338,7 @@ export const buildTradeModel = (raw: FanRaw, s: TradeSettings, statusOf: (key: s
       if (opp) avail = availOf(st ?? undefined, gameIdx++);
       const dd = opp ? raw.d[opp]?.[pos] : undefined;
       const k = opp ? oppFactor(raw.d, opp, pos) : 1;
-      return { week, opp, home: hm === 1, allowed: dd ? dd[0] : null, k, rank: dd ? dd[1] : null, avail, proj: opp ? projectSkill(base, k, avail) : 0, playoff: (R.playoffWeeks as readonly number[]).includes(week) };
+      return { week, opp, home: hm === 1, allowed: dd ? dd[0] : null, k, rank: dd ? dd[1] : null, avail, proj: opp ? projectSkill(base, k, avail, share) : 0, playoff: (R.playoffWeeks as readonly number[]).includes(week) };
     });
     const ros = weeks.reduce((a, w) => a + w.proj, 0);
     const po = weeks.filter((w) => w.playoff).reduce((a, w) => a + w.proj, 0);
