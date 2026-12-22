@@ -480,17 +480,22 @@ const PlayerDetailCard = ({ player: selectedProp, onClose, career: careerLens = 
             </Button>
           </div>
 
-          {player.nickname && (
-            <p className="pc-lowerthird">
-              <span className="pc-lowerthird__tag">A.K.A.</span>
-              <span className="pc-lowerthird__stripe" aria-hidden="true" />
-              <span className="pc-lowerthird__text">&ldquo;{player.nickname}&rdquo;</span>
-            </p>
-          )}
-
         </header>
 
-        <QuickLinks player={player} season={seasonView?.season ?? null} onLeave={onClose} />
+        <QuickLinks
+          player={player}
+          season={seasonView?.season ?? null}
+          onLeave={onClose}
+          lead={
+            player.nickname ? (
+              <>
+                <span className="pc-lowerthird__tag">A.K.A.</span>
+                <span className="pc-lowerthird__stripe" aria-hidden="true" />
+                <span className="pc-lowerthird__text min-w-0">&ldquo;{player.nickname}&rdquo;</span>
+              </>
+            ) : undefined
+          }
+        />
 
         <TabsPrimitive.Root value={tab} onValueChange={(v) => setTab(v as TabId)}>
           <div className="pc-tabs">
