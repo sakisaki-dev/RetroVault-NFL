@@ -22,7 +22,7 @@ const Item = ({ it, onRead, copy }: { it: NewsItem; onRead: (it: NewsItem) => vo
         <span className="ts-pic" aria-hidden>
           {it.image ? <img src={it.image.url} alt="" loading="lazy" decoding="async" /> : club ? <TeamLogo team={club} size={24} decorative backed /> : null}
         </span>
-        {club && <span className="ts-wm" aria-hidden><TeamLogo team={club} size={56} decorative /></span>}
+        {club && <span className="ts-wm" aria-hidden><TeamLogo team={club} size={72} decorative /></span>}
         <span className="ts-meta">{NEWS_KIND_LABEL[kindOf(it)]} · {timeAgo(it.published)}</span>
         <span className="ts-h">{it.headline}</span>
       </button>
