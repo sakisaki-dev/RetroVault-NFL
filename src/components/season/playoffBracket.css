@@ -1,0 +1,98 @@
+/* Playoffs tab: the projected bracket (PlayoffBracket.tsx), under stadium lights on a field */
+.pb { min-width: 0; }
+.pb-stage { position: relative; isolation: isolate; overflow: hidden; border-radius: 14px; border: 1px solid hsl(var(--line)); padding: 34px 18px 22px; }
+.pb-stage::before { content: ""; position: absolute; inset: 0; z-index: -2; background:
+  radial-gradient(60% 50% at 50% -8%, rgb(255 236 170 / .2), transparent 70%),
+  radial-gradient(30% 40% at 8% 0%, rgb(255 255 255 / .08), transparent 70%),
+  radial-gradient(30% 40% at 92% 0%, rgb(255 255 255 / .08), transparent 70%),
+  repeating-linear-gradient(90deg, rgb(255 255 255 / .035) 0 2px, transparent 2px 9%),
+  linear-gradient(180deg, #101a2e 0%, #0c1a14 72%, #0e2417 100%); }
+.pb-stage::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: -40px; height: 46%; z-index: -1; opacity: .55;
+  background: repeating-linear-gradient(90deg, rgb(46 125 70 / .55) 0 7%, rgb(38 108 60 / .55) 7% 14%);
+  transform: perspective(500px) rotateX(58deg); transform-origin: bottom;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 40%); mask-image: linear-gradient(180deg, transparent, #000 40%); }
+.pb-beam { position: absolute; top: -30px; width: 160px; height: 120%; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgb(255 240 190 / .16), transparent 70%); filter: blur(6px); transform-origin: top center; animation: pb-sweep 7s ease-in-out infinite alternate; }
+.pb-beam--l { left: 14%; transform: rotate(18deg); }
+.pb-beam--r { right: 14%; transform: rotate(-18deg); animation-delay: -3.5s; }
+@keyframes pb-sweep { to { opacity: .35; } }
+
+/* desktop: seven columns, the Super Bowl in the middle */
+.pb-br { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr) repeat(3, minmax(0, 1fr)); gap: 0 18px; min-height: 540px; }
+.pb-col { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; min-width: 0; }
+.pb-rh { position: absolute; top: -24px; left: 0; right: 0; text-align: center; font-family: var(--font-pixel); font-size: 8px; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.pb-sb { align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.pb-sb .pb-m { width: 100%; }
+.pb-sbk { font-family: var(--font-pixel); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--gold)); }
+.pb-trophy { position: relative; display: block; width: 64px; height: 104px; image-rendering: pixelated; filter: drop-shadow(0 0 14px rgb(246 195 67 / .5)); animation: pb-float 3.6s ease-in-out infinite, pb-glint 3.2s ease-in-out infinite; }
+.pb-trophy svg { display: block; width: 100%; height: 100%; }
+@keyframes pb-float { 50% { transform: translateY(-5px); } }
+@keyframes pb-glint { 50% { filter: drop-shadow(0 0 26px rgb(246 195 67 / .85)); } }
+/* pixel sparkles that wink around the trophy */
+.pb-spark { position: absolute; width: 4px; height: 4px; margin: -2px; background: #fff; box-shadow: 0 0 6px #fff, 0 0 10px rgb(246 195 67 / .9); opacity: 0; animation: pb-wink 2.7s steps(1) infinite; }
+.pb-spark::before, .pb-spark::after { content: ""; position: absolute; background: rgb(255 255 255 / .7); }
+.pb-spark::before { left: -4px; right: -4px; top: 1px; height: 2px; }
+.pb-spark::after { top: -4px; bottom: -4px; left: 1px; width: 2px; }
+@keyframes pb-wink { 0% { opacity: 0; } 8% { opacity: 1; } 16% { opacity: .4; } 24%, 100% { opacity: 0; } }
+/* pixel confetti behind the Super Bowl */
+.pb-confetti { position: absolute; inset: -30px -10px 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.pb-confetti i { position: absolute; top: -10px; width: 5px; height: 5px; opacity: .8; animation: pb-fall 6s linear infinite; }
+@keyframes pb-fall { 0% { transform: translateY(0) rotate(0); opacity: 0; } 10% { opacity: .85; } 90% { opacity: .6; } 100% { transform: translateY(560px) rotate(360deg); opacity: 0; } }
+/* the Super Bowl box: a shimmer crosses it now and then */
+.pb-m.is-final { position: relative; border-color: hsl(var(--gold) / .6); box-shadow: 0 0 0 1px hsl(var(--gold) / .25), 0 0 26px hsl(var(--gold) / .2); }
+.pb-m.is-final::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .22) 50%, transparent 65%); transform: translateX(-120%); animation: pb-shine 4.5s ease-in-out 2.4s infinite; }
+@keyframes pb-shine { 0% { transform: translateX(-120%); } 30%, 100% { transform: translateX(120%); } }
+/* the byes breathe gold */
+.pb-m.is-bye { animation: pb-pop .5s cubic-bezier(.2, .8, .2, 1) both, pb-breathe 2.8s ease-in-out 1s infinite; animation-delay: var(--pb-d, 0s), 1s; }
+@keyframes pb-breathe { 50% { box-shadow: 0 0 0 1px hsl(var(--gold) / .6), 0 0 30px hsl(var(--gold) / .35); } }
+.pb-t { transition: transform .15s, filter .15s; }
+.pb-t:hover { transform: translateX(2px); }
+
+/* a game: one or two club rows */
+.pb-m { border-radius: 9px; overflow: hidden; background: rgb(8 11 20 / .75); border: 1px solid rgb(255 255 255 / .1); box-shadow: 0 6px 18px rgb(0 0 0 / .35); animation: pb-pop .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--pb-d, 0s); }
+@keyframes pb-pop { from { opacity: 0; transform: translateY(8px); } }
+.pb-m.is-proj { background: rgb(8 11 20 / .45); border-style: dashed; border-color: rgb(255 255 255 / .2); }
+.pb-m.is-bye { border-color: hsl(var(--gold) / .75); box-shadow: 0 0 0 1px hsl(var(--gold) / .35), 0 0 22px hsl(var(--gold) / .18); }
+.pb-cap { display: block; padding: 3px 8px; background: rgb(0 0 0 / .45); font-family: var(--font-pixel); font-size: 7px; letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--gold)); }
+.pb-t { position: relative; display: flex; align-items: center; gap: 7px; width: 100%; height: 34px; padding: 0 9px 0 0; overflow: hidden; border: 0; cursor: pointer; text-align: left; font: inherit; color: #fff;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--tc, #334) 95%, transparent) 0%, color-mix(in srgb, var(--tc, #334) 55%, transparent) 55%, color-mix(in srgb, var(--tc, #334) 15%, transparent) 100%); }
+.pb-t + .pb-t { border-top: 1px solid rgb(0 0 0 / .45); }
+.pb-t::after { content: ""; position: absolute; right: -12px; top: 50%; width: 54px; height: 54px; transform: translateY(-50%) rotate(-10deg); background: var(--pb-logo) center / contain no-repeat; opacity: .18; pointer-events: none; }
+.pb-t:hover { filter: brightness(1.12); }
+.pb-t:focus-visible { outline: 2px solid hsl(var(--gold)); outline-offset: -2px; }
+.pb-m.is-proj .pb-t { background: linear-gradient(100deg, color-mix(in srgb, var(--tc, #334) 45%, transparent), color-mix(in srgb, var(--tc, #334) 8%, transparent)); }
+.pb-s { flex: none; display: grid; place-items: center; width: 22px; height: 100%; background: rgb(0 0 0 / .35); font-family: var(--font-display); font-weight: 800; font-size: 13px; }
+.pb-logo { flex: none; width: 22px; height: 22px; filter: drop-shadow(0 0 1.5px rgb(255 255 255 / .55)) drop-shadow(0 1px 1px rgb(0 0 0 / .6)); }
+.pb-wmk { display: block; height: 14px; width: auto; max-width: 64%; min-width: 0; object-fit: contain; object-position: left; filter: brightness(0) invert(1) drop-shadow(0 1px 1px rgb(0 0 0 / .5)); user-select: none; }
+.pb-abbr { font-family: var(--font-display); font-weight: 800; font-style: italic; font-size: 17px; text-shadow: 0 1px 2px rgb(0 0 0 / .6); }
+.pb-rec { position: relative; z-index: 1; margin-left: auto; font-style: normal; font-family: var(--font-display); font-weight: 600; font-size: 12px; white-space: nowrap; color: rgb(255 255 255 / .85); font-variant-numeric: tabular-nums; }
+
+/* the wires between rounds, drawn in after the boxes */
+.pb-wires { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; overflow: visible; pointer-events: none; }
+.pb-wires path { fill: none; stroke: rgb(255 255 255 / .28); stroke-width: 1.6; stroke-dasharray: var(--pb-len); stroke-dashoffset: var(--pb-len); animation: pb-draw .7s ease-out forwards; animation-delay: var(--pb-d, 0s); }
+.pb-wires path.is-proj { stroke: rgb(255 255 255 / .18); stroke-dasharray: 4 4; stroke-dashoffset: 0; opacity: 0; animation: pb-fade .6s ease-out forwards; animation-delay: var(--pb-d, 0s); }
+@keyframes pb-draw { to { stroke-dashoffset: 0; } }
+/* the top seed's road: a gold light runs along it toward the Super Bowl, again and again */
+.pb-wires path.is-run { stroke: hsl(var(--gold)); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 18 var(--pb-len); stroke-dashoffset: 18; opacity: 0; filter: drop-shadow(0 0 4px hsl(var(--gold))); animation: pb-run 2.4s ease-in-out infinite; animation-delay: var(--pb-d, 0s); }
+@keyframes pb-run { 0% { stroke-dashoffset: 18; opacity: 0; } 10% { opacity: 1; } 80% { opacity: 1; } 100% { stroke-dashoffset: calc(-1 * var(--pb-len)); opacity: 0; } }
+@keyframes pb-fade { to { opacity: 1; } }
+
+/* phones: one conference, rounds stacked */
+.pb--phone .pb-stage { padding: 12px 12px 18px; }
+.pb-ph { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+.pb-rnd { display: grid; gap: 8px; }
+.pb-rh2 { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-family: var(--font-pixel); font-size: 8px; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.pb-rh2::after { content: ""; flex: 1; height: 1px; background: rgb(255 255 255 / .12); }
+.pb-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pb--phone .pb-t { height: 38px; }
+.pb-two .pb-wmk { max-width: 46%; height: 12px; }
+.pb-sbp { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; background: rgb(0 0 0 / .4); border: 1px solid hsl(var(--gold) / .45); }
+.pb-sbp .pb-trophy { width: 40px; height: 65px; flex: none; }
+.pb-sbp .pb-m { flex: 1; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-beam, .pb-trophy, .pb-m, .pb-m.is-bye, .pb-m.is-final::after { animation: none; }
+  .pb-spark, .pb-confetti, .pb-wires path.is-run { display: none; }
+  .pb-wires path, .pb-wires path.is-proj { animation: none; stroke-dashoffset: 0; opacity: 1; }
+}
+.pb-wrap { display: grid; gap: 8px; }
+.pb-wrap > .sx-note { margin: 0 2px; }

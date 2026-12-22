@@ -16,6 +16,7 @@ import { displayName } from '@/utils/displayName';
 import { playedFor, useSeasonRoster } from '@/utils/clubFaces';
 import { ClinchTag } from './ClinchTag';
 import { pctText, type OddsClub, type PlayoffOdds } from '@/utils/playoffOdds';
+import PlayoffBracket, { type BracketTeam } from './PlayoffBracket';
 import './odds.css';
 
 /**
@@ -100,7 +101,7 @@ const PlayoffRace = ({ odds, through, table }: { odds: PlayoffOdds; through?: nu
   const records = useMemo(() => new Map((table ?? []).map((r) => [r.abbr, r] as const)), [table]);
   const arrive = useArrive<HTMLDivElement>();
   const [conf, setConf] = useState<'AFC' | 'NFC'>('AFC');
-  const [view, setView] = useState<'seeds' | 'odds'>('seeds');
+  const [view, setView] = useState<'bracket' | 'seeds' | 'odds'>('bracket');
   const [open, setOpen] = useState<string | null>(null);
   const [allScen, setAllScen] = useState(false);
   const stars = useClubStars();
@@ -125,6 +126,15 @@ const PlayoffRace = ({ odds, through, table }: { odds: PlayoffOdds; through?: nu
     return out;
   }, [odds, table]);
   const seeds = !final && view === 'seeds';
+  const bracket = !final && view === 'bracket';
+  const bracketOrder = useMemo(() => {
+    const out: Record<'AFC' | 'NFC', BracketTeam[]> = { AFC: [], NFC: [] };
+    (['AFC', 'NFC'] as const).forEach((c) => {
+      const by = new Map(seedRows[c].map((r) => [r.abbr, r] as const));
+      out[c] = seedOrder(seedRows[c]).slice(0, 7).map((a) => by.get(a)!).filter(Boolean);
+    });
+    return out;
+  }, [seedRows]);
   const lead = final ? rows.find(([, c]) => c.seed === 1) : [...rows].sort(([, a], [, b]) => b.bye - a.bye)[0];
   const leadStar = lead ? stars.get(nickOf(lead[0])) : undefined;
   const scen = odds.scenarios.filter((s) => odds.clubs[s.club]?.conf === conf);
@@ -146,14 +156,19 @@ const PlayoffRace = ({ odds, through, table }: { odds: PlayoffOdds; through?: nu
           final ? (
             <ArcadeToggle<'AFC' | 'NFC'> label="Conference" size="sm" value={conf} onChange={setConf} options={[{ value: 'AFC', label: 'AFC' }, { value: 'NFC', label: 'NFC' }]} />
           ) : (
-            <ArcadeToggle<'seeds' | 'odds'> label="Playoff view" size="sm" value={view} onChange={setView} options={[{ value: 'seeds', label: 'Seeds' }, { value: 'odds', label: 'Odds' }]} />
+            <ArcadeToggle<'bracket' | 'seeds' | 'odds'> label="Playoff view" size="sm" value={view} onChange={setView} options={[{ value: 'bracket', label: 'Bracket' }, { value: 'seeds', label: 'Seeds' }, { value: 'odds', label: 'Odds' }]} />
           )
         }
       >
         {final ? 'Playoff field' : 'Playoff race'}
       </SectionTitle>
 
-      {seeds ? (
+      {bracket ? (
+        <Reveal className="pb-wrap">
+          <PlayoffBracket order={bracketOrder} season={odds.season} />
+          <p className="sx-note">If the season ended today. Later rounds assume the higher seed wins.</p>
+        </Reveal>
+      ) : seeds ? (
         <Reveal className="po-panel ps">
           <SeedsView rows={seedRows} />
           <p className="sx-note">Seed 1 gets the bye. Division winners take 1 to 4, then three wild cards.</p>
