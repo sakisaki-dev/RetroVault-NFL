@@ -103,6 +103,24 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
     // Released past the line: the element is on its way out. A caller that turns the hook off as it closes (enabled
     // follows `open`) must not snap it back home in this effect's cleanup: the exit continues from where it is.
     let leaving = false;
+    // How far below its resting place the element was when this drag caught it (0 unless caught mid-entrance)
+    let base = 0;
+    /*
+     * An iOS sheet can be caught while it is still rising: a drag that starts during the entrance stops it where it is
+     * and the sheet follows the finger from there. The entrance (a CSS animation) is cancelled at that spot; a tap
+     * leaves it running. Returns how far down it was caught (vertical sheets; 0 otherwise).
+     */
+    const grabEntrance = (): number => {
+      if (axis !== 'y' || el.dataset.state !== 'open' || typeof el.getAnimations !== 'function') return 0;
+      const running = el.getAnimations().filter((a) => a.playState === 'running');
+      if (!running.length) return 0;
+      // a keyframe in % (the phone sheet rises from 100%) computes to % mid-way: of the element's own height
+      const raw = (getComputedStyle(el).translate || '').split(' ')[1] ?? '';
+      const ty = (Number.parseFloat(raw) || 0) * (raw.endsWith('%') ? el.offsetHeight / 100 : 1);
+      running.forEach((a) => a.cancel());
+      bd()?.getAnimations?.().forEach((a) => a.playState === 'running' && a.cancel());
+      return Math.max(0, ty);
+    };
 
     const bd = () => opts.current.backdrop?.() ?? null;
     // animate: false follows the finger; 'back' glides home; [ms, curve] slides out over that many ms on a curve whose
@@ -134,8 +152,7 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
      * The curve's first control point sets its opening slope (y1 / x1) to speed × duration ÷ distance, so the sheet
      * leaves at exactly the finger's speed, then eases out without overshoot.
      */
-    const slideOut = (rest: number, speed: number): [number, string] => {
-      const [lo, hi] = isMobileMotion() ? [220, 340] : [dur.fast, dur.slow];
+    const matched = (rest: number, speed: number, lo: number, hi: number): [number, string] => {
       const ms = Math.round(Math.min(hi, Math.max(lo, (2 * rest) / Math.max(speed, 0.6))));
       const slope = Math.max(0.5, (speed * ms) / Math.max(rest, 1));
       let x1 = 0.25;
@@ -146,6 +163,14 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
       }
       return [ms, `cubic-bezier(${x1.toFixed(3)}, ${y1.toFixed(3)}, 0.36, 1)`];
     };
+    const slideOut = (rest: number, speed: number): [number, string] =>
+      isMobileMotion() ? matched(rest, speed, 220, 340) : matched(rest, speed, dur.fast, dur.slow);
+    /*
+     * Let go short of closing: like an iOS sheet, it carries the finger's speed home (a quick push back up settles
+     * quickly, on a curve that starts at that speed). Released still or still heading down: the usual glide home.
+     */
+    const glideHome = (rest: number, speed: number): 'back' | [number, string] =>
+      speed > 0.15 && rest > 1 ? matched(rest, speed, 200, dur.slow) : 'back';
     // Promoted to its own layer only while a drag moves it: a plain 2D translate is not composited on iOS, so without this
     // every finger move repainted the whole sheet (and its backdrop) on the main thread
     const promote = (on: boolean) => {
@@ -220,6 +245,7 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
       }
       if (!canY && !canX) return;
       pos = 0;
+      base = 0;
       startX = lastX = t.clientX;
       startY = lastY = t.clientY;
       lastT = e.timeStamp;
@@ -258,6 +284,7 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
         state = 'drag';
         window.clearTimeout(demote);
         promote(true);
+        base = grabEntrance();
       }
       if (e.cancelable) e.preventDefault();
       const now = e.timeStamp;
@@ -271,8 +298,12 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
       if (still) return;
       // Right: follows the finger 1:1; back past the start it stretches with resistance (rubber band), not a hard stop
       if (axis === 'x') set((pos = dx >= 0 ? dx : rubberBand(dx)), false);
-      // Down: follows the finger 1:1. Up (the handle, or a sheet with nothing to scroll): rubber-banded
-      else set((pos = dy >= 0 ? dy : rubberBand(dy)), false);
+      // Down: follows the finger 1:1. Up (the handle, or a sheet with nothing to scroll): rubber-banded. Caught while
+      // still rising (base), it moves on from where it was caught.
+      else {
+        const d = base + dy;
+        set((pos = d >= 0 ? d : rubberBand(d)), false);
+      }
     };
 
     const onEnd = () => {
@@ -282,7 +313,7 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
       }
       state = 'idle';
       const x = axis === 'x';
-      const dy = x ? lastX - startX : lastY - startY;
+      const dy = x ? lastX - startX : base + lastY - startY;
       const v = x ? velX : vel;
       const size = x ? width : height;
       const close = x
@@ -291,7 +322,7 @@ export const useSwipeToDismiss = <T extends HTMLElement>({ onDismiss, enabled = 
       if (!close) {
         if (still) reset();
         else {
-          set(0, pos < 0 ? 'elastic' : 'back');
+          set(0, pos < 0 ? 'elastic' : glideHome(pos, Math.max(0, -(axis === 'x' ? velX : vel))));
           demote = window.setTimeout(() => state === 'idle' && promote(false), Math.max(dur.slow, 560) + 60);
         }
         return;
