@@ -107,11 +107,11 @@ const QuickLinks = ({ player, season, onLeave, lead }: { player: Player; season:
     <>
       <div className="pc-lowerthird" role="group" aria-label={`${displayName(player.name)} quick links`}>
         {lead}
-        <div className="ml-auto flex shrink-0 items-center gap-1 pl-2 pr-2.5 sm:gap-1.5 sm:pr-4">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 pl-2 pr-3 sm:pr-4">
           {last5.length > 0 && (
             <>
-              <span className="mr-0.5 font-pixel text-[8px] uppercase text-white/55 sm:text-[9px]">Last {last5.length}</span>
-              <ul className="flex items-center gap-1">
+              <span className="mr-1 font-pixel text-[8px] uppercase text-white/55 sm:mr-0.5 sm:text-[9px]">Last {last5.length}</span>
+              <ul className="flex items-center gap-1.5 sm:gap-1">
                 {last5.map((g) => {
                   const t = teamOf(g.opp);
                   const id = typeof g.r.game === 'string' ? g.r.game : null;
@@ -127,9 +127,9 @@ const QuickLinks = ({ player, season, onLeave, lead }: { player: Player; season:
                         onClick={id ? go(() => openGame(id)) : undefined}
                         aria-label={label}
                         className={cn(
-                          'grid h-5 min-w-5 place-items-center rounded font-display text-[11px] font-bold leading-none text-white transition-[filter] hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-default',
+                          'grid h-6 min-w-6 place-items-center rounded-md font-display text-[13px] font-bold leading-none text-white transition-[filter] hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-default',
                           RES_BG[res],
-                          'sm:flex sm:h-6 sm:gap-1 sm:bg-white/[0.07] sm:px-1.5',
+                          'sm:flex sm:h-6 sm:min-w-6 sm:gap-1 sm:rounded sm:bg-white/[0.07] sm:px-1.5 sm:text-[11px]',
                         )}
                       >
                         {t && <AutoLogo src={t.logoUrl} alt="" width={16} height={16} className="hidden h-4 w-4 object-contain sm:block" />}
@@ -142,7 +142,7 @@ const QuickLinks = ({ player, season, onLeave, lead }: { player: Player; season:
               </ul>
             </>
           )}
-          <span className={cn('ml-1.5 items-center gap-1 sm:ml-2.5 sm:flex', lead ? 'hidden' : 'flex')}>{icons}</span>
+          <span className={cn('ml-2 items-center gap-1.5 sm:ml-2.5 sm:flex', lead ? 'hidden' : 'flex')}>{icons}</span>
         </div>
       </div>
       {lead && <div className="flex justify-end gap-1.5 px-2.5 py-1.5 sm:hidden">{icons}</div>}

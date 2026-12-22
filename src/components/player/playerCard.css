@@ -930,3 +930,7 @@
   .pc-ids.pc-ids--strip > .pc-ids__retired .raf-cere__num { flex: none; font-size: 18px; text-shadow: none; }
   .pc-ids.pc-ids--strip > .pc-ids__retired .raf-cere__sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
+/* Phones: a little more height so the Last 5 results don't touch the bar's edges */
+@media (max-width: 639px) {
+  .pc-lowerthird { min-height: 2.5rem; }
+}
