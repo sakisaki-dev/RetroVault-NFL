@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { sfx } from '@/utils/sfx';
 import { thud, tick } from '@/utils/haptics';
 import { useCurrentClub } from '@/utils/club';
-import { activeWrapper } from '@/utils/economy';
+import { activeWalkout, activeWrapper } from '@/utils/economy';
 import { useCollection, PACKS, PACK_SHARDS, beginReveal, endReveal, finishLabel, finishRank, prizmInfo, prizmSerial, prizmStamp, tierLabel, tierRank, variantLabel, type Finish, type PackCard, type PackType, type Tier } from '@/utils/collection';
 import CollectibleCard from './CollectibleCard';
 import CardBackArt from './CardBackArt';
@@ -230,6 +230,8 @@ const floorLayout = (geo: (TunnelGeo & { cw: number; ch: number; sb: number }) |
 const PackOpening = ({ type, onClose, onTear, describe, total, remaining, provenance, preview = false, theme }: PackOpeningProps) => {
   const [phase, setPhase] = useState<Phase>('sealed');
   const { attach: attachSamples } = useSampleAutos();
+  // the walkout show picked in Milestones: 'lights' plays the original light-beam walkout instead of the tunnel run-out
+  const walkStyle = activeWalkout(useCollection().state);
   const [pack, setPack] = useState<PackCard[]>([]);
   const [open, setOpen] = useState<boolean[]>([]);
   const openRef = useRef<boolean[]>([]);
@@ -1189,7 +1191,7 @@ const PackOpening = ({ type, onClose, onTear, describe, total, remaining, proven
 
         {walk && walking && (
           <Walkout
-            tunnel
+            tunnel={walkStyle !== 'lights'}
             card={walking}
             info={describe(walking)}
             total={total}

@@ -45,6 +45,7 @@ const CATEGORIES: Category[] = [
   { id: 'backs', title: 'Card backs', line: 'The back of every card.', kinds: ['back'] },
   { id: 'wrappers', title: 'Pack wrappers', line: 'How your packs look.', kinds: ['wrapper'] },
   { id: 'tear', title: 'Slashers', line: 'What slashes a pack open.', kinds: ['tear'] },
+  { id: 'walkout', title: 'Walkout', line: 'How a walkout plays.', kinds: ['walkout'] },
   { id: 'reveal', title: 'Walkout reveal', line: 'How a walkout card opens.', kinds: ['reveal'] },
   { id: 'pulls', title: 'Pull effects', line: 'Shown when a big card comes out.', kinds: ['confetti', 'pyro'] },
   { id: 'sleeves', title: 'Card sleeves', line: 'What your binder cards wear.', kinds: ['sleeve'] },
@@ -108,6 +109,17 @@ const PYRO_SCENE = (() => {
   return g.map((r) => r.join(''));
 })();
 const SCENE_INK = { n: '#0b1020', k: '#05070f', f: '#3d4f80', g: '#2e7d32', G: '#2a7030', w: '#d8e0f0' };
+/** The Light show walkout in miniature: the original walkout's own tunnel, exit glow and sweeping beams (collection.css wk__*) */
+const LightsPreview = () => (
+  <div className="rw-lights" aria-hidden="true">
+    <span className="wk__tunnel" />
+    <span className="wk__exit" />
+    <span className="wk__beam wk__beam--l" />
+    <span className="wk__beam wk__beam--r" />
+    <span className="wk__beam wk__beam--cl" />
+    <span className="wk__beam wk__beam--cr" />
+  </div>
+);
 const PyroPreview = ({ on }: { on: boolean }) => (
   <div className="rw-pyro" style={{ ['--px' as string]: '3px' } as CSSProperties}>
     <svg viewBox="0 0 48 34" shapeRendering="crispEdges" aria-hidden="true">
@@ -237,6 +249,8 @@ const Preview = ({ m, props }: { m: Tile; props: { state: CollectionState; top: 
       return <TearPreview kind={m.key} />;
     case 'reveal':
       return <TearPreview kind="blade" />;
+    case 'walkout':
+      return <LightsPreview />;
     case 'confetti':
       return <ConfettiPreview on={props.confetti} />;
     case 'launch':
@@ -291,6 +305,7 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
     sleeve: activeCosmetic(state, 'sleeve'),
     icon: activeCosmetic(state, 'icon'),
     reveal: activeCosmetic(state, 'reveal'),
+    walkout: activeCosmetic(state, 'walkout'),
   };
   const confetti = confettiOn(state);
   const launch = launchOn(state);
@@ -342,7 +357,7 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
         </button>
       );
     }
-    if (m.kind === 'binder' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon' || m.kind === 'reveal') {
+    if (m.kind === 'binder' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon' || m.kind === 'reveal' || m.kind === 'walkout') {
       const on = active[m.kind] === m.key;
       return (
         <div className="flex w-full flex-col gap-2">
@@ -481,7 +496,7 @@ const Milestones = ({ state, value, byKey, top, sets }: MilestonesProps) => {
               )}
               {c.items.map((m) => {
                 const open = unlocked.has(m.id);
-                const on = ((m.kind === 'binder' || m.kind === 'back' || m.kind === 'wrapper' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon' || m.kind === 'reveal') && active[m.kind] === m.key) || (m.kind === 'confetti' && open && confetti) || (m.kind === 'launch' && open && launch) || (m.kind === 'pyro' && open && pyro) || (m.kind === 'slab' && !!slab) || (m.kind === 'case' && open);
+                const on = ((m.kind === 'binder' || m.kind === 'back' || m.kind === 'wrapper' || m.kind === 'tear' || m.kind === 'sleeve' || m.kind === 'icon' || m.kind === 'reveal' || m.kind === 'walkout') && active[m.kind] === m.key) || (m.kind === 'confetti' && open && confetti) || (m.kind === 'launch' && open && launch) || (m.kind === 'pyro' && open && pyro) || (m.kind === 'slab' && !!slab) || (m.kind === 'case' && open);
                 const share = value == null ? 0 : Math.min(1, value / m.at);
                 return (
                   <li key={`${m.kind}-${m.id}`} className={cn('rw-card', open && 'is-open', on && 'is-on')}>

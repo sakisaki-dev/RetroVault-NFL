@@ -527,12 +527,12 @@ export const turnInBounty = (seed: number, bounty: Bounty, item: PricedRef): num
 // ---------- Portfolio milestones and cosmetics ----------
 
 /** Binder covers and card backs are "cosmetics" you switch on; the slab, pyro and trophy case are their own reward kinds. */
-export type CosmeticKind = 'binder' | 'back' | 'wrapper' | 'tear' | 'sleeve' | 'icon' | 'reveal';
+export type CosmeticKind = 'binder' | 'back' | 'wrapper' | 'tear' | 'sleeve' | 'icon' | 'reveal' | 'walkout';
 /** 'tear' (pack tear effect), 'confetti' (pull confetti switch), 'sleeve' (binder card sleeves), 'launch' (line-up launch
  *  screen switch) and 'icon' (Home Screen icon colourway) are the 2026-12 phone rewards. A 'wrapper' skin is not its own
  *  milestone for field / led / wax / ice: it comes with the card back of the same key. Night aerial and Bulb marquee are
  *  wrapper-only milestones (kind 'wrapper'). */
-export type RewardKind = 'binder' | 'back' | 'slab' | 'pyro' | 'case' | 'tear' | 'confetti' | 'sleeve' | 'launch' | 'icon' | 'wrapper' | 'reveal';
+export type RewardKind = 'binder' | 'back' | 'slab' | 'pyro' | 'case' | 'tear' | 'confetti' | 'sleeve' | 'launch' | 'icon' | 'wrapper' | 'reveal' | 'walkout';
 export interface Milestone {
   /** Unlock id, stored in `unlocks`. The five original ids (m-250k, m-1m, m-3m, m-10m, m-30m) keep their threshold, so
    *  what was unlocked stays unlocked, now granting the replacement reward. */
@@ -561,6 +561,8 @@ export const MILESTONES: Milestone[] = [
   { id: 'm-3m', at: 1_000_000, kind: 'binder', key: 'ball', label: 'Game ball', blurb: 'Pebbled leather, laces and stitching.' },
   { id: 'm-fire', at: 1_250_000, kind: 'tear', key: 'fire', label: 'Fire', blurb: 'A flame trail; the cut burns and smoulders.' },
   { id: 'm-confetti', at: 1_500_000, kind: 'confetti', key: 'confetti', label: 'Pull confetti', blurb: 'Confetti when a pack pulls a big card.' },
+  // the first walkout, before the pack opening moved into the tunnel (owner: "i love the old walkout the one with the lights its so perfect add it as a milestone option for the walkout")
+  { id: 'm-lights', at: 1_750_000, kind: 'walkout', key: 'lights', label: 'Light show', blurb: 'The original walkout: a dark tunnel, sweeping beams, fireworks.' },
   { id: 'm-pyro', at: 2_000_000, kind: 'pyro', key: 'pyro', label: 'Pyro walkout', blurb: 'Flame cannons for Legendary walkouts.' },
   { id: 'm-slash', at: 2_500_000, kind: 'reveal', key: 'slash', label: 'Slash reveal', blurb: 'Slash a walkout card open instead of holding it.' },
   { id: 'm-toploader', at: 3_000_000, kind: 'sleeve', key: 'toploader', label: 'Top-loader', blurb: 'Thick rigid clear case with a thumb notch.' },
@@ -650,6 +652,8 @@ export const setWalkouts = (on: boolean) => {
   const s = readCollection();
   writeCosmetics(s, { ...s.cosmetics, walkouts: on ? undefined : 'off' });
 };
+/** Walkout show picked: 'lights' (the original light-beam walkout) or undefined (the player runs out of the pack tunnel). */
+export const activeWalkout = (s: CollectionState): 'lights' | undefined => (activeCosmetic(s, 'walkout') === 'lights' ? 'lights' : undefined);
 /** Pack slasher picked: 'blade' | 'fire' | 'bolt' | 'laser' | 'gold' (see collection/slasher.ts). A saved 'chalk' reads as 'blade'. */
 export const activeTear = (s: CollectionState): TearEffect | undefined => activeCosmetic(s, 'tear') as TearEffect | undefined;
 /** Binder card sleeve picked: 'penny' | 'toploader' | 'piping' */

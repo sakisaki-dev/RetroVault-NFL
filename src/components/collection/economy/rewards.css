@@ -298,3 +298,7 @@ html[data-reduce-motion] .rw-case__doors, html[data-reduce-motion] .rw-case__gli
 .rw-cat__head h3 { flex: 1 1 0; min-width: 0; }
 .rw-cat__count { white-space: nowrap; }
 .rw-cat__chev { flex: none; }
+/* Light show walkout preview: the original walkout's tunnel and beams in a small window */
+.rw-lights { position: relative; width: 150px; height: 102px; overflow: hidden; border-radius: 8px; background: #000; --wk-beam: hsl(44 90% 70% / 0.45); }
+.rw-lights .wk__beam { width: 46%; }
+.rw-lights .wk__tunnel { animation-duration: 6s; animation-iteration-count: infinite; animation-direction: alternate; }
