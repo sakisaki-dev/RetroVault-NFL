@@ -268,6 +268,7 @@ export const ArticleReader = ({ item, order, onOpen, onClose, players }: Props) 
     players: names,
     teams: item.teams,
     hero,
+    photo: item.image?.url,
     scene: {
       kind: SCENE_KIND[kind],
       players: focus.map(keyOfPlayer),

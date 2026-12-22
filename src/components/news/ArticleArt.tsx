@@ -130,12 +130,14 @@ interface Props extends SceneInput {
   className?: string;
   /** Shown instead when there is no scene (no sprites on this machine, or nobody to draw): today's club art */
   fallback?: ReactNode;
+  /** The article's own photo (ESPN): the scene is laid over it (hero only; see article-art.css .na--photo) */
+  photo?: string;
 }
 
 const SIZE: Record<NonNullable<Props['variant']>, SpriteSize> = { thumb: 's', side: 'm', card: 'm', hero: 'l' };
 
 /** The scene for one article, or null without sprites (callers keep their club art). */
-const ArticleArt = ({ league, variant = 'card', className, fallback = null, ...input }: Props) => {
+const ArticleArt = ({ league, variant = 'card', className, fallback = null, photo, ...input }: Props) => {
   const sprites = useGameSprites();
   const live = useLiveSeason();
   const { numberFor } = useJerseyNumbers();
@@ -144,12 +146,14 @@ const ArticleArt = ({ league, variant = 'card', className, fallback = null, ...i
   const size = SIZE[variant];
   const small = variant === 'hero' ? 'm' : 's';
   const label = `${r.scene === 'vs' ? 'Face-off' : 'Scene'}: ${r.cast.map((c) => c.p.name).join(', ')}`;
-  const root = cn('na', `na--${variant}`, `na--${r.scene}`, r.grey && 'na--grey', r.scene === 'spotlight' && `na--heat${input.heat ?? 1}`, className);
+  const root = cn('na', `na--${variant}`, `na--${r.scene}`, r.grey && 'na--grey', r.scene === 'spotlight' && `na--heat${input.heat ?? 1}`, photo && 'na--photo', className);
+  const pic = photo ? <img className="na-photo" src={photo} alt="" decoding="async" draggable={false} /> : null;
 
   if (r.scene === 'vs') {
     const [a, b] = r.cast;
     return (
       <div className={root} style={clubVars(r.clubs[0] ?? a?.club, r.clubs[1] ?? b?.club)} role="img" aria-label={label}>
+        {pic}
         <span className="na-half na-half--a" aria-hidden="true">
           <TeamLogo team={r.clubs[0] ?? a?.club} size={variant === 'hero' ? 120 : 64} decorative className="na-logo" />
         </span>
@@ -170,6 +174,7 @@ const ArticleArt = ({ league, variant = 'card', className, fallback = null, ...i
     const order = r.scene === 'podium' && r.cast.length === 3 ? [r.cast[1], r.cast[0], r.cast[2]] : r.cast;
     return (
       <div className={root} style={clubVars(r.cast[0]?.club)} role="img" aria-label={label}>
+        {pic}
         <span className="na-field" aria-hidden="true" />
         <div className="na-row">
           {order.map((c, i) => (
@@ -185,6 +190,7 @@ const ArticleArt = ({ league, variant = 'card', className, fallback = null, ...i
   const c = r.cast[0];
   return (
     <div className={root} style={clubVars(c.club)} role="img" aria-label={label}>
+      {pic}
       <span className="na-field" aria-hidden="true" />
       {r.scene === 'spotlight' ? <span className="na-cone" aria-hidden="true" /> : <span className="na-num" aria-hidden="true">{numberFor(c.p) ?? ''}</span>}
       <TeamLogo team={c.club} size={variant === 'hero' ? 44 : variant === 'side' ? 22 : 28} decorative className="na-corner" />

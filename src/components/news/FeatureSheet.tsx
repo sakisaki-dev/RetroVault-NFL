@@ -48,6 +48,8 @@ export interface SheetPiece {
   hero: SheetHero;
   /** The sprite scene for the header (private sprites only; the club art otherwise) */
   scene?: SceneInput;
+  /** The article's own photo (ESPN): the header art sits over it */
+  photo?: string;
   /** Cards above the body (Continued from) and below it (Read next) */
   before?: ReactNode;
   after?: ReactNode;
@@ -138,7 +140,14 @@ export const FeatureSheet = ({ piece, onClose, prev, next, players, onPlayer }: 
               <span className="fs-head__sweep" aria-hidden="true" />
               <div className="fs-head__art">
                 {p.scene ? (
-                  <ArticleArt variant="hero" {...p.scene} league={players} className="fs-head__scene" fallback={<HeroLogos teams={p.hero.teams} mode={p.hero.mode} />} />
+                  <ArticleArt
+                    variant="hero"
+                    {...p.scene}
+                    photo={p.photo}
+                    league={players}
+                    className="fs-head__scene"
+                    fallback={p.photo ? <img className="fs-head__scene fs-head__photo" src={p.photo} alt="" decoding="async" /> : <HeroLogos teams={p.hero.teams} mode={p.hero.mode} />}
+                  />
                 ) : (
                   <HeroLogos teams={p.hero.teams} mode={p.hero.mode} />
                 )}
