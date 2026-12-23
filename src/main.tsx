@@ -7,6 +7,7 @@ import App from "./App.tsx";
 import CrashScreen from "./components/CrashScreen";
 import "./index.css";
 import { installPressFeedback } from "./utils/motion";
+import { installTapHaptics } from "./utils/haptics";
 import { installHero } from "./utils/hero";
 import { installScrollPause } from "./utils/scrollPause";
 import { installIdleLoops } from "./utils/idleLoops";
@@ -80,6 +81,7 @@ if (IS_NFL && /^#\/?fantasy/.test(hash)) void import("./components/fantasy/hub/F
 
 // Tap feedback for every button, chip, row and card (src/utils/motion.ts)
 installPressFeedback();
+installTapHaptics();
 // Hero transitions: the tapped thing flies into the next screen (utils/hero.ts). Before the router listens, so a Back is seen first
 installHero();
 installScrollPause();

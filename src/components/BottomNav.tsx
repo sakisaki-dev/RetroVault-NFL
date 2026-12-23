@@ -262,7 +262,7 @@ const HapticsRow = () => {
         <Vibrate className={cn('h-5 w-5', on ? 'text-turf' : 'text-muted-foreground')} aria-hidden="true" />
         Haptics
       </p>
-      <p className="mt-0.5 text-xs text-muted-foreground">A light tap on tabs, swipes and answers.</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">A light tap on every button, tab and swipe.</p>
       <div role="group" aria-label="Haptics" className="mt-2 grid grid-cols-2 gap-1.5">
         {([true, false] as const).map((v) => (
           <button

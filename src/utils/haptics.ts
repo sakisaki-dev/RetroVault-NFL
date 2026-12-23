@@ -3,16 +3,12 @@ import { useSyncExternalStore } from 'react';
 /*
  * Haptics (motion plan phase 3). navigator.vibrate does nothing on iOS, so on iPhone the switch trick is used: iOS 18 Safari
  * plays the system's switch haptic when an <input type="checkbox" switch> is toggled, and a click on its <label> toggles it.
- * One hidden label + input is made once. Everywhere else (Android) it is navigator.vibrate(8).
+ * Everywhere else (Android) it is navigator.vibrate(8).
  *
  *   tick()   one light tap: a tab change, a threshold crossed, an answer
  *   thud()   two taps 70 ms apart: the heavy moments (the best card of a pack, a wrong answer)
  *
- * Only inside a user gesture: call it from a tap, a pointer or touch handler, never from a timer, a data update or an
- * animation's end. When the browser reports that the page has no live user activation the call does nothing.
- *
- * The hidden control never takes focus (tabindex -1, a focus event blurs it at once), never scrolls the page (fixed, off
- * screen, 1 px, clipped), never takes a tap (pointer-events: none) and is hidden from VoiceOver (aria-hidden on both).
+ * Only inside a user gesture (a click or touchend handler): iOS plays nothing from a timer or a data update.
  *
  * The switch is the viewer's: Settings, "Haptics" (default on), stored with the other display preferences.
  */
@@ -51,42 +47,64 @@ export const useHaptics = (): boolean =>
 
 const isIOS = () => typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-let label: HTMLLabelElement | null = null;
-const control = (): HTMLLabelElement | null => {
-  if (label?.isConnected) return label;
-  if (typeof document === 'undefined' || !document.body) return null;
+/*
+ * iPhone: a fresh hidden label + switch, clicked and removed at once (a kept, off-screen control stayed silent in the
+ * Home Screen app). No user-activation pre-check: outside a gesture iOS plays nothing anyway, and the check itself
+ * wrongly reported "no activation" in standalone mode.
+ */
+const iosTap = () => {
+  if (typeof document === 'undefined' || !document.body) return;
   const l = document.createElement('label');
   l.setAttribute('aria-hidden', 'true');
-  l.style.cssText = 'position:fixed;left:-100px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;contain:strict;user-select:none;-webkit-user-select:none;';
+  l.dataset.noHaptic = '';
+  l.style.display = 'none';
   const i = document.createElement('input');
   i.type = 'checkbox';
   i.setAttribute('switch', '');
-  i.setAttribute('aria-hidden', 'true');
   i.tabIndex = -1;
-  i.addEventListener('focus', () => i.blur());
   l.appendChild(i);
   document.body.appendChild(l);
-  label = l;
-  return l;
+  l.click();
+  l.remove();
 };
 
 let last = 0;
-const live = () => {
-  const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
-  return !ua || ua.isActive;
-};
 /** One light tap */
 export const tick = () => {
-  if (!on || typeof navigator === 'undefined' || !live()) return;
+  if (!on || typeof navigator === 'undefined') return;
   const now = performance.now();
   if (now - last < 35) return;
   last = now;
   try {
-    if (isIOS()) control()?.click();
+    if (isIOS()) iosTap();
     else navigator.vibrate?.(8);
   } catch {
     /* no haptics here */
   }
+};
+
+/*
+ * Every finger tap on a button, link, tab, option or switch ticks once (the 35 ms gap folds it into any tick() the
+ * handler also calls). Mouse and keyboard clicks stay silent. Opt out with data-no-haptic.
+ */
+const TAPPABLE = 'button, a[href], [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="switch"], summary, label, .rv-press';
+let tapsInstalled = false;
+export const installTapHaptics = () => {
+  if (tapsInstalled || typeof document === 'undefined') return;
+  tapsInstalled = true;
+  let finger = false;
+  document.addEventListener('pointerdown', (e) => { finger = e.pointerType === 'touch'; }, { capture: true, passive: true });
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!finger) return;
+      const t = e.target instanceof Element ? e.target : null;
+      const n = t?.closest(TAPPABLE);
+      if (!n || n.closest('[data-no-haptic]') || n.matches(':disabled, [aria-disabled="true"]')) return;
+      tick();
+    },
+    { capture: true, passive: true },
+  );
 };
 /** Two taps: the heavy moments */
 export const thud = () => {
