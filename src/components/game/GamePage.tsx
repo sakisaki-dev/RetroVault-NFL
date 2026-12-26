@@ -374,7 +374,7 @@ const Stadium = ({ g, link, pre, watch }: { g: GameDetail; link: Linker; pre?: G
 const PreStadium = ({ g, link, watch }: { g: GameDetail; link: Linker; watch?: Service[] | null }) => {
   const raw = useThisSeasonAll();
   // the current starter at QB, not the season's passing leader (owner: "it shows daniel jones but should be anthony richardson")
-  const { fit } = useStarterFit(g.season, raw);
+  const { fit } = useStarterFit(g.season, raw, [abbrOf(g.away), abbrOf(g.home)]);
   const pre = useMemo(() => {
     if (!raw) return undefined;
     return ([0, 1] as Side[]).map((side) => {

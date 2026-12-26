@@ -263,7 +263,7 @@ const PreGame = ({ g }: { g: GameDetail }) => {
   const seasons = useMemo(() => (season ? { a: seasonOf(season, away), h: seasonOf(season, home) } : null), [season, away, home]);
   const leads = useMemo(() => ({ a: raw ? leadsOf(raw, away) : [], h: raw ? leadsOf(raw, home) : [] }), [raw, away, home]);
   // the current starter at QB, sidelined players dropped (concept/starters.ts): one rule for every figure on this page
-  const { fit } = useStarterFit(g.season, raw);
+  const { fit } = useStarterFit(g.season, raw, [away, home]);
   const figOf = (l: Lead): Fig => {
     const [pos, ...rest] = l.key.split(':');
     return { name: rest.join(':'), pos, key: l.key };
