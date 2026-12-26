@@ -361,16 +361,11 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
                   <ClubSeasonLineup rows={rows} lineup={data.lineup} club={club} clubName={team.name} year={year} onPick={pick} />
                   <ClubSeasonDraft abbr={abbr} clubName={team.name} year={year} onOpen={toCollege} />
                   <div className="pg-mag">
-                    <div className="pg-col">
+                    <div className="pg-col pg-col--sched">
                       <Section id="cs-schedule" title="The schedule" note={tickets.length ? `${tickets.filter((t) => !t.bye).length} games` : undefined}>
                         {tickets.length ? <Fixtures tickets={tickets} onOpen={openGameFromSheet} records={records} /> : <p className="pg-note">No games on file for {year}.</p>}
                         {tickets.some((t) => t.upset) && <p className="pg-note">Upset: 3+ points against the closing line</p>}
                       </Section>
-                      {analysis && (
-                        <Section id="cs-analysis" title="Schedule analysis" note="against the closing lines">
-                          <ClubScheduleAnalysis a={analysis} />
-                        </Section>
-                      )}
                     </div>
                     <div className="pg-col">
                       <Section id="cs-stats" title="Stat leaders">
@@ -384,6 +379,11 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
                         </Section>
                       )}
                     </div>
+                    {analysis && (
+                      <Section id="cs-analysis" title="Schedule analysis" note="against the closing lines" className="pg-ana">
+                        <ClubScheduleAnalysis a={analysis} />
+                      </Section>
+                    )}
                   </div>
                   <Section id="cs-roster" title="The roster · yearbook" note={rows.length ? `${rows.length} players` : undefined} className="pg-roster">
                     {rows.length ? <Yearbook rows={rows} club={club} year={year} onPick={pick} /> : <p className="pg-note">No roster lines on file for {year}.</p>}

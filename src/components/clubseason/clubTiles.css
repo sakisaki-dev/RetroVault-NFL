@@ -406,3 +406,19 @@ button.pg-fx:active { transform: scale(0.985); }
 @keyframes t-leave-r { to { opacity: 0; translate: 28px 0; } }
 @keyframes t-enter-l { from { opacity: 0; translate: -28px 0; } to { opacity: 1; translate: 0 0; } }
 @keyframes t-enter-r { from { opacity: 0; translate: 28px 0; } to { opacity: 1; translate: 0 0; } }
+
+/* ---------------- The schedule analysis spans the page (owner: "make this full width") ---------------- */
+/* phone: straight under the schedule; two columns: across both, the figures beside the chart */
+.pg-mag > .pg-ana { order: 1; }
+.pg-mag > .pg-col:not(.pg-col--sched) { order: 2; }
+@container pg (min-width: 760px) {
+  .pg-mag > .pg-col:not(.pg-col--sched) { order: 0; }
+  .pg-mag > .pg-ana { order: 3; grid-column: 1 / -1; }
+  .pg-ana .sa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: stretch; }
+  .pg-ana .sa > :not(.sa__chart) { grid-column: 1; }
+  .pg-ana .sa__xw { align-self: center; }
+  .pg-ana .sa__top > div { display: flex; flex-direction: column; justify-content: center; }
+  .pg-ana .sa__chart { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; justify-content: center; border-top: 0; border-left: 1px solid var(--t-board-line); padding: 14px 18px 12px; }
+  .pg-ana .sa__big { font-size: 40px; }
+  .pg-ana .sa__row b { font-size: 24px; }
+}
