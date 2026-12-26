@@ -24,10 +24,14 @@ import ClubSeasonLineup from './ClubSeasonLineup';
 import ClubSeasonInk from './ClubSeasonInk';
 import ClubSeasonDraft from './ClubSeasonDraft';
 import ClubSeasonSpecial from './ClubSeasonSpecial';
+import ClubScheduleAnalysis from './ClubScheduleAnalysis';
+import { scheduleAnalysis } from '@/utils/scheduleAnalysis';
+import { motionOk } from '@/utils/motion';
 import { openCollege } from '@/utils/collegeData';
 import { Section, accentOn, inkOn, liftOnNight } from './ClubSeasonSection';
 import { CapBreakdown, Fixtures, Leaders, Yearbook, type RosterEntry } from './ClubSeasonParts';
 import './clubSeason.css';
+import './clubTiles.css';
 import '@/components/season/seaPhone.css';
 
 const loadFranchise = () => import('./FranchiseTab');
@@ -55,6 +59,8 @@ interface Props {
 
 /** The sheet's own close: the dialog animates out before whatever it opens takes the screen */
 const AFTER_CLOSE_MS = 60;
+/** How long the page on screen takes to slide out before the next tab or season comes in */
+const LEAVE_MS = 170;
 
 /**
  * The club season sheet as a game-day programme (concept C): full screen on a phone (swipe down to close, a history
@@ -78,10 +84,34 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
   const autoReveal = useAutoReveal<HTMLDivElement>();
   const tabDir = useSlideDir(TAB_OPTIONS.findIndex((t) => t.value === tab));
   const [hold, setHold] = useState(0);
-  const setTab = useCallback((t: ClubTab) => {
-    setHold(view.current?.offsetHeight ?? 0);
-    setTabNow(t);
+  // Leaving (a tab or a season): the page on screen slides out toward where it is going first, then the next one comes in
+  const [leave, setLeave] = useState<'' | 'l' | 'r'>('');
+  const [enter, setEnter] = useState<'' | 'l' | 'r'>('');
+  const leaveTimer = useRef(0);
+  const enterTimer = useRef(0);
+  const leaveThen = useCallback((dir: 'l' | 'r', then: () => void, enterToo = true) => {
+    window.clearTimeout(leaveTimer.current);
+    if (!motionOk()) return then();
+    setLeave(dir);
+    leaveTimer.current = window.setTimeout(() => {
+      setLeave('');
+      if (enterToo) setEnter(dir);
+      then();
+      window.clearTimeout(enterTimer.current);
+      enterTimer.current = window.setTimeout(() => setEnter(''), 900);
+    }, LEAVE_MS);
   }, []);
+  useEffect(() => () => {
+    window.clearTimeout(leaveTimer.current);
+    window.clearTimeout(enterTimer.current);
+  }, []);
+  const setTab = useCallback((t: ClubTab) => {
+    const go = () => {
+      setHold(view.current?.offsetHeight ?? 0);
+      setTabNow(t);
+    };
+    leaveThen(t === 'franchise' ? 'l' : 'r', go, false);
+  }, [leaveThen]);
   useEffect(() => {
     if (!hold) return;
     const id = window.setTimeout(() => setHold(0), 700);
@@ -135,6 +165,8 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
     [data?.roster],
   );
   const tickets = useMemo(() => (data?.games && abbr ? ticketsOf(data.games, abbr) : []), [data?.games, abbr]);
+  const analysis = useMemo(() => scheduleAnalysis(tickets, data?.schedule?.table ?? null, data?.cell ?? null), [tickets, data?.schedule, data?.cell]);
+  const records = useMemo(() => new Map((data?.schedule?.table ?? []).map((r) => [r.abbr, r.record] as const)), [data?.schedule]);
   const result = useMemo(() => (abbr ? resultOf(data?.games ?? null, abbr, data?.schedule ?? null) : { text: '', champion: false, playoffs: false, live: false }), [data, abbr]);
   const record = useMemo(() => {
     if (data?.cell) return data.cell.record;
@@ -240,6 +272,28 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
     return () => window.clearTimeout(t);
   }, [open, tab, data, section, nonce]);
 
+  // Section numbers (the outlined 01, 02… behind each title) in reading order: one column on a phone, where CSS
+  // order moves the division table up, so there by place on screen; the two-column magazine by its document order
+  useEffect(() => {
+    if (tab !== 'season' || data === undefined) return;
+    const host = scroller.current;
+    if (!host) return;
+    const number = () => {
+      const bands = [...host.querySelectorAll<HTMLElement>('.pg .pg-band')];
+      const oneCol = (host.querySelector<HTMLElement>('.pg')?.offsetWidth ?? 0) < 760;
+      const ordered = oneCol ? [...bands].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top) : bands;
+      ordered.forEach((b, i) => { b.dataset.n = String(i + 1).padStart(2, '0'); });
+    };
+    const raf = requestAnimationFrame(number);
+    const t = window.setTimeout(number, 600);
+    window.addEventListener('resize', number);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+      window.removeEventListener('resize', number);
+    };
+  }, [tab, data, year, rows.length, tickets.length]);
+
   const openGameFromSheet = (id: string) => {
     onClose();
     window.setTimeout(() => openGame(id), AFTER_CLOSE_MS);
@@ -273,7 +327,7 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
               <div className="cs-bar-top">
                 <PageTabs<ClubTab> label="Club page" className="cs-tabs" value={tab} onChange={setTab} tabs={TAB_OPTIONS} />
               </div>
-              <div className="cs-view" ref={view} style={hold ? { minHeight: hold } : undefined}>
+              <div className="cs-view" ref={view} data-leave={leave || undefined} data-enter={enter || undefined} style={hold ? { minHeight: hold } : undefined}>
               <div key={tab} className={tabDir ? 'cs-swap rv-view-in' : 'cs-swap'} data-view-dir={tabDir || undefined}>
               {tab === 'franchise' ? (
                 <Suspense fallback={<PixelLoader what={`the ${team.name} franchise`} minHeight={FULL} />}>
@@ -288,7 +342,7 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
                 )}
                 <div className="cs-years" ref={strip} role="tablist" aria-label="Season">
                   {years.map((y) => (
-                    <button key={y} type="button" role="tab" aria-selected={y === year} aria-current={y === year ? 'true' : undefined} className={y === year ? 'is-on' : ''} onClick={() => setPicked(y)}>{y}</button>
+                    <button key={y} type="button" role="tab" aria-selected={y === year} aria-current={y === year ? 'true' : undefined} className={y === year ? 'is-on' : ''} onClick={() => y !== year && leaveThen(y > year ? 'r' : 'l', () => setPicked(y))}>{y}</button>
                   ))}
                 </div>
               {data === undefined ? (
@@ -309,9 +363,14 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
                   <div className="pg-mag">
                     <div className="pg-col">
                       <Section id="cs-schedule" title="The schedule" note={tickets.length ? `${tickets.filter((t) => !t.bye).length} games` : undefined}>
-                        {tickets.length ? <Fixtures tickets={tickets} onOpen={openGameFromSheet} /> : <p className="pg-note">No games on file for {year}.</p>}
+                        {tickets.length ? <Fixtures tickets={tickets} onOpen={openGameFromSheet} records={records} /> : <p className="pg-note">No games on file for {year}.</p>}
                         {tickets.some((t) => t.upset) && <p className="pg-note">Upset: 3+ points against the closing line</p>}
                       </Section>
+                      {analysis && (
+                        <Section id="cs-analysis" title="Schedule analysis" note="against the closing lines">
+                          <ClubScheduleAnalysis a={analysis} />
+                        </Section>
+                      )}
                     </div>
                     <div className="pg-col">
                       <Section id="cs-stats" title="Stat leaders">

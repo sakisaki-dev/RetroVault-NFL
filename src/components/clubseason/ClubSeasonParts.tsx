@@ -21,50 +21,77 @@ export interface RosterEntry extends RosterRow {
   number?: number;
 }
 
-/* ---------------- The schedule: a programme fixture list ---------------- */
+/* ---------------- The schedule: club-glass fixture rows ---------------- */
+
+/** A club's colour for a wash or a tile: its primary, or its secondary where the primary is near black (Bengals, Panthers) */
+export const clubTone = (abbr: string | undefined) => {
+  const t = abbr ? findNFLTeam(abbr) : undefined;
+  if (!t) return 'hsl(225 30% 30%)';
+  const l = Number(t.primaryColor.split(' ')[2]?.replace('%', '') ?? 50);
+  return `hsl(${l < 14 ? t.secondaryColor : t.primaryColor})`;
+};
+/** The closing line in words: "fav by 3", "dog by 2.5", "pick'em" */
+export const lineText = (fav: number | undefined) => (fav == null ? '' : fav === 0 ? "pick'em" : fav > 0 ? `fav by ${fav}` : `dog by ${-fav}`);
+/** Margins past this many points against the line fill the bar's half */
+const ATS_CAP = 24;
 
 /**
- * Every game as a fixture row: the week, the opponent's logo, home or away, an upset tag by the closing line, the
- * result and a margin bar (wins in the club's colour, losses red, scaled to the season's widest margin); playoff
- * rows carry their round on gold. A row opens the game.
+ * Every game as a raised row (owner's pick: concept A's schedule): the opponent's colour washing in from the left, its
+ * logo on a glass chip, home or away, the closing line and the opponent's final record, the result, and a bar for the
+ * margin against the line growing out of the centre (right and green when the club beat the spread, left and red when
+ * it did not). Upsets carry a gold (or red) edge and tag; playoff rows their round in gold. A row opens the game.
  */
-export const Fixtures = ({ tickets, onOpen }: { tickets: Ticket[]; onOpen: (id: string) => void }) => {
-  const maxM = Math.max(14, ...tickets.map((t) => (t.pf != null && t.pa != null ? Math.abs(t.pf - t.pa) : 0)));
-  return (
-    <Reveal as="ol" className="pg-fix">
-      {tickets.map((t, i) => {
-        const wk = t.type === 'REG' ? String(t.week) : ROUND_SHORT[t.type] ?? t.type;
-        if (t.bye) {
-          return (
-            <li key={`b${t.week}`} className="pg-fx is-bye mo-rise" style={stag(i, 22)}>
-              <span className="pg-fx__wk num">{wk}</span>
-              <span className="pg-fx__bye">Bye week</span>
-            </li>
-          );
-        }
-        const opp = findNFLTeam(t.opp);
-        const m = t.pf != null && t.pa != null ? t.pf - t.pa : 0;
-        const where = t.type === 'REG' ? `Week ${t.week}` : ROUND_NAME[t.type] ?? t.type;
-        const label = `${where}, ${t.home ? 'vs' : 'at'} ${opp?.name ?? t.opp}${t.r ? `, ${t.r === 'W' ? 'win' : t.r === 'L' ? 'loss' : 'tie'} ${t.pf} to ${t.pa}` : ', not played yet'}${t.upset ? `, upset ${t.upset === 'win' ? `win as a ${Math.abs(t.fav ?? 0)}-point underdog` : `loss as a ${t.fav}-point favourite`}` : ''}. Open the game`;
+export const Fixtures = ({ tickets, onOpen, records }: { tickets: Ticket[]; onOpen: (id: string) => void; records?: Map<string, string> }) => (
+  <Reveal as="ol" className="pg-fix">
+    {tickets.map((t, i) => {
+      const wk = t.type === 'REG' ? String(t.week) : ROUND_SHORT[t.type] ?? t.type;
+      if (t.bye) {
         return (
-          <li key={t.game?.id ?? i} className="mo-rise" style={stag(i, 22)}>
-            <button type="button" className={cn('pg-fx', t.r && `is-${t.r}`, t.type !== 'REG' && 'is-po')} onClick={() => t.game && onOpen(t.game.id)} aria-label={label}>
-              <span className="pg-fx__wk num">{wk}</span>
-              <TeamLogo team={t.opp ?? ''} size={24} decorative className="pg-logo" />
-              <span className="pg-fx__opp">
-                <i>{t.home ? 'vs' : '@'}</i> <b>{opp?.abbreviation ?? t.opp}</b>
-                {t.upset && <em className={cn('pg-up', t.upset === 'loss' && 'is-dn')} title={t.upset === 'win' ? `Underdog by ${Math.abs(t.fav ?? 0)} on the closing line` : `Favoured by ${t.fav} on the closing line`}>{t.upset === 'win' ? 'Upset' : 'Upset L'}</em>}
-                {t.ot && <small>OT</small>}
-              </span>
-              <span className="pg-fx__r num">{t.r ? `${t.r} ${t.pf}-${t.pa}` : '–'}</span>
-              <span className="pg-fx__m" aria-hidden="true">{t.r && t.r !== 'T' && <i className="mo-grow" style={{ width: `${Math.max(6, (Math.abs(m) / maxM) * 100)}%` }} />}</span>
-            </button>
+          <li key={`b${t.week}`} className="pg-fx is-bye mo-rise" style={stag(i, 22)}>
+            <span className="pg-fx__bye">Week {t.week} · bye</span>
           </li>
         );
-      })}
-    </Reveal>
-  );
-};
+      }
+      const opp = findNFLTeam(t.opp);
+      const where = t.type === 'REG' ? `Week ${t.week}` : ROUND_NAME[t.type] ?? t.type;
+      const cover = t.r && t.fav != null && t.pf != null && t.pa != null ? t.pf - t.pa - t.fav : null;
+      const label = `${where}, ${t.home ? 'vs' : 'at'} ${opp?.name ?? t.opp}${t.r ? `, ${t.r === 'W' ? 'win' : t.r === 'L' ? 'loss' : 'tie'} ${t.pf} to ${t.pa}` : ', not played yet'}${t.upset ? `, upset ${t.upset === 'win' ? `win as a ${Math.abs(t.fav ?? 0)}-point underdog` : `loss as a ${t.fav}-point favourite`}` : ''}${cover != null ? `, ${cover > 0 ? 'beat' : cover < 0 ? 'missed' : 'matched'} the line${cover ? ` by ${Math.abs(cover)}` : ''}` : ''}. Open the game`;
+      const sub = [lineText(t.fav), records?.get(t.opp ?? '')].filter(Boolean).join(' · ');
+      return (
+        <li key={t.game?.id ?? i} className="mo-rise" style={stag(i, 22)}>
+          <button
+            type="button"
+            className={cn('pg-fx', t.r && `is-${t.r}`, t.type !== 'REG' && 'is-po', t.upset === 'win' && 'is-up', t.upset === 'loss' && 'is-upl')}
+            style={{ ['--c' as string]: clubTone(t.opp) }}
+            onClick={() => t.game && onOpen(t.game.id)}
+            aria-label={label}
+          >
+            <span className="pg-fx__wk num">{wk}</span>
+            <span className="pg-fx__lo"><TeamLogo team={t.opp ?? ''} size={26} decorative className="pg-logo" /></span>
+            <span className="pg-fx__opp">
+              <span className="pg-fx__t">
+                <i>{t.home ? 'vs' : '@'}</i> <b>{opp?.abbreviation ?? t.opp}</b>
+                {t.upset && <em className={cn('pg-up', t.upset === 'loss' && 'is-dn')}>{t.upset === 'win' ? 'Upset' : 'Upset L'}</em>}
+                {t.ot && <small>OT</small>}
+              </span>
+              {sub && <small className="pg-fx__sub">{sub}</small>}
+            </span>
+            <span className="pg-fx__r num">{t.r ? `${t.r} ${t.pf}-${t.pa}` : '–'}</span>
+            <span className="pg-fx__ats" aria-hidden="true" title={cover != null ? `${cover > 0 ? '+' : ''}${cover} against the line` : undefined}>
+              {cover != null && cover !== 0 && (
+                <i
+                  {...growProps(i)}
+                  className={cn(cover > 0 ? 'is-up' : 'is-dn mo-grow--r')}
+                  style={{ width: `${Math.max(6, (Math.min(ATS_CAP, Math.abs(cover)) / ATS_CAP) * 50)}%` }}
+                />
+              )}
+            </span>
+          </button>
+        </li>
+      );
+    })}
+  </Reveal>
+);
 
 /* ---------------- Stat leaders as bust tiles ---------------- */
 

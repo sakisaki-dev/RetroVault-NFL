@@ -2,12 +2,14 @@ import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import TeamLogo from '@/components/brand/TeamLogo';
 import { Reveal, stag } from '@/components/motion/Reveal';
+import { CountText } from '@/components/brand/CountUp';
 import { findNFLTeam } from '@/utils/nflTeams';
 import { ROUND_LABEL } from '@/utils/gameFinder';
 import { openClubSeason, type SeasonResult, type Ticket } from '@/utils/clubSeason';
 import type { TableRow } from '@/utils/schedule';
 import { Band } from './ClubSeasonSection';
 import { ordinal } from './ClubSeasonHero';
+import { clubTone, lineText } from './ClubSeasonParts';
 
 interface Props {
   abbr: string;
@@ -25,6 +27,35 @@ const rec = (ts: Ticket[]) => {
   const l = ts.filter((t) => t.r === 'L').length;
   const d = ts.filter((t) => t.r === 'T').length;
   return `${w}-${l}${d ? `-${d}` : ''}`;
+};
+
+/**
+ * A game as a matchup tile (owner's pick, concept B): the club's colour and logo on the left, the opponent's on the
+ * right, split on a slant like the game page's header, and the score in a scoreboard box between them. On a hover the
+ * winner's side pushes the slant across. Opens the game.
+ */
+const Matchup = ({ abbr, t, kicker, label, onOpenGame }: { abbr: string; t: Ticket; kicker: string; label: string; onOpenGame: (id: string) => void }) => {
+  const opp = findNFLTeam(t.opp);
+  const how = t.r === 'W' ? 'won' : t.r === 'L' ? 'lost' : 'tied';
+  const note = [t.ot ? 'OT' : '', t.upset ? 'Upset' : '', lineText(t.fav)].filter(Boolean).join(' · ');
+  return (
+    <button
+      type="button"
+      className={cn('pg-mu', t.r && `is-${t.r}`)}
+      style={{ ['--a' as string]: clubTone(abbr), ['--b' as string]: clubTone(t.opp) }}
+      disabled={!t.game}
+      onClick={() => t.game && onOpenGame(t.game.id)}
+      aria-label={`${label}: ${t.home ? 'vs' : 'at'} ${opp?.name ?? t.opp}${t.r ? `, ${how} ${t.pf} to ${t.pa}` : ', not played yet'}${t.upset ? (t.upset === 'win' ? `, as a ${Math.abs(t.fav ?? 0)}-point underdog` : `, as a ${t.fav}-point favourite`) : ''}. Open the game`}
+    >
+      <span className="pg-mu__side"><TeamLogo team={abbr} size={40} decorative className="pg-logo" /></span>
+      <span className="pg-mu__box">
+        <small>{kicker}</small>
+        <b className="num">{t.r ? <><em className={t.r === 'W' ? 'is-w' : undefined}>{t.pf}</em> - <em className={t.r === 'L' ? 'is-w' : undefined}>{t.pa}</em></> : `${t.home ? 'vs' : '@'} ${opp?.abbreviation ?? t.opp}`}</b>
+        {note && <i>{note}</i>}
+      </span>
+      <span className="pg-mu__side"><TeamLogo team={t.opp ?? ''} size={40} decorative className="pg-logo" /></span>
+    </button>
+  );
 };
 
 /**
@@ -68,7 +99,7 @@ const ClubSeasonFacing = ({ abbr, year, cell, table, tickets, result, onOpenGame
           <Band title="At a glance" note={cell ? `${cell.ppg.toFixed(1)} a game for, ${cell.papg.toFixed(1)} against` : undefined} />
           <dl className="pg-glance num">
             {glance.map(([k, v, c], i) => (
-              <div key={k} className="mo-rise" style={stag(i, 40)}><dt>{k}</dt><dd className={c}>{v}</dd></div>
+              <div key={k} className="mo-rise" style={stag(i, 40)}><dt>{k}</dt><dd className={c}><CountText text={v} /></dd></div>
             ))}
           </dl>
         </Reveal>
@@ -82,19 +113,20 @@ const ClubSeasonFacing = ({ abbr, year, cell, table, tickets, result, onOpenGame
               const me = r.abbr === abbr;
               const name = findNFLTeam(r.abbr)?.name ?? r.team;
               return (
-                <li key={r.abbr} className="mo-rise" style={stag(i, 40)}>
+                <li key={r.abbr} className="mo-rise" style={stag(i, 50)}>
                   <button
                     type="button"
                     className={cn('pg-st', me && 'is-me')}
+                    style={{ ['--c' as string]: clubTone(r.abbr) }}
                     disabled={me}
                     aria-current={me ? 'true' : undefined}
                     onClick={() => openClubSeason(name, year)}
                     aria-label={`${ordinal(r.divisionRank ?? i + 1)}: ${name}, ${r.record}${me ? '' : `. Open the ${year} ${name}`}`}
                   >
+                    <TeamLogo team={r.abbr} size={96} decorative className="pg-st__wm" />
                     <span className="pg-st__rk num">{r.divisionRank ?? i + 1}</span>
-                    <TeamLogo team={r.abbr} size={28} decorative className="pg-logo" />
                     <span className="pg-st__n">{name}</span>
-                    <b className="num">{r.record}</b>
+                    <b className="num"><CountText text={r.record} /></b>
                   </button>
                 </li>
               );
@@ -105,27 +137,11 @@ const ClubSeasonFacing = ({ abbr, year, cell, table, tickets, result, onOpenGame
       {lastNext.length > 0 && (
         <Reveal as="section" className="pg-sec pg-sec--ln">
           <ul className="pg-ln">
-            {lastNext.map(([label, t]) => {
-              const opp = findNFLTeam(t.opp);
-              return (
-                <li key={label}>
-                  <button
-                    type="button"
-                    className={cn('pg-lnb', t.r && `is-${t.r}`)}
-                    disabled={!t.game}
-                    onClick={() => t.game && onOpenGame(t.game.id)}
-                    aria-label={`${label}: ${t.home ? 'vs' : 'at'} ${opp?.name ?? t.opp}${t.r ? `, ${t.r === 'W' ? 'won' : t.r === 'L' ? 'lost' : 'tied'} ${t.pf} to ${t.pa}` : ''}. Open the game`}
-                  >
-                    <span className="pg-lnb__k">{label} · {t.type === 'REG' ? `Wk ${t.week}` : ROUND_LABEL[t.type] ?? t.type}</span>
-                    <span className="pg-lnb__m">
-                      <TeamLogo team={t.opp ?? ''} size={30} decorative className="pg-logo" />
-                      <b>{t.home ? 'vs' : '@'} {opp?.name ?? t.opp}</b>
-                    </span>
-                    <em className="num">{t.r ? `${t.r} ${t.pf}-${t.pa}` : 'Upcoming'}</em>
-                  </button>
-                </li>
-              );
-            })}
+            {lastNext.map(([label, t], i) => (
+              <li key={label} className="mo-rise" style={stag(i, 60)}>
+                <Matchup abbr={abbr} t={t} kicker={`${label} · ${t.type === 'REG' ? `Wk ${t.week}` : ROUND_LABEL[t.type] ?? t.type}`} label={label} onOpenGame={onOpenGame} />
+              </li>
+            ))}
           </ul>
         </Reveal>
       )}
@@ -134,7 +150,7 @@ const ClubSeasonFacing = ({ abbr, year, cell, table, tickets, result, onOpenGame
           <Band title="Splits" note="regular season" />
           <dl className="pg-glance is-splits num">
             {splits.map(([k, v, c], i) => (
-              <div key={k} className="mo-rise" style={stag(i, 40)}><dt>{k}</dt><dd className={c}>{v}</dd></div>
+              <div key={k} className="mo-rise" style={stag(i, 40)}><dt>{k}</dt><dd className={c}><CountText text={v} /></dd></div>
             ))}
           </dl>
         </Reveal>
@@ -143,23 +159,11 @@ const ClubSeasonFacing = ({ abbr, year, cell, table, tickets, result, onOpenGame
         <Band title="Postseason" note={result.text || undefined} />
         {post.length ? (
           <ul className="pg-post">
-            {post.map((t, i) => {
-              const opp = findNFLTeam(t.opp);
-              return (
-                <li key={t.game?.id ?? i} className="mo-rise" style={stag(i, 50)}>
-                  <button
-                    type="button"
-                    className={cn('pg-po', t.r && `is-${t.r}`)}
-                    onClick={() => t.game && onOpenGame(t.game.id)}
-                    aria-label={`${ROUND_LABEL[t.type] ?? t.type}, ${t.home ? 'vs' : 'at'} ${opp?.name ?? t.opp}${t.r ? `, ${t.r === 'W' ? 'won' : t.r === 'L' ? 'lost' : 'tied'} ${t.pf} to ${t.pa}` : ''}. Open the game`}
-                  >
-                    <TeamLogo team={t.opp ?? ''} size={36} decorative className="pg-logo" />
-                    <span className="pg-po__t"><b>{ROUND_LABEL[t.type] ?? t.type} · {t.home ? 'vs' : '@'} {opp?.name ?? t.opp}</b><span>{t.ot ? 'Overtime · ' : ''}{t.r === 'W' ? 'Won' : t.r === 'L' ? 'Lost' : t.r === 'T' ? 'Tied' : 'Not played yet'}{t.upset ? (t.upset === 'win' ? ` as a ${Math.abs(t.fav ?? 0)}-point underdog` : ` as a ${t.fav}-point favourite`) : ''}</span></span>
-                    <em className="num">{t.r ? `${t.r} ${t.pf}-${t.pa}` : '–'}</em>
-                  </button>
-                </li>
-              );
-            })}
+            {post.map((t, i) => (
+              <li key={t.game?.id ?? i} className="mo-rise" style={stag(i, 60)}>
+                <Matchup abbr={abbr} t={t} kicker={ROUND_LABEL[t.type] ?? t.type} label={ROUND_LABEL[t.type] ?? t.type} onOpenGame={onOpenGame} />
+              </li>
+            ))}
           </ul>
         ) : (
           <p className="pg-post is-none">{result.live ? 'The season is still being played.' : `No playoff games: the ${year} season ended in the regular season.`}</p>

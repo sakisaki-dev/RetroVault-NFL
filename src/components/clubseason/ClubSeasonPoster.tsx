@@ -57,7 +57,7 @@ const ClubSeasonPoster = ({ club, year, record, cell, result, tickets, rows, pla
   const kicker = [team?.city, `${year} season`, status].filter(Boolean).join(' · ');
   return (
     <div className="cs-poster">
-      <ClubPoster club={team?.name ?? club} word={String(year)} season={year} kicker={kicker} star={star} flanks={flanks} stats={stats} chips={chips} onPlayer={onPlayer} />
+      <ClubPoster club={team?.name ?? club} word={String(year)} season={year} kicker={kicker} star={star} flanks={flanks} stats={stats} chips={chips} tiles onPlayer={onPlayer} />
     </div>
   );
 };
