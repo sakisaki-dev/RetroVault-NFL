@@ -34,6 +34,7 @@ import { useLiveSlice } from '@/utils/liveLayer';
 import { useLiveForGame } from './live/useLiveForGame';
 import { PixelCup } from '../frontoffice/PixelCup';
 import { leadsOf } from './concept/leads';
+import { useStarterFit } from './concept/starters';
 import { useThisSeasonAll } from '@/utils/thisSeason';
 import { MoveList, Ticket, type MoveRow } from './concept/Concept';
 import { JumpBar } from '@/components/nav/JumpBar';
@@ -372,17 +373,20 @@ const Stadium = ({ g, link, pre, watch }: { g: GameDetail; link: Linker; pre?: G
 /** Before kickoff the header's turf holds each club's season leaders (QB, best rusher or receiver, best defender) */
 const PreStadium = ({ g, link, watch }: { g: GameDetail; link: Linker; watch?: Service[] | null }) => {
   const raw = useThisSeasonAll();
+  // the current starter at QB, not the season's passing leader (owner: "it shows daniel jones but should be anthony richardson")
+  const { fit } = useStarterFit(g.season, raw);
   const pre = useMemo(() => {
     if (!raw) return undefined;
     return ([0, 1] as Side[]).map((side) => {
-      const ls = leadsOf(raw, abbrOf(side === 0 ? g.away : g.home));
+      const club = abbrOf(side === 0 ? g.away : g.home);
+      const ls = fit(leadsOf(raw, club), club);
       const pick = [ls.find((l) => l.label === 'Passing'), ls.filter((l) => l.label === 'Rushing' || l.label === 'Receiving').sort((a, b) => b.value - a.value)[0], ls.find((l) => l.label === 'Sacks' || l.label === 'Interceptions')];
       const seen = new Set<string>();
       return pick
         .filter((l): l is NonNullable<typeof l> => !!l && !seen.has(l.key) && !!seen.add(l.key))
         .map((l): GamePlayer => { const [pos, ...rest] = l.key.split(':'); return { name: rest.join(':'), gsis: '', pos, side, s: {} }; });
     });
-  }, [raw, g.away, g.home]);
+  }, [raw, fit, g.away, g.home]);
   return <Stadium g={g} link={link} pre={pre} watch={watch} />;
 };
 

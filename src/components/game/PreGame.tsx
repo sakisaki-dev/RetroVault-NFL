@@ -12,7 +12,6 @@ import { gameHash, loadGameSeason, useGameIds, useSeasonGames, type GameDetail }
 import { meetingsOf } from '@/utils/gameFinder';
 import { pctText, usePlayoffOdds } from '@/utils/playoffOdds';
 import { useThisSeasonAll } from '@/utils/thisSeason';
-import { useSeasonRoster } from '@/utils/clubFaces';
 import { useInjuryList, type InjuryCode } from '@/utils/injuries';
 import { displayName } from '@/utils/displayName';
 import { keyOfPlayer } from '@/utils/playerSearch';
@@ -22,6 +21,7 @@ import { played, teamName } from './gameModel';
 import { KitMan, MoveList, SkyScene, Ticket, VersusStage, Watch, WhoYouGot, type Fig, type MoveRow, type WatchItem } from './concept/Concept';
 import { v } from './gameModel';
 import { leadsOf, type Lead } from './concept/leads';
+import { useStarterFit } from './concept/starters';
 import { SpriteHit } from './spriteHit';
 import { useSpriteKey } from './spriteHit';
 import './pregame.css';
@@ -262,23 +262,8 @@ const PreGame = ({ g }: { g: GameDetail }) => {
 
   const seasons = useMemo(() => (season ? { a: seasonOf(season, away), h: seasonOf(season, home) } : null), [season, away, home]);
   const leads = useMemo(() => ({ a: raw ? leadsOf(raw, away) : [], h: raw ? leadsOf(raw, home) : [] }), [raw, away, home]);
-  // owner: "it says players to watch for drake maye but he's out": a player listed Out or on IR is not one to watch (nor on
-  // the sky's line-up); Key players still lists him as a leader, with the injury report beside it
-  const sidelined = useMemo(() => new Set((inj?.entries ?? []).filter((e) => e.code === 'Out' || e.code === 'IR').map((e) => e.key)), [inj]);
-  // owner: "isn't it tommy devito?": the passer to watch is the depth chart's QB1 (the club's starter now), not the season's
-  // passing leader, when the two differ
-  const qb1 = (useSeasonRoster(g.season) as { qb1?: Record<string, string> } | null | undefined)?.qb1;
-  const starterOf = (club: string): Lead | undefined => {
-    const k = qb1?.[club];
-    const p = k ? raw?.p[k] : undefined;
-    const st = p && norm(p.c) === club && !sidelined.has(k!) ? p.s.find((x) => x[0] === 'Pass yds') : undefined;
-    return st ? { label: 'Passing', key: k!, value: st[1], unit: 'yds', rank: st[2], of: st[3] } : undefined;
-  };
-  const fit = (ls: Lead[], club: string) => {
-    const ok = ls.filter((l) => !sidelined.has(l.key));
-    const st = starterOf(club);
-    return st ? [st, ...ok.filter((l) => l.label !== 'Passing' && l.key !== st.key)] : ok;
-  };
+  // the current starter at QB, sidelined players dropped (concept/starters.ts): one rule for every figure on this page
+  const { fit } = useStarterFit(g.season, raw);
   const figOf = (l: Lead): Fig => {
     const [pos, ...rest] = l.key.split(':');
     return { name: rest.join(':'), pos, key: l.key };
@@ -289,6 +274,8 @@ const PreGame = ({ g }: { g: GameDetail }) => {
     return ls.filter((l) => ['Passing', 'Rushing', 'Receiving', 'Sacks', 'Interceptions'].includes(l.label) && !seen.has(l.key) && seen.add(l.key)).slice(0, 3).map(figOf);
   };
   const qb = (ls: Lead[]) => ls.find((l) => l.label === 'Passing') ?? ls[0];
+  const fitA = fit(leads.a, away);
+  const fitH = fit(leads.h, home);
   const watch: WatchItem[] = (['a', 'h'] as const).flatMap((k) => {
     const club = k === 'a' ? away : home;
     const ls = fit(leads[k], club);
@@ -314,7 +301,7 @@ const PreGame = ({ g }: { g: GameDetail }) => {
   return (
     <>
       <div className="cx-duo">
-        <SkyScene away={away} home={home} season={g.season} tag={[when, kick].filter(Boolean).join(' · ')} a={lineUp(fit(leads.a, away))} h={lineUp(fit(leads.h, home))} night={night} />
+        <SkyScene away={away} home={home} season={g.season} tag={[when, kick].filter(Boolean).join(' · ')} a={lineUp(fitA)} h={lineUp(fitH)} night={night} />
         <Ticket g={g} />
       </div>
       <div className="cx-duo">
@@ -325,7 +312,7 @@ const PreGame = ({ g }: { g: GameDetail }) => {
           tag={`${round} · Preview`}
           score={pA === undefined ? null : { a: Math.round(pA * 100), h: 100 - Math.round(pA * 100), unit: '%', lead: pA > 0.5 ? 0 : pA < 0.5 ? 1 : null }}
           sub={['Win chance', lineTxt].filter(Boolean).join(' · ')}
-          figs={[leads.a.length ? figOf(qb(leads.a)!) : undefined, leads.h.length ? figOf(qb(leads.h)!) : undefined]}
+          figs={[fitA.length ? figOf(qb(fitA)!) : undefined, fitH.length ? figOf(qb(fitH)!) : undefined]}
           strips={[`${teamName(away)}${recOf(A)}`, `${teamName(home)}${recOf(H)}`]}
           night={night}
         />
