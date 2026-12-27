@@ -110,7 +110,10 @@ const Body = ({ board, player, self, onOpen, sheet }: { board: PeekBoard; player
           {board.sub} · {board.rows.length} ranked
         </Desc>
       </div>
-      <ul className="rbk-list relative min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain pr-1" style={{ maxHeight: sheet ? 'calc(var(--safe-h, 100svh) * 0.6)' : 'min(26rem, 60vh)' }} onKeyDown={onListKey} aria-label={`${board.title} leaders`}>
+      <ul className="rbk-list relative min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain pr-1" style={{ maxHeight: sheet ? 'calc(var(--safe-h, 100svh) * 0.6)' : 'min(26rem, 60vh)' }} onKeyDown={onListKey}
+        // owner: "when i try to scroll on trackpad it doesn't work": the popover is portaled outside the sheet it opened from, and that
+        // dialog's scroll lock (react-remove-scroll, listening on document) swallowed the wheel; the list keeps it to itself
+        onWheel={(e) => e.stopPropagation()} aria-label={`${board.title} leaders`}>
         {board.rows.map((r, i) => (
           <Row key={`${r.player.position}:${displayName(r.player.name)}`} place={i + 1} row={r} me={same(r.player, player)} pin={same(r.player, player)} extras={extras} onOpen={onOpen} />
         ))}

@@ -55,7 +55,10 @@ const Body = ({ board, me, onOpen, sheet }: { board: LeagueBoard; me: string; on
           {board.sub} · {ranked} ranked
         </Desc>
       </div>
-      <ul className="rbk-list relative min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain pr-1" style={{ maxHeight: sheet ? 'calc(var(--safe-h, 100svh) * 0.6)' : 'min(26rem, 60vh)' }} onKeyDown={onListKey} aria-label={`${board.title}, every club`}>
+      <ul className="rbk-list relative min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain pr-1" style={{ maxHeight: sheet ? 'calc(var(--safe-h, 100svh) * 0.6)' : 'min(26rem, 60vh)' }} onKeyDown={onListKey}
+        // owner: "when i try to scroll on trackpad it doesn't work": the popover is portaled outside the sheet it opened from, and that
+        // dialog's scroll lock (react-remove-scroll, listening on document) swallowed the wheel; the list keeps it to itself
+        onWheel={(e) => e.stopPropagation()} aria-label={`${board.title}, every club`}>
         {board.rows.map((r, i) => {
           const team = findNFLTeam(r.abbr);
           const mine = r.abbr === me;
