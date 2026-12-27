@@ -873,6 +873,9 @@
   .pc-ids.pc-ids--strip { padding-inline: 8px; }
   .pc-ids--retired > .pc-ids__retired { grid-column: 4; grid-row: 1; }
   .pc-ids--retired > .pc-tile--bio { grid-row: 2; }
+  /* with College and Draft too, six columns: all six tiles on the first line (owner, Lawrence Taylor's card: the Draft
+     tile "is in its own row why? it leaves a ton of dead space") */
+  .pc-ids--draft.pc-ids--retired { grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); }
 }
 
 /* Phones and tablets: the original tiles (icon over label and value), minimized, every one on screen in a grid instead

@@ -34,7 +34,7 @@ const ClubScheduleAnalysis = ({ a }: { a: ScheduleAnalysis }) => {
   const barW = Math.max(4, Math.min(12, step * 0.6));
   const top: { k: string; v: string; sub: string; gold?: boolean }[] = [];
   top.push({ k: 'Wins', v: String(a.wins), sub: a.xw != null ? `vs ${one(a.xw)} expected` : `${a.played} games`, gold: true });
-  if (a.sos != null) top.push({ k: 'SOS', v: pct3(a.sos), sub: a.sosRank ? `${ordinal(a.sosRank)} of ${a.clubs}` : 'opponents’ win %' });
+  if (a.sos != null) top.push({ k: 'SOS', v: pct3(a.sos), sub: a.sosRank ? `${ordinal(a.sosRank)} hardest of ${a.clubs}` : 'opponents’ win %' });
   if (a.vsWinning.n) top.push({ k: 'vs .500+', v: rec(a.vsWinning.w, a.vsWinning.l, a.vsWinning.t), sub: `${a.vsWinning.n} game${a.vsWinning.n === 1 ? '' : 's'}` });
   const row: { k: string; v: string; sub: string }[] = [
     { k: 'Pts for', v: one(a.pf), sub: a.ipf != null ? `${one(a.ipf)} implied` : 'a game' },
