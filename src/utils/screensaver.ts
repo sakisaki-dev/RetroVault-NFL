@@ -122,6 +122,24 @@ export const setSaverFx = (v: SaverFx) => {
   listeners.forEach((l) => l());
 };
 export const useSaverFx = () => useSyncExternalStore(sub, () => fxSetting, (): SaverFx => 'real');
+/**
+ * The Minimal show (owner, 2026-12-27: "push this as a minimal toggle"): the scenes that have a quiet version, each one
+ * the club's world on black (scenes/MinimalScenes.tsx); the rest of the show sits out
+ */
+export const SAVER_MIN_KEY = 'rv:saver:min';
+let minimal = (() => {
+  try {
+    return localStorage.getItem(SAVER_MIN_KEY) === '1';
+  } catch {
+    return false;
+  }
+})();
+export const setSaverMinimal = (on: boolean) => {
+  minimal = on;
+  store(SAVER_MIN_KEY, on ? '1' : '0');
+  listeners.forEach((l) => l());
+};
+export const useSaverMinimal = () => useSyncExternalStore(sub, () => minimal, () => false);
 
 /** Inside the overnight rest window (Pacific time) */
 export const isNightRest = (d = new Date()) => {

@@ -1,0 +1,493 @@
+/*
+ * The Minimal show (see MinimalScenes.tsx): the club's world on black. Everything is sized from the screen's width
+ * (cqw), like the card showcase, so a picture keeps its proportions on any display.
+ */
+.mn {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #000;
+  color: #fff;
+  container-type: inline-size;
+}
+.mn > *,
+.mn-l > *,
+.mn-r > * {
+  position: absolute;
+}
+.mn-l,
+.mn-r {
+  inset: 0;
+}
+.mn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: inset 0 0 12cqw rgb(0 0 0 / 0.85);
+}
+
+/* the club's glow, its logo dark behind, the pack-reveal pixel pattern */
+.mn-half {
+  inset: 0;
+  z-index: -3;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 75% at 50% 42%, color-mix(in srgb, var(--c) 30%, transparent), transparent 72%),
+    radial-gradient(90% 55% at 50% 112%, color-mix(in srgb, var(--c2) 26%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c2) 14%, #03040a), #000 75%);
+}
+.mn-half--l {
+  right: 50%;
+}
+.mn-half--r {
+  left: 50%;
+}
+.mn-bgl {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 44cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  opacity: 0.1;
+  filter: brightness(0.55) saturate(0.8);
+  animation: mn-drift 30s ease-in-out infinite alternate;
+}
+.mn-half--l .mn-bgl,
+.mn-half--r .mn-bgl {
+  width: 33cqw;
+}
+.mn-bgl img,
+.mn-logo img,
+.mn-fig__logo img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+}
+.mn-dither {
+  inset: 0;
+  z-index: -2;
+  background: conic-gradient(rgb(255 255 255 / 0.045) 25%, transparent 0 50%, rgb(255 255 255 / 0.045) 0 75%, transparent 0) 0 0 / 0.7cqw 0.7cqw;
+  -webkit-mask: radial-gradient(75% 85% at 50% 45%, #000 30%, transparent);
+  mask: radial-gradient(75% 85% at 50% 45%, #000 30%, transparent);
+}
+
+/* a number in club colours: gradient fill, outline */
+.mn-num {
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  translate: -50% -50%;
+  font: italic 800 60cqw / 0.8 var(--font-display);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  pointer-events: none;
+  color: transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 45%, transparent), color-mix(in srgb, var(--c2) 30%, transparent) 60%, transparent 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 0.25cqw color-mix(in srgb, var(--c) 80%, #fff 15%);
+  opacity: 0.6;
+  animation: mn-fade 2.4s 0.3s ease both, mn-drift 20s 2.7s ease-in-out infinite alternate;
+}
+
+/* a pixel figure, h cqw tall, centred on its left/top */
+.mn-fig {
+  width: calc(var(--h) * 1cqw);
+  height: calc(var(--h) * 1cqw);
+  translate: -50% -50%;
+}
+.mn-fig__sprite {
+  position: absolute !important;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  scale: calc(var(--h) * var(--vw, 14) / 192);
+  transform-origin: 50% 100%;
+  image-rendering: pixelated;
+}
+.mn-fig__logo {
+  position: absolute;
+  inset: 18%;
+  display: grid;
+  opacity: 0.9;
+}
+.mn-old .mn-fig__sprite {
+  filter: saturate(0.5) sepia(0.25);
+}
+.mn-logo {
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  display: grid;
+}
+.mn-glow {
+  opacity: 0.9;
+  filter: drop-shadow(0 0 4cqw color-mix(in srgb, var(--c) 40%, transparent));
+}
+
+/* the one caption */
+.mn-cap {
+  left: 0;
+  right: 0;
+  bottom: 5cqw;
+  display: grid;
+  gap: 0.6cqw;
+  justify-items: center;
+  text-align: center;
+  animation: mn-rise 1.6s 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mn-cap p {
+  margin: 0;
+}
+.mn-cap--side {
+  left: 27%;
+  right: auto;
+  bottom: 6cqw;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+.mn-r .mn-cap--side {
+  left: 73%;
+}
+.mn-cap--side .mn-nm {
+  font-size: 3.2cqw;
+}
+.mn-cap--tl {
+  left: 10cqw;
+  right: auto;
+  top: 5cqw;
+  bottom: auto;
+  justify-items: start;
+  text-align: left;
+}
+.mn-k {
+  margin: 0;
+  font: 700 1.3cqw / 1.2 var(--font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--c) 55%, #fff 45%);
+}
+.mn-nm {
+  margin: 0;
+  font: italic 800 4.2cqw / 1 var(--font-display);
+  text-shadow: 0 0.3cqw 2cqw rgb(0 0 0 / 0.6);
+}
+.mn-nm--sm {
+  font-size: 3cqw;
+}
+.mn-s {
+  margin: 0;
+  font-size: 1.5cqw;
+  color: rgb(255 255 255 / 0.62);
+}
+.mn-s b {
+  color: #fff;
+  font-weight: 600;
+}
+.mn-top {
+  left: 50%;
+  top: 4cqw;
+  translate: -50% 0;
+  color: #fff;
+  animation: mn-fade 1.4s 0.4s ease both;
+}
+.mn-tl {
+  left: 10cqw;
+  top: 5cqw;
+  display: grid;
+  gap: 0.4cqw;
+  animation: mn-fade 1.4s 0.3s ease both;
+}
+.mn-tl.mn-k,
+.mn-tl .mn-k {
+  color: #fff;
+}
+.mn-hair {
+  left: 50%;
+  top: 12%;
+  bottom: 12%;
+  width: 1px;
+  background: linear-gradient(transparent, rgb(255 255 255 / 0.28), transparent);
+}
+.mn-hair--short {
+  top: 22%;
+  bottom: 22%;
+}
+
+/* career arc: thin outlined bars in each season's club colour, gold at 90+; he walks the tops */
+.mn-bars {
+  left: 12%;
+  right: 12%;
+  bottom: 11cqw;
+  height: 26cqw;
+  display: flex;
+  align-items: flex-end;
+  gap: 1.2cqw;
+}
+.mn-bar {
+  position: relative;
+  flex: 1;
+  border: 1px solid color-mix(in srgb, var(--c) 75%, #fff 15%);
+  border-bottom: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 22%, transparent), transparent 85%);
+  transform-origin: 50% 100%;
+  animation: mn-grow-y 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mn-bar--gold {
+  border-color: color-mix(in srgb, #ffc63e 80%, var(--c) 20%);
+  background: linear-gradient(180deg, rgb(255 198 62 / 0.22), transparent 85%);
+}
+.mn-bar i,
+.mn-bar em {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  font: 600 1.1cqw / 1 var(--font-display);
+  font-style: normal;
+  color: rgb(255 255 255 / 0.5);
+}
+.mn-bar i {
+  top: -1.6cqw;
+}
+.mn-bar--gold i {
+  color: #ffc63e;
+}
+.mn-bar em {
+  bottom: -1.8cqw;
+}
+.mn-walker {
+  position: absolute;
+  translate: -50% 0;
+  margin-bottom: 0.2cqw;
+  z-index: 2;
+  transition:
+    left 1.2s ease-in-out,
+    bottom 1.2s ease-in-out;
+}
+
+/* all-time greats: five in a row, numbers faint behind them */
+.mn-five {
+  left: 6%;
+  right: 6%;
+  top: 46%;
+  translate: 0 -50%;
+  display: grid;
+  gap: 1cqw;
+  align-items: end;
+}
+.mn-five__one {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  animation: mn-rise 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mn-five__one .mn-fig {
+  position: relative;
+  translate: none;
+}
+.mn-five__num {
+  position: absolute;
+  top: -2cqw;
+  z-index: -1;
+  font: italic 800 11cqw / 0.8 var(--font-display);
+  color: transparent;
+  -webkit-text-stroke: 0.18cqw color-mix(in srgb, var(--c) 70%, #fff 12%);
+  opacity: 0.4;
+}
+.mn-five__one .mn-s {
+  margin-top: 0.6cqw;
+}
+
+/* milestone ring */
+.mn-ring {
+  left: 50%;
+  top: 44%;
+  width: 34cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  overflow: visible;
+}
+.mn-ring__arc {
+  stroke: color-mix(in srgb, var(--c) 65%, #fff 30%);
+  filter: drop-shadow(0 0 0.6cqw var(--c));
+  animation: mn-ring 3s 0.4s ease-out both;
+}
+.mn-ring + .mn-fig {
+  top: 44% !important;
+}
+
+/* closing in: three hairlines */
+.mn-lines {
+  left: 12%;
+  right: 12%;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  gap: 6cqw;
+}
+.mn-line .mn-s {
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqw;
+  font-size: 1.7cqw;
+}
+.mn-line__to i {
+  font-style: normal;
+  color: rgb(255 255 255 / 0.4);
+}
+.mn-line__track {
+  position: relative;
+  height: 1px;
+  margin-top: 1.2cqw;
+  background: rgb(255 255 255 / 0.12);
+}
+.mn-line__fill {
+  position: absolute;
+  left: 0;
+  top: -0.5px;
+  height: 2px;
+  background: var(--c);
+  box-shadow: 0 0 1cqw var(--c);
+  animation: mn-grow-x 3s ease-out both;
+}
+.mn-line__mark {
+  position: absolute;
+  right: 0;
+  top: -1cqw;
+  width: 1px;
+  height: 2cqw;
+  background: rgb(255 255 255 / 0.5);
+}
+
+/* scores, set like a newspaper page */
+.mn-sc {
+  left: 10cqw;
+  right: 10cqw;
+  top: 13cqw;
+  bottom: 7cqw;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(var(--rows), auto);
+  grid-auto-flow: column;
+  align-content: start;
+  gap: 0.7cqw 6cqw;
+}
+.mn-sc__game {
+  position: relative;
+  display: grid;
+  gap: 0.15cqw;
+  padding-top: 0.6cqw;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  font: 600 1.55cqw / 1.12 var(--font-display);
+  animation: mn-fade 1s ease both;
+}
+.mn-sc__row {
+  display: flex;
+  justify-content: space-between;
+  opacity: 0.75;
+}
+.mn-sc__row--win {
+  opacity: 1;
+}
+.mn-sc__row--win b {
+  font-weight: 800;
+}
+.mn-sc__row--dim {
+  opacity: 0.38;
+}
+.mn-sc__row b {
+  font-weight: 500;
+}
+.mn-sc__ko {
+  position: absolute;
+  right: 0;
+  bottom: -0.1cqw;
+  font-size: 0.75em;
+  color: rgb(255 255 255 / 0.45);
+}
+
+/* news: the headline */
+.mn-headline {
+  left: 8cqw;
+  right: 12cqw;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 5cqw;
+  line-height: 1.04;
+  font-style: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  animation: mn-rise 1.6s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mn-news__by {
+  left: 8cqw;
+  bottom: 7cqw;
+}
+
+.mn-breath {
+  animation: mn-breath 6s ease-in-out infinite;
+}
+.mn-rise {
+  animation: mn-rise-c 1.6s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mn-drift {
+  from {
+    transform: translateX(-2%) scale(1);
+  }
+  to {
+    transform: translateX(2%) scale(1.04);
+  }
+}
+@keyframes mn-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mn-breath {
+  50% {
+    opacity: 0.75;
+  }
+}
+@keyframes mn-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5cqw);
+  }
+}
+@keyframes mn-rise-c {
+  from {
+    opacity: 0;
+    transform: translateY(1.5cqw);
+  }
+}
+@keyframes mn-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes mn-grow-x {
+  from {
+    width: 0;
+  }
+}
+@keyframes mn-ring {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn,
+  .mn * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.sv--min .sv-dust { display: none; }

@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Bus, CloudSun, MapPin, MonitorPlay, Music, Timer } from 'lucide-react';
 import { SAVER_LIVE_CHOICES, setSaverLive, useSaverLive, type SaverLive } from '@/utils/saverLive';
-import { lastSaverWeather, setSaverFx, useSaverFx, weatherKind } from '@/utils/screensaver';
+import { IS_NFL } from '@/config/edition';
+import { lastSaverWeather, setSaverFx, setSaverMinimal, useSaverFx, useSaverMinimal, weatherKind } from '@/utils/screensaver';
 import { setBusSetting, useBusSetting, useRoute } from '@/utils/bus';
 import { connectSpotify, disconnectSpotify, spotifyAvailable, useSpotifyConnected } from '@/utils/spotify';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -46,6 +47,7 @@ const ScreensaverButton = ({ season }: { season: string | number }) => {
   const sleep = useSaverSleep();
   const night = useSaverNight();
   const fx = useSaverFx();
+  const minimal = useSaverMinimal();
   const liveSetting = useSaverLive();
   const place = useSaverPlace();
   const bus = useBusSetting();
@@ -129,6 +131,11 @@ const ScreensaverButton = ({ season }: { season: string | number }) => {
         <div role="tabpanel" className="mt-3 flex flex-col gap-2.5">
           {tab === 'timing' && (
             <>
+              {IS_NFL && (
+                <Row label="Minimal" hint="Black screens in the club's colours: a number, a figure, one line.">
+                  <input type="checkbox" checked={minimal} onChange={(e) => setSaverMinimal(e.target.checked)} className="h-4 w-4 accent-[hsl(var(--gold))]" />
+                </Row>
+              )}
               <Row label="Live games" hint="While an NFL game is on: Auto shows the score scenes most of the time, Always only them, Off never.">
                 <select value={liveSetting} onChange={(e) => setSaverLive(e.target.value as SaverLive)} className={selectCls}>
                   {SAVER_LIVE_CHOICES.map((c) => (

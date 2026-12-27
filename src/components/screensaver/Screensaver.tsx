@@ -64,7 +64,8 @@ import RecordChaseScene, { buildChases, type ChaseData } from './scenes/RecordCh
 import { reducedMotion } from '@/utils/motion';
 import { DraftNightScene, HometownScene, LongOneScene, MilestoneScene, OldVsNewScene, TwoMinuteScene, WeatherGameScene } from './scenes/EightScenes';
 import { draftScenes, hometownScenes, longOneScenes, milestoneScenes, oldNewScenes, twoMinScenes, useSaverExtras, weatherScenes, type DraftNightData, type HometownData, type LongOneData, type MilestoneData, type OldNewData, type TwoMinData, type WxGameData } from './scenes/eightData';
-import { saverDebug } from '@/utils/screensaver';
+import { saverDebug, useSaverMinimal } from '@/utils/screensaver';
+import { MinCareerArc, MinChamps, MinChase, MinDraft, MinDuel, MinFlyover, MinGameWeek, MinLineup, MinMilestone, MinNews, MinNflScores, MinOldNew, MinRecord, MinScoreboard, MinSpotlight } from './scenes/MinimalScenes';
 import { fmtPT, fmtTimePT, ptDayKey } from '@/utils/tz';
 
 /*
@@ -245,6 +246,8 @@ const nflSaverB = (
   return decks;
 };
 
+/** Scenes with a Minimal version (scenes/MinimalScenes.tsx); the card showcase already is one */
+const MINIMAL_KINDS = new Set<Scene['kind']>(['card', 'spotlight', 'duel', 'champs', 'record', 'careerarc', 'lineup', 'flyover', 'gameweek', 'milestone', 'draftnight', 'oldnew', 'recordchase', 'scoreboard', 'nflscores', 'nflnews']);
 const SCENE_MS = 14_000;
 
 /* The playlist dealer (owner, 2026-11-30: "it often just repeats … over the course of time … it should be random").
@@ -2576,14 +2579,25 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
+  // Minimal (menu): only the scenes with a quiet version play (owner: "push this as a minimal toggle")
+  const minimalSetting = useSaverMinimal();
+  const minimal = IS_NFL && minimalSetting;
+  const dealt = useMemo(() => {
+    if (!deal || !minimal) return deal;
+    const ok = (x: Scene) => MINIMAL_KINDS.has(x.kind);
+    const decks = deal.decks.map((d) => d.filter(ok)).filter((d) => d.length);
+    const fixed = deal.fixed?.filter(ok) ?? null;
+    return { decks, fixed: fixed?.length ? fixed : decks.length ? null : deal.fixed };
+  }, [deal, minimal]);
+
   // the playlist: endless, dealt 40 scenes at a time from the decks at random (dealMore), so nothing comes round on a loop
   const dealer = useRef<Dealer | null>(null);
   const [scenes, setScenes] = useState<Scene[]>([]);
   useEffect(() => {
-    if (!deal) return;
-    dealer.current = deal.fixed ? null : makeDealer(deal.decks);
-    setScenes(deal.fixed ?? dealMore(dealer.current!, 40));
-  }, [deal]);
+    if (!dealt) return;
+    dealer.current = dealt.fixed ? null : makeDealer(dealt.decks);
+    setScenes(dealt.fixed ?? dealMore(dealer.current!, 40));
+  }, [dealt]);
   const [idx, setIdx] = useState(0);
   const [prev, setPrev] = useState<number | null>(null);
   useEffect(() => {
@@ -2741,6 +2755,42 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
   useEffect(() => {
     if (fixtureScene) void import('./scenes/liveFixture').then((m) => m.installFixture());
   }, [fixtureScene]);
+  const renderMinimal = (s: Scene) => {
+    switch (s.kind) {
+      case 'spotlight':
+        return <MinSpotlight player={s.player} number={numberFor(s.player)} sprites={sprites} />;
+      case 'duel':
+        return <MinDuel a={s.a} b={s.b} pos={s.pos} number={numberFor} sprites={sprites} />;
+      case 'champs':
+        return <MinChamps bowl={s.bowl} />;
+      case 'record':
+        return <MinRecord row={s.row} holder={s.holder} sprites={sprites} />;
+      case 'careerarc':
+        return <MinCareerArc data={s.data} sprites={sprites} />;
+      case 'lineup':
+        return <MinLineup club={s.club} players={s.players} number={numberFor} sprites={sprites} />;
+      case 'flyover':
+        return <MinFlyover club={s.club} />;
+      case 'gameweek':
+        return <MinGameWeek game={s.game} />;
+      case 'milestone':
+        return <MinMilestone data={s.data} sprites={sprites} />;
+      case 'draftnight':
+        return <MinDraft data={s.data} sprites={sprites} />;
+      case 'oldnew':
+        return <MinOldNew data={s.data} number={numberFor} sprites={sprites} />;
+      case 'recordchase':
+        return <MinChase data={s.data} />;
+      case 'scoreboard':
+        return <MinScoreboard week={s.week} />;
+      case 'nflscores':
+        return <MinNflScores kick={s.kick} title={s.title} games={s.games} />;
+      case 'nflnews':
+        return <MinNews item={s.item} players={s.players} />;
+      default:
+        return render(s);
+    }
+  };
   const render = (s: Scene) => {
     switch (s.kind) {
       case 'scoreboard':
@@ -2849,12 +2899,12 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
   return (
     <div
       ref={rootRef}
-      className={`sv ${lite ? 'sv--lite' : ''} ${wind >= 0.1 ? 'sv--windy' : ''} ${resting ? 'sv--rest' : ''}`}
+      className={`sv ${minimal ? 'sv--min' : ''} ${lite ? 'sv--lite' : ''} ${wind >= 0.1 ? 'sv--windy' : ''} ${resting ? 'sv--rest' : ''}`}
       style={{ '--sv-wind': wind } as CSSProperties}
       role="dialog" aria-modal="true" aria-label="Screensaver: press any key to return">
       {!asleep && !deckOff && shown.map((i) => (
         <div key={`${i}-${scenes[i].kind}`} className={i === idx ? 'sv-slide sv-slide--in' : 'sv-slide sv-slide--out'} style={{ '--sv-dur': `${SCENE_MS}ms` } as CSSProperties}>
-          {render(scenes[i])}
+          {minimal ? renderMinimal(scenes[i]) : render(scenes[i])}
         </div>
       ))}
       {!asleep && IS_NFL && liveMode !== 'off' && <LiveShow mode={liveMode} deps={saverDeps} players={players} onShown={onLiveShown} />}

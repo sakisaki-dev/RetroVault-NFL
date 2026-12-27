@@ -1337,7 +1337,13 @@ from records.json on a dot-matrix board, the holder stiff-arming the field). Sta
 from the save's stadium figures (`lookFor`): a covered stadium is a dome (a steel roof with lights), one with snowfall
 50+ is sometimes a snow game, the rest day, dusk or night (each scene's roll); every stadium carries the club's name
 across the sky, pennants on the stand front and its logo at midfield; a Hall of Famer gets his club's drapes, swinging.
-**Weather corner** (owner: "add in a bit of weather, time and location"): top right, the time, the date and, once
+**Minimal** (NFL edition; owner, 2026-12-27: "push this as a minimal toggle", after liking the card showcase's
+"minimalistic look" and asking for "more team theming and gradients … the numbers being in team colors with the logo in
+the background darkly with the patterned background we saw for the card reveal"): a checkbox in the menu's Timing tab
+(`rv:saver:min`, `useSaverMinimal`). Only the scenes with a quiet version play (`MINIMAL_KINDS`), each drawn by
+`scenes/MinimalScenes.tsx` (`minimalScenes.css`): black, the club's colours as a glow, its logo dark behind, the
+pack-reveal pixel pattern, a huge number in club colours, a pixel sprite and one caption, sized in cqw; split scenes
+(duel, game of the week, then and now) give each half its own club. The card scene plays as it is. **Weather corner** (owner: "add in a bit of weather, time and location"): top right, the time, the date and, once
 "Use my location" in the menu is pressed (the browser asks once; rounded to 2 decimals, kept on the device as
 `rv:saver:place`, the town from BigDataCloud's reverse geocode), the current weather from Open-Meteo (no key, cached 10
 min as `rv:saver:wx`; the menu's Weather tab shows the last reading, °F for a US locale), and the real rain, snow, fog or storm laid lightly over every scene. Rain is CSS streaks moved by transform (`Rain`; owner:
