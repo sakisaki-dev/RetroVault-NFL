@@ -529,7 +529,7 @@ export const LiveShow = ({ mode, deps, players, onShown, minimal = false }: { mo
     if (s.kind === 'wall') {
       const shown = ordered.slice(0, MAX);
       return (
-        <div key="wall" className={out ? 'sv-slide sv-slide--out' : 'sv-slide sv-slide--in'} style={{ '--sv-dur': `${WALL_MS}ms` } as CSSProperties}>
+        <div key="wall" className={out ? 'sv-slide sv-slide--in sv-slide--out' : 'sv-slide sv-slide--in'} style={{ '--sv-dur': `${WALL_MS}ms` } as CSSProperties}>
           {minimal ? <MinRedZone games={shown} more={Math.max(0, ordered.length - MAX)} /> : <RedZoneWall games={shown} events={events} deps={deps} ms={WALL_MS} more={Math.max(0, ordered.length - MAX)} />}
         </div>
       );
@@ -537,7 +537,7 @@ export const LiveShow = ({ mode, deps, players, onShown, minimal = false }: { mo
     const g = ordered.find((x) => x.id === s.id);
     if (!g) return null;
     return (
-      <div key={s.id} className={out ? 'sv-slide sv-slide--out' : 'sv-slide sv-slide--in'} style={{ '--sv-dur': `${GAME_MS}ms` } as CSSProperties}>
+      <div key={s.id} className={out ? 'sv-slide sv-slide--in sv-slide--out' : 'sv-slide sv-slide--in'} style={{ '--sv-dur': `${GAME_MS}ms` } as CSSProperties}>
         {minimal ? <MinGameDay g={g} events={events} /> : <GameDayScene g={g} detail={detail[g.id]} events={events} deps={deps} players={players} ms={GAME_MS} />}
       </div>
     );

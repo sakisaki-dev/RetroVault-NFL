@@ -105,6 +105,15 @@ const Frame = ({ a, b, children }: { a?: string | null; b?: string | null; child
   );
 };
 
+/** The shine over a number: a narrow window slides across while the copy of the number inside it slides back the
+ *  same distance, so the copy stays on the number; both are plain transforms, so the GPU moves them without repainting
+ *  the huge text each frame (owner: "the number shine is kinda choppy") */
+export const Glint = ({ text }: { text: string }) => (
+  <span className="mn-glint">
+    <span className="mn-glint__txt">{text}</span>
+  </span>
+);
+
 /** A huge number in club colours: gradient fill, outline, drifting. Wide numbers get smaller. */
 const Num = ({ n, max = 60, style, className }: { n: string | number; max?: number; style?: CSSProperties; className?: string }) => {
   const s = String(n);
@@ -112,6 +121,7 @@ const Num = ({ n, max = 60, style, className }: { n: string | number; max?: numb
   return (
     <span className={className ? `mn-num ${className}` : 'mn-num'} style={{ fontSize: `${size}cqw`, ...style }} aria-hidden="true">
       {s}
+      <Glint text={s} />
     </span>
   );
 };

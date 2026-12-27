@@ -4,7 +4,7 @@ import { findNFLTeam } from '@/utils/nflTeams';
 import { liftForDarkBg } from '@/utils/teamColors';
 import { fmtTimePT } from '@/utils/tz';
 import { freshEvent, type LiveGame, type ScoreEvent } from '@/utils/liveGames';
-import { HalfFx, Sheen } from './MinimalScenes';
+import { Glint, HalfFx, Sheen } from './MinimalScenes';
 import './minimalScenes.css';
 import './minimalLive.css';
 
@@ -42,6 +42,7 @@ const Num = ({ n, max, style }: { n: string | number; max: number; style?: CSSPr
   return (
     <span className="mn-num" style={{ fontSize: `${Math.min(max, 190 / Math.max(1, s.length))}cqw`, ...style }} aria-hidden="true">
       {s}
+      <Glint text={s} />
     </span>
   );
 };

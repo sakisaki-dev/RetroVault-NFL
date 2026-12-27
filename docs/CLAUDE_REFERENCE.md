@@ -1351,7 +1351,10 @@ night, two-minute drill, the long one, weather game, hometown, the Spotify PA) a
 as a newspaper grid; `LiveShow minimal`). A scene with no quiet version never plays in Minimal. Owner: "too static … no shine or like effects like the card turn", then "push" after the before/after
 clips: every minimal screen moves (`HalfFx`, `Sheen`): numbers turn like the card with a shine across them, figures
 sway, logos turn like a coin, a swaying spotlight and rising motes in the club's colours per half, a foil glint on
-names, a sheen across the screen and a slow camera push; reduced motion holds them still. **Weather corner** (owner: "add in a bit of weather, time and location"): top right, the time, the date and, once
+names, a sheen across the screen and a slow camera push; reduced motion holds them still. Smooth everywhere (owner: "numbers snap in the beginning and then start to move … this should always be smooth
+across all assets", "the number shine is kinda choppy"): a delayed animation holds its first frame (`both`), a scene
+fading out keeps `sv-slide--in` next to `sv-slide--out` so its motion runs on through the crossfade, and the number's
+shine is `Glint`, a window and a copy of the number sliding opposite ways by transform (no per-frame repaint). **Weather corner** (owner: "add in a bit of weather, time and location"): top right, the time, the date and, once
 "Use my location" in the menu is pressed (the browser asks once; rounded to 2 decimals, kept on the device as
 `rv:saver:place`, the town from BigDataCloud's reverse geocode), the current weather from Open-Meteo (no key, cached 10
 min as `rv:saver:wx`; the menu's Weather tab shows the last reading, °F for a US locale), and the real rain, snow, fog or storm laid lightly over every scene. Rain is CSS streaks moved by transform (`Rain`; owner:

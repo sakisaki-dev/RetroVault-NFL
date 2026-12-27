@@ -431,7 +431,7 @@ const WeatherCanvas = ({ kind, wind, scene, lite }: { kind: 'rain' | 'storm' | '
       domeRef.current = !!document.querySelector('.sv-live [data-dome="1"]');
       const dpr = scaleRef.current;
       const out: Ledge[] = [];
-      document.querySelectorAll<HTMLElement>(SNOW_SURFACES.split(',').map((x) => `.sv-slide--in ${x}`).join(',')).forEach((el) => {
+      document.querySelectorAll<HTMLElement>(SNOW_SURFACES.split(',').map((x) => `.sv-slide--in:not(.sv-slide--out) ${x}`).join(',')).forEach((el) => {
         // a surface fading out (a banner leaving at the end of its scene) holds no snow
         let op = 1;
         for (let e: HTMLElement | null = el; e && !e.classList.contains('sv-slide'); e = e.parentElement) op *= Number(getComputedStyle(e).opacity);
@@ -2065,7 +2065,7 @@ const PaScene = ({ np, club }: { np: NowPlaying; club: string }) => {
  * slide that are really visible (the stadium backdrop, faint decor and full-screen layers like snow don't count)
  */
 const sceneUnder = (box: DOMRect, edges = false): boolean => {
-  const slide = document.querySelector<HTMLElement>('.sv-slide--in');
+  const slide = document.querySelector<HTMLElement>('.sv-slide--in:not(.sv-slide--out)');
   if (!slide) return false;
   const pad = 10;
   const hit = (r: DOMRect) => r.width > 0 && r.height > 0 && r.right > box.left - pad && r.left < box.right + pad && r.bottom > box.top - pad && r.top < box.bottom + pad;
@@ -2938,7 +2938,7 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
       style={{ '--sv-wind': wind } as CSSProperties}
       role="dialog" aria-modal="true" aria-label="Screensaver: press any key to return">
       {!asleep && !deckOff && shown.map((i) => (
-        <div key={`${i}-${scenes[i].kind}`} className={i === idx ? 'sv-slide sv-slide--in' : 'sv-slide sv-slide--out'} style={{ '--sv-dur': `${SCENE_MS}ms` } as CSSProperties}>
+        <div key={`${i}-${scenes[i].kind}`} className={i === idx ? 'sv-slide sv-slide--in' : 'sv-slide sv-slide--in sv-slide--out'} style={{ '--sv-dur': `${SCENE_MS}ms` } as CSSProperties}>
           {minimal ? renderMinimal(scenes[i]) : render(scenes[i])}
         </div>
       ))}

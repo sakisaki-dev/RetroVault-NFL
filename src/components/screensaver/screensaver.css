@@ -51,7 +51,9 @@
   background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(0 0 0 / 0.65));
 }
 
-/* ---------- Slides and crossfades ---------- */
+/* ---------- Slides and crossfades ----------
+   A scene fading out keeps sv-slide--in alongside sv-slide--out, so everything in it goes on moving through the
+   crossfade instead of jumping back to rest (owner: "this should always be smooth across all assets"). */
 .sv-slide {
   position: absolute;
   inset: 0;
@@ -378,7 +380,7 @@
   transform-style: flat;
   animation:
     sv-num-in 2.4s 0.4s ease both,
-    sv-num-drift 20s 2.8s ease-in-out infinite alternate;
+    sv-num-drift 20s 2.8s ease-in-out infinite alternate both;
 }
 @keyframes sv-num-in {
   from {

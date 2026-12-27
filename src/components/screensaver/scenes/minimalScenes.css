@@ -93,7 +93,7 @@
   background-clip: text;
   -webkit-text-stroke: 0.25cqw color-mix(in srgb, var(--c) 80%, #fff 15%);
   opacity: 0.6;
-  animation: mn-fade 2.4s 0.3s ease both, mn-drift 20s 2.7s ease-in-out infinite alternate;
+  animation: mn-fade 2.4s 0.3s ease both, mn-drift 20s 2.7s ease-in-out infinite alternate both;
 }
 
 /* a pixel figure, h cqw tall, centred on its left/top */
@@ -740,15 +740,55 @@
 
 /* numbers: the card's turn, and a shine running across them */
 .mn-num {
-  background:
-    linear-gradient(100deg, transparent 38%, rgb(255 255 255 / 0.55) 50%, transparent 62%) -150% 0 / 55% 100% no-repeat,
-    linear-gradient(180deg, color-mix(in srgb, var(--c) 45%, transparent), color-mix(in srgb, var(--c2) 30%, transparent) 60%, transparent 95%);
-  -webkit-background-clip: text;
-  background-clip: text;
   animation:
     mn-fade 2.4s 0.3s ease both,
-    mn-turn 9s 0.6s ease-in-out infinite alternate,
-    mn-shine 7s 2.2s ease-in-out infinite;
+    mn-turn 9s 0.6s ease-in-out infinite alternate both;
+}
+/* the glint: a soft-edged window 30% of the number wide, moving right by transform, with a bright copy of the number
+   inside moving left by the same amount (130% of the window, then 100%+30% of the copy) so it stays put */
+.mn-glint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 45% 55%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 45% 55%, transparent);
+  transform: translateX(-100%);
+  will-change: transform;
+  animation: mn-glint 7s 2.2s ease-in-out infinite both;
+}
+.mn-glint__txt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% / 0.3);
+  color: rgb(255 255 255 / 0.32);
+  background: none;
+  -webkit-text-stroke: inherit;
+  -webkit-text-stroke-color: rgb(255 255 255 / 0.9);
+  transform: translateX(30%);
+  will-change: transform;
+  animation: mn-glint-txt 7s 2.2s ease-in-out infinite both;
+}
+@keyframes mn-glint {
+  0% {
+    transform: translateX(-100%);
+  }
+  45%,
+  100% {
+    transform: translateX(333.33%);
+  }
+}
+@keyframes mn-glint-txt {
+  0% {
+    transform: translateX(30%);
+  }
+  45%,
+  100% {
+    transform: translateX(-100%);
+  }
 }
 .mn-five__num {
   animation: mn-turn 8s ease-in-out infinite alternate;
@@ -789,14 +829,14 @@
   background-clip: text;
   text-shadow: none;
   filter: drop-shadow(0 0.3cqw 1.2cqw rgb(0 0 0 / 0.6));
-  animation: mn-foil 8s 3s ease-in-out infinite;
+  animation: mn-foil 8s 3s ease-in-out infinite both;
 }
 
 /* the milestone ring breathes once full; a chase line carries a bright head */
 .mn-ring__arc {
   animation:
     mn-ring 3s 0.4s ease-out both,
-    mn-arc 2.6s 3.4s ease-in-out infinite alternate;
+    mn-arc 2.6s 3.4s ease-in-out infinite alternate both;
 }
 .mn-line__fill::after {
   content: '';
@@ -889,15 +929,6 @@
   }
   to {
     transform: perspective(160cqw) rotateY(14deg) rotateX(-3deg) translateY(-1.5%);
-  }
-}
-@keyframes mn-shine {
-  0% {
-    background-position: -150% 0, 0 0;
-  }
-  45%,
-  100% {
-    background-position: 250% 0, 0 0;
   }
 }
 @keyframes mn-sway {
