@@ -103,14 +103,14 @@ const Body = ({ board, player, self, onOpen, sheet }: { board: PeekBoard; player
   const Title = sheet ? SheetTitle : 'h4';
   const Desc = sheet ? SheetDescription : 'p';
   return (
-    <div className="space-y-2">
-      <div className={sheet ? 'min-h-[3.25rem] pr-12' : undefined}>
+    <div className="flex max-h-full min-h-0 flex-col gap-2">
+      <div className={sheet ? 'min-h-[3.25rem] shrink-0 pr-12' : 'shrink-0'}>
         <Title className="font-display text-sm font-bold uppercase tracking-wide text-foreground">{board.title}</Title>
         <Desc className="font-pixel text-[8px] uppercase leading-relaxed text-muted-foreground">
           {board.sub} · {board.rows.length} ranked
         </Desc>
       </div>
-      <ul className="rbk-list relative space-y-1 overflow-y-auto overscroll-contain pr-1" style={{ maxHeight: sheet ? 'calc(var(--safe-h, 100svh) * 0.6)' : 'min(26rem, 60vh)' }} onKeyDown={onListKey} aria-label={`${board.title} leaders`}>
+      <ul className="rbk-list relative min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain pr-1" style={{ maxHeight: sheet ? 'calc(var(--safe-h, 100svh) * 0.6)' : 'min(26rem, 60vh)' }} onKeyDown={onListKey} aria-label={`${board.title} leaders`}>
         {board.rows.map((r, i) => (
           <Row key={`${r.player.position}:${displayName(r.player.name)}`} place={i + 1} row={r} me={same(r.player, player)} pin={same(r.player, player)} extras={extras} onOpen={onOpen} />
         ))}
@@ -176,7 +176,7 @@ const LeaderboardPeek = ({ getBoard, player, self, onOpenPlayer, children }: Pro
     return (
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>{children}</SheetTrigger>
-        <SheetContent side="bottom" className="rbk-sheet max-h-[75vh] overflow-y-auto rounded-t-2xl border-line bg-popover px-3 pb-4 pt-7" onOpenAutoFocus={focusMe} onCloseAutoFocus={onCloseFocus}>
+        <SheetContent side="bottom" className="rbk-sheet flex max-h-[75vh] flex-col overflow-hidden rounded-t-2xl border-line bg-popover px-3 pb-4 pt-7" onOpenAutoFocus={focusMe} onCloseAutoFocus={onCloseFocus}>
           {body ?? <SheetTitle className="sr-only">Leaderboard</SheetTitle>}
         </SheetContent>
       </Sheet>
@@ -189,7 +189,7 @@ const LeaderboardPeek = ({ getBoard, player, self, onOpenPlayer, children }: Pro
         align="start"
         sideOffset={6}
         collisionPadding={12}
-        className="rbk-pop z-[70] max-h-[var(--radix-popover-content-available-height)] w-[23rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto border-line bg-popover p-2.5 shadow-elevated"
+        className="rbk-pop z-[70] flex max-h-[var(--radix-popover-content-available-height)] w-[23rem] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden border-line bg-popover p-2.5 shadow-elevated"
         onOpenAutoFocus={focusMe}
         onCloseAutoFocus={onCloseFocus}
       >

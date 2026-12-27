@@ -48,14 +48,14 @@ const Body = ({ board, me, onOpen, sheet }: { board: LeagueBoard; me: string; on
   });
   const ranked = placed.filter((p) => p != null).length;
   return (
-    <div className="space-y-2">
-      <div className={sheet ? 'min-h-[3.25rem] pr-12' : undefined}>
+    <div className="flex max-h-full min-h-0 flex-col gap-2">
+      <div className={sheet ? 'min-h-[3.25rem] shrink-0 pr-12' : 'shrink-0'}>
         <Title className="font-display text-sm font-bold uppercase tracking-wide text-foreground">{board.title}</Title>
         <Desc className="font-pixel text-[8px] uppercase leading-relaxed text-muted-foreground">
           {board.sub} · {ranked} ranked
         </Desc>
       </div>
-      <ul className="rbk-list relative space-y-1 overflow-y-auto overscroll-contain pr-1" style={{ maxHeight: sheet ? 'calc(var(--safe-h, 100svh) * 0.6)' : 'min(26rem, 60vh)' }} onKeyDown={onListKey} aria-label={`${board.title}, every club`}>
+      <ul className="rbk-list relative min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain pr-1" style={{ maxHeight: sheet ? 'calc(var(--safe-h, 100svh) * 0.6)' : 'min(26rem, 60vh)' }} onKeyDown={onListKey} aria-label={`${board.title}, every club`}>
         {board.rows.map((r, i) => {
           const team = findNFLTeam(r.abbr);
           const mine = r.abbr === me;
@@ -94,6 +94,7 @@ interface Props {
   children: ReactElement;
 }
 
+// one scroller only, the list (its pinned row sticks inside it); the popover and the sheet frame it without scrolling
 const ClubRankPeek = ({ getBoard, me, onOpenClub, children }: Props) => {
   const narrow = useNarrow();
   const [open, setOpen] = useState(false);
@@ -124,7 +125,7 @@ const ClubRankPeek = ({ getBoard, me, onOpenClub, children }: Props) => {
     return (
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>{children}</SheetTrigger>
-        <SheetContent side="bottom" className="rbk-sheet max-h-[75vh] overflow-y-auto rounded-t-2xl border-line bg-popover px-3 pb-4 pt-7" onOpenAutoFocus={focusMe} onCloseAutoFocus={onCloseFocus}>
+        <SheetContent side="bottom" className="rbk-sheet flex max-h-[75vh] flex-col overflow-hidden rounded-t-2xl border-line bg-popover px-3 pb-4 pt-7" onOpenAutoFocus={focusMe} onCloseAutoFocus={onCloseFocus}>
           {body ?? <SheetTitle className="sr-only">Leaderboard</SheetTitle>}
         </SheetContent>
       </Sheet>
@@ -137,7 +138,7 @@ const ClubRankPeek = ({ getBoard, me, onOpenClub, children }: Props) => {
         align="start"
         sideOffset={6}
         collisionPadding={12}
-        className="rbk-pop z-[70] max-h-[var(--radix-popover-content-available-height)] w-[23rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto border-line bg-popover p-2.5 shadow-elevated"
+        className="rbk-pop z-[70] flex max-h-[var(--radix-popover-content-available-height)] w-[23rem] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden border-line bg-popover p-2.5 shadow-elevated"
         onOpenAutoFocus={focusMe}
         onCloseAutoFocus={onCloseFocus}
       >
