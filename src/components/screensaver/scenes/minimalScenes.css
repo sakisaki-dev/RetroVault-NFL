@@ -678,3 +678,261 @@
     transform: scaleX(var(--from));
   }
 }
+
+/* ---------- life (owner: "too static … no shine or like effects like the card turn that keep the visual live
+   rather than a wallpaper"): a slow camera push, the logo turning like a coin, a swaying spotlight, motes of light
+   rising, numbers turning like the card with a shine running over them, figures swaying, names with a foil glint,
+   and a sheen across the whole screen. Transforms and opacity, plus two text shines. ---------- */
+.mn-half {
+  animation: mn-push 18s ease-in-out infinite alternate;
+}
+.mn-half--r {
+  animation-delay: -9s;
+}
+.mn-bgl {
+  animation: mn-coin-bg 14s ease-in-out infinite alternate;
+}
+.mn-cone {
+  position: absolute;
+  left: 50%;
+  top: -14%;
+  width: 48%;
+  height: 112%;
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 40%, rgb(255 246 214 / 0.5)), transparent 82%);
+  clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
+  filter: blur(0.7cqw);
+  opacity: 0.32;
+  mix-blend-mode: screen;
+  animation: mn-cone 9s ease-in-out infinite alternate;
+}
+.mn-half--r .mn-cone {
+  animation-delay: -4.5s;
+}
+.mn-motes {
+  position: absolute;
+  inset: 0;
+}
+.mn-motes i {
+  position: absolute;
+  left: var(--x);
+  bottom: -2%;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 55%, #fff);
+  box-shadow: 0 0 0.8cqw var(--c);
+  opacity: 0;
+  animation: mn-mote var(--t) linear var(--d) infinite;
+}
+.sv--lite .mn-motes i:nth-child(2n) {
+  display: none;
+}
+.mn-sheen {
+  inset: 0 -30%;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.05) 46%, rgb(255 255 255 / 0.11) 50%, rgb(255 255 255 / 0.05) 54%, transparent 60%);
+  mix-blend-mode: screen;
+  animation: mn-sheen 9s 2s ease-in-out infinite both;
+}
+
+/* numbers: the card's turn, and a shine running across them */
+.mn-num {
+  background:
+    linear-gradient(100deg, transparent 38%, rgb(255 255 255 / 0.55) 50%, transparent 62%) -150% 0 / 55% 100% no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 45%, transparent), color-mix(in srgb, var(--c2) 30%, transparent) 60%, transparent 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation:
+    mn-fade 2.4s 0.3s ease both,
+    mn-turn 9s 0.6s ease-in-out infinite alternate,
+    mn-shine 7s 2.2s ease-in-out infinite;
+}
+.mn-five__num {
+  animation: mn-turn 8s ease-in-out infinite alternate;
+}
+.mn-five__one:nth-child(2n) .mn-five__num,
+.mn-five__one:nth-child(2n) :is(.mn-fig__sprite, .mn-fig__logo) {
+  animation-delay: -4s;
+}
+
+/* figures sway like a card in the hand, a glow at their feet */
+.mn-fig__sprite,
+.mn-fig__logo {
+  animation: mn-sway 7s ease-in-out infinite alternate;
+}
+.mn-fig::before {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: -3%;
+  height: 9%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 70%, transparent), transparent);
+  filter: blur(0.4cqw);
+  animation: mn-breath 5s ease-in-out infinite;
+}
+
+/* club marks turn like a coin */
+.mn-logo > * {
+  animation: mn-coin 8s ease-in-out infinite alternate;
+}
+
+/* names: a foil glint passes over them */
+.mn-nm {
+  color: transparent;
+  background: linear-gradient(100deg, #fff 0 44%, color-mix(in srgb, var(--c) 45%, #fff) 50%, #fff 56% 100%) 100% 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: none;
+  filter: drop-shadow(0 0.3cqw 1.2cqw rgb(0 0 0 / 0.6));
+  animation: mn-foil 8s 3s ease-in-out infinite;
+}
+
+/* the milestone ring breathes once full; a chase line carries a bright head */
+.mn-ring__arc {
+  animation:
+    mn-ring 3s 0.4s ease-out both,
+    mn-arc 2.6s 3.4s ease-in-out infinite alternate;
+}
+.mn-line__fill::after {
+  content: '';
+  position: absolute;
+  right: -0.45cqw;
+  top: 50%;
+  width: 0.9cqw;
+  height: 0.9cqw;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 1.2cqw 0.3cqw var(--c);
+  animation: mn-breath 2s ease-in-out infinite;
+}
+.mn-bar {
+  overflow: visible;
+}
+.mn-bar::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: -1px;
+  height: 2px;
+  background: color-mix(in srgb, var(--c) 60%, #fff);
+  box-shadow: 0 0 1cqw var(--c);
+  animation: mn-breath 4s ease-in-out infinite;
+}
+.mn-bar--gold::after {
+  background: #ffd76a;
+  box-shadow: 0 0 1.2cqw #ffc63e;
+}
+
+@keyframes mn-push {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.07) translateY(-1%);
+  }
+}
+@keyframes mn-coin-bg {
+  from {
+    transform: perspective(90cqw) rotateY(-28deg) scale(1);
+    opacity: 0.08;
+  }
+  to {
+    transform: perspective(90cqw) rotateY(28deg) scale(1.05);
+    opacity: 0.15;
+  }
+}
+@keyframes mn-cone {
+  from {
+    transform: rotate(-8deg);
+    opacity: 0.24;
+  }
+  to {
+    transform: rotate(8deg);
+    opacity: 0.4;
+  }
+}
+@keyframes mn-mote {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate(3cqw, -62cqw);
+    opacity: 0;
+  }
+}
+@keyframes mn-sheen {
+  0% {
+    transform: translateX(-75%);
+  }
+  45%,
+  100% {
+    transform: translateX(75%);
+  }
+}
+@keyframes mn-turn {
+  from {
+    transform: perspective(160cqw) rotateY(-14deg) rotateX(4deg);
+  }
+  to {
+    transform: perspective(160cqw) rotateY(14deg) rotateX(-3deg) translateY(-1.5%);
+  }
+}
+@keyframes mn-shine {
+  0% {
+    background-position: -150% 0, 0 0;
+  }
+  45%,
+  100% {
+    background-position: 250% 0, 0 0;
+  }
+}
+@keyframes mn-sway {
+  from {
+    transform: perspective(500px) rotateY(-20deg) translateY(0);
+  }
+  to {
+    transform: perspective(500px) rotateY(20deg) translateY(-3%);
+  }
+}
+@keyframes mn-coin {
+  from {
+    transform: perspective(60cqw) rotateY(-24deg);
+  }
+  to {
+    transform: perspective(60cqw) rotateY(24deg);
+  }
+}
+@keyframes mn-foil {
+  0% {
+    background-position: 100% 0;
+  }
+  40%,
+  100% {
+    background-position: 0 0;
+  }
+}
+@keyframes mn-arc {
+  to {
+    stroke-width: 1.9;
+    opacity: 0.8;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn :is(.mn-motes, .mn-sheen, .mn-cone) {
+    display: none;
+  }
+}

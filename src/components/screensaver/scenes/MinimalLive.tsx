@@ -4,6 +4,7 @@ import { findNFLTeam } from '@/utils/nflTeams';
 import { liftForDarkBg } from '@/utils/teamColors';
 import { fmtTimePT } from '@/utils/tz';
 import { freshEvent, type LiveGame, type ScoreEvent } from '@/utils/liveGames';
+import { HalfFx, Sheen } from './MinimalScenes';
 import './minimalScenes.css';
 import './minimalLive.css';
 
@@ -31,6 +32,7 @@ const Half = ({ abbr, side, lit }: { abbr: string | null; side?: 'l' | 'r'; lit?
           <TeamLogo team={t.name} size={512} decorative />
         </span>
       )}
+      <HalfFx />
     </div>
   );
 };
@@ -107,6 +109,7 @@ export const MinGameDay = ({ g, events }: { g: LiveGame; events: ScoreEvent[] })
       <Half abbr={a.abbr} side="l" lit={ev?.side === 'away'} />
       <Half abbr={h.abbr} side="r" lit={ev?.side === 'home'} />
       <span className="mn-dither" aria-hidden="true" />
+      <Sheen />
       <span className="mn-hair mn-hair--short" />
       {g.state === 'in' ? <LiveDot>Live · {g.venue || 'Game day'}</LiveDot> : <p className="mn-k mn-top">{g.venue || 'Game day'}</p>}
       {side(a, 30, a.score > h.score, a.score < h.score)}
@@ -150,6 +153,7 @@ export const MinRedZone = ({ games, more }: { games: LiveGame[]; more: number })
     <div className="mn ml-wall">
       <Half abbr={list[0]?.home.abbr ?? null} />
       <span className="mn-dither" aria-hidden="true" />
+      <Sheen />
       <div className="mn-tl">
         <LiveDot>Live · Red zone</LiveDot>
         <p className="mn-nm mn-nm--sm">

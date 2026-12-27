@@ -1348,7 +1348,10 @@ day: "only minimal screens can be shown … the game screens for current games a
 deck scene has a quiet version (rows, market, did you know, chase, gauntlet, take, standings, ring of honor, rivalry
 night, two-minute drill, the long one, weather game, hometown, the Spotify PA) and the live games get theirs
 (`scenes/MinimalLive.tsx`: Game Day as two club halves with the live score, quarter, clock and down; the Red Zone wall
-as a newspaper grid; `LiveShow minimal`). A scene with no quiet version never plays in Minimal. **Weather corner** (owner: "add in a bit of weather, time and location"): top right, the time, the date and, once
+as a newspaper grid; `LiveShow minimal`). A scene with no quiet version never plays in Minimal. Owner: "too static … no shine or like effects like the card turn", then "push" after the before/after
+clips: every minimal screen moves (`HalfFx`, `Sheen`): numbers turn like the card with a shine across them, figures
+sway, logos turn like a coin, a swaying spotlight and rising motes in the club's colours per half, a foil glint on
+names, a sheen across the screen and a slow camera push; reduced motion holds them still. **Weather corner** (owner: "add in a bit of weather, time and location"): top right, the time, the date and, once
 "Use my location" in the menu is pressed (the browser asks once; rounded to 2 decimals, kept on the device as
 `rv:saver:place`, the town from BigDataCloud's reverse geocode), the current weather from Open-Meteo (no key, cached 10
 min as `rv:saver:wx`; the menu's Weather tab shows the last reading, °F for a US locale), and the real rain, snow, fog or storm laid lightly over every scene. Rain is CSS streaks moved by transform (`Rain`; owner:

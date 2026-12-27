@@ -46,6 +46,21 @@ const tone = (club: string | null | undefined): CSSProperties => {
 };
 
 /** The club's world: glow, its logo dark in the middle (each half of a split scene gets its own) */
+/** What keeps a still scene alive (owner: "too static … no shine or like effects like the card turn"): a swaying
+ *  spotlight and motes of light rising in the club's colours, per half; the frame adds a sheen that sweeps across */
+const MOTES = Array.from({ length: 16 }, (_, i) => i);
+export const HalfFx = () => (
+  <>
+    <span className="mn-cone" />
+    <span className="mn-motes">
+      {MOTES.map((i) => (
+        <i key={i} style={{ '--x': `${(i * 61) % 100}%`, '--d': `${-((i * 37) % 19)}s`, '--t': `${13 + ((i * 7) % 9)}s`, '--s': `${0.25 + ((i * 13) % 5) * 0.08}cqw` } as CSSProperties} />
+      ))}
+    </span>
+  </>
+);
+export const Sheen = () => <span className="mn-sheen" aria-hidden="true" />;
+
 const Half = ({ club, side }: { club?: string | null; side?: 'l' | 'r' }) => {
   const t = teamOf(club);
   return (
@@ -55,6 +70,7 @@ const Half = ({ club, side }: { club?: string | null; side?: 'l' | 'r' }) => {
           <TeamLogo team={t.name} size={512} decorative />
         </span>
       )}
+      <HalfFx />
     </div>
   );
 };
@@ -84,6 +100,7 @@ const Frame = ({ a, b, children }: { a?: string | null; b?: string | null; child
     )}
     <span className="mn-dither" aria-hidden="true" />
     {children}
+    <Sheen />
   </div>
   );
 };
