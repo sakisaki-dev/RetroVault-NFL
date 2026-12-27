@@ -317,8 +317,15 @@ button.pg-fx:active { transform: scale(0.985); }
 .sa__k { display: flex; align-items: center; justify-content: center; gap: 4px; font-family: var(--font-pixel); font-size: 8px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--pg-mute); }
 .sa__sub { display: block; font-size: 11px; color: var(--t-dim); }
 .sa__top { display: grid; }
-.sa__top > div { padding: 12px 6px 10px; text-align: center; transition: background-color 220ms var(--t-ease); }
-.sa__top > div + div, .sa__row > div + div { border-left: 1px solid var(--t-board-line); }
+/* each figure opens every club's value, ranked (ClubRankPeek; owner: "make each expand into a list with the rankings") */
+.sa__cell { appearance: none; min-width: 0; margin: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.sa__cell:focus-visible, .sa__xwb:focus-visible { outline: 2px solid hsl(var(--gold)); outline-offset: -2px; }
+.sa__rk { margin-left: 2px; padding: 1px 4px; border-radius: 4px; background: rgb(255 255 255 / 0.07); color: #c9d1e6; font-family: var(--font-pixel); font-size: 7px; letter-spacing: 0.02em; text-transform: uppercase; }
+.sa__rk.is-top { background: hsl(var(--gold) / 0.16); color: hsl(var(--gold)); }
+.sa__xwb { appearance: none; margin: 0; padding: 2px 4px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+@media (hover: hover) { .sa__xwb:hover { background: rgb(255 255 255 / 0.05); } }
+.sa__top > .sa__cell { padding: 12px 6px 10px; text-align: center; transition: background-color 220ms var(--t-ease); }
+.sa__top > .sa__cell + div, .sa__row > .sa__cell + div { border-left: 1px solid var(--t-board-line); }
 .sa__big { display: block; font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 34px; line-height: 1.05; color: #fff; }
 .sa__big.is-gold { color: hsl(var(--gold)); text-shadow: 0 0 16px hsl(var(--gold) / 0.3); }
 .sa__xw { display: flex; align-items: center; gap: 10px; padding: 0 14px 12px; }
@@ -329,9 +336,9 @@ button.pg-fx:active { transform: scale(0.985); }
 .sa__xw em.is-up { color: var(--pg-win); }
 .sa__xw em.is-dn { color: var(--pg-loss); }
 .sa__row { display: grid; border-top: 1px solid var(--t-board-line); }
-.sa__row > div { padding: 9px 4px; text-align: center; transition: background-color 220ms var(--t-ease); }
+.sa__row > .sa__cell { padding: 9px 4px; text-align: center; transition: background-color 220ms var(--t-ease); }
 .sa__row b { display: block; font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 20px; line-height: 1.1; color: #fff; }
-@media (hover: hover) { .sa__top > div:hover, .sa__row > div:hover { background: rgb(255 255 255 / 0.035); } }
+@media (hover: hover) { .sa__top > .sa__cell:hover, .sa__row > .sa__cell:hover { background: rgb(255 255 255 / 0.035); } }
 .sa__chart { padding: 12px 12px 10px; border-top: 1px solid var(--t-board-line); }
 .sa__chart > .sa__k { justify-content: flex-start; }
 .sa__chart svg { display: block; width: 100%; height: auto; margin-top: 6px; overflow: visible; }
@@ -425,7 +432,7 @@ button.pg-fx:active { transform: scale(0.985); }
   .pg-ana .sa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: stretch; }
   .pg-ana .sa > :not(.sa__chart) { grid-column: 1; }
   .pg-ana .sa__xw { align-self: center; }
-  .pg-ana .sa__top > div { display: flex; flex-direction: column; justify-content: center; }
+  .pg-ana .sa__top > .sa__cell { display: flex; flex-direction: column; justify-content: center; }
   .pg-ana .sa__chart { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; justify-content: center; border-top: 0; border-left: 1px solid var(--t-board-line); padding: 14px 18px 12px; }
   .pg-ana .sa__big { font-size: 40px; }
   .pg-ana .sa__row b { font-size: 24px; }

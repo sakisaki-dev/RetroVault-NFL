@@ -1,4 +1,5 @@
-import type { Ticket } from './clubSeason';
+import { ticketsOf, type Ticket } from './clubSeason';
+import type { GameDetail } from './nflGames';
 import type { TableRow } from './schedule';
 
 /*
@@ -138,3 +139,54 @@ export const scheduleAnalysis = (tickets: Ticket[], table: TableRow[] | null, ce
     weeks: reg.map((t) => ({ week: t.week, opp: t.opp ?? '', margin: (t.pf ?? 0) - (t.pa ?? 0), fav: t.fav, r: t.r as 'W' | 'L' | 'T' })),
   };
 };
+
+/** One club's figure on a league board */
+export interface BoardRow {
+  abbr: string;
+  /** What the list shows, right-aligned, and a smaller line under it */
+  display: string;
+  sub?: string;
+  /** Sort value (higher first unless the board says lower is better); null: not ranked ("NQ") */
+  v: number | null;
+}
+export interface LeagueBoard {
+  title: string;
+  sub: string;
+  rows: BoardRow[];
+}
+
+const one = (n: number) => n.toFixed(1);
+const pct3 = (n: number) => n.toFixed(3).replace(/^0/, '');
+const rec = (w: number, l: number, t = 0) => `${w}-${l}${t ? `-${t}` : ''}`;
+const share = (w: number, l: number, t = 0) => (w + l + t ? (w + t / 2) / (w + l + t) : null);
+
+/** Every club's schedule analysis for the season, as boards to rank a figure against the league (owner: "make each expand
+ *  into a list with the rankings similar to the skill grades ones"). Ties keep the same order every time (club code). */
+export type BoardKey = 'wins' | 'xw' | 'sos' | 'vs500' | 'pf' | 'pa' | 'ats' | 'ou';
+export const leagueBoard = (
+  key: BoardKey,
+  league: { abbr: string; a: ScheduleAnalysis }[],
+): LeagueBoard => {
+  const spec: Record<BoardKey, { title: string; sub: string; low?: boolean; row: (a: ScheduleAnalysis) => Omit<BoardRow, 'abbr'> }> = {
+    wins: { title: 'Wins', sub: 'Regular season', row: (a) => ({ v: a.wins + (a.xw != null ? a.xwWins - a.xw : 0) / 1000, display: String(a.wins), sub: a.xw != null ? `${one(a.xw)} expected` : undefined }) },
+    xw: { title: 'Wins over expected', sub: 'Wins against the closing moneylines', row: (a) => (a.xw != null ? { v: a.xwWins - a.xw, display: `${a.xwWins - a.xw >= 0 ? '+' : '−'}${one(Math.abs(a.xwWins - a.xw))}`, sub: `${a.xwWins} vs ${one(a.xw)}` } : { v: null, display: '–' }) },
+    sos: { title: 'Strength of schedule', sub: 'Opponents’ win % · hardest first', row: (a) => (a.sos != null ? { v: a.sos, display: pct3(a.sos) } : { v: null, display: '–' }) },
+    vs500: { title: 'vs .500+ clubs', sub: 'Record against winning clubs', row: (a) => { const s = share(a.vsWinning.w, a.vsWinning.l, a.vsWinning.t); return s != null ? { v: s + a.vsWinning.n / 1000, display: rec(a.vsWinning.w, a.vsWinning.l, a.vsWinning.t), sub: `${a.vsWinning.n} game${a.vsWinning.n === 1 ? '' : 's'}` } : { v: null, display: '0 games' }; } },
+    pf: { title: 'Points for', sub: 'Points a game', row: (a) => ({ v: a.pf, display: one(a.pf), sub: a.ipf != null ? `${one(a.ipf)} implied` : undefined }) },
+    pa: { title: 'Points against', sub: 'Points a game allowed · fewest first', low: true, row: (a) => ({ v: a.pa, display: one(a.pa), sub: a.ipa != null ? `${one(a.ipa)} implied` : undefined }) },
+    ats: { title: 'Against the spread', sub: 'Cover % · best first', row: (a) => { const s = a.ats ? share(a.ats[0], a.ats[1], a.ats[2]) : null; return s != null && a.ats ? { v: s, display: rec(a.ats[0], a.ats[1], a.ats[2]), sub: `${Math.round(s * 100)}%` } : { v: null, display: '–' }; } },
+    ou: { title: 'Over / under', sub: 'Overs % · most overs first', row: (a) => { const s = a.ou ? share(a.ou[0], a.ou[1], a.ou[2]) : null; return s != null && a.ou ? { v: s, display: rec(a.ou[0], a.ou[1], a.ou[2]), sub: `${Math.round(s * 100)}% over` } : { v: null, display: '–' }; } },
+  };
+  const s = spec[key];
+  const rows = league.map(({ abbr, a }) => ({ abbr, ...s.row(a) }));
+  rows.sort((x, y) => (x.v == null ? 1 : 0) - (y.v == null ? 1 : 0) || (x.v != null && y.v != null ? (s.low ? x.v - y.v : y.v - x.v) : 0) || x.abbr.localeCompare(y.abbr));
+  return { title: s.title, sub: s.sub, rows };
+};
+
+/** Each club's analysis from the whole season's games (ticketsOf per club, the table's row as its cell) */
+export const leagueAnalyses = (league: GameDetail[], table: TableRow[]): { abbr: string; a: ScheduleAnalysis }[] =>
+  table.flatMap((row) => {
+    // ticketsOf reads one club's games
+    const a = scheduleAnalysis(ticketsOf(league.filter((g) => g.away === row.abbr || g.home === row.abbr), row.abbr), table, row);
+    return a ? [{ abbr: row.abbr, a }] : [];
+  });

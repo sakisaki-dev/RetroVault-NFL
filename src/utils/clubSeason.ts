@@ -80,6 +80,8 @@ export interface ClubSeasonData {
   cell: TableRow | null;
   schedule: ScheduleSeason | null;
   games: GameDetail[] | null;
+  /** Every club's games that season (the schedule analysis ranks all of them) */
+  league: GameDetail[] | null;
 }
 
 /** undefined while loading; every piece may be null (a season with no file) */
@@ -98,6 +100,7 @@ export const useClubSeason = (abbr: string | undefined, year: number): ClubSeaso
       schedule: base.schedule ? overlayStandings(base.schedule, layer) : base.schedule,
       cell: base.schedule ? overlayStandings(base.schedule, layer).table.find((t) => t.abbr === abbr) ?? base.cell : base.cell,
       games: base.games ? base.games.map((g) => overlayGame(g, layer)) : base.games,
+      league: base.league ? base.league.map((g) => overlayGame(g, layer)) : base.league,
     };
   }, [base, abbr, year, layer, settled]);
 };
@@ -119,6 +122,7 @@ const useStaticClubSeason = (abbr: string | undefined, year: number): ClubSeason
         schedule,
         cell: schedule?.table.find((t) => t.abbr === abbr) ?? null,
         games: all ? all.filter((g) => g.away === abbr || g.home === abbr).sort(gameOrder) : null,
+        league: all ? [...all].sort(gameOrder) : null,
       });
     });
     return () => {

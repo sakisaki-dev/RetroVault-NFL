@@ -25,7 +25,8 @@ import ClubSeasonInk from './ClubSeasonInk';
 import ClubSeasonDraft from './ClubSeasonDraft';
 import ClubSeasonSpecial from './ClubSeasonSpecial';
 import ClubScheduleAnalysis from './ClubScheduleAnalysis';
-import { scheduleAnalysis } from '@/utils/scheduleAnalysis';
+import { leagueAnalyses, leagueBoard, scheduleAnalysis, type BoardKey, type LeagueBoard } from '@/utils/scheduleAnalysis';
+import { openClub } from '@/utils/openClub';
 import { motionOk } from '@/utils/motion';
 import { openCollege } from '@/utils/collegeData';
 import { Section, accentOn, inkOn, liftOnNight } from './ClubSeasonSection';
@@ -199,6 +200,16 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
     a.oncancel = back;
   }, [tab]);
   const analysis = useMemo(() => scheduleAnalysis(tickets, data?.schedule?.table ?? null, data?.cell ?? null), [tickets, data?.schedule, data?.cell]);
+  // every club's figures that season, so each figure in the analysis opens a league ranking (owner: "make each expand into
+  // a list with the rankings similar to the skill grades ones")
+  const boards = useMemo(() => {
+    const table = data?.schedule?.table;
+    if (!analysis || !data?.league || !table?.length) return null;
+    const league = leagueAnalyses(data.league, table);
+    const out: Partial<Record<BoardKey, LeagueBoard>> = {};
+    (['wins', 'xw', 'sos', 'vs500', 'pf', 'pa', 'ats', 'ou'] as BoardKey[]).forEach((k) => (out[k] = leagueBoard(k, league)));
+    return out;
+  }, [analysis, data?.league, data?.schedule]);
   const records = useMemo(() => new Map((data?.schedule?.table ?? []).map((r) => [r.abbr, r.record] as const)), [data?.schedule]);
   const result = useMemo(() => (abbr ? resultOf(data?.games ?? null, abbr, data?.schedule ?? null) : { text: '', champion: false, playoffs: false, live: false }), [data, abbr]);
   const record = useMemo(() => {
@@ -414,7 +425,7 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
                     </div>
                     {analysis && (
                       <Section id="cs-analysis" title="Schedule analysis" note="against the closing lines" className="pg-ana">
-                        <ClubScheduleAnalysis a={analysis} />
+                        <ClubScheduleAnalysis a={analysis} abbr={abbr} boards={boards} onOpenClub={(o) => openClub(findNFLTeam(o)?.name ?? o, { season: year })} />
                       </Section>
                     )}
                   </div>
