@@ -1,5 +1,5 @@
 import PixelLoader from '@/components/ui/PixelLoader';
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Player } from '@/types/player';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import PlayerDetailCard from '@/components/PlayerDetailCard';
@@ -165,6 +165,39 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
     [data?.roster],
   );
   const tickets = useMemo(() => (data?.games && abbr ? ticketsOf(data.games, abbr) : []), [data?.games, abbr]);
+  // owner: "the tab between season and franchise should also be similar to the sliding tab in the main nav use the same
+  // properties for the movement": the main nav pill's liquid stretch (BottomNav PILL_MS / PILL_EASE), the leading edge
+  // leaving first and the back edge catching up; the resting place stays PageTabs' own transform
+  const tabBar = useRef<HTMLDivElement | null>(null);
+  const lastTab = useRef(tab);
+  useLayoutEffect(() => {
+    const prev = lastTab.current;
+    lastTab.current = tab;
+    if (prev === tab) return;
+    const th = tabBar.current?.querySelector<HTMLElement>('.pt__thumb');
+    const m = th?.style.transform.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/);
+    const tabs = [...(tabBar.current?.querySelectorAll<HTMLElement>('.pt__tab') ?? [])];
+    const btn = tabs[TAB_OPTIONS.findIndex((t) => t.value === tab)];
+    const old = tabs[TAB_OPTIONS.findIndex((t) => t.value === prev)];
+    if (!th || !m || !btn || !old || !motionOk() || typeof th.animate !== 'function') return;
+    const to = { x: parseFloat(m[1]), y: parseFloat(m[2]), w: btn.offsetWidth };
+    const from = { x: to.x + old.getBoundingClientRect().left - btn.getBoundingClientRect().left, w: old.offsetWidth };
+    const bw = parseFloat(th.dataset.bw || '') || to.w;
+    const at = (x: number, w: number) => `translate(${x}px, ${to.y}px) scaleX(${(w / bw).toFixed(4)})`;
+    const right = to.x > from.x;
+    const midL = right ? from.x + (to.x - from.x) * 0.12 : to.x;
+    const midW = right ? to.x + to.w - midL : from.x + from.w - to.x - (from.x + from.w - (to.x + to.w)) * 0.12;
+    th.getAnimations().forEach((a) => a.cancel());
+    // the CSS transition would override the stretch (transitions sit above animations in the cascade): off while it runs
+    th.style.transition = 'none';
+    const a = th.animate(
+      [{ transform: at(from.x, from.w) }, { transform: at(midL, midW), offset: 0.45 }, { transform: at(to.x, to.w) }],
+      { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)' },
+    );
+    const back = () => th.style.transition === 'none' && (th.style.transition = '');
+    a.onfinish = back;
+    a.oncancel = back;
+  }, [tab]);
   const analysis = useMemo(() => scheduleAnalysis(tickets, data?.schedule?.table ?? null, data?.cell ?? null), [tickets, data?.schedule, data?.cell]);
   const records = useMemo(() => new Map((data?.schedule?.table ?? []).map((r) => [r.abbr, r.record] as const)), [data?.schedule]);
   const result = useMemo(() => (abbr ? resultOf(data?.games ?? null, abbr, data?.schedule ?? null) : { text: '', champion: false, playoffs: false, live: false }), [data, abbr]);
@@ -324,7 +357,7 @@ const ClubSeasonSheet = ({ club, season, tab: tabProp = 'season', section, nonce
           <DialogDescription className="sr-only">{tab === 'franchise' ? `The ${team?.name} franchise: titles, history and records.` : `The ${year} ${team?.name} season programme: the cover, the season at a glance, the starting lineup, the schedule, stat leaders, the cap and the roster.`}</DialogDescription>
           {team && abbr && (
             <div className="cs">
-              <div className="cs-bar-top">
+              <div className="cs-bar-top" ref={tabBar}>
                 <PageTabs<ClubTab> label="Club page" className="cs-tabs" value={tab} onChange={setTab} tabs={TAB_OPTIONS} />
               </div>
               <div className="cs-view" ref={view} data-leave={leave || undefined} data-enter={enter || undefined} style={hold ? { minHeight: hold } : undefined}>
