@@ -1343,7 +1343,12 @@ the background darkly with the patterned background we saw for the card reveal")
 (`rv:saver:min`, `useSaverMinimal`). Only the scenes with a quiet version play (`MINIMAL_KINDS`), each drawn by
 `scenes/MinimalScenes.tsx` (`minimalScenes.css`): black, the club's colours as a glow, its logo dark behind, the
 pack-reveal pixel pattern, a huge number in club colours, a pixel sprite and one caption, sized in cqw; split scenes
-(duel, game of the week, then and now) give each half its own club. The card scene plays as it is. **Weather corner** (owner: "add in a bit of weather, time and location"): top right, the time, the date and, once
+(duel, game of the week, then and now) give each half its own club. The card scene plays as it is. Owner, same
+day: "only minimal screens can be shown … the game screens for current games also need to be updated", so every NFL
+deck scene has a quiet version (rows, market, did you know, chase, gauntlet, take, standings, ring of honor, rivalry
+night, two-minute drill, the long one, weather game, hometown, the Spotify PA) and the live games get theirs
+(`scenes/MinimalLive.tsx`: Game Day as two club halves with the live score, quarter, clock and down; the Red Zone wall
+as a newspaper grid; `LiveShow minimal`). A scene with no quiet version never plays in Minimal. **Weather corner** (owner: "add in a bit of weather, time and location"): top right, the time, the date and, once
 "Use my location" in the menu is pressed (the browser asks once; rounded to 2 decimals, kept on the device as
 `rv:saver:place`, the town from BigDataCloud's reverse geocode), the current weather from Open-Meteo (no key, cached 10
 min as `rv:saver:wx`; the menu's Weather tab shows the last reading, °F for a US locale), and the real rain, snow, fog or storm laid lightly over every scene. Rain is CSS streaks moved by transform (`Rain`; owner:

@@ -13,6 +13,7 @@ import { reducedMotion, type SaverDeps } from './nflSaverData';
 import './liveGames.css';
 import { etHour } from '@/utils/tz';
 import { fgGeometry, useFgRanges } from '@/components/game/live/fgRange';
+import { MinGameDay, MinRedZone } from './MinimalLive';
 
 /**
  * Live games on the screensaver (owner: "design a screensaver with the stadium they're playing in, score bug etc etc,
@@ -442,7 +443,8 @@ export const RedZoneWall = ({ games, events, deps, ms, more }: { games: LiveGame
 /* ---------- the show: the wall, then each game in turn ---------- */
 type Seg = { kind: 'wall' } | { kind: 'game'; id: string };
 
-export const LiveShow = ({ mode, deps, players, onShown }: { mode: Exclude<SaverLive, 'off'>; deps: SaverDeps; players: Player[]; onShown?: (on: boolean) => void }) => {
+/** minimal: the Minimal show's quiet versions (MinimalLive.tsx), same cycle and timing */
+export const LiveShow = ({ mode, deps, players, onShown, minimal = false }: { mode: Exclude<SaverLive, 'off'>; deps: SaverDeps; players: Player[]; onShown?: (on: boolean) => void; minimal?: boolean }) => {
   const [seg, setSeg] = useState<Seg | null>(null);
   const [prev, setPrev] = useState<Seg | null>(null);
   const [rest, setRest] = useState(false);
@@ -528,7 +530,7 @@ export const LiveShow = ({ mode, deps, players, onShown }: { mode: Exclude<Saver
       const shown = ordered.slice(0, MAX);
       return (
         <div key="wall" className={out ? 'sv-slide sv-slide--out' : 'sv-slide sv-slide--in'} style={{ '--sv-dur': `${WALL_MS}ms` } as CSSProperties}>
-          <RedZoneWall games={shown} events={events} deps={deps} ms={WALL_MS} more={Math.max(0, ordered.length - MAX)} />
+          {minimal ? <MinRedZone games={shown} more={Math.max(0, ordered.length - MAX)} /> : <RedZoneWall games={shown} events={events} deps={deps} ms={WALL_MS} more={Math.max(0, ordered.length - MAX)} />}
         </div>
       );
     }
@@ -536,7 +538,7 @@ export const LiveShow = ({ mode, deps, players, onShown }: { mode: Exclude<Saver
     if (!g) return null;
     return (
       <div key={s.id} className={out ? 'sv-slide sv-slide--out' : 'sv-slide sv-slide--in'} style={{ '--sv-dur': `${GAME_MS}ms` } as CSSProperties}>
-        <GameDayScene g={g} detail={detail[g.id]} events={events} deps={deps} players={players} ms={GAME_MS} />
+        {minimal ? <MinGameDay g={g} events={events} /> : <GameDayScene g={g} detail={detail[g.id]} events={events} deps={deps} players={players} ms={GAME_MS} />}
       </div>
     );
   };

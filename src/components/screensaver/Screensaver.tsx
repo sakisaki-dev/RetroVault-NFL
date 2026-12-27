@@ -65,7 +65,7 @@ import { reducedMotion } from '@/utils/motion';
 import { DraftNightScene, HometownScene, LongOneScene, MilestoneScene, OldVsNewScene, TwoMinuteScene, WeatherGameScene } from './scenes/EightScenes';
 import { draftScenes, hometownScenes, longOneScenes, milestoneScenes, oldNewScenes, twoMinScenes, useSaverExtras, weatherScenes, type DraftNightData, type HometownData, type LongOneData, type MilestoneData, type OldNewData, type TwoMinData, type WxGameData } from './scenes/eightData';
 import { saverDebug, useSaverMinimal } from '@/utils/screensaver';
-import { MinCareerArc, MinChamps, MinChase, MinDraft, MinDuel, MinFlyover, MinGameWeek, MinLineup, MinMilestone, MinNews, MinNflScores, MinOldNew, MinRecord, MinScoreboard, MinSpotlight } from './scenes/MinimalScenes';
+import { MinCareerArc, MinChamps, MinChase, MinChaseOne, MinDraft, MinDuel, MinDyk, MinFlyover, MinGameWeek, MinGauntlet, MinHometown, MinLineup, MinLongOne, MinMarket, MinMilestone, MinNews, MinNflScores, MinOldNew, MinPa, MinRecord, MinRingSweep, MinRivalry, MinRow, MinScoreboard, MinSpotlight, MinStand, MinTake, MinTwoMinute, MinWeatherGame } from './scenes/MinimalScenes';
 import { fmtPT, fmtTimePT, ptDayKey } from '@/utils/tz';
 
 /*
@@ -246,8 +246,8 @@ const nflSaverB = (
   return decks;
 };
 
-/** Scenes with a Minimal version (scenes/MinimalScenes.tsx); the card showcase already is one */
-const MINIMAL_KINDS = new Set<Scene['kind']>(['card', 'spotlight', 'duel', 'champs', 'record', 'careerarc', 'lineup', 'flyover', 'gameweek', 'milestone', 'draftnight', 'oldnew', 'recordchase', 'scoreboard', 'nflscores', 'nflnews']);
+/** Scenes with a Minimal version (scenes/MinimalScenes.tsx); the card showcase already is one. In Minimal nothing else plays. */
+const MINIMAL_KINDS = new Set<Scene['kind']>(['card', 'spotlight', 'duel', 'champs', 'record', 'careerarc', 'lineup', 'flyover', 'gameweek', 'milestone', 'draftnight', 'oldnew', 'recordchase', 'scoreboard', 'nflscores', 'nflnews', 'nflrow', 'rising', 'farewell', 'market', 'dyk', 'chase', 'gauntlet', 'take', 'nflstand', 'ringsweep', 'nflrivalry', 'twominute', 'longone', 'wxgame', 'hometown', 'pa']);
 const SCENE_MS = 14_000;
 
 /* The playlist dealer (owner, 2026-11-30: "it often just repeats … over the course of time … it should be random").
@@ -2787,8 +2787,43 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
         return <MinNflScores kick={s.kick} title={s.title} games={s.games} />;
       case 'nflnews':
         return <MinNews item={s.item} players={s.players} />;
-      default:
+      case 'nflrow':
+        return <MinRow kick={s.kick} title={s.title} items={s.items} club={s.club} number={numberFor} sprites={sprites} />;
+      case 'rising':
+        return <MinRow kick="Room to grow · the game's star ceilings" title="Rising stars" items={s.items} number={numberFor} sprites={sprites} />;
+      case 'farewell':
+        return <MinRow kick={feed?.liveSeason ? `Season ${feed.liveSeason}` : 'This season'} title="Final season" items={s.items} number={numberFor} sprites={sprites} />;
+      case 'market':
+        return <MinMarket title={s.title} rows={s.rows} sprites={sprites} />;
+      case 'dyk':
+        return <MinDyk text={s.text} p={s.p} club={s.club} number={numberFor} sprites={sprites} />;
+      case 'chase':
+        return <MinChaseOne p={s.p} c={s.c} sprites={sprites} />;
+      case 'gauntlet':
+        return <MinGauntlet title={s.title} kick={s.kick} entries={s.entries} number={numberFor} sprites={sprites} />;
+      case 'take':
+        return <MinTake take={s.take} players={s.players} sprites={sprites} />;
+      case 'nflstand':
+        return <MinStand season={s.season} tables={s.tables} />;
+      case 'ringsweep':
+        return bannerData ? <MinRingSweep data={bannerData} picks={s.picks} /> : null;
+      case 'nflrivalry':
+        return <MinRivalry data={s.data} />;
+      case 'twominute':
+        return <MinTwoMinute data={s.data} />;
+      case 'longone':
+        return <MinLongOne data={s.data} sprites={sprites} />;
+      case 'wxgame':
+        return <MinWeatherGame data={s.data} />;
+      case 'hometown':
+        return <MinHometown data={s.data} sprites={sprites} />;
+      case 'pa':
+        return nowPlaying ? <MinPa np={nowPlaying} club={paClub} /> : null;
+      case 'card':
         return render(s);
+      default:
+        // no quiet version: never shown in Minimal (the decks leave these out)
+        return null;
     }
   };
   const render = (s: Scene) => {
@@ -2907,7 +2942,7 @@ const Screensaver = ({ onClose }: { onClose: () => void }) => {
           {minimal ? renderMinimal(scenes[i]) : render(scenes[i])}
         </div>
       ))}
-      {!asleep && IS_NFL && liveMode !== 'off' && <LiveShow mode={liveMode} deps={saverDeps} players={players} onShown={onLiveShown} />}
+      {!asleep && IS_NFL && liveMode !== 'off' && <LiveShow mode={liveMode} deps={saverDeps} players={players} onShown={onLiveShown} minimal={minimal} />}
       {!asleep && fx && fx !== 'clear' && fx !== 'cloud' && (
         <span className={`sv-weather sv-weather--${fx}`} aria-hidden="true">
           {(fx === 'rain' || fx === 'storm') && <Rain />}
