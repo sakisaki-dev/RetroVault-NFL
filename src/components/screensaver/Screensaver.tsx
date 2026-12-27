@@ -960,6 +960,11 @@ const CardScene = ({ card, owned, display }: { card: CardInfo; owned: ReturnType
       <span className="sv-vault__cone" aria-hidden="true" />
       <div className="sv-vault__row">
         <div className="sv-vault__card">
+          {card.number > 0 && (
+            <span className="sv-vault__num" aria-hidden="true">
+              {card.number}
+            </span>
+          )}
           <CollectibleCard
             player={card.player}
             tier={card.tier}

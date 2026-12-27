@@ -355,8 +355,43 @@
   padding: 0 6vw;
 }
 .sv-vault__card {
+  position: relative;
   width: clamp(300px, 26vw, 460px);
   perspective: 1400px;
+}
+/* his number, huge and quiet behind the card: only its outline, in his club's colour (owner picked concept A) */
+.sv-vault__card > .sv-vault__num,
+.sv-slide--in .sv-vault__card > .sv-vault__num {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: auto;
+  translate: -50% -50%;
+  font: italic 800 min(71vw, 126vh) / 0.8 var(--font-display);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  pointer-events: none;
+  color: transparent;
+  -webkit-text-stroke: clamp(2px, 0.005em, 6px) color-mix(in srgb, var(--cs-1, #ffc63e) 70%, #fff 12%);
+  opacity: 0.5;
+  transform-style: flat;
+  animation:
+    sv-num-in 2.4s 0.4s ease both,
+    sv-num-drift 20s 2.8s ease-in-out infinite alternate;
+}
+@keyframes sv-num-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sv-num-drift {
+  from {
+    transform: translateX(-2%) scale(1);
+  }
+  to {
+    transform: translateX(2%) scale(1.04);
+  }
 }
 .sv-vault__card > * {
   width: 100%;

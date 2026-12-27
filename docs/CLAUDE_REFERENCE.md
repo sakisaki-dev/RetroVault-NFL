@@ -1327,7 +1327,7 @@ after Never / 2 / 5 / 10 / 15 min (default 5; `rv:saver:idle` in localStorage, `
 lazy-loads `src/components/screensaver/Screensaver.tsx` (`screensaver.css`): a full-screen show, one scene every 14 s
 with a crossfade, dealt in turn from shuffled decks (presentation only): **spotlight** (a top-80 Career Legacy player's
 hero banner in a night stadium painted to his club, his rank), **card** (one of the best 40 owned cards turning under a
-spotlight), **line-up** (a club's five best by banner club on its turf, the best celebrating in the middle), **Hall of
+spotlight, his jersey number huge behind it as a faint outline in his club's colour: owner, concept A, "A is perf"), **line-up** (a club's five best by banner club on its turf, the best celebrating in the middle), **Hall of
 Famer** (on a gold pedestal under a light, with his class), **rafters** (a club with two or more retired numbers;
 the how-to note hidden, the banners swinging ±3°, the club's colour and logo behind), **duel** (a position's two
 greatest by Career Legacy squared up on a split in their club colours, VS), **champions** (a Super Bowl from
