@@ -27,16 +27,17 @@ The dock has **Season**, **Fantasy**, **Stats**, **Arcade** and **News**; **More
 
 | Tab | What it does |
 |---|---|
-| **Season** | The season as it is played: standings, scores and games, league leaders, the playoff race with odds and a club wall. This Week has Pick'em and Coming weeks (with Load more and projected win chances); live fields show field goal range; game pages and club banners show offense and defense ranks |
-| **Fantasy** | Trade analyzer, lineup help, start/sit and head-to-head for fantasy leagues, built on the same player data |
+| **Season** | The season as it is played: a Top stories ticker, standings, scores with TV networks, league leaders, the playoff race with odds and a projected bracket, and a club wall. This Week has Pick'em and Coming weeks with projected win chances. Game pages show the starting QB from ESPN's live depth chart, a box score with fantasy points and offense and defense ranks. Each club has a season page: hero numbers, a scrolling schedule and a schedule analysis where every figure opens a league ranking (wins over expected, strength of schedule, ATS, over/under) |
+| **Fantasy** | Trade analyzer, lineup help, start/sit and head-to-head, all on one shared weekly projection that accounts for expected playing time |
 | **Stats** | **Players** (record book, leaderboards, analytics), **Teams** (a sheet per club), **Graphs** (scatter and comparison charts), **Head-to-Head** (two players side by side) and **Deep Dive** (one player's career graphs, comps and ratings) |
 | **Arcade** | Ten games on the same data: Can you go 18-0?, Blind Rank, Keep 3 / Cut 3, Guess the Legend, Higher or Lower, League Grid, Who's the Imposter?, Six Degrees of the NFL, Over/Under, Build-a-Legend |
 | **News** | Live NFL headlines and video from ESPN, read inside the site |
 | **College** | Draft boards, a page per school and a draft war room |
 | **Team Lab** | Build a lineup and get a scouting report |
-| **Collection** | Card packs (slash or scratch to open, a skin per pack type), a binder with unlockable skins (Marble, Gold jacket), collapsible Milestones, shard workshop, card market and exchange, kept in the browser |
+| **Collection** | Card packs (slash or scratch to open, a skin per pack type), a binder with unlockable skins (Marble, Gold jacket), Milestones with unlockable walkouts, shard workshop, card market and exchange, kept in the browser |
 
-Also: quick search for players and clubs and a player card on every name. The Hall of Fame is shown as a plain fact on a player's card (the real Pro Football
+Also: a search that answers questions (`mahomes vs allen`, `chiefs schedule`, `afc east standings`), a player card on every name, a
+Now Playing strip, and a desktop screensaver (the Season lamp) that plays live games and league scenes, with a Minimal mode. The Hall of Fame is shown as a plain fact on a player's card (the real Pro Football
 Hall of Fame inductees).
 
 ## Screenshots
@@ -77,7 +78,7 @@ is typed in by hand.
 | Source | Used for |
 |---|---|
 | [nflverse](https://github.com/nflverse/nflverse-data) (CC-BY 4.0) | Players, careers, schedules, rosters, injuries, depth charts, snap counts, contracts, draft |
-| ESPN public APIs | Live scores and game summaries, headlines and video, team and college logos and ids |
+| ESPN public APIs | Live scores and game summaries, the live depth chart before kickoff, headlines and video, team and college logos and ids |
 
 Ratings (career OVR and the season rating SZN), skill grades, records, the playoff model and the card market are
 computed from that data by rules, so a rebuild on the same inputs gives the same files.
