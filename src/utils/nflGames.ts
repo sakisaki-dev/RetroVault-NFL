@@ -3,6 +3,7 @@ import { dataResponse } from '@/utils/dataStore';
 import { getLiveLayer, useLiveLayer, useLiveSettled } from '@/utils/liveLayer';
 import { preloadChunks } from '@/utils/lazyRetry';
 import { overlayGame } from '@/utils/liveOverlay';
+import { holdIdle } from '@/utils/quiet';
 
 /**
  * NFL edition: the Game page's data. Everything is lazy and per season (public/data/nfl/game/<year>.json, built by
@@ -333,6 +334,10 @@ export const openGame = (id: string) => {
   // the Stats page and the game's chunk first: a tap before the idle prefetch is done waits a beat on the page it is on, not on a blank
   // and the season's file, for at most 150 ms more (it started loading at the press, utils/hero.ts): the page then opens on
   // its header and first section instead of a loader. The wait is here, before the route commits, never inside a View Transition.
+  // background warm-ups (the Team Lab's benches, the jersey index) wait while the game opens: a slice of one landed in the
+  // tap's frames and held the page back by up to a second on a slow phone
+  const release = holdIdle();
+  window.setTimeout(release, 1500);
   const data = Promise.race([loadStaticGameSeason(yearOfGame(id)).then(() => undefined, () => undefined), new Promise<void>((r) => window.setTimeout(r, 150))]);
   void preloadChunks(['career', 'game'])
     .then(() => data)

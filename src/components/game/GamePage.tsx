@@ -1,7 +1,7 @@
 import { openClub } from '@/utils/openClub';
 import { openPlayerCard } from '@/utils/playerCardLink';
 import { gameOrigin } from '@/utils/nflGames';
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, lazy, startTransition, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { ArrowLeft, CalendarDays, CloudSun, Gauge, MapPin, ScrollText, Shield, Sparkles, Swords, Trophy, Users, Wind } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -13,7 +13,7 @@ import { findNFLTeam } from '@/utils/nflTeams';
 import { openTeamPage } from '@/utils/teamSearch';
 import { rowPoints, SCORING } from '@/utils/nflFantasy';
 import { useGameDetail, type GameDetail, type GamePlayer, type Stat } from '@/utils/nflGames';
-import { buildHash, canGoBackInApp, useHubRoute } from '../stats/hub/hashRoute';
+import { buildHash, canGoBackInApp, lastNavKind, useHubRoute } from '../stats/hub/hashRoute';
 import { usePageSwipeBack } from '@/hooks/usePageSwipeBack';
 import { usePhone } from '@/hooks/usePhone';
 import { PodiumStage } from '../season/NflSeasonExtras';
@@ -907,6 +907,17 @@ const GameView = ({ g }: { g: GameDetail }) => {
     { id: 'snaps' as const, label: 'Snap counts', sub: '', icon: Shield, on: snapOk },
     { id: 'coaches' as const, label: 'Coaches', sub: [g.awayCoach, g.homeCoach].filter(Boolean).join(' · '), icon: Swords, on: !!(g.awayCoach || g.homeCoach) },
   ].filter((t) => t.on);
+  // Tap to page (owner: "small delay in clicking the team and it opening up the game view"): the header paints on the first
+  // frame and the body (recap down to More games, most of the page's ~1,300 elements) mounts on the next one, so the open
+  // is two short frames instead of one long one. A Back mounts it all at once, so the scroll it restores has the full page.
+  const [body, setBody] = useState(() => lastNavKind() === 'pop');
+  useEffect(() => {
+    if (body) return;
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => startTransition(() => setBody(true)));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [body]);
   const pair = (render: (s: Side) => ReactNode) => (
     <>
       <SideTabs g={g} side={side} onSide={setSide} />
@@ -942,6 +953,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
           {done && <GameInfo g={g} />}
         </>
       )}
+      {!body ? <div aria-hidden style={{ minHeight: '100dvh' }} /> : <>
       {live && watch && <WatchLinks id="gm-watch" list={watch} />}
       {live && statsSection}
 
@@ -1045,6 +1057,7 @@ const GameView = ({ g }: { g: GameDetail }) => {
       <Suspense fallback={<div aria-hidden style={{ minHeight: '16rem' }} />}>
         <MoreGames g={g} />
       </Suspense>
+      </>}
     </div>
     </PlayerJumpProvider>
   );
