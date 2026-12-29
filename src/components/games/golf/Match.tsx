@@ -8,15 +8,17 @@ import { setPassPlayOn } from '../gameUtils';
 import { Handoff, Podium, ScoreStrip, SeatFigure, SetupSheet } from '../passPlay/parts';
 import type { MpFormat, MpPlayer } from '../passPlay/types';
 import '../passPlay/passPlay.css';
-import { toParLabel, roundFor, type Course, type HoleScore } from './course';
+import { PICKS, toParLabel, roundFor, type Course, type HoleScore } from './course';
 import { GolfCard, tonesFor, type Golfer } from './golfUi';
 import PickTurn from './PickTurn';
 import Reveal from './Reveal';
 
 /**
  * Gridiron Links pass-and-play (owner: "i shouldn't know how much a selection has until the very end (this is mainly a
- * PVP game)"). 2-4 golfers, one phone. Every hole: each golfer in turn picks his five in secret (a handoff stage in
- * his club hides the last golfer's bench), then everyone gathers round for the reveal, then the standings beat. Golf
+ * PVP game)"). 2-4 golfers, one phone. Every hole is a draft (owner: "do in turns ... select first then the next player
+ * then in order until everyone finishes, if someone selects i shouldn't be able to select that person"): one pick each,
+ * in seat order, round after round until everyone has five, a taken player off the board; then everyone gathers round
+ * for the reveal, then the standings beat. Golf
  * scoring across 3 or 9 holes; the kit's podium ends it. Holes come from the match seed, so a rematch is a new course.
  *
  * Built on the pass-and-play kit's parts (setup sheet, handoff, scoreboard, podium) rather than its host: the host
@@ -24,7 +26,7 @@ import Reveal from './Reveal';
  */
 export const GOLF_FORMAT: MpFormat = {
   rounds: [3, 9],
-  turn: 'Same holes for everyone. Pick your five in secret; nobody sees a number until the reveal. Fewest strokes wins.',
+  turn: 'Same holes for everyone. Take turns picking one player at a time until everyone has five; once a player is taken, nobody else can pick him. Nobody sees a number until the reveal. Fewest strokes wins.',
   unit: 'to par',
   lowerWins: true,
   noun: 'Hole',
@@ -37,7 +39,7 @@ interface MatchState {
   holes: number;
   seed: string;
   h: number;
-  /** turn within the hole: 0 .. lineup.length-1 */
+  /** turn within the hole's draft: 0 .. lineup.length * PICKS - 1 (seat order, one pick a turn) */
   t: number;
   /** picks[h][seat] */
   picks: (string[] | null)[][];
@@ -48,6 +50,7 @@ interface MatchState {
 const newSeed = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 /** each hole starts one seat later, so nobody always tees off first */
 const seatAt = (m: MatchState, t: number) => (m.h + t) % m.lineup.length;
+const draftLen = (m: MatchState) => m.lineup.length * PICKS;
 
 const Match = ({ course, onExit, onLive }: { course: Course; onExit: () => void; onLive?: (live: boolean) => void }) => {
   const [phase, setPhase] = useState<Phase>('setup');
@@ -90,9 +93,10 @@ const Match = ({ course, onExit, onLive }: { course: Course; onExit: () => void;
     if (!m) return;
     const seat = seatAt(m, m.t);
     const all = m.picks.map((row, h) => (h === m.h ? row.map((p, s) => (s === seat ? picks : p)) : row));
-    const last = m.t + 1 >= m.lineup.length;
+    const last = m.t + 1 >= draftLen(m);
     setM({ ...m, picks: all, t: last ? m.t : m.t + 1 });
-    setPhase(last ? 'gather' : 'hand');
+    // the draft runs straight from one golfer to the next (picks are on the table for all to see; only numbers stay hidden)
+    setPhase(last ? 'gather' : 'pick');
   };
 
   const scored = useCallback(
@@ -141,9 +145,14 @@ const Match = ({ course, onExit, onLive }: { course: Course; onExit: () => void;
     );
   }
 
-  const strip = <ScoreStrip lineup={m.lineup} scores={m.toPar} format={GOLF_FORMAT} seat={phase === 'hand' || phase === 'pick' ? seatAt(m, m.t) : null} round={m.h} rounds={m.holes} onEnd={() => setPhase('podium')} />;
   const seat = seatAt(m, m.t);
   const golfer = golfers[seat];
+  const row = m.picks[m.h];
+  const taken = new Map<string, string>();
+  row.forEach((ks, s) => s !== seat && ks?.forEach((k) => taken.set(k, m.lineup[s].name)));
+  const mine = row[seat] ?? [];
+  const nextSeat = seatAt(m, m.t + 1);
+  const strip = <ScoreStrip lineup={m.lineup} scores={m.toPar} format={GOLF_FORMAT} seat={phase === 'hand' || phase === 'pick' ? seat : null} round={m.h} rounds={m.holes} onEnd={() => setPhase('podium')} />;
 
   return (
     <div ref={root} className="pp gx-mp">
@@ -158,7 +167,7 @@ const Match = ({ course, onExit, onLive }: { course: Course; onExit: () => void;
             rounds={m.holes}
             first={m.h === 0 && m.t === 0}
             noun="Hole"
-            note="Pick your five in secret. Nobody sees a number until the reveal."
+            note="Take turns: one pick each, in order, until everyone has five. A taken player is off the board."
             onReveal={() => setPhase('pick')}
           />
         </>
@@ -172,7 +181,10 @@ const Match = ({ course, onExit, onLive }: { course: Course; onExit: () => void;
           holes={m.holes}
           golfer={golfer}
           figure={<SeatFigure player={m.lineup[seat]} seat={seat} size="s" />}
-          lockLabel={m.t + 1 >= m.lineup.length ? 'Lock in · reveal' : `Lock in · pass to ${m.lineup[seatAt(m, m.t + 1)].name}`}
+          lockLabel={m.t + 1 >= draftLen(m) ? 'Lock in · reveal' : `Pick ${mine.length + 1} of ${PICKS} · pass to ${m.lineup[nextSeat].name}`}
+          locked={mine}
+          taken={taken}
+          need={mine.length + 1}
           onLock={lock}
         />
       )}

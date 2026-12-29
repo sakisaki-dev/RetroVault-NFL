@@ -30,6 +30,9 @@ const PickTurn = ({
   lockLabel,
   onLock,
   top,
+  locked = [],
+  taken,
+  need = PICKS,
 }: {
   course: Course;
   hole: Hole;
@@ -42,10 +45,16 @@ const PickTurn = ({
   onLock: (picks: string[]) => void;
   /** the scoreboard above the jumbotron in a match */
   top?: ReactNode;
+  /** a match's draft: his picks from earlier turns this hole (kept, can't be taken off) */
+  locked?: string[];
+  /** a match's draft: players another golfer already took this hole (key -> golfer) */
+  taken?: Map<string, string>;
+  /** how many he has once this turn is done (a draft turn adds one) */
+  need?: number;
 }) => {
   const { getAllPlayers } = useLeague();
   const stat = statById(hole.stat);
-  const [picks, setPicks] = useState<string[]>([]);
+  const [picks, setPicks] = useState<string[]>(locked);
   const [note, setNote] = useState<string | null>(null);
   const [focus, setFocus] = useState(false);
   const benchRef = useRef<HTMLOListElement>(null);
@@ -62,7 +71,7 @@ const PickTurn = ({
   useEffect(() => {
     if (wide) inputRef.current?.focus({ preventScroll: true });
   }, [wide]);
-  const full = picks.length >= PICKS;
+  const full = picks.length >= need;
   // dev server only: the hole's book for the WebKit play-through script (never in a build)
   useEffect(() => {
     if (import.meta.env.DEV)
@@ -80,6 +89,11 @@ const PickTurn = ({
       setNote(`${displayName(p.name)} is already on your bench`);
       return;
     }
+    const who = taken?.get(key);
+    if (who) {
+      setNote(`${displayName(p.name)} is already on ${who}'s bench`);
+      return;
+    }
     if (full) return;
     setNote(null);
     search.setQuery('');
@@ -89,12 +103,13 @@ const PickTurn = ({
       slot.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
     const next = [...picks, key];
     setPicks(next);
-    if (next.length >= PICKS) {
+    if (next.length >= need) {
       inputRef.current?.blur();
       window.setTimeout(() => lockRef.current?.focus({ preventScroll: true }), 60);
     }
   };
   const drop = (i: number) => {
+    if (i < locked.length) return;
     setNote(null);
     setPicks((all) => all.filter((_, k) => k !== i));
   };
@@ -127,13 +142,17 @@ const PickTurn = ({
   );
   const results = (
     <ul className={cn('gx-suggest', wide && 'is-docked')} role="listbox" aria-label="Players">
-      {rows.map((p) => (
-        <li key={keyOf(p)} role="option" aria-selected={false}>
-          <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => add(p)}>
-            <PlayerRow p={p} />
-          </button>
-        </li>
-      ))}
+      {rows.map((p) => {
+        const who = taken?.get(keyOf(p));
+        return (
+          <li key={keyOf(p)} role="option" aria-selected={false} aria-disabled={who ? true : undefined}>
+            <button type="button" className={cn(who && 'is-taken')} disabled={!!who} onPointerDown={(e) => e.preventDefault()} onClick={() => add(p)}>
+              <PlayerRow p={p} />
+              {who && <span className="gx-taken">{who}</span>}
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
   const lock = (
@@ -189,9 +208,11 @@ const PickTurn = ({
                     <span className={cn('gx-slot-nm', last.length > 8 && 'is-long')} style={clubVars(bannerTeamOf(p))}>
                       {last}
                     </span>
-                    <button type="button" className="gx-slot-x" aria-label={`Take ${displayName(p.name)} off the bench`} onClick={() => drop(i)}>
-                      <span aria-hidden="true">×</span>
-                    </button>
+                    {i >= locked.length && (
+                      <button type="button" className="gx-slot-x" aria-label={`Take ${displayName(p.name)} off the bench`} onClick={() => drop(i)}>
+                        <span aria-hidden="true">×</span>
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -237,9 +258,11 @@ const PickTurn = ({
                   <button type="button" className="gx-five-row" aria-label={`${displayName(p.name)}, quick look`} data-player-key={key} onClick={peek(key)}>
                     <PlayerRow p={p} eager />
                   </button>
-                  <button type="button" className="gx-five-x" aria-label={`Take ${displayName(p.name)} off`} onClick={() => drop(i)}>
-                    <span aria-hidden="true">×</span>
-                  </button>
+                  {i >= locked.length && (
+                    <button type="button" className="gx-five-x" aria-label={`Take ${displayName(p.name)} off`} onClick={() => drop(i)}>
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  )}
                 </li>
               );
             })}
