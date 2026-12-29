@@ -16,8 +16,8 @@ import {
   leagueScore,
   sample,
   getAwards,
-  getScoutLine,
-  getRateScoutLine,
+  scoutLineFor,
+  useArcadeSeason,
   type ScoutStat,
   loadGameStat,
   playerKey,
@@ -190,7 +190,9 @@ interface Season {
 
 /** Deals three prospects. Rookie keeps the original arcade rule (one near-top player plus two
  * random); harder levels deal from a narrow OVR band so no card is an obvious pick. */
-const makeOptions = (pool: GamePlayer[], ovrMap: Map<string, number>, level: Difficulty): DraftOption[] => {
+type SznFile = ReturnType<typeof useArcadeSeason>;
+
+const makeOptions = (pool: GamePlayer[], ovrMap: Map<string, number>, level: Difficulty, szn: SznFile = null): DraftOption[] => {
   const cfg = DIFFICULTY[level];
   // Per-game scouting needs games played; players without a games count would show an empty case.
   const scoutable = cfg.rates ? pool.filter((p) => (p.games ?? 0) > 0) : pool;
@@ -232,7 +234,8 @@ const makeOptions = (pool: GamePlayer[], ovrMap: Map<string, number>, level: Dif
     opts = [anchor, ...picks];
   }
   return shuffle(opts).map((p) => {
-    const line = cfg.rates ? getRateScoutLine(p) : getScoutLine(p);
+    // SZN mode: this season's numbers (owner: "same goes for 18-0"), career ones when he has no season line
+    const line = scoutLineFor(p, szn, cfg.rates);
     const hideN = Math.max(1, Math.round(line.length * cfg.hideStats));
     const avail = line.map((d, i) => (d.value != null ? i : -1)).filter((i) => i >= 0);
     const awardIdx = getAwards(p).map((_, i) => i);
@@ -396,16 +399,25 @@ const PerfectSeason = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map
 
   const [level, setLevel] = useState<Difficulty>(() => DIFFICULTIES[loadGameStat(STAT_KEYS.perfectDifficulty, 0)] ?? 'rookie');
 
+  const szn = useArcadeSeason();
   const startDraft = (lvl: Difficulty = level): Draft => ({
     plan,
     round: 0,
     picks: [],
-    options: makeOptions(players.filter((p) => p.position === plan[0]?.[0]), ovrMap, lvl),
+    options: makeOptions(players.filter((p) => p.position === plan[0]?.[0]), ovrMap, lvl, szn),
     chosen: null,
   });
 
   const [phase, setPhase] = useState<Phase>('draft');
   const [draft, setDraft] = useState<Draft>(() => startDraft());
+  // the season file can land after the first deal: the cards on the table switch to their season lines (same players)
+  useEffect(() => {
+    if (!szn) return;
+    setDraft((d) => (d.chosen != null ? d : { ...d, options: d.options.map((o) => {
+      const line = scoutLineFor(o.p, szn, DIFFICULTY[level].rates);
+      return line === o.line || line.length === o.line.length ? { ...o, line } : { ...o, line, hiddenStats: o.hiddenStats.filter((i) => i < line.length) };
+    }) }));
+  }, [szn, level]);
   const [season, setSeason] = useState<Season | null>(null);
   const [fast, setFast] = useState(false);
   const [franchise, setFranchise] = useState(() => NFL_TEAMS[loadGameStat(STAT_KEYS.franchise, 0)]?.id ?? NFL_TEAMS[0].id);
@@ -441,12 +453,12 @@ const PerfectSeason = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map
       } else {
         const used = new Set(draft.picks.map((x) => playerKey(x.p)));
         const pool = players.filter((p) => p.position === draft.plan[round][0] && !used.has(playerKey(p)));
-        setDraft({ ...draft, round, chosen: null, auto: false, options: makeOptions(pool, ovrMap, level) });
+        setDraft({ ...draft, round, chosen: null, auto: false, options: makeOptions(pool, ovrMap, level, szn) });
       }
       toTop();
     }, reducedMotion() ? 500 : 1300);
     return () => window.clearTimeout(id);
-  }, [phase, draft, players, ovrMap, level]);
+  }, [phase, draft, players, ovrMap, level, szn]);
 
   // Shot clock: runs while a draft round is open, pauses for the pick animation, auto-drafts on expiry.
   const [clockLeft, setClockLeft] = useState(SHOT_CLOCK_SECS * 1000);
@@ -643,7 +655,7 @@ const PerfectSeason = ({ players, ovrMap }: { players: GamePlayer[]; ovrMap: Map
           {level !== 'rookie' && <span className="arc-hint" style={{ marginLeft: 10, fontSize: 14 }}>· {DIFFICULTY[level].label}</span>}
         </h3>
         <p className="arc-hint" style={{ margin: '0 0 14px' }}>
-          {DIFFICULTY[level].blurb} {SHOT_CLOCK_SECS} seconds a pick.
+          {szn && level === 'rookie' ? "This season's totals. One prospect is usually a star." : DIFFICULTY[level].blurb} {SHOT_CLOCK_SECS} seconds a pick.
         </p>
 
         <div className="draft-grid cases" key={`r-${draft.round}`}>

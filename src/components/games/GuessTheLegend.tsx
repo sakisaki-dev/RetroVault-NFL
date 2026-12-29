@@ -36,9 +36,14 @@ import {
   teamVars,
   withSeed,
   type GamePlayer,
-  useRatingTag
+  useRatingTag,
+  useArcadeSeason,
+  seasonOf,
+  scoutLineFor
 } from './gameUtils';
 import { displayName } from '@/utils/displayName';
+
+type SeasonFile = ReturnType<typeof useArcadeSeason>;
 import { posLabel } from '@/utils/playerExtras';
 
 /** A player's club colour, lifted to read on the dark arcade. */
@@ -68,7 +73,7 @@ const TEAM_CLUE = 6;
  * Clues run from vague to specific. Position stays hidden until clue 5: the stat line (whose categories give the
  * position away) comes with it, and the skill fingerprint shows bare letter grades with no trait names.
  */
-const buildClues = (p: Player, rating: number, league: Player[], tag: string): Clue[] => {
+const buildClues = (p: Player, rating: number, league: Player[], tag: string, season: SeasonFile | null): Clue[] => {
   const initials = p.name
     .split(/\s+/)
     .filter(Boolean)
@@ -79,8 +84,12 @@ const buildClues = (p: Player, rating: number, league: Player[], tag: string): C
     .traits.filter((t) => t.grade && Number.isFinite(t.percentile))
     .sort((a, b) => b.percentile - a.percentile)
     .slice(0, 4);
-  const rates = getRateScoutLine(p).filter((s): s is { label: string; value: string } => s.value != null);
-  const fallbackStats = (rates.length >= 3 ? rates : getStatLine(p)).slice(0, 4);
+  // SZN mode: the stat clues carry this season's numbers (scoutLineFor falls back to career when he has no season line)
+  const sn = seasonOf(season, p);
+  const nonNull = (l: { label: string; value: string | null }[]) => l.filter((s): s is { label: string; value: string } => s.value != null);
+  const rates = nonNull(sn ? scoutLineFor(p, season, true) : getRateScoutLine(p));
+  const statLine = sn ? nonNull(scoutLineFor(p, season)) : getStatLine(p);
+  const fallbackStats = (rates.length >= 3 ? rates : statLine).slice(0, 4);
   return [
     {
       title: 'Rating',
@@ -95,7 +104,7 @@ const buildClues = (p: Player, rating: number, league: Player[], tag: string): C
       title: 'Longevity',
       content: (
         <>
-          <ClueStat label="Games" value={fmt(p.games)} />
+          <ClueStat label={sn ? 'Games (this season)' : 'Games'} value={fmt(sn ? sn.g : p.games)} />
           <ClueStat label="Nickname" value={p.nickname ? `${p.nickname.replace(/[^A-Za-z]/g, '').length} letters` : 'None'} />
         </>
       ),
@@ -126,7 +135,7 @@ const buildClues = (p: Player, rating: number, league: Player[], tag: string): C
       content: (
         <>
           <ClueStat label="Position" value={p.position} />
-          {getStatLine(p).map((s) => (
+          {statLine.map((s) => (
             <ClueStat key={s.label} label={s.label} value={s.value} />
           ))}
         </>
@@ -235,6 +244,7 @@ const makeDealer = (pool: Player[]) => {
 
 const GuessTheLegend = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Map<string, number>; mp?: MpTurn }) => {
   const tag = useRatingTag();
+  const season = useArcadeSeason();
   // Prefer established players so puzzles are fair; fall back to everyone in small leagues.
   const pool = useMemo(() => {
     const established = players.filter((p) => p.games >= 50 && (isLegend(p) || p.careerLegacy > 0));
@@ -257,7 +267,7 @@ const GuessTheLegend = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Ma
   const [confetti, setConfetti] = useState<number | false>(false);
 
   const ovrOf = useCallback((p: Player) => ovrMap.get(playerKey(p)) ?? 62, [ovrMap]);
-  const clues = useMemo(() => buildClues(answer, ovrOf(answer), players, tag), [answer, ovrOf, players, tag]);
+  const clues = useMemo(() => buildClues(answer, ovrOf(answer), players, tag, season), [answer, ovrOf, players, tag, season]);
   const solved = guesses.some((g) => playerKey(g) === playerKey(answer));
   const failed = !solved && guesses.length >= MAX_GUESSES;
   const finished = solved || failed;

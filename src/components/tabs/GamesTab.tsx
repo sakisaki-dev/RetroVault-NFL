@@ -55,6 +55,8 @@ interface GameDef {
   pitch: string;
   /** The full rule: the featured cabinet and the screen reader description (each game has its own how-to strip) */
   rule: string;
+  /** The rule when the arcade is on SZN (owner: "in the season toggle show season stats"), where it differs */
+  ruleSzn?: string;
   color: string;
   /** This browser's best, or null before the first finished game */
   record: () => Best | null;
@@ -117,6 +119,7 @@ const GAMES: GameDef[] = [
     title: 'Higher or Lower',
     pitch: 'More or fewer? One wrong call ends the run.',
     rule: 'Call more or fewer on career stats and awards. One wrong call ends the streak.',
+    ruleSzn: "Call more or fewer on this season's stats. One wrong call ends the streak.",
     color: '#ff8a3d',
     record: best(STAT_KEYS.holBest, 'Best streak', String),
     render: (players, ovrMap, mp) => <HigherOrLower players={players} ovrMap={ovrMap} mp={mp} />,
@@ -152,6 +155,7 @@ const GAMES: GameDef[] = [
     id: 'ou',
     title: 'Over/Under',
     pitch: 'Five career prop lines. Take the over or the under.',
+    ruleSzn: "Five prop lines on this season's numbers. Take the over or the under, stake 1–3 units on each, or parlay all five for 5×. Lines tighten as your streak grows.",
     rule: 'Five career prop lines from the book. Take the over or the under, stake 1–3 units on each, or parlay all five for 5×. Lines tighten as your streak grows.',
     color: '#3ddc84',
     record: best('ou:best', 'Bankroll', (n) => `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}u`),
@@ -192,7 +196,7 @@ const GAMES: GameDef[] = [
           id: 'golf' as const,
           title: 'Gridiron Links',
           pitch: 'Pick five blind, then watch the shots land. 2–4 players.',
-          rule: 'Each hole is a career stat and a target. Everyone picks five players in secret; nobody sees a number until the reveal, where the shots fly one at a time. Within 5% is par, closer is a birdie or an eagle, more than 10% over is out of bounds. Pass and play for 2–4, or solo nine a day.',
+          rule: 'Each hole is a career stat and a target. Pick five players (in pass and play, take turns one pick at a time, and a player can only be picked once); nobody sees a number until the reveal, where the shots fly one at a time. Within 5% is par, closer is a birdie or an eagle, more than 10% over is out of bounds. Pass and play for 2–4, or solo nine a day.',
           color: '#9be15d',
           record: () => {
             const v = loadGameStat(GOLF_BEST_KEY, -999);
@@ -297,6 +301,7 @@ const GamesTab = () => {
   const [includeLegends, setIncludeLegends] = useState(() => loadGameStat(STAT_KEYS.includeLegends, 1) !== 0);
   // Which rating the games rank by (owner, 2026-11-23): CAR (career, everyone; default) or SZN (this season, actives only)
   const [rating, setRating] = useState<ArcadeRating>(() => (loadGameStat('rating:szn', 0) ? 'szn' : 'car'));
+  const ruleOf = (g: GameDef) => (rating === 'szn' && g.ruleSzn) || g.rule;
   // The era a game draws its players from, by career span (all / 2020s / 2010s / 2000s); CAR mode only, SZN is this season
   const [era, setEra] = useState<Era>(() => ERAS[loadGameStat('era', 0)]?.id ?? 'all');
   const [game, setGame] = useState<GameId | null>(() => (GAMES.some((g) => g.id === bootGame) ? (bootGame as GameId) : null));
@@ -573,7 +578,7 @@ const GamesTab = () => {
                     Game of the day
                   </p>
                   <h2 id="hall-feature-title">{featured.title}</h2>
-                  <p className="hall-feature-rule">{firstSentence(featured.rule)}</p>
+                  <p className="hall-feature-rule">{firstSentence(ruleOf(featured))}</p>
                   <div className="hall-feature-foot">
                     <ArcadeButton tone="go" className="hall-play" onClick={() => open(featured.id)} aria-label={`Play ${featured.title}`}>
                       Play now
@@ -619,7 +624,7 @@ const GamesTab = () => {
                         data-game={g.id}
                         style={mcVars(g)}
                         onClick={() => open(g.id)}
-                        aria-label={`Play ${g.title}${today ? ', game of the day' : ''}. ${g.rule} ${rec ? `${rec.k} ${rec.v}.` : 'Not played yet.'}`}
+                        aria-label={`Play ${g.title}${today ? ', game of the day' : ''}. ${ruleOf(g)} ${rec ? `${rec.k} ${rec.v}.` : 'Not played yet.'}`}
                       >
                         <span className="cab-marquee" aria-hidden="true">
                           <span className="cab-no">{pad2(i + 1)}</span>
@@ -676,7 +681,7 @@ const GamesTab = () => {
               {!mpLive && active.id !== 'golf' && <GameToggles settings={gs.settings} onChange={gs.set} showRating={active.id !== 'grid'} note={poolNote} />}
             </div>
             <p id="arcade-game-rule" className="sr-only">
-              {active.rule}
+              {ruleOf(active)}
             </p>
             {/* Wait for legends.json / exclusions so OVRs are final, and re-mount on data / legends changes */}
             {legendsLoaded ? (

@@ -7,7 +7,7 @@ import { liftForDarkBg } from '@/utils/teamColors';
 import { bannerTeamOf } from '@/utils/playerExtras';
 import { findNFLTeam, type NFLTeam } from '@/utils/nflTeams';
 import { CountUp } from './ArcadeUI';
-import { getScoutLine, isLegend, legendLabel, type GamePlayer, type ScoutStat, useRatingTag } from './gameUtils';
+import { getScoutLine, isLegend, legendLabel, scoutLineFor, useArcadeSeason, type GamePlayer, type ScoutStat, useRatingTag } from './gameUtils';
 import { isHallOfFamer } from '@/config/stats';
 import { cardLinkProps } from './cardLink';
 import GameSprite from '../GameSprite';
@@ -85,10 +85,16 @@ const Logo = ({ team, className }: { team: NFLTeam | null; className?: string })
   ) : null;
 
 /** The 2-3 numbers that matter most for comparing cards side by side (skips games played when space is short). */
-export const keyStats = (p: GamePlayer, n = 3): ScoutStat[] => {
-  const line = getScoutLine(p);
+export const keyStats = (p: GamePlayer, n = 3, line: ScoutStat[] = getScoutLine(p)): ScoutStat[] => {
   const body = line.slice(1).filter((s) => s.value != null);
   return n >= 3 ? [line[0], ...body].slice(0, n) : body.slice(0, n);
+};
+
+/** The stat line a card shows: the career line, or in SZN mode this season's (owner: "for the keep 3 cut 3 on the season
+ * stats show the season not total career stats"). A player with no season line keeps his career one. */
+export const useScoutLine = (p: GamePlayer): ScoutStat[] => {
+  const season = useArcadeSeason();
+  return useMemo(() => scoutLineFor(p, season), [season, p]);
 };
 
 // ---------- Slab: the compact player card used in slots, piles and result ladders ----------
@@ -124,7 +130,8 @@ export const Slab = ({
   const look = teamLook(player);
   const [first, last] = splitName(player.name);
   const legend = isLegend(player);
-  const line = stats ? keyStats(player, stats) : [];
+  const scout = useScoutLine(player);
+  const line = stats ? keyStats(player, stats, scout) : [];
   return (
     <div className={cn('rk-slab', tone && `is-${tone}`, reveal && !legend && 'has-card', className)} style={{ ...look.vars, ...style }} {...cardLinkProps(player, reveal)}>
       <span className="rk-slab-no" aria-hidden="true">
@@ -198,7 +205,7 @@ export const DeckCard = ({
   const { numberFor } = useJerseyNumbers();
   const look = teamLook(player);
   const [first, last] = splitName(player.name);
-  const line = getScoutLine(player);
+  const line = useScoutLine(player);
   const { style: dragStyle, ref: dragRef, ...dragRest } = dragProps ?? {};
   const cardDrag = dragWhole ? { ref: dragRef, ...dragRest } : {};
   const faceDrag = dragWhole ? {} : { ref: dragRef, ...dragRest };

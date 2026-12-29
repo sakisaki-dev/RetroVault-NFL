@@ -17,6 +17,8 @@ import {
   playerKey,
   playersForCategory,
   randomItem,
+  seasonOf,
+  useArcadeSeason,
   saveGameStat,
   type GamePlayer,
   type StatCategory,
@@ -34,23 +36,63 @@ import './higherLower.css';
 import { displayName } from '@/utils/displayName';
 
 interface Round {
+  /** dealt from this season's numbers (SZN mode) */
+  szn?: boolean;
   category: StatCategory;
   a: Player;
   b: Player;
 }
 
+type Season = ReturnType<typeof useArcadeSeason>;
+
+/** SZN mode: [file label, question label, phrase, positions to leave out]. Only this season's numbers, never awards. */
+const SEASON_ROWS: Array<[string, string, string, Player['position'][]?]> = [
+  ['Pass yds', 'Pass yds this season', 'passing yards this season'],
+  ['Pass TD', 'Pass TD this season', 'passing touchdowns this season'],
+  ['Rush yds', 'Rush yds this season', 'rushing yards this season'],
+  ['Rush TD', 'Rush TD this season', 'rushing touchdowns this season'],
+  ['Carries', 'Carries this season', 'carries this season'],
+  ['Rec yds', 'Rec yds this season', 'receiving yards this season'],
+  ['Rec TD', 'Rec TD this season', 'receiving touchdowns this season'],
+  ['Rec', 'Catches this season', 'catches this season'],
+  ['Targets', 'Targets this season', 'targets this season'],
+  ['Tackles', 'Tackles this season', 'tackles this season'],
+  ['Sacks', 'Sacks this season', 'sacks this season'],
+  ['TFL', 'Tackles for loss this season', 'tackles for loss this season'],
+  ['Pass def', 'Pass breakups this season', 'pass breakups this season'],
+  ['INT', 'Interceptions this season', 'interceptions this season', ['QB']],
+];
+
+const seasonStat = (season: NonNullable<Season>, label: string) => (p: Player) => seasonOf(season, p)?.stats.find(([l]) => l === label)?.[1] ?? NaN;
+
+/** One category per season stat (plus games played), reading the season file */
+const seasonCategories = (season: NonNullable<Season>): StatCategory[] => [
+  ...SEASON_ROWS.map(([label, text, phrase, skip]): StatCategory => ({
+    key: `szn-${label}`,
+    label: text,
+    phrase,
+    get: seasonStat(season, label),
+    positions: skip ? (['QB', 'RB', 'WR', 'TE', 'OL', 'LB', 'DB', 'DL', 'K'] as Player['position'][]).filter((x) => !skip.includes(x)) : undefined,
+  })),
+  { key: 'games', label: 'Games played this season', phrase: 'games played this season', get: (p) => seasonOf(season, p)?.g ?? NaN },
+];
+
 /** Picks a category and two players with different values for it. League-only metrics never include legends. */
-const makeRound = (players: Player[], previous?: Round): Round | null => {
+const makeRound = (players: Player[], previous?: Round, season?: Season): Round | null => {
+  const szn = season != null;
+  const cats = season ? seasonCategories(season) : STAT_CATEGORIES;
   for (let attempt = 0; attempt < 50; attempt++) {
-    const category = randomItem(STAT_CATEGORIES);
+    const category = randomItem(cats);
     // a player with no games has no line to compare
-    const pool = playersForCategory(players, category).filter((p) => (p.games ?? 0) > 0);
+    const pool = szn
+      ? players.filter((p) => (!category.positions || category.positions.includes(p.position)) && Number.isFinite(category.get(p)) && (seasonOf(season, p)?.g ?? 0) > 0)
+      : playersForCategory(players, category).filter((p) => (p.games ?? 0) > 0);
     if (pool.length < 2) continue;
     // Carry the previous "challenger" forward as the new anchor when it fits, like the classic game.
     const a = previous && attempt < 10 && pool.some((p) => playerKey(p) === playerKey(previous.b)) ? previous.b : randomItem(pool);
     const others = pool.filter((p) => playerKey(p) !== playerKey(a) && category.get(p) !== category.get(a));
     if (others.length === 0) continue;
-    return { category, a, b: randomItem(others) };
+    return { szn, category, a, b: randomItem(others) };
   }
   return null;
 };
@@ -78,6 +120,7 @@ const Fighter = ({
   winner,
   ovr,
   rollMs,
+  games,
 }: {
   player: Player;
   value: number;
@@ -88,6 +131,7 @@ const Fighter = ({
   winner: boolean | null;
   ovr: number | null;
   rollMs: number;
+  games: number;
 }) => {
   const tag = useRatingTag();
   const look = playerClub(player);
@@ -133,7 +177,7 @@ const Fighter = ({
             {side === 'mystery' ? <CountUp value={value} duration={rollMs} format={(n) => fmt(n, category.decimals)} /> : fmt(value, category.decimals)}
           </span>
         )}
-        <span className="hl-plate-games">{showGames ? `${fmt(player.games)} games` : 'games hidden'}</span>
+        <span className="hl-plate-games">{showGames ? `${fmt(games)} games` : 'games hidden'}</span>
       </div>
     </article>
   );
@@ -155,7 +199,9 @@ const HigherOrLower = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Map
   const rollMs = reduced ? 0 : ROLL_MS;
   // Pass-and-play: one run a turn; matchup n is dealt under the round's seed, so everyone faces the same run
   const seedFor = (n: number) => mp && `${mp.seed}:hol${n}`;
-  const [round, setRound] = useState<Round | null>(() => withSeed(seedFor(0), () => makeRound(players)));
+  const season = useArcadeSeason();
+  const szn = useRatingTag() === 'SZN';
+  const [round, setRound] = useState<Round | null>(() => withSeed(seedFor(0), () => makeRound(players, undefined, season)));
   const [roundNo, setRoundNo] = useState(0);
   const [result, setResult] = useState<'correct' | 'wrong' | null>(null);
   const [guess, setGuess] = useState<'more' | 'fewer' | null>(null);
@@ -213,13 +259,27 @@ const HigherOrLower = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Map
       setRun([]);
       setStartBest(best);
     }
-    setRound(withSeed(seedFor(roundNo + 1), () => makeRound(players, result === 'correct' ? round ?? undefined : undefined)));
+    setRound(withSeed(seedFor(roundNo + 1), () => makeRound(players, result === 'correct' && !!round?.szn === szn ? round ?? undefined : undefined, season)));
     setRoundNo((n) => n + 1);
     setResult(null);
     setGuess(null);
     setSettled(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result, best, players, round, roundNo]);
+  }, [result, best, players, round, roundNo, season, szn]);
+
+  // The CAR/SZN toggle flipped (or the season file arrived): deal a fresh run from the right numbers
+  useEffect(() => {
+    if (szn ? !season || round?.szn : !round?.szn) return;
+    setRound(makeRound(players, undefined, season));
+    setRoundNo((n) => n + 1);
+    setResult(null);
+    setGuess(null);
+    setSettled(false);
+    setStreak(0);
+    setRun([]);
+    setStartBest(best);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [szn, season]);
 
   // Keyboard: ↑ / ↓ to call it, Enter or Space moves on (ignored while typing anywhere)
   useEffect(() => {
@@ -240,7 +300,8 @@ const HigherOrLower = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Map
     if (mpEnd && result === 'wrong' && settled) mpEnd(streak);
   }, [mpEnd, result, settled, streak]);
 
-  if (!round) return <p className="arc-empty">Not enough players to play yet.</p>;
+  if (szn && !season) return <p className="arc-empty">Loading this season's numbers…</p>;
+  if (!round || !!round.szn !== szn) return <p className="arc-empty">Not enough players to play yet.</p>;
 
   const { category, a, b } = round;
   const va = category.get(a);
@@ -250,6 +311,7 @@ const HigherOrLower = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Map
   const toPack = PACK_EVERY - (streak % PACK_EVERY);
   const gameOver = result === 'wrong' && settled;
   const diff = Math.abs(vb - va);
+  const gamesOf = (p: Player) => (round.szn ? seasonOf(season, p)?.g ?? 0 : p.games ?? 0);
 
   return (
     <div className="hl">
@@ -296,7 +358,7 @@ const HigherOrLower = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Map
       <div className="hl-arena">
         {wide && <HolCrowd />}
         <div className="hl-cat" key={`cat-${roundNo}`}>
-          <span className="hl-cat-k">{/career/i.test(category.label) ? 'Stat' : 'Career'}</span>
+          <span className="hl-cat-k">{round.szn ? 'This season' : /career/i.test(category.label) ? 'Stat' : 'Career'}</span>
           <span className="hl-cat-v">{category.label}</span>
         </div>
         <h3 className="hl-q">
@@ -304,11 +366,11 @@ const HigherOrLower = ({ players, ovrMap, mp }: { players: Player[]; ovrMap: Map
         </h3>
 
         <div className={cn('hl-stage', result === 'wrong' && settled && 'shake')} key={`stage-${roundNo}`}>
-          <Fighter player={a} value={va} category={category} side="known" sealed={false} revealed={settled} winner={settled ? va > vb : null} ovr={ovrMap.get(playerKey(a)) ?? null} rollMs={rollMs} />
+          <Fighter player={a} value={va} category={category} side="known" sealed={false} revealed={settled} winner={settled ? va > vb : null} ovr={ovrMap.get(playerKey(a)) ?? null} rollMs={rollMs} games={gamesOf(a)} />
           <div className={cn('hl-vs', result && 'rolling', settled && 'done')} aria-hidden="true">
             <span>VS</span>
           </div>
-          <Fighter player={b} value={vb} category={category} side="mystery" sealed={!result} revealed={settled} winner={settled ? vb > va : null} ovr={ovrMap.get(playerKey(b)) ?? null} rollMs={rollMs} />
+          <Fighter player={b} value={vb} category={category} side="mystery" sealed={!result} revealed={settled} winner={settled ? vb > va : null} ovr={ovrMap.get(playerKey(b)) ?? null} rollMs={rollMs} games={gamesOf(b)} />
           {settled && (
             <div className={cn('hl-stamp', result === 'correct' ? 'good' : 'bad')} role="status">
               <b>{result === 'correct' ? 'Correct' : 'Wrong'}</b>

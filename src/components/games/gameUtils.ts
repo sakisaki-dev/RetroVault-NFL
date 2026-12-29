@@ -9,6 +9,7 @@ import { twoWayOf, usePlayerExtras } from '@/utils/playerExtras';
 import { CAREER_LABEL } from '@/config/ovr';
 import { awardPack as collectionAwardPack } from '@/utils/collection';
 import { rand } from './rng';
+import { useThisSeasonAll } from '@/utils/thisSeason';
 
 // The official OVR lives in src/config/ovr.ts (shared with the stats pages); re-exported for the games.
 export { leagueScore, ovr, playerKey, pyRound, type GamePlayer, type LegendPhoto } from '@/config/ovr';
@@ -451,6 +452,42 @@ export const saveGameStat = (key: string, value: number) => {
  */
 /** The rating the arcade is ranking by (owner, 2026-11-23): CAR = career OVR, everyone; SZN = this season, actives only. */
 export type ArcadeRating = 'car' | 'szn';
+
+// ---------- Season numbers (owner: "in the season toggle show season stats", "run that throughout all games with the season toggle that have to do with stats") ----------
+
+/** One player's line this season (thisseason.json, with ESPN's newer games folded in): games and the season's stats by label */
+export interface SeasonNumbers { g: number; club: string; stats: Array<[label: string, value: number]> }
+export type SeasonFile = { p: Record<string, { c: string; g: number; s: Array<[string, number, number | null, number | null]> }> };
+/** The season file while the arcade is on SZN, else null: pass it to seasonOf / scoutLineFor. Null while it loads. */
+export const useArcadeSeason = (): SeasonFile | null => {
+  const szn = useContext(ArcadeRatingContext) === 'szn';
+  const raw = useThisSeasonAll() as SeasonFile | null;
+  return szn ? raw : null;
+};
+/** His season numbers from the file useArcadeSeason gave, or null (career mode, still loading, or no game this season) */
+export const seasonOf = (season: SeasonFile | null | undefined, p: Player): SeasonNumbers | null => {
+  const r = season?.p[playerKey(p)];
+  return r ? { g: r.g, club: r.c, stats: r.s.map(([l, v]) => [l, v]) } : null;
+};
+const SEASON_LABEL: Record<string, string> = { 'Pass yds': 'Pass Yds', 'Rush yds': 'Rush Yds', 'Rec yds': 'Rec Yds', 'Yds / carry': 'YPC', 'Yds / catch': 'Avg' };
+const RATE_STAT = /%|\/|Long/;
+const fmtSeasonVal = (label: string, v: number, decimals?: number) =>
+  /%/.test(label) ? `${fmt(v, 1)}%` : decimals != null ? fmt(v, decimals) : v % 1 ? fmt(v, 1) : fmt(v, 0);
+/**
+ * The scouting line in season mode: GP and the season's own stats for his position (totals), or per game with no GP
+ * (`rates`, the harder 18-0 levels). Null when there is no season line: callers keep the career line.
+ */
+export const seasonScoutLine = (n: SeasonNumbers | null, rates = false): ScoutStat[] | null => {
+  if (!n) return null;
+  const body = n.stats.slice(0, 6);
+  if (!rates) return [{ label: 'GP', value: String(n.g) }, ...body.map(([l, v]) => ({ label: SEASON_LABEL[l] ?? l, value: fmtSeasonVal(l, v) }))];
+  return body.slice(0, 5).map(([l, v]) =>
+    RATE_STAT.test(l) ? { label: SEASON_LABEL[l] ?? l, value: fmtSeasonVal(l, v) } : { label: `${SEASON_LABEL[l] ?? l}/G`, value: n.g > 0 ? fmtSeasonVal(l, v / n.g, v / n.g >= 10 ? 0 : 2) : null },
+  );
+};
+/** The card's stat line: this season's in SZN mode when he has one, else the career line */
+export const scoutLineFor = (p: Player, season: SeasonFile | null | undefined, rates = false): ScoutStat[] =>
+  seasonScoutLine(seasonOf(season, p), rates) ?? (rates ? getRateScoutLine(p) : getScoutLine(p));
 export const ArcadeRatingContext = createContext<ArcadeRating>('car');
 /** "CAR" or "SZN": the label for any rating a game prints */
 export const useRatingTag = (): 'OVR' | 'CAR' | 'SZN' => (useContext(ArcadeRatingContext) === 'szn' ? 'SZN' : CAREER_LABEL);

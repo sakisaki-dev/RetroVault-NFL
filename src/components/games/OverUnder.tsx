@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import InLeague from '@/components/InLeague';
 import type { MpTurn } from './passPlay/types';
 import { Confetti, CountUp } from './ArcadeUI';
-import { awardPack, isLegend, legendLabel, loadGameStat, playerKey, saveGameStat, withSeed, type GamePlayer, useRatingTag } from './gameUtils';
+import { awardPack, isLegend, legendLabel, loadGameStat, playerKey, saveGameStat, withSeed, type GamePlayer, useRatingTag, useArcadeSeason, seasonOf, rand } from './gameUtils';
 import {
   JITTER,
   LEVEL_NAMES,
@@ -17,12 +17,15 @@ import {
   formatUnits,
   isWinner,
   levelFor,
+  makeLine,
   makeSlip,
+  PROP_STATS,
   settleSlip,
   straightWin,
   type OULevel,
   type OUPick,
   type OUProp,
+  type PropStat,
   type OUSide,
   type Settlement,
 } from './overUnderLines';
@@ -48,6 +51,65 @@ const bankText = (u: number) => `${u.toLocaleString('en-US', { maximumFractionDi
 const marketName = (phrase: string) => phrase.charAt(0).toUpperCase() + phrase.slice(1);
 /** Streak needed for the next, tighter set of lines (levelFor in overUnderLines). */
 const NEXT_LEVEL_AT: Record<OULevel, number | null> = { 1: 5, 2: 10, 3: 20, 4: null };
+
+type SeasonData = ReturnType<typeof useArcadeSeason>;
+/** SZN markets: [stat label in the season file, positions, board label, phrase, kind, weight]. Count lines need 4+, yards 100+. */
+const SEASON_MARKETS: Array<{ src: string; pos: GamePlayer['position'][]; key: string; label: string; phrase: string; kind: PropStat['kind']; weight: number }> = [
+  { src: 'Pass yds', pos: ['QB'], key: 'passYds', label: 'Pass Yds', phrase: "this season's passing yards", kind: 'yards', weight: 3 },
+  { src: 'Pass TD', pos: ['QB'], key: 'passTD', label: 'Pass TD', phrase: "this season's passing TDs", kind: 'count', weight: 3 },
+  { src: 'INT', pos: ['QB'], key: 'interceptions', label: 'INT Thrown', phrase: "this season's interceptions thrown", kind: 'count', weight: 2 },
+  { src: 'Rush yds', pos: ['QB', 'RB'], key: 'rushYds', label: 'Rush Yds', phrase: "this season's rushing yards", kind: 'yards', weight: 2 },
+  { src: 'Rush TD', pos: ['QB', 'RB'], key: 'rushTD', label: 'Rush TD', phrase: "this season's rushing TDs", kind: 'count', weight: 2 },
+  { src: 'Rec', pos: ['RB', 'WR', 'TE'], key: 'receptions', label: 'Receptions', phrase: "this season's receptions", kind: 'count', weight: 2 },
+  { src: 'Rec yds', pos: ['RB', 'WR', 'TE'], key: 'recYds', label: 'Rec Yds', phrase: "this season's receiving yards", kind: 'yards', weight: 3 },
+  { src: 'Rec TD', pos: ['RB', 'WR', 'TE'], key: 'recTD', label: 'Rec TD', phrase: "this season's receiving TDs", kind: 'count', weight: 3 },
+  { src: 'Tackles', pos: ['LB', 'DB', 'DL'], key: 'tackles', label: 'Tackles', phrase: "this season's tackles", kind: 'count', weight: 3 },
+  { src: 'Sacks', pos: ['LB', 'DB', 'DL'], key: 'sacks', label: 'Sacks', phrase: "this season's sacks", kind: 'count', weight: 3 },
+  { src: 'INT', pos: ['LB', 'DB', 'DL'], key: 'defInt', label: 'Interceptions', phrase: "this season's interceptions", kind: 'count', weight: 2 },
+];
+const SEASON_MIN = { count: 4, yards: 100 } as const;
+const OVR_STAT = PROP_STATS.find((x) => x.key === 'ovr')!;
+
+/** A slip from this season's numbers (same rules as makeSlip: five players, one market each where possible, hooked lines) */
+const makeSeasonSlip = (players: GamePlayer[], season: NonNullable<SeasonData>, level: OULevel, ovrMap?: Map<string, number>, avoid?: Set<string>): OUProp[] | null => {
+  const out: OUProp[] = [];
+  const used = new Set<string>();
+  const order = [...players];
+  for (let i = order.length - 1; i > 0; i--) {
+    const k = Math.floor(rand() * (i + 1));
+    [order[i], order[k]] = [order[k], order[i]];
+  }
+  for (const p of order) {
+    if (out.length === SLIP_SIZE) break;
+    const key = playerKey(p);
+    if (avoid?.has(key) && players.length > SLIP_SIZE * 4) continue;
+    const sn = seasonOf(season, p);
+    if (!sn) continue;
+    const opts: Array<{ stat: PropStat; actual: number; weight: number }> = [];
+    for (const m of SEASON_MARKETS) {
+      if (!m.pos.includes(p.position)) continue;
+      const v = sn.stats.find(([l]) => l === m.src)?.[1];
+      if (v == null || !Number.isFinite(v) || v < SEASON_MIN[m.kind as 'count' | 'yards']) continue;
+      const stat: PropStat = { key: m.key, label: m.label, phrase: m.phrase, kind: m.kind, weight: m.weight };
+      opts.push({ stat, actual: v, weight: m.weight * (used.has(m.key) ? 0.15 : 1) });
+    }
+    const ovr = ovrMap?.get(key);
+    if (ovr != null) opts.push({ stat: { ...OVR_STAT, phrase: 'overall rating' }, actual: ovr, weight: OVR_STAT.weight * (used.has('ovr') ? 0.15 : 1) });
+    if (!opts.length) continue;
+    let r = rand() * opts.reduce((a, o) => a + o.weight, 0);
+    let pick = opts[opts.length - 1];
+    for (const o of opts) {
+      r -= o.weight;
+      if (r <= 0) {
+        pick = o;
+        break;
+      }
+    }
+    used.add(pick.stat.key);
+    out.push({ id: `${key}|${pick.stat.key}|szn`, player: p, stat: pick.stat, actual: pick.actual, line: makeLine(pick.actual, pick.stat.kind, level) });
+  }
+  return out.length === SLIP_SIZE ? out : null;
+};
 
 type Phase = 'pick' | 'reveal' | 'done';
 
@@ -86,6 +148,9 @@ const LineMeter = ({ prop, hit }: { prop: OUProp; hit: boolean }) => {
 
 const OverUnder = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Map<string, number>; mp?: MpTurn }) => {
   const tag = useRatingTag();
+  const szn = tag === 'SZN';
+  const season = useArcadeSeason();
+  const seasonLoading = szn && !season;
   const reduced = useReducedMotion();
   const uid = useId();
 
@@ -102,12 +167,18 @@ const OverUnder = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Ma
 
   const deal = useCallback(
     (level: OULevel) => {
+      if (szn) {
+        if (!season) return null; // the season file is still loading: dealt again once it arrives
+        const s = mp ? withSeed(`${mp.seed}:ou`, () => makeSeasonSlip(players, season, level, ovrMap)) : makeSeasonSlip(players, season, level, ovrMap, recent.current);
+        if (s) recent.current = new Set(s.map((p) => playerKey(p.player)));
+        return s;
+      }
       const s = mp ? withSeed(`${mp.seed}:ou`, () => makeSlip(players, level, { ovrMap })) : makeSlip(players, level, { ovrMap, avoid: recent.current });
       if (s) recent.current = new Set(s.map((p) => playerKey(p.player)));
       return s;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [players, ovrMap, mp?.seed],
+    [players, ovrMap, mp?.seed, szn, season],
   );
 
   const [slip, setSlip] = useState<OUProp[] | null>(() => deal(1));
@@ -137,6 +208,15 @@ const OverUnder = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Ma
     newSlip(levelFor(streak));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [players]);
+
+  // The season file (or a CAR/SZN switch) arrives after the first deal: deal again on an untouched slip
+  const firstSeason = useRef({ szn, season });
+  useEffect(() => {
+    if (firstSeason.current.szn === szn && firstSeason.current.season === season) return;
+    firstSeason.current = { szn, season };
+    newSlip(levelFor(streak));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [szn, season]);
 
   // OVR map arrives after the first deal on a cold load: re-deal an untouched slip so OVR props can appear.
   const firstOvr = useRef(ovrMap);
@@ -222,7 +302,7 @@ const OverUnder = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Ma
     if (mpEnd && phase === 'done' && bet) mpEnd(bet.settlement.net);
   }, [mpEnd, phase, bet]);
 
-  if (!slip) return <p className="arc-empty">Not enough players to open the board yet.</p>;
+  if (!slip) return <p className="arc-empty">{seasonLoading ? 'Loading this season\'s numbers...' : 'Not enough players to open the board yet.'}</p>;
 
   const liveStreak = phase === 'done' && bet ? bet.streakAfter : streak;
   const level = levelFor(liveStreak);
@@ -243,7 +323,7 @@ const OverUnder = ({ players, ovrMap, mp }: { players: GamePlayer[]; ovrMap?: Ma
         accent="var(--turf)"
         steps={[
           <>
-            Each line is a player's <strong>career number</strong>, shaded a few percent off. Tap <strong>Over</strong> or <strong>Under</strong>.
+            Each line is a player's <strong>{szn ? "this season's number" : 'career number'}</strong>, shaded a few percent off. Tap <strong>Over</strong> or <strong>Under</strong>.
           </>,
           <>
             Stake <strong>1 to 3 units</strong> a line. At {ODDS}, 1u wins {straightWin(1)}u. Or go <strong>Parlay</strong>: all five must hit, pays {PARLAY_MULTIPLIER}×.
