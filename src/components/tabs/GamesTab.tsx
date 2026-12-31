@@ -196,7 +196,7 @@ const GAMES: GameDef[] = [
           id: 'golf' as const,
           title: 'Gridiron Links',
           pitch: 'Pick five blind, then watch the shots land. 2–4 players.',
-          rule: 'Each hole is a career stat and a target. Pick five players (in pass and play, take turns one pick at a time, and a player can only be picked once); nobody sees a number until the reveal, where the shots fly one at a time. Within 5% is par, closer is a birdie or an eagle, more than 10% over is out of bounds. Pass and play for 2–4, or solo nine a day.',
+          rule: 'Each hole is a career stat and a target. Pick five players (in pass and play, take turns one pick at a time in snake order, and a player can only be picked once); nobody sees a number until the reveal, where the shots fly one at a time. Within 5% is par, closer is a birdie or an eagle, more than 10% over is out of bounds. Pass and play for 2–4, or solo nine a day.',
           color: '#9be15d',
           record: () => {
             const v = loadGameStat(GOLF_BEST_KEY, -999);

@@ -26,7 +26,7 @@ import Reveal from './Reveal';
  */
 export const GOLF_FORMAT: MpFormat = {
   rounds: [3, 9],
-  turn: 'Same holes for everyone. Take turns picking one player at a time until everyone has five; once a player is taken, nobody else can pick him. Nobody sees a number until the reveal. Fewest strokes wins.',
+  turn: 'Same holes for everyone. Take turns picking one player at a time in snake order (1-2-3, 3-2-1) until everyone has five; once a player is taken, nobody else can pick him. Nobody sees a number until the reveal. Fewest strokes wins.',
   unit: 'to par',
   lowerWins: true,
   noun: 'Hole',
@@ -39,7 +39,7 @@ interface MatchState {
   holes: number;
   seed: string;
   h: number;
-  /** turn within the hole's draft: 0 .. lineup.length * PICKS - 1 (seat order, one pick a turn) */
+  /** turn within the hole's draft: 0 .. lineup.length * PICKS - 1 (snake order, one pick a turn) */
   t: number;
   /** picks[h][seat] */
   picks: (string[] | null)[][];
@@ -48,8 +48,12 @@ interface MatchState {
 }
 
 const newSeed = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
-/** each hole starts one seat later, so nobody always tees off first */
-const seatAt = (m: MatchState, t: number) => (m.h + t) % m.lineup.length;
+/** snake order (1-2-3, 3-2-1, …); each hole starts one seat later, so nobody always picks first */
+const seatAt = (m: MatchState, t: number) => {
+  const n = m.lineup.length;
+  const i = t % n;
+  return (m.h + (Math.floor(t / n) % 2 ? n - 1 - i : i)) % n;
+};
 const draftLen = (m: MatchState) => m.lineup.length * PICKS;
 
 const Match = ({ course, onExit, onLive }: { course: Course; onExit: () => void; onLive?: (live: boolean) => void }) => {
@@ -181,7 +185,7 @@ const Match = ({ course, onExit, onLive }: { course: Course; onExit: () => void;
           holes={m.holes}
           golfer={golfer}
           figure={<SeatFigure player={m.lineup[seat]} seat={seat} size="s" />}
-          lockLabel={m.t + 1 >= draftLen(m) ? 'Lock in · reveal' : `Pick ${mine.length + 1} of ${PICKS} · pass to ${m.lineup[nextSeat].name}`}
+          lockLabel={m.t + 1 >= draftLen(m) ? 'Lock in · reveal' : `Pick ${mine.length + 1} of ${PICKS} · ${nextSeat === seat ? 'pick again' : `pass to ${m.lineup[nextSeat].name}`}`}
           locked={mine}
           taken={taken}
           need={mine.length + 1}
