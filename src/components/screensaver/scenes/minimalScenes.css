@@ -798,10 +798,15 @@
   animation-delay: -4s;
 }
 
-/* figures sway like a card in the hand, a glow at their feet */
-.mn-fig__sprite,
+/* figures sway like a card in the hand, a glow at their feet. A pixel sprite only bobs: turned in 3D its pixel columns
+   came out uneven, and the passing spotlight (a blended, blurred cone) made the browser redraw it lopsided
+   (owner: "weird redraw effect where they look lopsided"). Its own layer keeps the cone from repainting it. */
 .mn-fig__logo {
   animation: mn-sway 7s ease-in-out infinite alternate;
+}
+.mn-fig__sprite {
+  animation: mn-bob 7s ease-in-out infinite alternate;
+  will-change: transform;
 }
 .mn-fig::before {
   content: '';
@@ -830,6 +835,10 @@
   text-shadow: none;
   filter: drop-shadow(0 0.3cqw 1.2cqw rgb(0 0 0 / 0.6));
   animation: mn-foil 8s 3s ease-in-out infinite both;
+  /* the foil only paints inside the box, and at line-height 1 the box ends above the descenders and the italic's
+     lean (owner: "the text at the bottom … are cut"): room below and to the right, given back by the margins */
+  padding: 0 0.14em 0.2em 0.04em;
+  margin: 0 -0.14em -0.2em -0.04em;
 }
 
 /* the milestone ring breathes once full; a chase line carries a bright head */
@@ -937,6 +946,11 @@
   }
   to {
     transform: perspective(500px) rotateY(20deg) translateY(-3%);
+  }
+}
+@keyframes mn-bob {
+  to {
+    transform: translateY(-3%);
   }
 }
 @keyframes mn-coin {
