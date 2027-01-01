@@ -3077,3 +3077,22 @@
 .sv-nfl-news__text .sv-line__row {
   margin-top: 8px;
 }
+
+/* Text painted through a gradient (background-clip: text) only fills its own box, and clipped italic names stop at
+   theirs; at tight line heights that box ends above the descenders and short of the italic lean (owner: "the text at
+   the bottom … are cut at the bottom", fixed in the Minimal show first). Room below and to the right, given back by the
+   margins, so nothing moves. */
+.sv-hall .sv-title,
+.sv-gauntlet .sv-title,
+.sv-hofclass .sv-title,
+.e8-led,
+.e8-db__nm,
+.sv-lg__wname b,
+.sv-gw__club b {
+  padding-right: 0.14em;
+  padding-bottom: 0.2em;
+  padding-left: 0.04em;
+  margin-right: -0.14em;
+  margin-bottom: -0.2em;
+  margin-left: -0.04em;
+}
